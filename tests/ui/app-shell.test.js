@@ -1,8 +1,6 @@
-// T3.0 - <aperio-app> shows the connection word and leaks no subscription
-// (spec S3.0 §2.4, §3 item 2). A tiny HTMLElement stub, no jsdom.
-//
-// Test choices where the spec is silent: the module exports `AppShell`; main.js
-// hands it the store as the `store` property before it is attached. Flagged.
+// T3.2 - <aperio-app> builds the page frame (spec S3.2 §2.2). Tiny DOM stub, no jsdom.
+// S3.0 had the connection word here; S3.2 moved it, with its four leak cases, to
+// <aperio-status> (tests/ui/status-chip.test.js).
 
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,6 +11,8 @@ let createStore;
 
 before(async () => {
   installDomStub();
+  const { StatusChip } = await importPublic('components/status-chip.js');
+  globalThis.customElements.define('aperio-status', StatusChip);
   ({ AppShell } = await importPublic('components/app-shell.js'));
   ({ createStore } = await importPublic('state/store.js'));
 });
@@ -23,41 +23,41 @@ function mount(store) {
   el.connectedCallback();
   return el;
 }
+const byClass = (el, cls) => el.children.find((c) => c.className.split(' ').includes(cls));
 
-test('attached: shows the connection word as text and follows the store', () => {
-  const store = createStore({ connection: 'connecting' });
-  const el = mount(store);
-  assert.match(el.textContent, /\bconnecting\b/);
-  store.set('connection', 'open');
-  assert.match(el.textContent, /\bopen\b/);
-  store.set('connection', 'closed');
-  assert.match(el.textContent, /\bclosed\b/);
+test('builds header (logo, <aperio-status>, actions slot) then main (empty state)', () => {
+  const el = mount(createStore({ connection: 'connecting' }));
+  assert.deepEqual(el.children.map((c) => c.localName), ['header', 'main']);
+  const [header, main] = el.children;
+  assert.equal(header.className, 'app-header');
+  assert.deepEqual(header.children.map((c) => c.localName), ['div', 'aperio-status', 'div']);
+  assert.match(byClass(header, 'app-logo').children.map((c) => c.textContent).join(''), /Aperio/);
+  assert.equal(byClass(header, 'app-actions').children.length, 0, 'the actions slot starts empty (S3.5, S3.6)');
+  assert.equal(main.className, 'app-main');
+  assert.match(main.children[0].textContent, /Ask anything/);
 });
 
-test('removed: subscriberCount is 0 and the element stops following the store', () => {
+test('hands its store to the chip', () => {
   const store = createStore({ connection: 'connecting' });
-  const el = mount(store);
-  assert.ok(store.subscriberCount() >= 1, 'it subscribes while attached');
-  el.disconnectedCallback();
-  assert.equal(store.subscriberCount(), 0);
-  const text = el.textContent;
-  store.set('connection', 'open');
-  assert.equal(el.textContent, text);
+  const chip = mount(store).children[0].children[1];
+  assert.equal(chip.store, store);
 });
 
-test('attached, removed and attached again: still exactly one live subscription set', () => {
-  const store = createStore({ connection: 'connecting' });
-  const el = mount(store);
-  const live = store.subscriberCount();
-  el.disconnectedCallback();
+test('the logo mark is hidden from screen readers', () => {
+  const logo = byClass(mount(createStore({ connection: 'connecting' })).children[0], 'app-logo');
+  const mark = logo.children.find((c) => c.className === 'app-logo-mark');
+  assert.equal(mark.getAttribute('aria-hidden'), 'true');
+});
+
+test('attached twice (moved in the page): builds the frame once', () => {
+  const el = mount(createStore({ connection: 'connecting' }));
+  el.disconnectedCallback?.();
   el.connectedCallback();
-  assert.equal(store.subscriberCount(), live);
-  el.disconnectedCallback();
-  assert.equal(store.subscriberCount(), 0);
+  assert.equal(el.children.length, 2);
 });
 
-test('many mounts and removes leave nothing behind', () => {
+test('the frame itself holds no store subscription (the chip does)', () => {
   const store = createStore({ connection: 'connecting' });
-  for (let i = 0; i < 100; i++) mount(store).disconnectedCallback();
+  mount(store);
   assert.equal(store.subscriberCount(), 0);
 });

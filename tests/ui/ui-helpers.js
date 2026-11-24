@@ -126,9 +126,28 @@ export function installDomStub() {
     constructor() {
       super();
       this.textContent = '';
+      this.className = '';
+      this.localName = '';
+      /** @type {Record<string, string>} */
+      this.dataset = {};
+      /** @type {HTMLElement[]} */
+      this.children = [];
+      this.attrs = new Map();
     }
+    setAttribute(k, v) { this.attrs.set(k, String(v)); }
+    getAttribute(k) { return this.attrs.get(k) ?? null; }
+    append(...nodes) { this.children.push(...nodes); }
   };
   const registry = new Map();
+  // S3.2: just enough document to build a tree. A defined custom tag makes its class.
+  globalThis.document ??= {
+    createElement(tag) {
+      const Cls = registry.get(tag);
+      const el = Cls ? new Cls() : new globalThis.HTMLElement();
+      el.localName = tag;
+      return el;
+    },
+  };
   globalThis.customElements ??= {
     define: (name, cls) => {
       if (registry.has(name)) throw new Error(`${name} already defined`);

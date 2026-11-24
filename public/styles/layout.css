@@ -1,0 +1,91 @@
+/* public/styles/layout.css - the page frame: header + scrolling main (spec S3.2).
+ * Light DOM: every selector starts with a component element name.
+ * Tokens only (S3.1): no raw size, no raw colour. */
+
+aperio-app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100dvh;
+}
+
+aperio-app > .app-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 16px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+aperio-app .app-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+aperio-app .app-logo-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--text-user);
+  font-size: var(--fs-chrome);
+  font-weight: 700;
+}
+
+aperio-app .app-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+aperio-app > .app-main {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+aperio-app .app-empty {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 30vh 16px 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+}
+
+aperio-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-size: var(--fs-chrome);
+  white-space: nowrap;
+}
+
+aperio-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+aperio-status[data-state="connecting"]::before { animation: aperio-pulse 1s ease-in-out infinite; }
+aperio-status[data-state="open"]::before { background: var(--ok); }
+aperio-status[data-state="closed"]::before { background: var(--danger); }
+
+@keyframes aperio-pulse { 50% { opacity: .35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  aperio-status[data-state="connecting"]::before { animation: none; }
+}

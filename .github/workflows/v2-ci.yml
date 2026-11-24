@@ -66,6 +66,19 @@ jobs:
       - run: npm ci
       - run: npm run test:coverage
 
+  browser:
+    name: browser (Playwright, Chrome)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci
+      # channel 'chrome' (playwright.config.js): ubuntu runners ship Chrome, no download.
+      - run: npm run test:browser
+
   audit:
     name: npm audit
     runs-on: ubuntu-latest
