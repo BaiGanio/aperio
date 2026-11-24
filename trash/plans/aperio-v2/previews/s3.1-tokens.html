@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S3.1 preview — tokens + typography</title>
+  <link rel="stylesheet" href="../../../../public/styles/tokens.css">
+  <link rel="stylesheet" href="../../../../public/styles/base.css">
+  <link rel="stylesheet" href="s3.1-tokens.css">
+</head>
+<body>
+  <header class="top">
+    <h1>S3.1 — design tokens + typography</h1>
+    <p class="muted">Left: light. Right: dark. Both read the real <code>public/styles/tokens.css</code>. The page background follows your OS (data-theme="system").</p>
+  </header>
+  <main class="grid">
+  <section class="pane pane-light">
+    <h2 class="pane-title">light</h2>
+    <h3 class="label">Type scale (system-ui)</h3>
+    <div class="row"><code class="tok">--fs-reading · 16px</code><p class="sz-reading">Reading — the message body. A small local assistant that remembers.</p></div>
+    <div class="row"><code class="tok">--fs-secondary · 15px</code><p class="sz-secondary">Secondary — supporting text under a heading.</p></div>
+    <div class="row"><code class="tok">--fs-ui · 14px</code><p class="sz-ui">UI — buttons, inputs, menu items.</p></div>
+    <div class="row"><code class="tok">--fs-chrome · 13px</code><p class="sz-chrome">Chrome — labels, status line, panel titles.</p></div>
+    <div class="row"><code class="tok">--fs-micro · 12px</code><p class="sz-micro">Micro — badges, hints, timestamps. The floor.</p></div>
+    <div class="row"><code class="tok">--fs-grid · 12.5px</code><p class="sz-grid">Grid — memory table cells (dense, half-rate scale).</p></div>
+    <div class="row"><code class="tok">--fs-grid-head · 12px</code><p class="sz-grid-head">GRID HEAD — TABLE HEADERS</p></div>
+    <div class="row"><code class="tok">--font-mono</code><pre class="mono">recall("coffee") → 3 rows · 0.82</pre></div>
+    <h3 class="label">Colour tokens</h3>
+    <div class="chips">
+      <div class="chip"><span class="sw sw-bg"></span><code>--bg</code></div>
+      <div class="chip"><span class="sw sw-bg-panel"></span><code>--bg-panel</code></div>
+      <div class="chip"><span class="sw sw-bg-input"></span><code>--bg-input</code></div>
+      <div class="chip"><span class="sw sw-bg-hover"></span><code>--bg-hover</code></div>
+      <div class="chip"><span class="sw sw-bg-msg-user"></span><code>--bg-msg-user</code></div>
+      <div class="chip"><span class="sw sw-bg-msg-ai"></span><code>--bg-msg-ai</code></div>
+      <div class="chip"><span class="sw sw-border"></span><code>--border</code></div>
+      <div class="chip"><span class="sw sw-text"></span><code>--text</code></div>
+      <div class="chip"><span class="sw sw-text-muted"></span><code>--text-muted</code></div>
+      <div class="chip"><span class="sw sw-text-user"></span><code>--text-user</code></div>
+      <div class="chip"><span class="sw sw-accent"></span><code>--accent</code></div>
+      <div class="chip"><span class="sw sw-accent-soft"></span><code>--accent-soft</code></div>
+      <div class="chip"><span class="sw sw-tag-bg"></span><code>--tag-bg</code></div>
+      <div class="chip"><span class="sw sw-tag-text"></span><code>--tag-text</code></div>
+      <div class="chip"><span class="sw sw-dot-color"></span><code>--dot-color</code></div>
+    </div>
+    <h3 class="label">In use</h3>
+    <div class="demo">
+      <div class="msg msg-user">What did I say about coffee?</div>
+      <div class="msg msg-ai">You take it black, no sugar. <span class="tag">memory #12</span><span class="muted"> · just now</span></div>
+      <div class="controls"><input class="input" value="Type a message…"><button class="btn">Send</button><span class="soft">accent-soft</span></div>
+      <div class="card">Panel with --shadow and --border</div>
+    </div>
+  </section>
+  <section class="pane pane-dark">
+    <h2 class="pane-title">dark</h2>
+    <h3 class="label">Type scale (system-ui)</h3>
+    <div class="row"><code class="tok">--fs-reading · 16px</code><p class="sz-reading">Reading — the message body. A small local assistant that remembers.</p></div>
+    <div class="row"><code class="tok">--fs-secondary · 15px</code><p class="sz-secondary">Secondary — supporting text under a heading.</p></div>
+    <div class="row"><code class="tok">--fs-ui · 14px</code><p class="sz-ui">UI — buttons, inputs, menu items.</p></div>
+    <div class="row"><code class="tok">--fs-chrome · 13px</code><p class="sz-chrome">Chrome — labels, status line, panel titles.</p></div>
+    <div class="row"><code class="tok">--fs-micro · 12px</code><p class="sz-micro">Micro — badges, hints, timestamps. The floor.</p></div>
+    <div class="row"><code class="tok">--fs-grid · 12.5px</code><p class="sz-grid">Grid — memory table cells (dense, half-rate scale).</p></div>
+    <div class="row"><code class="tok">--fs-grid-head · 12px</code><p class="sz-grid-head">GRID HEAD — TABLE HEADERS</p></div>
+    <div class="row"><code class="tok">--font-mono</code><pre class="mono">recall("coffee") → 3 rows · 0.82</pre></div>
+    <h3 class="label">Colour tokens</h3>
+    <div class="chips">
+      <div class="chip"><span class="sw sw-bg"></span><code>--bg</code></div>
+      <div class="chip"><span class="sw sw-bg-panel"></span><code>--bg-panel</code></div>
+      <div class="chip"><span class="sw sw-bg-input"></span><code>--bg-input</code></div>
+      <div class="chip"><span class="sw sw-bg-hover"></span><code>--bg-hover</code></div>
+      <div class="chip"><span class="sw sw-bg-msg-user"></span><code>--bg-msg-user</code></div>
+      <div class="chip"><span class="sw sw-bg-msg-ai"></span><code>--bg-msg-ai</code></div>
+      <div class="chip"><span class="sw sw-border"></span><code>--border</code></div>
+      <div class="chip"><span class="sw sw-text"></span><code>--text</code></div>
+      <div class="chip"><span class="sw sw-text-muted"></span><code>--text-muted</code></div>
+      <div class="chip"><span class="sw sw-text-user"></span><code>--text-user</code></div>
+      <div class="chip"><span class="sw sw-accent"></span><code>--accent</code></div>
+      <div class="chip"><span class="sw sw-accent-soft"></span><code>--accent-soft</code></div>
+      <div class="chip"><span class="sw sw-tag-bg"></span><code>--tag-bg</code></div>
+      <div class="chip"><span class="sw sw-tag-text"></span><code>--tag-text</code></div>
+      <div class="chip"><span class="sw sw-dot-color"></span><code>--dot-color</code></div>
+    </div>
+    <h3 class="label">In use</h3>
+    <div class="demo">
+      <div class="msg msg-user">What did I say about coffee?</div>
+      <div class="msg msg-ai">You take it black, no sugar. <span class="tag">memory #12</span><span class="muted"> · just now</span></div>
+      <div class="controls"><input class="input" value="Type a message…"><button class="btn">Send</button><span class="soft">accent-soft</span></div>
+      <div class="card">Panel with --shadow and --border</div>
+    </div>
+  </section>
+  </main>
+</body>
+</html>

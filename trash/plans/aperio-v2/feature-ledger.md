@@ -89,10 +89,10 @@ its feature returns. Every row is covered by the Phase 3 table in `aperio-v2.md`
 | `memory-table.js` | **core** (rebuilt) | Memory | — (S3.4) |
 | `memories.js` | **core** (rebuilt) | Memory | — (S3.4) |
 | `api.js` | **core** (becomes a service module) | Interfaces — web UI | S3.0 `public/services/socket-service.js` — commit pending |
-| `theme-and-timestamp.js` | **core** | Interfaces — web UI | — (S3.7) |
-| `font-scale.js` | **core** | Interfaces — web UI | — (S3.7) |
-| `settings-panel.js` | **core** (cut hard) | Config registry | — (S3.6) |
-| `settings.js` | **core** (cut hard) | Config registry | — (S3.6) |
+| `theme-and-timestamp.js` | **core** | Interfaces — web UI | — (S3.6) |
+| `font-scale.js` | **core** | Interfaces — web UI | — (S3.6) |
+| `settings-panel.js` | **core** (cut hard) | Config registry | — (S3.5) |
+| `settings.js` | **core** (cut hard) | Config registry | — (S3.5) |
 | `http-guard.js` | **core** | Security & Hardening | — (S3.0) |
 | Memory inbox (approve captures) | **later** — **new in v2, no v1 file** (S2.7 cut to explicit "remember" only, 2026-11-11) | Memory | — |
 | `settings-overlay.js` | **later** | Config registry | — |

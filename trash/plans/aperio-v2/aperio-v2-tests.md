@@ -37,7 +37,7 @@ weakened to pass. Any scope change is written down in the commit.
 | S2.13 | T2.13 budget function | 100 % full turn runs, `context_trimmed` count, no orphaned tool result, prefix unchanged |
 | S2.14 | T2.14 server + socket edge | byte-identical turn runner, bad frame / busy / stop, close frees the session, port freed |
 | S3.0 | T3.0 UI skeleton | store, socket service, tsc check, no build |
-| S3.1–S3.7 | T3.x UI parts | preview approved + Playwright + structure checks |
+| S3.1–S3.6 | T3.x UI parts | preview approved + Playwright + structure checks |
 | S4.1 | T4.1 daily use | 2 weeks, no open blocker |
 | S4.2 | T4.2 done check | all green + ledger ported |
 | S4.3 | T4.3 swap + install | fresh install runs core flow |

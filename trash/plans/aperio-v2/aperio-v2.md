@@ -573,7 +573,7 @@ Left in the archive until their feature returns: codegraph-*, docgraph-panel, wi
 agents-panel, skills-panel, github-triage, dataset-lab, db-panels, paths-panel, tts/voice,
 lang-map/world-paths, lite.js, setup wizard. All of them are in the Feature Ledger.
 
-**S3.1–S3.6** — one step per row above.
+**S3.1–S3.6** — one step per row above, in order: S3.1 tokens · S3.2 layout · S3.3 chat · S3.4 memory table · S3.5 settings · S3.6 theme + font scale.
 *Works when:* the preview is approved, the part is integrated, and the Playwright test for it is green (#338). → **T3.x**
 
 ### Phase 4 — Done gate and swap

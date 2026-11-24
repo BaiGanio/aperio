@@ -1,0 +1,16 @@
+/* public/styles/base.css - page-level rules on top of tokens.css (spec S3.1).
+ * Layout (grid, overflow, panels) is S3.2, not here. */
+
+html, body { height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-reading);
+  line-height: 1.6;
+  background: var(--bg);
+  color: var(--text);
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+code, pre, kbd, samp { font-family: var(--font-mono); }

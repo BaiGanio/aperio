@@ -1,0 +1,67 @@
+/* public/styles/tokens.css - design tokens: fonts, type scale, colours (spec S3.1).
+ *
+ * Rules (carried from v1 tokens.css, archive/v1-final; checked by tests/ui/tokens.test.js):
+ * - Every font-size uses a --fs-* role token. Never a raw px value.
+ * - Every colour lives here, written once as light-dark(light, dark).
+ *   No other CSS file holds a colour literal.
+ * - A theme sets only color-scheme on <html data-theme>: system | light | dark.
+ *   An unknown value matches no rule and falls back to :root (follows the OS).
+ * - System fonts only: no web fonts, no network request (CSP is 'self').
+ */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  color-scheme: light dark;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Global text-size multiplier. The slider that sets it is S3.6. */
+  --font-scale: 1;
+  /* Role type scale. Every font-size references one of these.
+       reading   16px - prose, message body, reading surfaces
+       secondary 15px - secondary reading text
+       ui        14px - primary UI text, inputs
+       chrome    13px - secondary / chrome labels
+       micro     12px - minimum floor: dense grids, badges, hints */
+  --fs-reading:   calc(16px * var(--font-scale));
+  --fs-secondary: calc(15px * var(--font-scale));
+  --fs-ui:        calc(14px * var(--font-scale));
+  --fs-chrome:    calc(13px * var(--font-scale));
+  --fs-micro:     calc(12px * var(--font-scale));
+  /* Dense surfaces (tables, code dumps) track the scale at a reduced rate.
+     --density: 0 = fixed size, 1 = full scale. */
+  --density: 0.5;
+  --font-scale-dense: calc(1 + (var(--font-scale) - 1) * var(--density));
+  --fs-grid:      calc(12.5px * var(--font-scale-dense));
+  --fs-grid-head: calc(12px * var(--font-scale-dense));
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --transition: 160ms ease;
+
+  /*                    light      dark   (v1 values) */
+  --bg:          light-dark(#f5f4f0, #141414);
+  --bg-panel:    light-dark(#ffffff, #1e1e1e);
+  --bg-input:    light-dark(#ffffff, #252525);
+  --bg-hover:    light-dark(#f0efe9, #2a2a2a);
+  --bg-msg-user: light-dark(#1a1a1a, #2563eb);
+  --bg-msg-ai:   light-dark(#ffffff, #252525);
+  --border:      light-dark(#e2e0d8, #2e2e2e);
+  --text:        light-dark(#1a1a1a, #e8e6e0);
+  --text-muted:  light-dark(#7a7870, #6b6860);
+  --text-user:   light-dark(#ffffff, #ffffff);
+  --accent:      light-dark(#2563eb, #3b82f6);
+  --accent-soft: light-dark(#eff4ff, #1e2a3d);
+  --tag-bg:      light-dark(#f0efe9, #2a2a2a);
+  --tag-text:    light-dark(#6b6860, #8a8880);
+  --dot-color:   light-dark(#d4d0c8, #2a2a2a);
+  --shadow:    0 1px 3px light-dark(rgba(0,0,0,.07), rgba(0,0,0,.3)),
+               0 4px 12px light-dark(rgba(0,0,0,.04), rgba(0,0,0,.2));
+  --shadow-lg: 0 8px 32px light-dark(rgba(0,0,0,.10), rgba(0,0,0,.4));
+}
+
+:root[data-theme="system"] { color-scheme: light dark; }
+:root[data-theme="light"]  { color-scheme: light; }
+:root[data-theme="dark"]   { color-scheme: dark; }
