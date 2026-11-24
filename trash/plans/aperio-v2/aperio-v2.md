@@ -588,6 +588,9 @@ Every `core` row in the Feature Ledger has a "Ported in" commit.
 **S4.3 Swap.** Merge `v2` into `master` (the commit message says "swap"). Install still works
 through `install.sh` / `start.ps1` (ported or rewritten small). Release **v1.0.0** to `release`.
 Update the GitHub Pages site.
+**No commands for the user (developer decision 2026-11-24):** one installer gets the app and both models
+(today `npm run model:fetch`) and starts it. On the first start, if a v1 DB is found, the app asks
+"Import your v1 memories?" (today `npm run import:v1 -- --from …`). A non-technical user never types a command.
 *Works when:* a fresh install from `release` on a clean machine/container runs the core flow. → **T4.3**
 
 ### Phase 5 — Return gate (after v1.0.0, repeat per feature)
