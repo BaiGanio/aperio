@@ -24,13 +24,46 @@ async function stream(emit, text, { size = 5, delay = 4, signal } = {}) {
 const COFFEE = '## Coffee\n\nYou take it **black**, no sugar.\n\n- one cup at 8\n- one at 14\n';
 const XSS = '<img src=x onerror="window.__pwned=1">\n\n[click](javascript:window.__pwned=2)\n\n<script>window.__pwned=3</script>\n';
 
+/** Rows the fake desk starts with (S3.4). Newest first, as the real desk lists them. */
+export const SEED_ROWS = Object.freeze([
+  { id: 'm1', type: 'preference', title: 'Coffee', content: 'Takes coffee black, no sugar.', createdAt: '2026-11-24T08:00:00.000Z', updatedAt: '2026-11-24T08:00:00.000Z' },
+  { id: 'm2', type: 'fact', title: 'Home lab', content: 'Runs a k3s home lab.', createdAt: '2026-11-10T08:00:00.000Z', updatedAt: '2026-11-10T08:00:00.000Z' },
+  { id: 'm3', type: 'fact', title: 'Odd content', content: '<img src=x onerror="window.__pwned=4"> stays plain text.', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: '2026-11-01T08:00:00.000Z' },
+]);
+
+/**
+ * A fake memory desk (S3.4): the same { list, update, remove } shape as
+ * src/tools/memory-desk.js, kept in an array. The real tool code has its own Node
+ * test; here the browser side is checked. 'sk-live-' in an edit is refused as a secret.
+ */
+export function fakeDesk(seed = SEED_ROWS) {
+  let rows = seed.map((r) => ({ ...r }));
+  return {
+    seed(next) { rows = next.map((r) => ({ ...r })); },
+    rows: () => rows,
+    async list() { return { rows: rows.slice(0, 200), total: rows.length }; },
+    async update(id, content) {
+      const row = rows.find((r) => r.id === id);
+      if (!row) return { ok: false, error: 'No memory with id ' + id + '. Call recall or list to find the id.' };
+      if (content.includes('sk-live-')) return { ok: false, error: 'Not saved: this looks like a secret (a key, token or password). Secrets are never stored.' };
+      row.content = content;
+      return { ok: true, id };
+    },
+    async remove(id) {
+      if (!rows.some((r) => r.id === id)) return { ok: false, error: 'No memory with id ' + id + '.' };
+      rows = rows.filter((r) => r.id !== id);
+      return { ok: true, id };
+    },
+  };
+}
+
 /**
  * A fake model: the message text picks a script (S3.3). 'hello' (default) streams
  * recall + reasoning + a tool call + a markdown answer; 'hang' waits for Stop;
  * 'xss' streams hostile markup; 'scroll' streams 120 lines slowly; 'rich' streams
  * the first two sections of tests/fixtures/markdown-answer.md (previews).
  */
-export const fakeRunner = () => ({
+export const fakeRunner = (desk = null) => ({
   newConversation: () => ({ history: [] }),
   async runTurn(_conv, text, { emit, signal }) {
     const done = (status) => { emit({ type: 'turn_complete', status }); return { text: '', status }; };
@@ -40,6 +73,17 @@ export const fakeRunner = () => ({
       await new Promise((resolve) => (signal.aborted ? resolve() : signal.addEventListener('abort', resolve, { once: true })));
       emit({ type: 'stream_end', aborted: true });
       return done('aborted');
+    }
+    if (text === 'forget home lab' && desk) {
+      emit({ type: 'stream_start' });
+      emit({ type: 'stream_end' });
+      emit({ type: 'tool_start', id: 'f1', name: 'forget', arguments: { id: 'm2' } });
+      await desk.remove('m2');
+      emit({ type: 'tool_result', id: 'f1', name: 'forget', ok: true });
+      emit({ type: 'stream_start' });
+      await stream(emit, 'Done. I forgot the home lab.');
+      emit({ type: 'stream_end' });
+      return done('completed');
     }
     if (text === 'xss') {
       emit({ type: 'stream_start' });
@@ -80,13 +124,14 @@ export const test = base.extend({
     const log = { error: (m) => serverErrors.push(m), warn: () => {}, info: () => {} };
     let server = null;
     let port = 0;
+    const desk = fakeDesk();
     const start = async () => {
-      server = createServer({ config: { ...CONFIG, PORT: port }, runner: fakeRunner(), log });
+      server = createServer({ config: { ...CONFIG, PORT: port }, runner: fakeRunner(desk), log, memories: desk });
       ({ port } = await server.listen());
     };
     const stop = async () => { await server?.close(); server = null; };
     await start();
-    await use({ url: () => 'http://127.0.0.1:' + port + '/', start, stop, serverErrors });
+    await use({ url: () => 'http://127.0.0.1:' + port + '/', start, stop, serverErrors, desk });
     await stop();
   },
 

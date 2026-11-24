@@ -47,7 +47,7 @@ export const SERVER_TYPES = freezeAll({
   context_trimmed: { ...T, dropped: req('int'), pct: req('int') },
   turn_complete: { ...T, status: req('string', 16) },
   error: { ...T, code: opt('string', 32), kind: opt('string', 64), message: req('string', 2000) },
-  memories: { ...T, rows: req('array', 1000) },
+  memories: { ...T, rows: req('array', 1000), total: opt('int') },
 });
 
 /** @param {unknown} v @returns {v is Record<string, unknown>} */

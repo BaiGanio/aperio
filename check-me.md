@@ -23,7 +23,5 @@ Things to look at later. Delete an entry when it is fixed or becomes an issue.
 - **2026-11-13 — `http-guard.js` ledger row says "— (S3.0)", but the S3.0 spec does not cover it.** v1 used it
   to add `X-Aperio-Client` + a Bearer token to every `fetch`. v2 has no `fetch` and no `/api` yet; the socket has
   the Origin check. Move the row to the step that adds the first HTTP call, or mark it `never`?
-- **2026-11-13 — `parseServerFrame` size cap is 16 MiB** (`DEFAULT_MAX_SERVER_FRAME_BYTES`), my pick; the spec
-  names no number. A `memories` frame (1000 rows × 16 KiB content) can come close. Check when S3.4 lists memories.
 - **2026-11-13 — TypeScript 7.0.2** (the native Go `tsc`) was the current version; it installs a per-platform
   binary package (~377 lockfile lines). Check CI on Linux runs `npm run typecheck` green.

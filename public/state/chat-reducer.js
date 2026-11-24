@@ -6,6 +6,7 @@
 // dropped mid-turn). Never mutates its input. At most MAX_MESSAGES messages (AP6).
 
 import { shouldHoldLeadingContent } from '../lib/stream-prefix-guard.js';
+import { MEMORY_ERROR_CODES } from './memory-reducer.js';
 
 export const MAX_MESSAGES = 200;
 
@@ -96,9 +97,10 @@ const HANDLERS = {
   recall_injected: (c, f) => push(c, { kind: 'note', note: 'recall', titles: (Array.isArray(f.rows) ? f.rows : []).map((r) => String(r?.title ?? '')), tokens: f.tokens }),
   recall_skipped: (c) => c,
   context_trimmed: (c, f) => push(c, { kind: 'note', note: 'trimmed', dropped: f.dropped, pct: f.pct }),
-  error: (c, f) => push(c, { kind: 'note', note: 'error', code: f.code ?? null, message: String(f.message ?? '') }),
+  // A memory table error (S3.4) shows on its row, not in the chat.
+  error: (c, f) => (f.turnId === undefined && MEMORY_ERROR_CODES.includes(String(f.code)) ? c : push(c, { kind: 'note', note: 'error', code: f.code ?? null, message: String(f.message ?? '') })),
   turn_complete: (c) => ({ ...closeOpen(c), busy: false, turnId: null }),
-  memories: (c) => c, // S3.4
+  memories: (c) => c, // the memory table's reducer handles it (S3.4)
 };
 
 /** The server message types this reducer handles: every one in the shared schema. */

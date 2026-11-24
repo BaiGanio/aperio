@@ -33,7 +33,8 @@ test('builds header (logo, <aperio-status>, actions slot) then main (<aperio-cha
   assert.equal(header.className, 'app-header');
   assert.deepEqual(header.children.map((c) => c.localName), ['div', 'aperio-status', 'div']);
   assert.match(byClass(header, 'app-logo').children.map((c) => c.textContent).join(''), /Aperio/);
-  assert.equal(byClass(header, 'app-actions').children.length, 0, 'the actions slot starts empty (S3.5, S3.6)');
+  // S3.4 fills the slot (it was empty at S3.2): the memory table button. S3.5 / S3.6 add theirs later.
+  assert.deepEqual(byClass(header, 'app-actions').children.map((c) => c.localName), ['aperio-memories']);
   assert.equal(main.className, 'app-main');
   assert.deepEqual(main.children.map((c) => c.localName), ['aperio-chat', 'aperio-composer']);
 });

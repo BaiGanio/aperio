@@ -1,0 +1,157 @@
+/* public/styles/memories.css - the memory table (spec S3.4; preview approved 2026-11-24).
+ * Light DOM: every selector starts with aperio-memories. Tokens only: no raw size, no raw colour. */
+
+aperio-memories { display: contents; }
+
+aperio-memories .mem-open {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-chrome);
+  cursor: pointer;
+}
+aperio-memories .mem-open:hover { background: var(--bg-hover); }
+
+aperio-memories dialog {
+  width: min(960px, calc(100vw - 32px));
+  max-height: min(80dvh, 820px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+aperio-memories dialog[open] { display: grid; grid-template-rows: auto auto 1fr auto; }
+aperio-memories dialog::backdrop { background: var(--backdrop); }
+
+aperio-memories .mem-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+aperio-memories .mem-title { font-size: var(--fs-ui); font-weight: 600; }
+aperio-memories .mem-count { color: var(--text-muted); font-size: var(--fs-chrome); }
+aperio-memories .mem-close {
+  margin-left: auto; padding: 2px 8px;
+  border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-muted);
+  font: inherit; font-size: var(--fs-reading); cursor: pointer;
+}
+aperio-memories .mem-close:hover { background: var(--bg-hover); color: var(--text); }
+
+aperio-memories .mem-tools {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+}
+aperio-memories .mem-filter {
+  flex: 1 1 220px; min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-input); color: var(--text);
+  font: inherit; font-size: var(--fs-ui);
+}
+aperio-memories .mem-filter:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+aperio-memories .mem-filter-info { color: var(--text-muted); font-size: var(--fs-chrome); }
+aperio-memories .mem-banners { display: flex; flex-direction: column; gap: 6px; flex-basis: 100%; }
+aperio-memories .mem-banners:empty { display: none; }
+aperio-memories .mem-banner {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft); color: var(--text);
+  font-size: var(--fs-chrome);
+}
+
+aperio-memories .mem-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+aperio-memories .mem-empty[hidden], aperio-memories table[hidden] { display: none; }
+aperio-memories .mem-empty { padding: 48px 18px; text-align: center; color: var(--text-muted); font-size: var(--fs-secondary); }
+
+aperio-memories table { width: 100%; border-collapse: collapse; font-size: var(--fs-grid); }
+aperio-memories th {
+  position: sticky; top: 0;
+  padding: 8px 12px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--fs-grid-head); font-weight: 600;
+  text-align: left; text-transform: uppercase; letter-spacing: .04em;
+}
+aperio-memories td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+aperio-memories tr:hover td { background: var(--bg-hover); }
+aperio-memories tr:hover .mem-type { background: var(--bg-panel); }
+aperio-memories .col-type { width: 96px; }
+aperio-memories .col-date { width: 92px; color: var(--text-muted); white-space: nowrap; }
+aperio-memories .col-act { width: 150px; text-align: right; white-space: nowrap; }
+
+aperio-memories .mem-type {
+  display: inline-block; padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tag-bg); color: var(--tag-text);
+  font-size: var(--fs-micro);
+}
+aperio-memories .mem-row-title { font-size: var(--fs-ui); font-weight: 600; margin-bottom: 2px; }
+aperio-memories .mem-row-text {
+  color: var(--text);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  cursor: pointer;
+}
+aperio-memories .mem-row-text.is-full { display: block; -webkit-line-clamp: none; }
+
+aperio-memories .mem-btn {
+  padding: 4px 10px; margin-left: 4px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-panel); color: var(--text);
+  font: inherit; font-size: var(--fs-chrome); cursor: pointer;
+}
+aperio-memories .mem-btn:hover:not(:disabled) { background: var(--bg-hover); }
+aperio-memories .mem-btn:disabled { opacity: .45; cursor: not-allowed; }
+aperio-memories .mem-btn.is-primary { background: var(--accent); border-color: var(--accent); color: var(--text-user); }
+aperio-memories .mem-btn.is-primary:hover:not(:disabled) { background: var(--accent); opacity: .9; }
+aperio-memories .mem-btn.is-danger { border-color: var(--danger); color: var(--danger); }
+aperio-memories .mem-btn.is-danger-solid { background: var(--danger); border-color: var(--danger); color: var(--text-user); }
+aperio-memories .mem-btn.is-danger-solid:hover:not(:disabled) { background: var(--danger); opacity: .9; }
+aperio-memories .mem-ask { color: var(--text); font-size: var(--fs-chrome); margin-right: 2px; }
+
+aperio-memories .mem-edit {
+  width: 100%; min-height: 96px; resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--accent); border-radius: var(--radius-sm);
+  background: var(--bg-input); color: var(--text);
+  font: inherit; font-size: var(--fs-ui); line-height: 1.5;
+}
+aperio-memories .mem-edit-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; margin-top: 4px; color: var(--text-muted); font-size: var(--fs-micro); }
+
+aperio-memories tr.is-pending td { opacity: .5; }
+aperio-memories .mem-state { color: var(--text-muted); font-size: var(--fs-chrome); }
+aperio-memories .mem-error { margin-top: 6px; color: var(--danger); font-size: var(--fs-chrome); }
+
+aperio-memories .mem-foot {
+  padding: 8px 18px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+/* Narrow screens: each row becomes a card; no horizontal scroll. */
+@media (max-width: 640px) {
+  aperio-memories dialog { width: calc(100vw - 16px); max-height: 92dvh; }
+  aperio-memories thead { display: none; }
+  aperio-memories table, aperio-memories tbody, aperio-memories tr, aperio-memories td { display: block; width: auto; }
+  aperio-memories tr { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  aperio-memories td { padding: 2px 0; border: 0; }
+  aperio-memories td.col-type, aperio-memories td.col-date { display: inline-block; margin-right: 8px; }
+  aperio-memories td.col-act { text-align: left; padding-top: 8px; }
+  aperio-memories .mem-btn:first-child { margin-left: 0; }
+}
+
+/* The filter hides rows; this must win over the narrow-screen display: block. */
+aperio-memories tr[hidden] { display: none; }

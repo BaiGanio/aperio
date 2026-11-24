@@ -139,3 +139,12 @@ test('pure: the input state is never changed', () => {
   const c = deepFreeze(sent());
   assert.doesNotThrow(() => run(c, { type: 'stream_start' }, { type: 'token', text: 'x'.repeat(60) }, { type: 'tool_start', id: 'c', name: 'recall' }, { type: 'stream_end' }, { type: 'turn_complete', status: 'completed' }));
 });
+
+test('S3.4: memory table errors (memory_busy / memory_rejected / memory_failed, no turnId) add no chat note', async () => {
+  const { reduceChat, initialChat } = await importPublic('state/chat-reducer.js');
+  const c = initialChat();
+  for (const code of ['memory_busy', 'memory_rejected', 'memory_failed']) {
+    assert.equal(reduceChat(c, { type: 'error', code, message: 'x' }), c, code);
+  }
+  assert.equal(reduceChat(c, { type: 'error', code: 'not_ready', message: 'x' }).messages.length, 1, 'other errors still show');
+});

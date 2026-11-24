@@ -7,8 +7,9 @@
 
 import { randomUUID } from 'node:crypto';
 
-/** Memory messages are S3.4. Until then they answer not_ready. */
-const NOT_READY = new Set(['memories_list', 'memory_update', 'memory_delete']);
+/** The memory table's messages (S3.4). With no desk wired they answer not_ready. */
+const MEMORY_TYPES = new Set(['memories_list', 'memory_update', 'memory_delete']);
+const BUSY_WRITE = 'Aperio is answering. Edit and delete are off until the turn ends.';
 /** ws-schema caps error.message at 2000 chars; a longer one would make encodeServerFrame throw. */
 const MESSAGE_MAX = 2000;
 
@@ -20,10 +21,17 @@ export function createTurnGate() {
 }
 
 /**
- * @param {{ runner: { newConversation: () => any, runTurn: Function }, gate: TurnGate,
- *   send: (msg: Record<string, unknown>) => void, log: { error: Function, info?: Function } }} opts
+ * @typedef {{ list(): Promise<{ rows: object[], total: number }>,
+ *   update(id: string, content: string): Promise<{ ok: boolean, error?: string }>,
+ *   remove(id: string): Promise<{ ok: boolean, error?: string }> }} MemoryDesk
  */
-export function createChatSession({ runner, gate, send, log }) {
+
+/**
+ * @param {{ runner: { newConversation: () => any, runTurn: Function }, gate: TurnGate,
+ *   send: (msg: Record<string, unknown>) => void, log: { error: Function, info?: Function },
+ *   memories?: MemoryDesk }} opts
+ */
+export function createChatSession({ runner, gate, send, log, memories }) {
   const session = {
     id: randomUUID(),
     conv: runner.newConversation(),
@@ -39,8 +47,10 @@ export function createChatSession({ runner, gate, send, log }) {
     if (session.closed) return;
     if (msg.type === 'chat') return void chat(/** @type {string} */ (msg.turnId), /** @type {string} */ (msg.text));
     if (msg.type === 'stop') return stop(/** @type {string | undefined} */ (msg.turnId));
-    if (NOT_READY.has(/** @type {string} */ (msg.type))) {
-      return send({ type: 'error', code: 'not_ready', message: `${msg.type} is not available yet` });
+    if (MEMORY_TYPES.has(/** @type {string} */ (msg.type))) {
+      if (!memories) return send({ type: 'error', code: 'not_ready', message: `${msg.type} is not available yet` });
+      if (msg.type === 'memories_list') return void listMemories();
+      return void writeMemory(msg);
     }
     log.error(`[session] no handler for ${msg.type}`);
   }
@@ -75,6 +85,52 @@ export function createChatSession({ runner, gate, send, log }) {
       gate.done = null;
       release();
     }
+  }
+
+  /** Send unless the socket is gone (a late answer after close is dropped). */
+  const reply = (msg) => { if (!session.closed) send(msg); };
+
+  /** Any store failure is logged and sent (v1 only logged it, AP5). */
+  function failed(what, err) {
+    log.error(`[session ${session.id}] ${what} failed: ${err.message}`);
+    reply({ type: 'error', code: 'memory_failed', message: clip(`${what} failed: ${err.message}`) });
+  }
+
+  async function listMemories() {
+    try {
+      const { rows, total } = await memories.list();
+      reply({ type: 'memories', rows, total });
+    } catch (err) {
+      failed('Loading memories', err);
+    }
+  }
+
+  /**
+   * One writer at a time (decision 1a): a table write waits for no one - it is
+   * refused while a turn runs, and it holds the gate while it runs, so a chat that
+   * arrives meanwhile gets busy. The model never edits a row the user is deleting.
+   */
+  async function writeMemory(msg) {
+    if (gate.holder) return reply({ type: 'error', code: 'memory_busy', message: BUSY_WRITE });
+    let release;
+    gate.holder = session;
+    gate.done = new Promise((resolve) => { release = resolve; });
+    let result = null;
+    try {
+      const id = /** @type {string} */ (msg.id);
+      result = msg.type === 'memory_update'
+        ? await memories.update(id, /** @type {string} */ (msg.content))
+        : await memories.remove(id);
+    } catch (err) {
+      failed(msg.type === 'memory_update' ? 'Saving the memory' : 'Deleting the memory', err);
+    } finally {
+      gate.holder = null;
+      gate.done = null;
+      release();
+    }
+    if (!result) return;
+    if (!result.ok) return reply({ type: 'error', code: 'memory_rejected', message: clip(result.error ?? 'Refused.') });
+    await listMemories();
   }
 
   /** A stop for another turn id is ignored; a stop with no id stops the running turn. */

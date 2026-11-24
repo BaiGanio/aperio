@@ -10,6 +10,7 @@ import { createEmbedder } from '../embeddings/local-embedder.js';
 import { startLlama } from '../providers/llama-launcher.js';
 import { createChatProvider } from '../providers/chat-provider.js';
 import { MEMORY_TOOLS } from '../tools/memory-tools.js';
+import { createMemoryDesk } from '../tools/memory-desk.js';
 import { buildSystem } from '../context/system-prompt.js';
 import { createTurnRunner } from '../chat/turn-runner.js';
 import { createServer } from '../server/app-server.js';
@@ -68,7 +69,8 @@ export async function startServer({ config, deps = {} }) {
       nCtx: llama.servedCtx ?? config.LLAMACPP_SERVE_CTX, log,
     });
 
-    const server = createServer({ config, runner, log, publicDir: deps.publicDir });
+    const memories = createMemoryDesk({ store, embedder, config, log });
+    const server = createServer({ config, runner, memories, log, publicDir: deps.publicDir });
     closers.push(() => server.close());
     const { port } = await server.listen();
     log.info(`[boot] Aperio is listening on http://${config.HOST}:${port}`);

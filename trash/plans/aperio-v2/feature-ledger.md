@@ -19,7 +19,7 @@ Lesson IDs point at `lessons-ledger.md`.
 
 | Feature | v2 status | v1 files (at tag) | v1 tests (at tag) | Issues | Lessons | Ported in |
 |---|---|---|---|---|---|---|
-| Memory | **core** | `mcp/tools/memory.js`, `lib/memory/`, `lib/handlers/memory/`, `lib/handlers/ws/memories.js`, `db/sqlite/` | `tests/unit/tools/memory.test.js`, `tests/integration/store/store.test.js`, `tests/integration/db/contract/memories.test.js`, `tests/unit/memory/recall-corpus.test.js`, `tests/unit/memory/tokenCount.test.js`, `tests/unit/handlers/ws/memories.test.js` | #570 | L-M01, L-M02, L-C13, L-C17 | S2.3 store `953ab831` · S2.6 auto-recall `0810db84` (removed from the turn by S2.7 rev 3) · S2.7 rev 3 `remember` + `recall` tools + tool loop: commit pending · S2.8 `update`, `forget`, `list` + recall ids: commit pending |
+| Memory | **core** | `mcp/tools/memory.js`, `lib/memory/`, `lib/handlers/memory/`, `lib/handlers/ws/memories.js`, `db/sqlite/` | `tests/unit/tools/memory.test.js`, `tests/integration/store/store.test.js`, `tests/integration/db/contract/memories.test.js`, `tests/unit/memory/recall-corpus.test.js`, `tests/unit/memory/tokenCount.test.js`, `tests/unit/handlers/ws/memories.test.js` | #570 | L-M01, L-M02, L-C13, L-C17 | S2.3 store `953ab831` · S2.6 auto-recall `0810db84` (removed from the turn by S2.7 rev 3) · S2.7 rev 3 `remember` + `recall` tools + tool loop: commit pending · S2.8 `update`, `forget`, `list` + recall ids: commit pending · S3.4 memory table (desk runs `update` / `forget` for the user): commit pending |
 | Self-Memory | **parked** | `mcp/tools/self-memory.js`, `mcp/tools/self-wiki.js`, `db/self-memory-seed.js`, `id/self-nature.md` | `tests/unit/tools/self-memory.test.js`, `tests/unit/tools/self-wiki.test.js`, `tests/integration/db/self-memories.test.js`, `tests/integration/db/self-wiki.test.js`, `tests/integration/db/contract/self-memory.test.js` | — | Q1 | — |
 | Wiki | **later** | `mcp/tools/wiki.js`, `lib/handlers/wiki/`, `lib/routes/api-wiki.js` | `tests/unit/wiki/wikiHandlers.test.js`, `tests/unit/wiki/wikiQueries.test.js`, `tests/unit/wiki/regenerate.test.js`, `tests/integration/db/contract/wiki.test.js`, `tests/integration/routes/api-wiki.test.js`, `tests/e2e/real-app/real-app-wiki.test.js` | — | — | — |
 | Code Graph | **later** | `lib/codegraph/`, `lib/codegraph/backends/`, `lib/handlers/codegraph/`, `mcp/tools/codegraph.js`, `lib/routes/api-codegraph.js` | `tests/unit/codegraph/*` (12 files), `tests/integration/codegraph/*` (5), `tests/integration/routes/api-codegraph.test.js`, `tests/e2e/real-app/real-app-codegraph.test.js` | #539 | L-C01, L-C08 | — |
@@ -86,8 +86,8 @@ its feature returns. Every row is covered by the Phase 3 table in `aperio-v2.md`
 | `rendering.js` | **core** (rebuilt) | Interfaces — web UI | S3.3 — commit pending |
 | `streaming/` | **core** (rebuilt) | Interfaces — web UI | S3.3 — commit pending |
 | `stream-prefix-guard.js` | **core** | Interfaces — web UI | S3.3 `public/lib/stream-prefix-guard.js` (ported as is) — commit pending |
-| `memory-table.js` | **core** (rebuilt) | Memory | — (S3.4) |
-| `memories.js` | **core** (rebuilt) | Memory | — (S3.4) |
+| `memory-table.js` | **core** (rebuilt) | Memory | S3.4 — commit pending |
+| `memories.js` | **core** (rebuilt) | Memory | S3.4 — commit pending (table only; sidebar, pin, inbox stay out) |
 | `api.js` | **core** (becomes a service module) | Interfaces — web UI | S3.0 `public/services/socket-service.js` — commit pending |
 | `theme-and-timestamp.js` | **core** | Interfaces — web UI | — (S3.6) |
 | `font-scale.js` | **core** | Interfaces — web UI | — (S3.6) |
