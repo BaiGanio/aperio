@@ -26,6 +26,8 @@ const CLIENT_SAMPLES = Object.freeze({
   memories_list: { type: 'memories_list' },
   memory_update: { type: 'memory_update', id: 'a1b2', content: 'The user likes tea.' },
   memory_delete: { type: 'memory_delete', id: 'a1b2' },
+  settings_list: { type: 'settings_list' }, // S3.5
+  setting_save: { type: 'setting_save', key: 'RECALL_TOP_K', value: '8' }, // S3.5
 });
 
 /** @returns {any} */

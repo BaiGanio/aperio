@@ -9,6 +9,8 @@ import { randomUUID } from 'node:crypto';
 
 /** The memory table's messages (S3.4). With no desk wired they answer not_ready. */
 const MEMORY_TYPES = new Set(['memories_list', 'memory_update', 'memory_delete']);
+/** The settings dialog's messages (S3.5). With no desk wired they answer not_ready. */
+const SETTING_TYPES = new Set(['settings_list', 'setting_save']);
 const BUSY_WRITE = 'Aperio is answering. Edit and delete are off until the turn ends.';
 /** ws-schema caps error.message at 2000 chars; a longer one would make encodeServerFrame throw. */
 const MESSAGE_MAX = 2000;
@@ -27,11 +29,16 @@ export function createTurnGate() {
  */
 
 /**
+ * @typedef {{ list(): Promise<{ rows: object[], precedence: string }>,
+ *   save(key: string, value: string): Promise<{ ok: boolean, error?: string }> }} SettingsDesk
+ */
+
+/**
  * @param {{ runner: { newConversation: () => any, runTurn: Function }, gate: TurnGate,
  *   send: (msg: Record<string, unknown>) => void, log: { error: Function, info?: Function },
- *   memories?: MemoryDesk }} opts
+ *   memories?: MemoryDesk, settings?: SettingsDesk }} opts
  */
-export function createChatSession({ runner, gate, send, log, memories }) {
+export function createChatSession({ runner, gate, send, log, memories, settings }) {
   const session = {
     id: randomUUID(),
     conv: runner.newConversation(),
@@ -51,6 +58,11 @@ export function createChatSession({ runner, gate, send, log, memories }) {
       if (!memories) return send({ type: 'error', code: 'not_ready', message: `${msg.type} is not available yet` });
       if (msg.type === 'memories_list') return void listMemories();
       return void writeMemory(msg);
+    }
+    if (SETTING_TYPES.has(/** @type {string} */ (msg.type))) {
+      if (!settings) return send({ type: 'error', code: 'not_ready', message: `${msg.type} is not available yet` });
+      if (msg.type === 'settings_list') return void listSettings();
+      return void saveSetting(/** @type {string} */ (msg.key), /** @type {string} */ (msg.value));
     }
     log.error(`[session] no handler for ${msg.type}`);
   }
@@ -131,6 +143,38 @@ export function createChatSession({ runner, gate, send, log, memories }) {
     if (!result) return;
     if (!result.ok) return reply({ type: 'error', code: 'memory_rejected', message: clip(result.error ?? 'Refused.') });
     await listMemories();
+  }
+
+  /** A settings failure is logged and sent, like a memory one (AP5). */
+  function settingFailed(what, err) {
+    log.error(`[session ${session.id}] ${what} failed: ${err.message}`);
+    reply({ type: 'error', code: 'setting_failed', message: clip(`${what} failed: ${err.message}`) });
+  }
+
+  async function listSettings() {
+    let out;
+    try {
+      out = await settings.list();
+    } catch (err) {
+      return settingFailed('Loading settings', err);
+    }
+    reply({ type: 'settings', rows: out.rows, precedence: out.precedence });
+  }
+
+  /**
+   * S3.5 §2.8: a save is allowed while a turn runs. It changes only the Settings DB,
+   * which the app reads at the next start, so it cannot touch the running turn.
+   * It does not take the turn gate.
+   */
+  async function saveSetting(key, value) {
+    let result;
+    try {
+      result = await settings.save(key, value);
+    } catch (err) {
+      return settingFailed('Saving the setting', err);
+    }
+    if (!result.ok) return reply({ type: 'error', code: 'setting_rejected', message: clip(result.error ?? 'Refused.') });
+    await listSettings();
   }
 
   /** A stop for another turn id is ignored; a stop with no id stops the running turn. */

@@ -1,7 +1,7 @@
 // src/server/app-server.js - the web app: one HTTP server that serves public/
 // (http-app.js) and carries the one WebSocket (ws-edge.js) (spec S2.14 §2).
 //
-// The server knows the turn runner and the memory desk (S3.4) only, never the
+// The server knows the turn runner, the memory desk (S3.4) and the settings desk (S3.5), never the
 // store or the provider.
 // No module state: every createServer() owns its own sockets, sessions and timer.
 // L-C14 / AP9: this is the only server file; its name says what it is.
@@ -14,12 +14,12 @@ export { CSP_HEADER };
 
 /**
  * @param {{ config: Record<string, any>, runner: { newConversation: Function, runTurn: Function },
- *   memories?: object, log: { error: Function, warn: Function, info: Function }, publicDir?: string, pingIntervalMs?: number }} opts
+ *   memories?: object, settings?: object, log: { error: Function, warn: Function, info: Function }, publicDir?: string, pingIntervalMs?: number }} opts
  * @returns {{ listen(): Promise<{ port: number }>, close(): Promise<void>, sessionCount(): number }}
  */
-export function createServer({ config, runner, memories, log, publicDir, pingIntervalMs }) {
+export function createServer({ config, runner, memories, settings, log, publicDir, pingIntervalMs }) {
   const server = http.createServer(createHttpHandler({ publicDir, log }));
-  const edge = createWsEdge({ server, config, runner, memories, log, pingIntervalMs });
+  const edge = createWsEdge({ server, config, runner, memories, settings, log, pingIntervalMs });
   let closing = null;
 
   function listen() {

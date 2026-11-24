@@ -1,6 +1,6 @@
 // @ts-check
 // public/components/app-shell.js - <aperio-app>: the page frame (spec S3.2 §2.2).
-// header: sidebar toggle (S3.4b), logo, <aperio-status>, the actions slot (S3.5 settings, S3.6 theme);
+// header: sidebar toggle (S3.4b), logo, <aperio-status>, the actions slot (<aperio-settings> S3.5, S3.6 theme);
 // body: <aperio-sidebar> (S3.4b), the drawer backdrop, <aperio-memories> (the S3.4 table dialog), and
 // main: <aperio-chat> + <aperio-composer> (S3.3). Built once with createElement,
 // never innerHTML. It holds no subscription itself: it hands the store (and the
@@ -11,6 +11,7 @@
 /** @typedef {{ say(text: string): boolean, stop(): boolean }} ChatApi */
 /** @typedef {import('../services/memory-service.js').MemoryApi} MemoryApi */
 /** @typedef {import('../services/sidebar-service.js').SidebarApi} SidebarApi */
+/** @typedef {import('../services/settings-service.js').SettingsApi} SettingsApi */
 
 import { isNarrow } from './memory-sidebar.js';
 
@@ -39,6 +40,8 @@ export class AppShell extends HTMLElement {
     this.memories = /** @type {{ memories?: MemoryApi }} */ (/** @type {unknown} */ (this)).memories ?? null;
     /** @type {SidebarApi | null} */
     this.sidebar = /** @type {{ sidebar?: SidebarApi }} */ (/** @type {unknown} */ (this)).sidebar ?? null;
+    /** @type {SettingsApi | null} */
+    this.settings = /** @type {{ settings?: SettingsApi }} */ (/** @type {unknown} */ (this)).settings ?? null;
     this.built = false;
   }
 
@@ -60,8 +63,14 @@ export class AppShell extends HTMLElement {
     toggle.setAttribute('aria-label', 'Show or hide memories');
     toggle.addEventListener('click', () => this.sidebar?.toggle(isNarrow()));
 
+    // S3.5: the settings button + dialog live in the actions slot (S3.6 adds theme).
+    const settingsPanel = /** @type {HTMLElement & { store: Store | null, settings: SettingsApi | null }} */ (document.createElement('aperio-settings'));
+    settingsPanel.store = this.store;
+    settingsPanel.settings = this.settings;
+    const actions = el('div', 'app-actions');
+    actions.append(settingsPanel);
     const header = el('header', 'app-header');
-    header.append(toggle, logo, status, el('div', 'app-actions'));
+    header.append(toggle, logo, status, actions);
 
     const sidebar = /** @type {HTMLElement & Record<string, unknown>} */ (document.createElement('aperio-sidebar'));
     Object.assign(sidebar, { store: this.store, memories: this.memories, sidebar: this.sidebar, toggleButton: toggle });

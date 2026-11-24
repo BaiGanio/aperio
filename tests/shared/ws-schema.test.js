@@ -24,6 +24,8 @@ const CLIENT_SAMPLES = Object.freeze({
   memories_list: { type: 'memories_list' },
   memory_update: { type: 'memory_update', id: 'a1b2', content: 'The user likes tea.' },
   memory_delete: { type: 'memory_delete', id: 'a1b2' },
+  settings_list: { type: 'settings_list' }, // S3.5
+  setting_save: { type: 'setting_save', key: 'RECALL_TOP_K', value: '8' }, // S3.5
 });
 
 /** One valid sample per server type (spec §2.4) — the events src/ emits today. */
@@ -42,6 +44,7 @@ const SERVER_SAMPLES = Object.freeze({
   turn_complete: { type: 'turn_complete', turnId: 't-1', status: 'completed' },
   error: { type: 'error', turnId: 't-1', code: 'bad_json', message: 'frame is not valid JSON' },
   memories: { type: 'memories', rows: [{ id: 'a1', content: 'The user likes tea.' }] },
+  settings: { type: 'settings', rows: [{ key: 'RECALL_TOP_K' }], precedence: 'db' }, // S3.5
 });
 
 const frame = (obj) => JSON.stringify(obj);
@@ -50,14 +53,14 @@ const wrongKindValue = (kind) => (kind === 'string' ? 42 : 'not-a-' + kind);
 const fail = (r) => { assert.equal(r.ok, false, 'expected a reject'); return r.error; };
 
 describe('type lists', () => {
-  test('client types are exactly the 5 core types; tables are frozen', () => {
+  test('client types are exactly the 5 core types + 2 settings types (S3.5); tables are frozen', () => {
     assert.deepEqual(Object.keys(CLIENT_TYPES).sort(), Object.keys(CLIENT_SAMPLES).sort());
     assert.ok(Object.isFrozen(CLIENT_TYPES));
     assert.ok(Object.isFrozen(SERVER_TYPES));
     for (const t of Object.values(CLIENT_TYPES)) assert.ok(Object.isFrozen(t));
   });
 
-  test('server types are exactly the turn events + memories', () => {
+  test('server types are exactly the turn events + memories + settings (S3.5)', () => {
     assert.deepEqual(Object.keys(SERVER_TYPES).sort(), Object.keys(SERVER_SAMPLES).sort());
   });
 

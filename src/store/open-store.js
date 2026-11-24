@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import * as sqliteVec from 'sqlite-vec';
 import { StoreError, createMemoryStore } from './memory-store.js';
+import { createSettingsStore } from './settings-store.js';
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('./migrations/', import.meta.url));
 const VEC_TABLE = 'vec_memories';
@@ -107,7 +108,9 @@ export async function openStore({ path, dims, log = console, loadVector = sqlite
     const vectorSupported = tryLoadVector(db, loadVector, log);
     await runMigrations(db, migrationsDir, log);
     const vectorsReset = vectorSupported ? ensureVectorTable(db, dims, log) : false;
-    return createMemoryStore({ db, dims, vectorSupported, vectorsReset });
+    const store = createMemoryStore({ db, dims, vectorSupported, vectorsReset });
+    // S3.5: the Settings DB lives on the same connection (one file to back up).
+    return Object.freeze({ ...store, settings: createSettingsStore(db) });
   } catch (err) {
     db.close();
     throw err;

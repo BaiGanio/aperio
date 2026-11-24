@@ -19,8 +19,9 @@ export function renderEnvExample(registry) {
     for (const e of registry.filter((x) => x.tier === tier)) {
       const help = e.help.split('\n').map((l) => `# ${l}`.trimEnd()).join('\n');
       const options = e.options ? `\n# Options: ${e.options.join(' | ')}` : '';
+      const range = e.min !== undefined ? `\n# Range: ${e.min}-${e.max}` : '';
       const value = e.secret ? '' : e.default;
-      parts.push(`\n${help}${options}\n# ${e.key}=${value}\n`);
+      parts.push(`\n${help}${options}${range}\n# ${e.key}=${value}\n`);
     }
   }
   return parts.join('');

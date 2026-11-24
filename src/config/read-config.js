@@ -32,6 +32,7 @@ function parse(e, raw, layer) {
   switch (e.type) {
     case 'int':
       if (!/^-?\d+$/.test(s)) fail('an integer');
+      if (e.min !== undefined && e.max !== undefined && (Number(s) < e.min || Number(s) > e.max)) fail(`an integer in ${e.min}-${e.max}`);
       return Number(s);
     case 'bool': {
       const b = BOOL[/** @type {keyof typeof BOOL} */ (s.toLowerCase())];
@@ -89,14 +90,25 @@ export function readConfig({ env = {}, settings = {}, registry = REGISTRY } = {}
 }
 
 /**
+ * The registry entry the Settings DB may hold, or throw: unknown key, or a
+ * Tier-0 key (env only; v1 bug #530). Used by validateSetting and by Reset (S3.5).
+ * @param {string} key
+ * @param {readonly import('./registry.js').ConfigEntry[]} [registry]
+ */
+export function editableEntry(key, registry = REGISTRY) {
+  const e = byKey(registry)[key];
+  if (!e) throw new ConfigError(`config: unknown key "${key}"`);
+  if (e.tier === 0) throw new ConfigError(`config: ${key} is Tier-0 (env only); the Settings DB cannot set it`);
+  return e;
+}
+
+/**
  * Check one value before the Settings DB stores it. Returns the trimmed string.
  * @param {string} key @param {unknown} value
  * @param {readonly import('./registry.js').ConfigEntry[]} [registry]
  */
 export function validateSetting(key, value, registry = REGISTRY) {
-  const e = byKey(registry)[key];
-  if (!e) throw new ConfigError(`config: unknown key "${key}"`);
-  if (e.tier === 0) throw new ConfigError(`config: ${key} is Tier-0 (env only); the Settings DB cannot set it`);
+  const e = editableEntry(key, registry);
   parse(e, value, 'settings');
   return String(value).trim();
 }

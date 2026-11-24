@@ -17,6 +17,10 @@ Plan: `trash/plans/aperio-v2/aperio-v2.md`. First release will be **v1.0.0**.
 
 ### Added
 
+- Settings dialog (step S3.5): the header ⚙ button opens the 23 Settings-DB keys in 5 groups. The
+  server checks each value (type and a new min / max per number key) and refuses env-only keys; a secret
+  is never sent to the browser. Every change applies after a restart. `npm start` now reads the saved
+  values (new `settings` table, migration 002); before, they were never read.
 - Tooling and CI for branch `v2` (step S1.3): a minimal `package.json` (Node ESM, `node --test`,
   c8), eslint with a working guard for each anti-pattern AP1–AP6, scripts for AP7 (file size) and
   AP9 (duplicate basenames), and two fresh workflows — `v2-ci.yml` (lint, guards, tests, npm audit)

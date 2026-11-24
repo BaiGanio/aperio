@@ -31,11 +31,11 @@ test('builds header (toggle, logo, <aperio-status>, actions slot) then the body 
   assert.deepEqual(el.children.map((c) => c.localName), ['header', 'div']);
   const [header, body] = el.children;
   assert.equal(header.className, 'app-header');
-  // S3.4b: the sidebar toggle comes first; the actions slot is empty again (S3.5 / S3.6 fill it).
+  // S3.4b: the sidebar toggle comes first. S3.5: the actions slot holds <aperio-settings> (S3.6 adds theme).
   assert.deepEqual(header.children.map((c) => c.localName), ['button', 'div', 'aperio-status', 'div']);
   assert.equal(header.children[0].getAttribute('aria-label'), 'Show or hide memories');
   assert.match(byClass(header, 'app-logo').children.map((c) => c.textContent).join(''), /Aperio/);
-  assert.equal(byClass(header, 'app-actions').children.length, 0);
+  assert.deepEqual(byClass(header, 'app-actions').children.map((c) => c.localName), ['aperio-settings']);
   assert.equal(body.className, 'app-body');
   // the backdrop behind the phone drawer is a plain div; a click on it closes the drawer.
   assert.deepEqual(body.children.map((c) => c.localName), ['aperio-sidebar', 'div', 'aperio-memories', 'main']);

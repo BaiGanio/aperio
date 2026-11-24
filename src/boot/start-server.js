@@ -14,12 +14,14 @@ import { createMemoryDesk } from '../tools/memory-desk.js';
 import { buildSystem } from '../context/system-prompt.js';
 import { createTurnRunner } from '../chat/turn-runner.js';
 import { createServer } from '../server/app-server.js';
+import { createSettingsDesk } from '../config/settings-desk.js';
+import { loadConfig } from '../config/load-config.js';
 
 const FALLBACK_DIMS = 1024;
 
 /**
  * @param {{ config: Record<string, any>, deps?: { openStore?: Function, createEmbedder?: Function,
- *   startLlama?: Function, fetch?: typeof fetch, publicDir?: string,
+ *   startLlama?: Function, fetch?: typeof fetch, publicDir?: string, reloadConfig?: Function,
  *   log?: { error: Function, warn: Function, info: Function } } }} opts
  * @returns {Promise<{ port: number, stop(): Promise<void> }>}
  */
@@ -70,7 +72,10 @@ export async function startServer({ config, deps = {} }) {
     });
 
     const memories = createMemoryDesk({ store, embedder, config, log });
-    const server = createServer({ config, runner, memories, log, publicDir: deps.publicDir });
+    // S3.5: the settings dialog. "Next start" values come from the same loadConfig boot uses.
+    const reload = deps.reloadConfig ?? ((settings) => loadConfig({ settings, log: () => {} }));
+    const settings = store.settings ? createSettingsDesk({ settings: store.settings, running: config, reload }) : undefined;
+    const server = createServer({ config, runner, memories, settings, log, publicDir: deps.publicDir });
     closers.push(() => server.close());
     const { port } = await server.listen();
     log.info(`[boot] Aperio is listening on http://${config.HOST}:${port}`);

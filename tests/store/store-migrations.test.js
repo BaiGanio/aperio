@@ -36,13 +36,13 @@ const applied = (store) => store.db.prepare('SELECT version FROM schema_migratio
 test('an empty DB gets the schema; a second open applies nothing and keeps the rows', () => withTemp(async (root) => {
   const path = join(root, 'a.db');
   const first = await openStore({ path, dims: 4, log: quiet });
-  assert.deepEqual(applied(first), ['001_memories.sql']);
+  assert.deepEqual(applied(first), ['001_memories.sql', '002_settings.sql']); // 002: S3.5
   const stamp = first.db.prepare('SELECT applied_at FROM schema_migrations').get().applied_at;
   await first.insert(fact, [1, 0, 0, 0], 'sig-a');
   await first.close();
 
   const second = await openStore({ path, dims: 4, log: quiet });
-  assert.deepEqual(applied(second), ['001_memories.sql']);
+  assert.deepEqual(applied(second), ['001_memories.sql', '002_settings.sql']);
   assert.equal(second.db.prepare('SELECT applied_at FROM schema_migrations').get().applied_at, stamp);
   assert.deepEqual(await second.counts(), { total: 1, embedded: 1 });
   await second.close();

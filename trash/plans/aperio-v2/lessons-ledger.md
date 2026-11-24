@@ -73,6 +73,7 @@ inherits the problem, and where it is answered.
 | L-C28 | An `await` between `spawn()` and `child.on('error')` lets a fast spawn error fire with no listener and crash the process. It only shows under CPU load. Attach child listeners in the same tick as `spawn()`. | S2.5 launcher fixed at S2.6. | — | spec S2.6 §5 |
 | L-C29 | In an ESLint flat config, `languageOptions.globals` **merge** across blocks (rules do not, L-C25). A `public/**` block that only adds browser globals still lets `process` and `Buffer` lint clean in browser code. | The `public/**` block sets the Node-only globals to `'off'`; a planted `process.env` in `public/` fails `no-undef`. | AP1 | v2 S3.0 (2026-11-13) |
 | L-C30 | A custom element in the HTML is upgraded when `customElements.define()` runs. A property set on it before that is overwritten if the constructor assigns the same field. | `AppShell` keeps a pre-set `store` (`this.store = preset ?? null`); `main.js` sets `el.store`, then defines. | — | v2 S3.0 (2026-11-13) |
+| L-C31 | A config layer with no producer passes every unit test. S2.2 built the Settings-DB layer and its tests, but `npm start` called `loadConfig()` with `settings = {}` for 3 steps: a saved value could never apply. Test the boot path end to end (write a value, boot, read it), not only the pure function. | S3.5 `bootConfig` + `tests/boot/boot-config.test.js` (real DB file → boot → value, source db). | AP1 · TR15 | v2 S3.5 (2026-11-24) |
 
 ## M — Model lessons (small local models)
 

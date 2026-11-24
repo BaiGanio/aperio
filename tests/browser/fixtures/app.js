@@ -8,6 +8,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test as base, expect } from '@playwright/test';
 import { createServer } from '../../../src/server/app-server.js';
+import { readConfig } from '../../../src/config/read-config.js';
+import { createSettingsDesk } from '../../../src/config/settings-desk.js';
 
 const RICH = path.resolve(import.meta.dirname, '..', '..', 'fixtures', 'markdown-answer.md');
 const CONFIG = Object.freeze({ HOST: '127.0.0.1', PORT: 0, WS_MAX_FRAME_BYTES: 64 * 1024, WS_MAX_CLIENTS: 4 });
@@ -125,13 +127,25 @@ export const test = base.extend({
     let server = null;
     let port = 0;
     const desk = fakeDesk();
+    // S3.5: the real settings desk over an in-memory map, env {}. A restart (stop + start)
+    // re-reads the saved values, as npm start does.
+    const saved = new Map();
+    const settingsStore = {
+      async all() { return Object.fromEntries([...saved].sort()); },
+      async set(k, v) { saved.set(k, v); },
+      async remove(k) { return saved.delete(k); },
+    };
+    const reload = (s) => readConfig({ env: {}, settings: s });
+    let settings = null;
     const start = async () => {
-      server = createServer({ config: { ...CONFIG, PORT: port }, runner: fakeRunner(desk), log, memories: desk });
+      settings = createSettingsDesk({ settings: settingsStore, running: reload(Object.fromEntries(saved)).values, reload });
+      server = createServer({ config: { ...CONFIG, PORT: port }, runner: fakeRunner(desk), log, memories: desk, settings });
       ({ port } = await server.listen());
     };
     const stop = async () => { await server?.close(); server = null; };
     await start();
-    await use({ url: () => 'http://127.0.0.1:' + port + '/', start, stop, serverErrors, desk });
+    await use({ url: () => 'http://127.0.0.1:' + port + '/', start, stop, serverErrors, desk,
+      savedSettings: () => Object.fromEntries([...saved].sort()), settingsRows: async () => (await settings.list()).rows });
     await stop();
   },
 

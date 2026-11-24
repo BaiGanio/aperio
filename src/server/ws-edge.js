@@ -32,10 +32,10 @@ export function checkOrigin(origin, host) {
 }
 
 /**
- * @param {{ server: import('node:http').Server, config: Record<string, any>, runner: object, memories?: object,
+ * @param {{ server: import('node:http').Server, config: Record<string, any>, runner: object, memories?: object, settings?: object,
  *   log: { error: Function, warn: Function, info: Function }, pingIntervalMs?: number }} opts
  */
-export function createWsEdge({ server, config, runner, memories, log, pingIntervalMs = PING_INTERVAL_MS }) {
+export function createWsEdge({ server, config, runner, memories, settings, log, pingIntervalMs = PING_INTERVAL_MS }) {
   const maxBytes = config.WS_MAX_FRAME_BYTES;
   const maxClients = config.WS_MAX_CLIENTS;
   const wss = new WebSocketServer({ noServer: true, maxPayload: maxBytes });
@@ -70,7 +70,7 @@ export function createWsEdge({ server, config, runner, memories, log, pingInterv
         log.error(`[ws] dropped a bad server frame: ${err.message}`);
       }
     };
-    const session = createChatSession({ runner, gate, send, log, memories });
+    const session = createChatSession({ runner, gate, send, log, memories, settings });
     const entry = { ws, session, alive: true };
     sessions.set(session.id, entry);
 

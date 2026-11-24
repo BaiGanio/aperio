@@ -92,8 +92,8 @@ its feature returns. Every row is covered by the Phase 3 table in `aperio-v2.md`
 | `api.js` | **core** (becomes a service module) | Interfaces — web UI | S3.0 `public/services/socket-service.js` — commit pending |
 | `theme-and-timestamp.js` | **core** | Interfaces — web UI | — (S3.6) |
 | `font-scale.js` | **core** | Interfaces — web UI | — (S3.6) |
-| `settings-panel.js` | **core** (cut hard) | Config registry | — (S3.5) |
-| `settings.js` | **core** (cut hard) | Config registry | — (S3.5) |
+| `settings-panel.js` | **core** (cut hard) | Config registry | S3.5 `public/components/settings-panel.js` + `src/config/settings-desk.js` — commit pending; theme, voice, busy words, lite, model picker stay out |
+| `settings.js` | **core** (cut hard) | Config registry | S3.5 — cut to the Settings DB only (`src/store/settings-store.js`, migration 002) — commit pending; browser prefs in the DB not ported (spec non-goal; S3.6 decides theme storage) |
 | `http-guard.js` | **core** | Security & Hardening | — (S3.0) |
 | Memory inbox (approve captures) | **later** — **new in v2, no v1 file** (S2.7 cut to explicit "remember" only, 2026-11-11) | Memory | — |
 | `settings-overlay.js` | **later** | Config registry | — |
@@ -177,7 +177,7 @@ Checked by `scripts/check-ledgers.mjs`, so these numbers cannot drift from the t
 
 | Status | A. Features | B. Tools | C. Panels | D. Skills |
 |---|---|---|---|---|
-| `core` | 10 | 3 | 14 | 4 |
+| `core` | 10 | 3 | 15 | 4 |
 | `later` | 11 | 11 | 25 | 22 |
 | `parked` | 1 | 2 | 1 | 0 |
 | `never` | 3 | 0 | 5 | 8 |

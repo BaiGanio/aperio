@@ -29,6 +29,9 @@ export const CLIENT_TYPES = freezeAll({
   memories_list: {},
   memory_update: { id: req('string', 64), content: req('string', 16384) },
   memory_delete: { id: req('string', 64) },
+  // S3.5 settings dialog. An empty value = Reset (delete the saved value).
+  settings_list: {},
+  setting_save: { key: req('string', 64), value: req('string', 4096) },
 });
 
 const T = { turnId: opt('string', TURN_ID) };
@@ -48,6 +51,7 @@ export const SERVER_TYPES = freezeAll({
   turn_complete: { ...T, status: req('string', 16) },
   error: { ...T, code: opt('string', 32), kind: opt('string', 64), message: req('string', 2000) },
   memories: { ...T, rows: req('array', 1000), total: opt('int') },
+  settings: { rows: req('array', 64), precedence: req('string', 8) },
 });
 
 /** @param {unknown} v @returns {v is Record<string, unknown>} */

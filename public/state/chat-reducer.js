@@ -7,6 +7,10 @@
 
 import { shouldHoldLeadingContent } from '../lib/stream-prefix-guard.js';
 import { MEMORY_ERROR_CODES } from './memory-reducer.js';
+import { SETTING_ERROR_CODES } from './settings-reducer.js';
+
+/** Errors with no turn that belong to a dialog (memory table S3.4, settings S3.5), not to the chat. */
+const DIALOG_ERROR_CODES = Object.freeze([...MEMORY_ERROR_CODES, ...SETTING_ERROR_CODES]);
 
 export const MAX_MESSAGES = 200;
 
@@ -98,9 +102,10 @@ const HANDLERS = {
   recall_skipped: (c) => c,
   context_trimmed: (c, f) => push(c, { kind: 'note', note: 'trimmed', dropped: f.dropped, pct: f.pct }),
   // A memory table error (S3.4) shows on its row, not in the chat.
-  error: (c, f) => (f.turnId === undefined && MEMORY_ERROR_CODES.includes(String(f.code)) ? c : push(c, { kind: 'note', note: 'error', code: f.code ?? null, message: String(f.message ?? '') })),
+  error: (c, f) => (f.turnId === undefined && DIALOG_ERROR_CODES.includes(String(f.code)) ? c : push(c, { kind: 'note', note: 'error', code: f.code ?? null, message: String(f.message ?? '') })),
   turn_complete: (c) => ({ ...closeOpen(c), busy: false, turnId: null }),
   memories: (c) => c, // the memory table's reducer handles it (S3.4)
+  settings: (c) => c, // the settings reducer handles it (S3.5)
 };
 
 /** The server message types this reducer handles: every one in the shared schema. */
