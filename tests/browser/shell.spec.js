@@ -9,7 +9,8 @@ test('loads clean: header with logo, status chip and actions slot; main with the
   expect(res?.ok()).toBe(true);
   await expect(page.locator('aperio-app > header.app-header .app-logo')).toContainText('Aperio');
   await expect(page.locator('aperio-app > header.app-header > .app-actions')).toBeAttached();
-  await expect(page.locator('aperio-app > main.app-main')).toContainText('Ask anything');
+  // S3.4b: main sits in .app-body, beside the memory sidebar.
+  await expect(page.locator('aperio-app > .app-body > main.app-main')).toContainText('Ask anything');
   await expect(page.getByRole('status')).toHaveText('open');
 });
 
@@ -45,7 +46,7 @@ for (const [w, h] of [[390, 844], [1280, 800]]) {
     const m = await page.evaluate(() => {
       const de = document.documentElement;
       const header = document.querySelector('aperio-app > header').getBoundingClientRect();
-      const main = document.querySelector('aperio-app > main').getBoundingClientRect();
+      const main = document.querySelector('aperio-app > .app-body > main').getBoundingClientRect(); // S3.4b
       return { scroll: de.scrollWidth - de.clientWidth, header: header.height, mainBottom: main.bottom, vh: window.innerHeight };
     });
     expect(m.scroll).toBe(0);

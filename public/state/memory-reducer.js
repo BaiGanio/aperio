@@ -12,20 +12,39 @@ const LOST = 'Not sent: connection lost.';
 /**
  * @typedef {{ id: string, type: string, title: string, content: string, createdAt: string, updatedAt: string }} MemoryRow
  * @typedef {{ id: string, op: 'edit' | 'delete' }} Pending
- * @typedef {{ open: boolean, loading: boolean, rows: MemoryRow[], total: number, filter: string,
- *   editing: string | null, pending: Pending | null, error: { id: string | null, message: string } | null }} Memories
+ * @typedef {{ open: boolean, loading: boolean, loaded: boolean, rows: MemoryRow[], total: number, filter: string,
+ *   editing: string | null, pending: Pending | null, error: { id: string | null, message: string } | null,
+ *   focus: string | null, fresh: Record<string, 'saved' | 'changed'> }} Memories
  * @typedef {Record<string, any> & { type: string }} Frame
  */
 
 /** @returns {Memories} */
 export function initialMemories() {
-  return { open: false, loading: false, rows: [], total: 0, filter: '', editing: null, pending: null, error: null };
+  return { open: false, loading: false, loaded: false, rows: [], total: 0, filter: '', editing: null, pending: null, error: null, focus: null, fresh: {} };
+}
+
+/**
+ * Rows new or changed since the last list (S3.4b "just saved"). The first list marks none.
+ * @param {MemoryRow[]} before @param {MemoryRow[]} after @returns {Record<string, 'saved' | 'changed'>}
+ */
+function freshMarks(before, after) {
+  const old = new Map(before.map((r) => [r.id, r]));
+  /** @type {Record<string, 'saved' | 'changed'>} */
+  const marks = {};
+  for (const r of after) {
+    const o = old.get(r.id);
+    if (!o) marks[r.id] = 'saved';
+    else if (o.updatedAt !== r.updatedAt || o.content !== r.content || o.title !== r.title) marks[r.id] = 'changed';
+  }
+  return marks;
 }
 
 /** @type {Record<string, (s: Memories, f: Frame) => Memories>} */
 const HANDLERS = {
-  '@open': (s) => ({ ...s, open: true, loading: true, error: null }),
-  '@close': (s) => ({ ...s, open: false, editing: null, error: null }),
+  '@open': (s, f) => ({ ...s, open: true, loading: true, error: null, focus: typeof f.id === 'string' ? f.id : null }),
+  '@close': (s) => ({ ...s, open: false, editing: null, error: null, focus: null }),
+  /** A new turn started: the "just saved" marks of the last one go (S3.4b). */
+  '@seen': (s) => (Object.keys(s.fresh).length ? { ...s, fresh: {} } : s),
   '@edit': (s, f) => ({ ...s, editing: String(f.id), error: null }),
   '@cancel': (s) => ({ ...s, editing: null, error: null }),
   '@pending': (s, f) => ({ ...s, pending: { id: String(f.id), op: f.op === 'edit' ? 'edit' : 'delete' }, error: null }),
@@ -39,7 +58,7 @@ const HANDLERS = {
     const total = Number.isInteger(f.total) ? f.total : rows.length;
     const doneEdit = s.pending?.op === 'edit' && s.pending.id === s.editing;
     const editing = doneEdit || !rows.some((r) => r.id === s.editing) ? null : s.editing;
-    return { ...s, rows, total, loading: false, pending: null, error: null, editing };
+    return { ...s, rows, total, loading: false, loaded: true, pending: null, error: null, editing, fresh: s.loaded ? freshMarks(s.rows, rows) : {} };
   },
   error(s, f) {
     if (typeof f.turnId === 'string' || !MEMORY_ERROR_CODES.includes(String(f.code))) return s;

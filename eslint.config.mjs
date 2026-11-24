@@ -101,6 +101,7 @@ const BROWSER_GLOBALS = Object.fromEntries(
     'TextEncoder', 'URL', 'URLSearchParams', 'WebSocket', 'addEventListener', 'clearInterval', 'clearTimeout',
     'console', 'customElements', 'document', 'location', 'queueMicrotask', 'removeEventListener',
     'requestAnimationFrame', 'cancelAnimationFrame', 'setInterval', 'setTimeout', 'structuredClone', 'window',
+    'localStorage', 'matchMedia', // S3.4b: the sidebar's saved state and the phone breakpoint
   ].map((name) => [name, 'readonly']),
 );
 // Flat config merges globals: switch the Node-only ones off for public/.

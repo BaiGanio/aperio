@@ -197,7 +197,8 @@ test('secrets are flagged so callers mask both values', () => {
 test('real registry: ~20 unique keys, valid tiers, defaults parse', () => {
   const keys = REGISTRY.map((e) => e.key);
   assert.equal(new Set(keys).size, keys.length, 'duplicate key');
-  assert.ok(keys.length >= 15 && keys.length <= 30, `got ${keys.length} keys`);
+  // Cap raised 30 -> 35 at S3.4c (developer-approved OPEN_BROWSER made 31). Still a guard: grow it only on purpose.
+  assert.ok(keys.length >= 15 && keys.length <= 35, `got ${keys.length} keys`);
   for (const e of REGISTRY) assert.ok(e.tier === 0 || e.tier === 1, e.key);
   assert.ok(Object.isFrozen(REGISTRY));
   const c = readConfig({ env: {}, settings: {} });

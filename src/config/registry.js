@@ -82,4 +82,6 @@ export const REGISTRY = Object.freeze([
     help: 'Days of chat history to keep.' },
   { key: 'LOG_LEVEL', tier: 1, type: 'select', default: 'info', options: ['error', 'warn', 'info', 'debug'],
     help: 'How much the app logs.' },
+  { key: 'OPEN_BROWSER', tier: 1, type: 'bool', default: 'on',
+    help: 'npm start opens the app in your default browser. off = only print the address. Step S3.4c.' },
 ].map((e) => Object.freeze(e)));

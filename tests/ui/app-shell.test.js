@@ -26,15 +26,21 @@ function mount(store) {
 }
 const byClass = (el, cls) => el.children.find((c) => c.className.split(' ').includes(cls));
 
-test('builds header (logo, <aperio-status>, actions slot) then main (<aperio-chat>, <aperio-composer>)', () => {
+test('builds header (toggle, logo, <aperio-status>, actions slot) then the body (sidebar, table, main)', () => {
   const el = mount(createStore({ connection: 'connecting' }));
-  assert.deepEqual(el.children.map((c) => c.localName), ['header', 'main']);
-  const [header, main] = el.children;
+  assert.deepEqual(el.children.map((c) => c.localName), ['header', 'div']);
+  const [header, body] = el.children;
   assert.equal(header.className, 'app-header');
-  assert.deepEqual(header.children.map((c) => c.localName), ['div', 'aperio-status', 'div']);
+  // S3.4b: the sidebar toggle comes first; the actions slot is empty again (S3.5 / S3.6 fill it).
+  assert.deepEqual(header.children.map((c) => c.localName), ['button', 'div', 'aperio-status', 'div']);
+  assert.equal(header.children[0].getAttribute('aria-label'), 'Show or hide memories');
   assert.match(byClass(header, 'app-logo').children.map((c) => c.textContent).join(''), /Aperio/);
-  // S3.4 fills the slot (it was empty at S3.2): the memory table button. S3.5 / S3.6 add theirs later.
-  assert.deepEqual(byClass(header, 'app-actions').children.map((c) => c.localName), ['aperio-memories']);
+  assert.equal(byClass(header, 'app-actions').children.length, 0);
+  assert.equal(body.className, 'app-body');
+  // the backdrop behind the phone drawer is a plain div; a click on it closes the drawer.
+  assert.deepEqual(body.children.map((c) => c.localName), ['aperio-sidebar', 'div', 'aperio-memories', 'main']);
+  assert.equal(body.children[1].className, 'sb-scrim');
+  const main = body.children[3];
   assert.equal(main.className, 'app-main');
   assert.deepEqual(main.children.map((c) => c.localName), ['aperio-chat', 'aperio-composer']);
 });
@@ -45,7 +51,7 @@ test('hands the store to the chat and the composer, and the chat service to the 
   el.store = store;
   el.chat = { say: () => true, stop: () => true };
   el.connectedCallback();
-  const [chat, composer] = el.children[1].children;
+  const [chat, composer] = el.children[1].children[3].children;
   assert.equal(chat.store, store);
   assert.equal(composer.store, store);
   assert.equal(composer.chat, el.chat);
@@ -53,7 +59,7 @@ test('hands the store to the chat and the composer, and the chat service to the 
 
 test('hands its store to the chip', () => {
   const store = createStore({ connection: 'connecting' });
-  const chip = mount(store).children[0].children[1];
+  const chip = mount(store).children[0].children[2];
   assert.equal(chip.store, store);
 });
 

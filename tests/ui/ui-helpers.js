@@ -145,6 +145,8 @@ export function installDomStub() {
     setAttribute(k, v) { this.attrs.set(k, String(v)); }
     getAttribute(k) { return this.attrs.get(k) ?? null; }
     append(...nodes) { this.children.push(...nodes); }
+    replaceChildren(...nodes) { this.children = [...nodes]; } // S3.4b
+    remove() {}
   };
   const registry = new Map();
   // S3.2: just enough document to build a tree. A defined custom tag makes its class.

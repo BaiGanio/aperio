@@ -8,7 +8,10 @@ import { test, expect } from './fixtures/app.js';
 async function openTable(page, app) {
   await page.goto(app.url());
   await expect(page.getByRole('status')).toHaveText('open');
-  await page.getByRole('button', { name: 'Memories' }).click();
+  // S3.4b: the table opens from the sidebar; on a phone the sidebar is a closed drawer first.
+  const table = page.getByRole('button', { name: 'Table' });
+  if (!(await table.isVisible())) await page.getByRole('button', { name: 'Show or hide memories' }).click();
+  await table.click();
   const dialog = page.getByRole('dialog', { name: 'Memories' });
   await expect(dialog).toBeVisible();
   return dialog;
@@ -30,7 +33,7 @@ test('open → rows newest first with the count; filter → "k of n"; Esc closes
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   // Open again: still works, same rows.
-  await page.getByRole('button', { name: 'Memories' }).click();
+  await page.getByRole('button', { name: 'Table' }).click();
   await expect(dialog.locator('tbody tr')).toHaveCount(3);
 });
 
@@ -74,7 +77,7 @@ test('model → table: the model forgets a row in a turn while the table is open
   await page.getByRole('textbox', { name: 'Message' }).fill('forget home lab');
   await page.getByRole('textbox', { name: 'Message' }).press('Enter');
   // Open the table while the turn may still run; it refreshes at turn_complete.
-  await page.getByRole('button', { name: 'Memories' }).click();
+  await page.getByRole('button', { name: 'Table' }).click();
   const dialog = page.getByRole('dialog', { name: 'Memories' });
   await expect(rowOf(dialog, 'Home lab')).toHaveCount(0);
   await expect(dialog.locator('tbody tr')).toHaveCount(2);
@@ -86,7 +89,7 @@ test('decision 1a: while a turn runs, Edit and Delete are off and a note says wh
   await page.getByRole('textbox', { name: 'Message' }).fill('hang');
   await page.getByRole('textbox', { name: 'Message' }).press('Enter');
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
-  await page.getByRole('button', { name: 'Memories' }).click();
+  await page.getByRole('button', { name: 'Table' }).click();
   const dialog = page.getByRole('dialog', { name: 'Memories' });
   await expect(dialog.locator('.mem-banner')).toContainText('Aperio is answering');
   await expect(rowOf(dialog, 'Coffee').getByRole('button', { name: 'Edit' })).toBeDisabled();
@@ -94,7 +97,7 @@ test('decision 1a: while a turn runs, Edit and Delete are off and a note says wh
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
-  await page.getByRole('button', { name: 'Memories' }).click();
+  await page.getByRole('button', { name: 'Table' }).click();
   await expect(rowOf(dialog, 'Coffee').getByRole('button', { name: 'Edit' })).toBeEnabled();
   await expect(dialog.locator('.mem-banner')).toHaveCount(0);
 });

@@ -46,8 +46,9 @@ aperio-app .app-actions {
   margin-left: auto;
 }
 
-/* main: the chat scrolls, the composer stays at the bottom (S3.3) */
-aperio-app > .app-main {
+/* main: the chat scrolls, the composer stays at the bottom (S3.3). Since S3.4b main
+   sits in .app-body, beside the sidebar (styles/sidebar.css). */
+aperio-app > .app-body > .app-main {
   display: grid;
   grid-template-rows: 1fr auto;
   min-height: 0;

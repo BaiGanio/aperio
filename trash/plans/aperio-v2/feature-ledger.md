@@ -87,7 +87,8 @@ its feature returns. Every row is covered by the Phase 3 table in `aperio-v2.md`
 | `streaming/` | **core** (rebuilt) | Interfaces — web UI | S3.3 — commit pending |
 | `stream-prefix-guard.js` | **core** | Interfaces — web UI | S3.3 `public/lib/stream-prefix-guard.js` (ported as is) — commit pending |
 | `memory-table.js` | **core** (rebuilt) | Memory | S3.4 — commit pending |
-| `memories.js` | **core** (rebuilt) | Memory | S3.4 — commit pending (table only; sidebar, pin, inbox stay out) |
+| `memories.js` | **core** (rebuilt) | Memory | S3.4 table + S3.4b sidebar (groups by type, as v1) — commit pending; pin, inbox stay out |
+| `lib/server/browser.js` (open the browser at start) | **core** (added 2026-11-24, developer) | Interfaces — web UI | S3.4c `src/boot/open-browser.js` — commit pending; browser pick + isolated profiles stay out |
 | `api.js` | **core** (becomes a service module) | Interfaces — web UI | S3.0 `public/services/socket-service.js` — commit pending |
 | `theme-and-timestamp.js` | **core** | Interfaces — web UI | — (S3.6) |
 | `font-scale.js` | **core** | Interfaces — web UI | — (S3.6) |

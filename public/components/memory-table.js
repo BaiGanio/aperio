@@ -1,6 +1,6 @@
 // @ts-check
-// public/components/memory-table.js - <aperio-memories>: the header button and the
-// memory table dialog (spec S3.4 §2). It reads store `memories`, `chat` (busy) and
+// public/components/memory-table.js - <aperio-memories>: the memory table dialog
+// (spec S3.4 §2; opened from the sidebar since S3.4b). It reads store `memories`, `chat` (busy) and
 // `connection`, and asks the memory service to act. It never sees the socket.
 // Built with createElement / textContent only: memory text is never parsed as HTML.
 // Rows are kept by id and rebuilt only when what they show changed; the filter
@@ -64,6 +64,8 @@ export class MemoryTable extends HTMLElement {
     this.confirming = null;
     /** Edit box text by id, kept across re-renders (a refused save keeps the text). @type {Map<string, string>} */
     this.drafts = new Map();
+    /** The row scrolled into view for this open (S3.4b). @type {string | null} */
+    this.scrolledTo = null;
   }
 
   connectedCallback() {
@@ -86,7 +88,7 @@ export class MemoryTable extends HTMLElement {
 
   build() {
     this.built = true;
-    const openBtn = button('Memories', 'mem-open', () => this.memories?.open());
+    // S3.4b: the table opens from the sidebar ("Table", or a click on one memory).
     const dialog = el('dialog');
     dialog.setAttribute('aria-label', 'Memories');
     // Esc or the close button: the store follows the dialog.
@@ -124,7 +126,7 @@ export class MemoryTable extends HTMLElement {
 
     const foot = el('div', 'mem-foot', "Newest first · up to 200 rows · edits and deletes run the same checks as the model's tools");
     dialog.append(head, tools, body, foot);
-    this.append(openBtn, dialog);
+    this.append(dialog);
     this.dialog = dialog;
     this.parts = { count, filter, info, banners, empty, table, tbody };
   }
@@ -142,6 +144,7 @@ export class MemoryTable extends HTMLElement {
       if (dialog.open) dialog.close();
       this.confirming = null;
       this.drafts.clear();
+      this.scrolledTo = null;
       return;
     }
     if (!dialog.open) dialog.showModal();
@@ -191,13 +194,19 @@ export class MemoryTable extends HTMLElement {
     }
     const pass = new Set(shown.map((r) => r.id));
     for (const [id, { tr }] of this.rowViews) tr.hidden = !pass.has(id);
+    // Opened from a sidebar click: bring that row into view, once per open.
+    const focusView = s.focus ? this.rowViews.get(s.focus) : undefined;
+    if (focusView && this.scrolledTo !== s.focus) {
+      this.scrolledTo = s.focus;
+      focusView.tr.scrollIntoView({ block: 'center' });
+    }
   }
 
   /** What a row shows; the row is rebuilt only when this changes. @param {MemoryRow} r @param {Memories} s @param {boolean} locked */
   rowKey(r, s, locked) {
     const pending = s.pending?.id === r.id ? s.pending.op : '';
     const error = s.error?.id === r.id ? s.error.message : '';
-    return [r.type, r.title, r.content, r.createdAt, s.editing === r.id, pending, error, locked, this.confirming === r.id].join('\u{1f}');
+    return [r.type, r.title, r.content, r.createdAt, s.editing === r.id, pending, error, locked, this.confirming === r.id, s.focus === r.id].join('\u{1f}');
   }
 
   /** @param {MemoryRow} r @param {Memories} s @param {boolean} locked */
@@ -205,7 +214,7 @@ export class MemoryTable extends HTMLElement {
     const api = this.memories;
     const tr = el('tr');
     const pending = s.pending?.id === r.id ? s.pending.op : null;
-    if (pending === 'delete') tr.className = 'is-pending';
+    tr.className = [pending === 'delete' ? 'is-pending' : '', s.focus === r.id ? 'is-focus' : ''].filter(Boolean).join(' ');
 
     const typeCell = el('td', 'col-type');
     typeCell.append(el('span', 'mem-type', r.type));

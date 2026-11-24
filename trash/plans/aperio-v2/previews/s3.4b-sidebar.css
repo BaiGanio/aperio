@@ -1,0 +1,116 @@
+/* previews/s3.4b-sidebar.css - the memory sidebar (spec S3.4b draft). Becomes public/styles/sidebar.css.
+ * Light DOM: every selector starts with a component element name. Tokens only. */
+
+/* the frame gains a column: sidebar | chat */
+aperio-app > .app-body {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+aperio-app > .app-body.is-collapsed { grid-template-columns: 0 1fr; }
+/* layout.css styles "aperio-app > .app-main"; the build moves that rule one level down. */
+aperio-app > .app-body > .app-main {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+aperio-app .app-toggle {
+  display: grid; place-items: center;
+  width: 30px; height: 30px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-panel); color: var(--text-muted);
+  font: inherit; font-size: var(--fs-ui); cursor: pointer;
+}
+aperio-app .app-toggle:hover { background: var(--bg-hover); color: var(--text); }
+
+aperio-sidebar {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+}
+aperio-app > .app-body.is-collapsed aperio-sidebar { visibility: hidden; }
+
+aperio-sidebar .sb-head { display: flex; align-items: center; gap: 8px; padding: 14px 14px 8px; }
+aperio-sidebar .sb-title { font-size: var(--fs-chrome); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+aperio-sidebar .sb-count { font-size: var(--fs-micro); color: var(--text-muted); padding: 1px 7px; border-radius: 999px; background: var(--bg-hover); }
+aperio-sidebar .sb-table {
+  margin-left: auto; padding: 3px 9px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-panel); color: var(--text);
+  font: inherit; font-size: var(--fs-micro); cursor: pointer;
+}
+aperio-sidebar .sb-table:hover { background: var(--bg-hover); }
+
+aperio-sidebar .sb-filter {
+  margin: 0 14px 8px; padding: 6px 9px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-input); color: var(--text);
+  font: inherit; font-size: var(--fs-chrome);
+}
+aperio-sidebar .sb-filter:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+aperio-sidebar .sb-list { overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 8px; min-height: 0; }
+aperio-sidebar .sb-item {
+  display: block; width: 100%;
+  padding: 8px 8px 9px; margin-bottom: 2px;
+  border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer;
+}
+aperio-sidebar .sb-item:hover { background: var(--bg-hover); }
+aperio-sidebar .sb-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+aperio-sidebar .sb-item.is-new { background: var(--accent-soft); }
+aperio-sidebar .sb-item-title { font-size: var(--fs-chrome); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+aperio-sidebar .sb-item-text {
+  margin-top: 2px;
+  font-size: var(--fs-micro); line-height: 1.45; color: var(--text-muted);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+aperio-sidebar .sb-item-meta { display: flex; gap: 6px; align-items: center; margin-top: 5px; font-size: var(--fs-micro); color: var(--text-muted); }
+aperio-sidebar .sb-type { padding: 0 7px; border-radius: 999px; background: var(--tag-bg); color: var(--tag-text); }
+/* groups by type (decision 2b, as v1) */
+aperio-sidebar .sb-group { margin-bottom: 6px; }
+aperio-sidebar .sb-group-head {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 7px 8px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text);
+  font: inherit; font-size: var(--fs-chrome); font-weight: 600; text-align: left; cursor: pointer;
+}
+aperio-sidebar .sb-group-head:hover { background: var(--bg-hover); }
+aperio-sidebar .sb-group-icon { width: 14px; color: var(--accent); text-align: center; }
+aperio-sidebar .sb-group-count { color: var(--text-muted); font-weight: 400; font-size: var(--fs-micro); }
+aperio-sidebar .sb-chev { margin-left: auto; color: var(--text-muted); font-size: var(--fs-micro); transition: transform var(--transition); }
+aperio-sidebar .sb-group.is-closed .sb-chev { transform: rotate(-90deg); }
+aperio-sidebar .sb-group.is-closed .sb-group-body { display: none; }
+aperio-sidebar .sb-group-body { padding-left: 14px; }
+aperio-sidebar .sb-more {
+  margin: 2px 0 0 8px; padding: 3px 0;
+  border: 0; background: transparent; color: var(--accent);
+  font: inherit; font-size: var(--fs-micro); cursor: pointer;
+}
+aperio-sidebar .sb-more:hover { text-decoration: underline; }
+aperio-sidebar .sb-empty { padding: 24px 14px; color: var(--text-muted); font-size: var(--fs-chrome); text-align: center; }
+aperio-sidebar .sb-foot { padding: 8px 14px; border-top: 1px solid var(--border); font-size: var(--fs-micro); color: var(--text-muted); }
+
+/* Narrow screens: the sidebar is a drawer over the chat, closed by default. */
+@media (max-width: 860px) {
+  aperio-app > .app-body, aperio-app > .app-body.is-collapsed { grid-template-columns: 1fr; position: relative; }
+  aperio-app > .app-body aperio-sidebar {
+    position: absolute; inset: 0 auto 0 0; z-index: 2;
+    width: min(300px, 86vw);
+    box-shadow: var(--shadow-lg);
+  }
+  aperio-app > .app-body.is-collapsed aperio-sidebar { display: none; }
+  aperio-app > .app-body .sb-scrim { position: absolute; inset: 0; z-index: 1; background: var(--backdrop); }
+  aperio-app > .app-body.is-collapsed .sb-scrim { display: none; }
+}
+@media (min-width: 861px) {
+  aperio-app > .app-body .sb-scrim { display: none; }
+}

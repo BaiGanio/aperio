@@ -3,18 +3,6 @@
 
 aperio-memories { display: contents; }
 
-aperio-memories .mem-open {
-  padding: 5px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-panel);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-chrome);
-  cursor: pointer;
-}
-aperio-memories .mem-open:hover { background: var(--bg-hover); }
-
 aperio-memories dialog {
   width: min(960px, calc(100vw - 32px));
   max-height: min(80dvh, 820px);
@@ -131,6 +119,9 @@ aperio-memories .mem-edit {
 aperio-memories .mem-edit-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; margin-top: 4px; color: var(--text-muted); font-size: var(--fs-micro); }
 
 aperio-memories tr.is-pending td { opacity: .5; }
+/* opened from a sidebar click (S3.4b) */
+aperio-memories tr.is-focus td { background: var(--accent-soft); }
+aperio-memories tr.is-focus td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 aperio-memories .mem-state { color: var(--text-muted); font-size: var(--fs-chrome); }
 aperio-memories .mem-error { margin-top: 6px; color: var(--danger); font-size: var(--fs-chrome); }
 

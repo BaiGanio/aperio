@@ -84,7 +84,7 @@ test('model → table: an ok remember/update/forget in a turn refreshes at turn_
   assert.deepEqual(posted.slice(before), [{ type: 'memories_list' }]);
 });
 
-test('no refresh: a failed tool, a read-only tool, or a closed table', () => {
+test('no refresh after a failed tool or a read-only tool', () => {
   const { store, posted, mem } = setup();
   mem.open();
   const before = posted.length;
@@ -93,13 +93,34 @@ test('no refresh: a failed tool, a read-only tool, or a closed table', () => {
   frame(store, { type: 'tool_result', turnId: 't1', id: 'c3', name: 'list', ok: true });
   frame(store, { type: 'turn_complete', turnId: 't1', status: 'completed' });
   assert.equal(posted.length, before);
-  mem.close();
-  frame(store, { type: 'tool_result', turnId: 't2', id: 'c4', name: 'remember', ok: true });
-  frame(store, { type: 'turn_complete', turnId: 't2', status: 'completed' });
-  assert.equal(posted.length, before, 'closed: the next open loads fresh rows anyway');
 });
 
-test('the socket drops with a write pending → "connection lost" on the row; back open while the table is open → refresh', () => {
+test('S3.4b: the sidebar shows rows, so a writing turn refreshes with the table closed too', () => {
+  const { store, posted } = setup();
+  frame(store, { type: 'tool_result', turnId: 't2', id: 'c4', name: 'remember', ok: true });
+  frame(store, { type: 'turn_complete', turnId: 't2', status: 'completed' });
+  assert.deepEqual(posted, [{ type: 'memories_list' }]);
+});
+
+test('S3.4b: rows load when the socket opens, table open or not (one list, no push)', () => {
+  const { store, posted } = setup({ connection: 'connecting' });
+  store.set('connection', 'open');
+  assert.deepEqual(posted, [{ type: 'memories_list' }]);
+});
+
+test('S3.4b: openAt(id) opens the table on that row; stream_start clears the "just saved" marks', () => {
+  const { store, posted, mem } = setup();
+  mem.openAt('m1');
+  assert.equal(store.get('memories').focus, 'm1');
+  assert.deepEqual(posted, [{ type: 'memories_list' }]);
+  frame(store, { type: 'memories', rows: [ROW], total: 1 });
+  frame(store, { type: 'memories', rows: [ROW, { ...ROW, id: 'm2' }], total: 2 });
+  assert.deepEqual(store.get('memories').fresh, { m2: 'saved' });
+  frame(store, { type: 'stream_start', turnId: 't3' });
+  assert.deepEqual(store.get('memories').fresh, {});
+});
+
+test('the socket drops with a write pending → "connection lost" on the row; back open → refresh', () => {
   const { store, posted, mem } = setup();
   mem.open();
   mem.drop('m1');
