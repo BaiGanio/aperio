@@ -50,7 +50,7 @@
   --bg-msg-ai:   light-dark(#ffffff, #252525);
   --border:      light-dark(#e2e0d8, #2e2e2e);
   --text:        light-dark(#1a1a1a, #e8e6e0);
-  --text-muted:  light-dark(#7a7870, #6b6860);
+  --text-muted:  light-dark(#6b6860, #8a8880); /* v1 was #7a7870 / #6b6860: contrast 4.02 / 3.31, now 5.06 / 5.19 */
   --text-user:   light-dark(#ffffff, #ffffff);
   --accent:      light-dark(#2563eb, #3b82f6);
   --accent-soft: light-dark(#eff4ff, #1e2a3d);
