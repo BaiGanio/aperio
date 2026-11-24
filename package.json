@@ -10,8 +10,8 @@
   },
   "scripts": {
     "start": "node scripts/start-app.mjs",
-    "test": "node --test",
-    "test:coverage": "c8 --reporter=text --reporter=lcov node --test",
+    "test": "node --test && node --test tests/store/memory-search.perf.js",
+    "test:coverage": "c8 --reporter=text --reporter=lcov npm test",
     "lint": "eslint .",
     "guard:size": "node scripts/guard-file-size.mjs",
     "guard:names": "node scripts/guard-duplicate-basenames.mjs",
