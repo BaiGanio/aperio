@@ -9,6 +9,9 @@ Things to look at later. Delete an entry when it is fixed or becomes an issue.
   Failed again 2026-11-13 in `npm run check` (S2.14): max 50.18 ms; green alone and on the re-run.
   Failed again 2026-11-13 in `npm run check` (S3.0): max 52.10 ms; green alone and on the re-run.
   A max-latency bar on a shared machine. Check: is the 50 ms bar too tight, or is there a real slow outlier?
+  2026-11-24 (S3.2): failed 3 of 5 full runs (max 62.61 / 77.53 ms …). **Alone: max 10.28–10.87 ms, 3/3.**
+  Cause: CPU contention — `node --test` runs files in parallel (load avg 17 on 10 cores), not the search code
+  (S3.2 touched no `src/`). Fix options: run this file alone (`--test-concurrency=1` for it) or move the bar to a perf script.
 
 ## Context / provider
 
