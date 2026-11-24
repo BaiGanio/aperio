@@ -24,10 +24,11 @@ function pair(css, name) {
   return [m[1], m[2]];
 }
 
-test('index.html links tokens, base, layout in that order; still one <aperio-app> and one script', async () => {
+test('index.html links tokens, base, layout first (then part styles); still one <aperio-app> and one script', async () => {
   const html = await read(path.join(PUBLIC_DIR, 'index.html'));
   const links = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/gi)].map((m) => m[1]);
-  assert.deepEqual(links, ['styles/tokens.css', 'styles/base.css', 'styles/layout.css']);
+  assert.deepEqual(links.slice(0, 3), ['styles/tokens.css', 'styles/base.css', 'styles/layout.css']);
+  assert.ok(links.includes('styles/chat.css'), 'S3.3 chat styles');
   assert.equal((html.match(/<aperio-app\b/g) ?? []).length, 1);
   assert.equal((html.match(/<script\b/g) ?? []).length, 1);
   assert.doesNotMatch(html, /<(header|main|aside|nav)\b/i, 'components build the frame, not index.html');

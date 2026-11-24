@@ -133,6 +133,14 @@ export function installDomStub() {
       /** @type {HTMLElement[]} */
       this.children = [];
       this.attrs = new Map();
+      const self = this;
+      const names = () => new Set(self.className.split(' ').filter(Boolean));
+      this.classList = {
+        contains: (c) => names().has(c),
+        add: (c) => { const s = names(); s.add(c); self.className = [...s].join(' '); },
+        remove: (c) => { const s = names(); s.delete(c); self.className = [...s].join(' '); },
+        toggle: (c, on) => { const s = names(); const want = on ?? !s.has(c); if (want) s.add(c); else s.delete(c); self.className = [...s].join(' '); return want; },
+      };
     }
     setAttribute(k, v) { this.attrs.set(k, String(v)); }
     getAttribute(k) { return this.attrs.get(k) ?? null; }

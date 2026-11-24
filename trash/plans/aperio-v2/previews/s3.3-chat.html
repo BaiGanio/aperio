@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en" data-theme="light"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aperio</title>
+  <link rel="stylesheet" href="../../../../public/styles/tokens.css">
+  <link rel="stylesheet" href="../../../../public/styles/base.css">
+  <link rel="stylesheet" href="../../../../public/styles/layout.css">
+  <link rel="stylesheet" href="../../../../public/styles/chat.css">
+  <link rel="icon" href="../../../../public/favicon.svg" type="image/svg+xml">
+  
+</head>
+<body>
+  <aperio-app><header class="app-header"><div class="app-logo"><span class="app-logo-mark" aria-hidden="true">A</span><span class="app-logo-name">Aperio</span></div><aperio-status role="status" aria-live="polite" data-state="open">open</aperio-status><div class="app-actions"></div></header><main class="app-main"><aperio-chat><p class="chat-empty" hidden="">Ask anything.</p><div class="chat-list"><div class="msg msg-user">hello</div><div class="note note-recall">Recalled 1: Likes coffee black</div><div class="msg msg-answer"><details class="msg-reasoning"><summary>Reasoning</summary><pre class="reasoning-text">The user asks about coffee. </pre></details><div class="md" hidden=""><div class="md-frozen"></div><div class="md-live"></div></div></div><div class="note note-tool" data-ok="true">remember "Coffee" ✓</div><div class="msg msg-answer"><div class="md"><div class="md-frozen"><h2>Coffee</h2><p>You take it <strong>black</strong>, no sugar.</p><ul><li>one cup at 8</li><li>one at 14</li></ul></div><div class="md-live"></div></div></div><div class="msg msg-user">rich</div><div class="msg msg-answer"><div class="md"><div class="md-frozen"><h2>Plan for the migration</h2><p>The <strong>store</strong> keeps every memory in one table. Here is what changes:</p><ol><li>Add a <code>signature</code> column, so a model change is <em>visible</em>.</li><li>Re-embed old rows in batches of 64.</li><li>Keep full-text search as the fallback — see <a href="https://example.com/spec?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">the spec</a>.</li></ol><ul><li>one bullet with <code>inline code</code></li><li>another bullet with <strong>bold</strong> and <em>italic</em></li></ul><pre class="md-code" data-lang="js"><code>export function search(store, query, { limit = 5 } = {}) {
+  const hits = store.fts(query).concat(store.vec(query));
+  return hits.slice(0, limit);
+}</code></pre><div class="md-table"><table><thead><tr><th>Step</th><th>Time</th><th>Risk</th></tr></thead><tbody><tr><td>backfill</td><td>4 s</td><td>low</td></tr><tr><td>reindex</td><td>2 s</td><td>medium</td></tr></tbody></table></div><blockquote><p>A quoted note: measure, do not guess.</p></blockquote></div><div class="md-live"></div></div></div></div></aperio-chat><aperio-composer><textarea class="composer-input" rows="1" placeholder="Message Aperio" aria-label="Message"></textarea><button type="button" class="composer-button">Send</button></aperio-composer></main></aperio-app>
+
+
+</body></html>

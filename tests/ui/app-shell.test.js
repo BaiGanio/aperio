@@ -1,6 +1,7 @@
 // T3.2 - <aperio-app> builds the page frame (spec S3.2 §2.2). Tiny DOM stub, no jsdom.
 // S3.0 had the connection word here; S3.2 moved it, with its four leak cases, to
-// <aperio-status> (tests/ui/status-chip.test.js).
+// <aperio-status> (tests/ui/status-chip.test.js). S3.3 replaced the empty state in main
+// with <aperio-chat> + <aperio-composer> (the empty state now lives in the chat).
 
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +26,7 @@ function mount(store) {
 }
 const byClass = (el, cls) => el.children.find((c) => c.className.split(' ').includes(cls));
 
-test('builds header (logo, <aperio-status>, actions slot) then main (empty state)', () => {
+test('builds header (logo, <aperio-status>, actions slot) then main (<aperio-chat>, <aperio-composer>)', () => {
   const el = mount(createStore({ connection: 'connecting' }));
   assert.deepEqual(el.children.map((c) => c.localName), ['header', 'main']);
   const [header, main] = el.children;
@@ -34,7 +35,19 @@ test('builds header (logo, <aperio-status>, actions slot) then main (empty state
   assert.match(byClass(header, 'app-logo').children.map((c) => c.textContent).join(''), /Aperio/);
   assert.equal(byClass(header, 'app-actions').children.length, 0, 'the actions slot starts empty (S3.5, S3.6)');
   assert.equal(main.className, 'app-main');
-  assert.match(main.children[0].textContent, /Ask anything/);
+  assert.deepEqual(main.children.map((c) => c.localName), ['aperio-chat', 'aperio-composer']);
+});
+
+test('hands the store to the chat and the composer, and the chat service to the composer', () => {
+  const store = createStore({ connection: 'connecting' });
+  const el = new AppShell();
+  el.store = store;
+  el.chat = { say: () => true, stop: () => true };
+  el.connectedCallback();
+  const [chat, composer] = el.children[1].children;
+  assert.equal(chat.store, store);
+  assert.equal(composer.store, store);
+  assert.equal(composer.chat, el.chat);
 });
 
 test('hands its store to the chip', () => {

@@ -17,7 +17,7 @@ const BACKOFF_MAX_MS = 10_000;
 
 /**
  * @param {{ store: Store, url: string, WebSocket: new (url: string) => SocketLike }} deps
- * @returns {{ send(msg: Record<string, unknown>): boolean, dispose(): void }}
+ * @returns {{ post(msg: Record<string, unknown>): boolean, dispose(): void }}
  */
 export function createSocketService(deps) {
   const { store, url, WebSocket: Socket } = deps;
@@ -74,8 +74,9 @@ export function createSocketService(deps) {
   connect();
 
   return {
-    /** Send one client message. False while not open; a bad message throws (a client bug). */
-    send(msg) {
+    /** Send one client message. False while not open; a bad message throws (a client bug).
+     *  Named post, not send: the AP8 lint guard reserves `.send(` for the raw socket. */
+    post(msg) {
       if (!ws || !isOpen || disposed) return false;
       ws.send(encodeClientFrame(msg));
       return true;

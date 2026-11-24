@@ -16,4 +16,10 @@ export default defineConfig({
   retries: 0,
   reporter: [['line']],
   use: { channel: 'chrome', headless: true, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  // perf runs last and alone: a worst-frame bar measures the machine when other
+  // workers share the CPU (tests/browser/chat.perf.spec.js).
+  projects: [
+    { name: 'ui', testIgnore: '**/*.perf.spec.js' },
+    { name: 'perf', testMatch: '**/*.perf.spec.js', dependencies: ['ui'] },
+  ],
 });

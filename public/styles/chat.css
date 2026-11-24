@@ -1,0 +1,167 @@
+/* public/styles/chat.css - chat list, messages, composer (spec S3.3).
+ * Light DOM: every selector starts with a component element name. Tokens only. */
+
+aperio-chat {
+  display: block;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+aperio-chat .chat-empty {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 30vh 16px 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--fs-secondary);
+}
+
+aperio-chat .chat-empty[hidden] { display: none; }
+
+aperio-chat .chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 20px 16px 24px;
+}
+
+aperio-chat .msg {
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-size: var(--fs-reading);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+aperio-chat .msg-user {
+  align-self: flex-end;
+  background: var(--bg-msg-user);
+  color: var(--text-user);
+  white-space: pre-wrap;
+}
+
+aperio-chat .msg-answer {
+  align-self: flex-start;
+  background: var(--bg-msg-ai);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+aperio-chat .msg-answer.is-aborted { border-style: dashed; }
+aperio-chat .msg-answer .md[hidden] { display: none; }
+
+aperio-chat .msg-reasoning { margin-bottom: 6px; color: var(--text-muted); font-size: var(--fs-chrome); }
+aperio-chat .msg-reasoning summary { cursor: pointer; }
+aperio-chat .msg-reasoning .reasoning-text {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  font-family: var(--font-sans);
+  font-size: var(--fs-chrome);
+}
+
+aperio-chat .note {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--tag-bg);
+  color: var(--tag-text);
+  font-size: var(--fs-micro);
+}
+
+aperio-chat .note-tool[data-ok="true"] { color: var(--ok); }
+aperio-chat .note-tool[data-ok="false"],
+aperio-chat .note-error,
+aperio-chat .note-lost { color: var(--danger); }
+
+/* markdown inside an answer */
+aperio-chat .md > div > :first-child { margin-top: 0; }
+aperio-chat .md p,
+aperio-chat .md ul,
+aperio-chat .md ol,
+aperio-chat .md pre,
+aperio-chat .md blockquote,
+aperio-chat .md .md-table { margin: 0 0 10px; }
+aperio-chat .md h1,
+aperio-chat .md h2,
+aperio-chat .md h3 { margin: 14px 0 6px; line-height: 1.3; }
+aperio-chat .md h1 { font-size: var(--fs-reading); font-weight: 700; }
+aperio-chat .md h2 { font-size: var(--fs-reading); font-weight: 600; }
+aperio-chat .md h3 { font-size: var(--fs-secondary); font-weight: 600; }
+aperio-chat .md ul,
+aperio-chat .md ol { padding-left: 22px; }
+aperio-chat .md code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-grid);
+  background: var(--bg-hover);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+aperio-chat .md pre {
+  overflow-x: auto;
+  padding: 10px 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+aperio-chat .md pre code { padding: 0; background: none; }
+aperio-chat .md pre.md-open { border-style: dashed; }
+aperio-chat .md blockquote { padding-left: 12px; border-left: 3px solid var(--border); color: var(--text-muted); }
+aperio-chat .md hr { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
+aperio-chat .md a { color: var(--accent); }
+aperio-chat .md .md-table { overflow-x: auto; }
+aperio-chat .md table { border-collapse: collapse; font-size: var(--fs-grid); }
+aperio-chat .md th,
+aperio-chat .md td { padding: 4px 10px; border: 1px solid var(--border); text-align: left; }
+aperio-chat .md th { font-size: var(--fs-grid-head); background: var(--bg-hover); }
+aperio-chat .md .align-center { text-align: center; }
+aperio-chat .md .align-right { text-align: right; }
+
+aperio-composer {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 10px 16px 16px;
+}
+
+aperio-composer .composer-input {
+  flex: 1;
+  min-height: 42px;
+  max-height: 40vh;
+  field-sizing: content;
+  resize: none;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: var(--fs-ui);
+  color: var(--text);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+aperio-composer .composer-input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+aperio-composer .composer-input:disabled { opacity: .6; }
+
+aperio-composer .composer-button {
+  height: 42px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  color: var(--text-user);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: opacity var(--transition);
+}
+
+aperio-composer .composer-button.is-stop { background: var(--danger); }
+aperio-composer .composer-button:disabled { opacity: .5; cursor: default; }

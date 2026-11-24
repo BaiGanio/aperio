@@ -100,7 +100,7 @@ const BROWSER_GLOBALS = Object.fromEntries(
     'AbortController', 'AbortSignal', 'CustomEvent', 'Event', 'EventTarget', 'HTMLElement', 'TextDecoder',
     'TextEncoder', 'URL', 'URLSearchParams', 'WebSocket', 'addEventListener', 'clearInterval', 'clearTimeout',
     'console', 'customElements', 'document', 'location', 'queueMicrotask', 'removeEventListener',
-    'requestAnimationFrame', 'setInterval', 'setTimeout', 'structuredClone', 'window',
+    'requestAnimationFrame', 'cancelAnimationFrame', 'setInterval', 'setTimeout', 'structuredClone', 'window',
   ].map((name) => [name, 'readonly']),
 );
 // Flat config merges globals: switch the Node-only ones off for public/.

@@ -46,18 +46,12 @@ aperio-app .app-actions {
   margin-left: auto;
 }
 
+/* main: the chat scrolls, the composer stays at the bottom (S3.3) */
 aperio-app > .app-main {
+  display: grid;
+  grid-template-rows: 1fr auto;
   min-height: 0;
-  overflow-y: auto;
-}
-
-aperio-app .app-empty {
-  max-width: 820px;
-  margin: 0 auto;
-  padding: 30vh 16px 0;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: var(--fs-secondary);
+  overflow: hidden;
 }
 
 aperio-status {

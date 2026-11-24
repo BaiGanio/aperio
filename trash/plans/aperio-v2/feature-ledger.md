@@ -80,12 +80,12 @@ its feature returns. Every row is covered by the Phase 3 table in `aperio-v2.md`
 
 | Script | v2 status | Feature row | Ported in |
 |---|---|---|---|
-| `chat.js` | **core** (rebuilt) | Interfaces — web UI | — (S3.3) |
-| `input-bar.js` | **core** (rebuilt) | Interfaces — web UI | — (S3.3) |
-| `markdown.js` | **core** (rebuilt) | Interfaces — web UI | — (S3.3) |
-| `rendering.js` | **core** (rebuilt) | Interfaces — web UI | — (S3.3) |
-| `streaming/` | **core** (rebuilt) | Interfaces — web UI | — (S3.3) |
-| `stream-prefix-guard.js` | **core** | Interfaces — web UI | — (S3.3) |
+| `chat.js` | **core** (rebuilt) | Interfaces — web UI | S3.3 — commit pending |
+| `input-bar.js` | **core** (rebuilt) | Interfaces — web UI | S3.3 — commit pending |
+| `markdown.js` | **core** (rebuilt) | Interfaces — web UI | S3.3 — commit pending |
+| `rendering.js` | **core** (rebuilt) | Interfaces — web UI | S3.3 — commit pending |
+| `streaming/` | **core** (rebuilt) | Interfaces — web UI | S3.3 — commit pending |
+| `stream-prefix-guard.js` | **core** | Interfaces — web UI | S3.3 `public/lib/stream-prefix-guard.js` (ported as is) — commit pending |
 | `memory-table.js` | **core** (rebuilt) | Memory | — (S3.4) |
 | `memories.js` | **core** (rebuilt) | Memory | — (S3.4) |
 | `api.js` | **core** (becomes a service module) | Interfaces — web UI | S3.0 `public/services/socket-service.js` — commit pending |

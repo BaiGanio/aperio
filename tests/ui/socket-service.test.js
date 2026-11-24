@@ -98,7 +98,7 @@ describe('reconnect with backoff', () => {
     lastSocket().open();
     assert.equal(store.get('connection'), 'open');
     assert.equal(store.get('theme'), 'changed');
-    assert.equal(service.send({ type: 'stop' }), true);
+    assert.equal(service.post({ type: 'stop' }), true);
     assert.equal(FakeWebSocket.instances[0].sent.length, 0);
     assert.equal(lastSocket().sent.length, 1);
   });
@@ -143,15 +143,15 @@ describe('send', () => {
   test('while open: true, and the wire holds the encoded frame', () => {
     start();
     lastSocket().open();
-    assert.equal(service.send({ type: 'chat', turnId: 't1', text: 'hello' }), true);
+    assert.equal(service.post({ type: 'chat', turnId: 't1', text: 'hello' }), true);
     assert.deepEqual(JSON.parse(lastSocket().sent[0]), { type: 'chat', turnId: 't1', text: 'hello' });
   });
 
   test('while connecting or closed: false, nothing sent', () => {
     start();
-    assert.equal(service.send({ type: 'stop' }), false);
+    assert.equal(service.post({ type: 'stop' }), false);
     lastSocket().drop();
-    assert.equal(service.send({ type: 'stop' }), false);
+    assert.equal(service.post({ type: 'stop' }), false);
     assert.equal(FakeWebSocket.instances.every((s) => s.sent.length === 0), true);
   });
 
@@ -160,7 +160,7 @@ describe('send', () => {
     lastSocket().open();
     let ok;
     try {
-      ok = service.send({ type: 'chat', text: 'no turn id' });
+      ok = service.post({ type: 'chat', text: 'no turn id' });
     } catch {
       ok = 'threw'; // a client bug may throw, like encodeServerFrame; it may also return false
     }
@@ -192,6 +192,6 @@ describe('dispose', () => {
     lastSocket().open();
     service.dispose();
     service.dispose();
-    assert.equal(service.send({ type: 'stop' }), false);
+    assert.equal(service.post({ type: 'stop' }), false);
   });
 });
