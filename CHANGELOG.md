@@ -9,6 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.70.1] — 2026-12-04
+
+### Fixed
+- cap the Aperio pod at 5.5Gi to fit the Pi's free memory
+- make the k3s Pi 5 deploy runnable with local Gemma 4 E2B at 8K
+
+---
+
 ### Fixed
 - the k3s deploy for the Raspberry Pi 5 can now start. The committed example
   secret held `aperio_secret`, the password Aperio refuses at startup, so the pod
