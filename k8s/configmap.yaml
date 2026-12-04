@@ -31,7 +31,14 @@ data:
   #   claude-code  → uses Claude Pro/Max via Agent SDK
   #   codex        → uses Codex CLI
   #
-  AI_PROVIDER: "llamacpp"
+  # Cloud test (2026-12-04): DeepSeek with everything on — tools, schemas,
+  # memories, full identity. Back to the Pi model: set "llamacpp" here,
+  # APERIO_TOOLS "off" below, and restore the seed-identity init container
+  # in aperio.yaml.
+  AI_PROVIDER: "deepseek"
+  # Current name; the legacy "deepseek-v4-flash" is an alias for it.
+  DEEPSEEK_MODEL: "deepseek-flash"
+  # AI_PROVIDER: "llamacpp"
   # LLAMACPP_BASE_URL: "http://192.168.1.100:8080"
 
   # ── Local model (Raspberry Pi 5, 8 GB) ──────────────────────
@@ -68,10 +75,10 @@ data:
   LLAMACPP_THREADS: "3"
   # No hidden reasoning before each answer: shorter turns, less CPU and heat.
   LLAMACPP_THINKING: "off"
-  # Plain chat assistant for now: no tool schemas and no memory pointer in the
-  # prompt (~2.6K fewer tokens, ~90 s less per cold turn at the Pi's ~30
-  # tokens/s). "remember that ..." is still saved. Set "on" to give tools back.
-  APERIO_TOOLS: "off"
+  # "on": full tool schemas, memory pointer and self-notes preload (cloud test).
+  # "off" makes it a plain chat assistant for the Pi's local model: ~2.6K fewer
+  # prompt tokens, ~90 s less per cold turn at the Pi's ~30 tokens/s.
+  APERIO_TOOLS: "on"
   # Always-on server: never stop when the last browser tab closes.
   IDLE_SHUTDOWN: "off"
 
