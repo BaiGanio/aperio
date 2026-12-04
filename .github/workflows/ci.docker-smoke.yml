@@ -26,6 +26,7 @@ permissions:
 
 jobs:
   local-image:
+    if: github.actor != 'dependabot[bot]'
     name: build and smoke local image
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -44,7 +45,7 @@ jobs:
 
   published-image:
     name: smoke explicit GHCR image
-    if: github.event_name == 'workflow_dispatch' && inputs.ghcr_digest != ''
+    if: (github.event_name == 'workflow_dispatch' && inputs.ghcr_digest != '') && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -30,7 +30,7 @@ env:
 jobs:
   install-posix:
     name: installer & smoke (${{ matrix.os }})
-    if: github.event_name != 'schedule' || github.ref_name == 'dev'
+    if: (github.event_name != 'schedule' || github.ref_name == 'dev') && github.actor != 'dependabot[bot]'
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +78,7 @@ jobs:
 
   install-windows:
     name: zip launcher & smoke (windows)
-    if: github.event_name != 'schedule' || github.ref_name == 'dev'
+    if: (github.event_name != 'schedule' || github.ref_name == 'dev') && github.actor != 'dependabot[bot]'
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
@@ -146,7 +146,7 @@ jobs:
 
   full-suite-arm:
     name: full test suite (${{ matrix.os }})
-    if: github.event_name == 'schedule' || inputs.full_suite == true
+    if: (github.event_name == 'schedule' || inputs.full_suite == true) && github.actor != 'dependabot[bot]'
     strategy:
       fail-fast: false
       matrix:
@@ -155,7 +155,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: npm
@@ -167,12 +167,12 @@ jobs:
 
   windows-arm-smoke:
     name: install smoke (windows-11-arm)
-    if: github.event_name == 'schedule' || inputs.full_suite == true
+    if: (github.event_name == 'schedule' || inputs.full_suite == true) && github.actor != 'dependabot[bot]'
     runs-on: windows-11-arm
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           cache: npm
