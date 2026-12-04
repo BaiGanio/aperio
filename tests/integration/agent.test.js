@@ -254,6 +254,32 @@ describe("createAgent initialization", () => {
     assert.ok(agent.warmCache, "Agent should have warmCache");
   });
 
+  test("APERIO_TOOLS=off makes the agent a plain chat assistant: no tools, no tool schemas in the startup cost", async (t) => {
+    stubMcpTransport(t);
+    const prev = process.env.APERIO_TOOLS;
+    process.env.APERIO_TOOLS = "off";
+    t.after(() => { if (prev === undefined) delete process.env.APERIO_TOOLS; else process.env.APERIO_TOOLS = prev; });
+
+    const agent = await createAgent({ root: FAKE_ROOT, version: "1.0.0" });
+
+    assert.equal(agent.NO_TOOLS, true);
+    assert.equal(agent.toolsEnabled, false);
+    assert.deepEqual(agent.getOpenAiTools(), []);
+    assert.equal(agent.getStartupBreakdown().toolSchemas, 0);
+  });
+
+  test("tools stay on unless APERIO_TOOLS is exactly off", async (t) => {
+    stubMcpTransport(t);
+    const prev = process.env.APERIO_TOOLS;
+    process.env.APERIO_TOOLS = "on";
+    t.after(() => { if (prev === undefined) delete process.env.APERIO_TOOLS; else process.env.APERIO_TOOLS = prev; });
+
+    const agent = await createAgent({ root: FAKE_ROOT, version: "1.0.0" });
+
+    assert.equal(agent.NO_TOOLS, false);
+    assert.equal(agent.toolsEnabled, true);
+  });
+
   test("createAgent handles missing prompts directory gracefully", async (t) => {
     stubMcpTransport(t);
     

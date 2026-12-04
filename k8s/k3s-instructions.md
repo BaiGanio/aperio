@@ -352,6 +352,16 @@ sections. `deploy.sh` builds the `aperio-identity` ConfigMap from it, and the
 in the app's identity editor therefore survive restarts; delete a file in
 `/app/var/id/` to re-seed it.
 
+#### Chat-only mode and the model test
+
+The Pi's CPU reads the prompt at only ~30 tokens/s with Qwen3.5-2B (measured
+from `prompt eval time` in `var/llamacpp/server.log`), so every startup token
+costs time. `APERIO_TOOLS=off` runs Aperio as a plain chat assistant — no tool
+schemas and no memory pointer — leaving only the ~600-token compact identity.
+`"remember that …"` is still saved by Aperio itself. The ConfigMap also tests
+`unsloth/Qwen3-1.7B-GGUF:UD-Q4_K_XL` at 16K against Qwen3.5-2B: compare the
+`prompt eval` tokens/s of each.
+
 #### CPU and heat
 
 The pod is capped at 3 of the Pi's 4 cores, and the ConfigMap sets

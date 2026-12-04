@@ -39,6 +39,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
   startup prompt before each cold turn. An init container seeds it into the
   `var/id/` overlay only when missing, so identity-editor changes survive restarts.
 
+- `APERIO_TOOLS` (`on` | `off`, default `on`): `off` runs Aperio as a plain chat
+  assistant — no tool schemas and no memory pointer, the toolless mode a model without
+  tool support already gets. For hardware where every prompt token costs real time;
+  the k3s Pi ConfigMap sets it, and tests Qwen3-1.7B at 16K against Qwen3.5-2B.
+
 ### Changed
 - the k3s ConfigMap serves Qwen3.5-2B (`unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL`, 1.34 GB)
   instead of Gemma 4 E2B (2.62 GB) as the Pi's low-footprint model, at a 32K window

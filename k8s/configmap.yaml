@@ -52,15 +52,26 @@ data:
   # cache (2 KV heads x 256 dims, f16) = ~12 KB/token, ~0.4 GB at 32K.
   # Gemma 4 E2B needs ~168 KB/token (~5.4 GB at 32K): if you switch back to
   # Gemma, set both values back to 8192 or the pod is OOM-killed.
-  LLAMACPP_MODEL: "unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL"
+  #
+  # TEST (2026-12-04): the Pi read Qwen3.5-2B's prompt at only ~30 tokens/s.
+  # Qwen3-1.7B (1.1 GB) is a plain-attention model of the same class; compare
+  # its "prompt eval time" in var/llamacpp/server.log. Its KV cache is larger
+  # (28 layers x 8 KV heads x 128 dims, f16 = ~112 KB/token), so 16K here
+  # (~1.8 GB), not 32K (~3.6 GB). Qwen3.5-2B goes back with 32768.
+  LLAMACPP_MODEL: "unsloth/Qwen3-1.7B-GGUF:UD-Q4_K_XL"
+  # LLAMACPP_MODEL: "unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL"
   # LLAMACPP_MODEL: "unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL"
-  LLAMACPP_SERVE_CTX: "32768"
-  LLAMACPP_CTX: "32768"
+  LLAMACPP_SERVE_CTX: "16384"
+  LLAMACPP_CTX: "16384"
   # Match the pod's 3-core CPU limit in aperio.yaml: llama.cpp otherwise starts
   # one thread per host core (4) and they contend for 3 cores' quota.
   LLAMACPP_THREADS: "3"
   # No hidden reasoning before each answer: shorter turns, less CPU and heat.
   LLAMACPP_THINKING: "off"
+  # Plain chat assistant for now: no tool schemas and no memory pointer in the
+  # prompt (~2.6K fewer tokens, ~90 s less per cold turn at the Pi's ~30
+  # tokens/s). "remember that ..." is still saved. Set "on" to give tools back.
+  APERIO_TOOLS: "off"
   # Always-on server: never stop when the last browser tab closes.
   IDLE_SHUTDOWN: "off"
 
