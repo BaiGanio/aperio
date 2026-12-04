@@ -10,6 +10,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 
+
+## [0.70.2] — 2026-12-04
+
+### Fixed
+- wait on rollout status in deploy.sh, not on a pod selector that is still empty
+
+---
+
 ## [0.70.1] — 2026-12-04
 
 ### Fixed
