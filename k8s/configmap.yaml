@@ -35,12 +35,21 @@ data:
   # LLAMACPP_BASE_URL: "http://192.168.1.100:8080"
 
   # ── Local model (Raspberry Pi 5, 8 GB) ──────────────────────
-  # Gemma 4 E2B fits the Pi's RAM. 8K context to start: the KV cache grows
-  # ~1.3 GB per 8K (catalog worst case) and llama-server reserves it at load,
-  # so a window that does not fit gets the pod OOM-killed in a loop. Raise
-  # both values together, and the pod memory limit in aperio.yaml, only after
-  # measuring the real KV size on the Pi (issue #617).
-  LLAMACPP_MODEL: "unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL"
+  # Qwen3.5-2B (1.34 GB weights, +0.67 GB image projector): about half of Gemma 4
+  # E2B (2.62 GB). Its hybrid design keeps the per-token KV cache small too, so
+  # it is the low-footprint default for the Pi. It can call tools and see
+  # images; smaller models skip tools like recall more often.
+  # Switch back to Gemma by swapping the two LLAMACPP_MODEL lines, then
+  #   kubectl apply -f configmap.yaml && kubectl -n aperio rollout restart deploy/aperio
+  # Only one main model is served at a time: two resident models do not fit
+  # the pod's 5.5Gi limit. A value saved in Web UI → Settings beats this line.
+  #
+  # The context window: llama-server reserves the KV cache when it loads the
+  # model, so a window that does not fit gets the pod OOM-killed in a loop.
+  # Raise both values together, and the pod memory limit in aperio.yaml, only
+  # after measuring on the Pi (issue #617).
+  LLAMACPP_MODEL: "unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL"
+  # LLAMACPP_MODEL: "unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL"
   LLAMACPP_SERVE_CTX: "8192"
   LLAMACPP_CTX: "8192"
   # Match the pod's 3-core CPU limit in aperio.yaml: llama.cpp otherwise starts

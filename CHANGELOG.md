@@ -20,6 +20,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
   sets `LLAMACPP_THREADS=3` (matching the pod's 3-core cap) and
   `LLAMACPP_THINKING=off`.
 
+### Changed
+- the k3s ConfigMap serves Qwen3.5-2B (`unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL`, 1.34 GB)
+  instead of Gemma 4 E2B (2.62 GB) as the Pi's low-footprint model; the Gemma line
+  stays in the file, commented, to switch back.
+
 
 ## [0.70.1] — 2026-12-04
 

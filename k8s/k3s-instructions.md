@@ -91,7 +91,7 @@ under `k8s/`). Copy them to the Pi before deploying.
 |------|----------------|------|
 | `namespace.yaml` | `aperio` namespace | — |
 | `secrets.yaml` | Reference only — `deploy.sh` creates `aperio-secrets` with a random Postgres password | — |
-| `configmap.yaml` | First-boot defaults: local llama.cpp with Gemma 4 E2B at 8K context, local embeddings, LAN host name — overridable via Web UI | — |
+| `configmap.yaml` | First-boot defaults: local llama.cpp with Qwen3.5-2B at 8K context (Gemma 4 E2B as a commented alternative), 3 threads, thinking off, local embeddings, LAN host name — overridable via Web UI | — |
 | `postgres.yaml` | **StatefulSet** (pgvector/pg16, 5Gi PVC) + **headless Service** | container: 5432, svc: **5432** |
 | `postgres-nodeport.yaml` | **NodePort** (optional, for external DB access) | host: **30808** → container: **5432** |
 | `aperio.yaml` | **Deployment** (1 replica, 4Gi request / 5.5Gi limit, 3-core CPU cap — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
@@ -309,10 +309,17 @@ always beat ConfigMap/env defaults.
 
 #### Local model sizing (Pi 5, 8 GB)
 
-The ConfigMap runs `unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL` with
-`LLAMACPP_SERVE_CTX=8192` and `LLAMACPP_CTX=8192`. llama-server runs inside the
-Aperio pod and reserves its whole KV cache when it loads the model, so the
-pod memory limit must hold the model, the cache, and the Node server:
+The ConfigMap runs `unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL` (1.34 GB weights +
+0.67 GB image projector) with `LLAMACPP_SERVE_CTX=8192` and `LLAMACPP_CTX=8192`.
+`unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL` (2.62 GB) is the commented
+alternative: swap the two `LLAMACPP_MODEL` lines, `kubectl apply -f
+configmap.yaml`, then `kubectl -n aperio rollout restart deploy/aperio`. Only one
+main model is served at a time — two resident models do not fit the pod limit.
+
+llama-server runs inside the Aperio pod and reserves its whole KV cache when it
+loads the model, so the pod memory limit must hold the model, the cache, and the
+Node server. The Gemma 4 E2B budget (the larger of the two; measured on the Pi:
+about 3 GB for the whole pod at 8K):
 
 | Context | KV cache (catalog worst case, 168 KB/token) | + model (2.6 GB) |
 |---|---|---|
