@@ -190,6 +190,13 @@ spec:
               value: "false"
             - name: ENABLE_AUTOCOMPLETE_GENERATION
               value: "false"
+            # The rest of that prompt is Open WebUI's built-in tools (time, notes,
+            # chats, knowledge, files, channels, …): native function calling
+            # injects their schemas into EVERY request, ~5K tokens even after
+            # the switches above. Legacy mode sends no built-in tools — plain
+            # chat. Docs: "The only value that changes behavior is \"legacy\"".
+            - name: DEFAULT_MODEL_PARAMS
+              value: '{"function_calling":"legacy"}'
             # Without this, values already saved in Open WebUI's DB win over
             # the env vars above. Side effect: Admin Panel changes to these
             # settings reset on restart — change them here instead.
