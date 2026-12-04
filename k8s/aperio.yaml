@@ -118,10 +118,17 @@ spec:
             # readOnlyRootFilesystem also seals /tmp; give it a scratch mount.
             - name: tmp
               mountPath: /tmp
+          # The kubelet probes with Host: <pod-ip>:31337, which Aperio's DNS-rebinding
+          # guard (lib/helpers/netGuard.js) rejects with 403 — the pod never turns
+          # Ready and the liveness probe restarts it mid-bootstrap. Probe as
+          # localhost, which the guard always allows.
           readinessProbe:
             httpGet:
               path: /
               port: 31337
+              httpHeaders:
+                - name: Host
+                  value: localhost
             initialDelaySeconds: 30
             periodSeconds: 10
             timeoutSeconds: 5
@@ -129,6 +136,9 @@ spec:
             httpGet:
               path: /
               port: 31337
+              httpHeaders:
+                - name: Host
+                  value: localhost
             initialDelaySeconds: 60
             periodSeconds: 30
             timeoutSeconds: 5
