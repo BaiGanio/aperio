@@ -39,19 +39,23 @@ data:
   # E2B (2.62 GB). Its hybrid design keeps the per-token KV cache small too, so
   # it is the low-footprint default for the Pi. It can call tools and see
   # images; smaller models skip tools like recall more often.
-  # Switch back to Gemma by swapping the two LLAMACPP_MODEL lines, then
+  # Switch back to Gemma by swapping the two LLAMACPP_MODEL lines and setting
+  # both context values below to "8192", then
   #   kubectl apply -f configmap.yaml && kubectl -n aperio rollout restart deploy/aperio
   # Only one main model is served at a time: two resident models do not fit
   # the pod's 5.5Gi limit. A value saved in Web UI → Settings beats this line.
   #
   # The context window: llama-server reserves the KV cache when it loads the
   # model, so a window that does not fit gets the pod OOM-killed in a loop.
-  # Raise both values together, and the pod memory limit in aperio.yaml, only
-  # after measuring on the Pi (issue #617).
+  # Aperio's own startup prompt is ~8.2K tokens, so 8K leaves no room to chat.
+  # 32K is cheap on Qwen3.5-2B: only 6 of its 24 layers keep a growing KV
+  # cache (2 KV heads x 256 dims, f16) = ~12 KB/token, ~0.4 GB at 32K.
+  # Gemma 4 E2B needs ~168 KB/token (~5.4 GB at 32K): if you switch back to
+  # Gemma, set both values back to 8192 or the pod is OOM-killed.
   LLAMACPP_MODEL: "unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL"
   # LLAMACPP_MODEL: "unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL"
-  LLAMACPP_SERVE_CTX: "8192"
-  LLAMACPP_CTX: "8192"
+  LLAMACPP_SERVE_CTX: "32768"
+  LLAMACPP_CTX: "32768"
   # Match the pod's 3-core CPU limit in aperio.yaml: llama.cpp otherwise starts
   # one thread per host core (4) and they contend for 3 cores' quota.
   LLAMACPP_THREADS: "3"

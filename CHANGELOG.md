@@ -22,8 +22,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - the k3s ConfigMap serves Qwen3.5-2B (`unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL`, 1.34 GB)
-  instead of Gemma 4 E2B (2.62 GB) as the Pi's low-footprint model; the Gemma line
-  stays in the file, commented, to switch back.
+  instead of Gemma 4 E2B (2.62 GB) as the Pi's low-footprint model, at a 32K window
+  (Aperio's ~8.2K-token startup prompt left no room to chat at 8K; Qwen3.5-2B's
+  hybrid layers cost ~12 KB/token, ~0.4 GB at 32K). The Gemma line stays in the
+  file, commented, to switch back — at 8K.
 
 
 ## [0.70.1] — 2026-12-04
