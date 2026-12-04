@@ -49,6 +49,33 @@ spec:
       labels:
         app: aperio
     spec:
+      # Seeds the compact Pi identity (k8s/identity-compact/, ~600 tokens in
+      # place of the bundled ~5,400) into Aperio's identity overlay, var/id/.
+      # Aperio reads var/id/<file> before the bundled id/<file>. Only missing
+      # files are copied, so an edit made in the app's identity editor survives
+      # restarts; delete a file in var/id/ to re-seed it from the ConfigMap.
+      # deploy.sh builds the aperio-identity ConfigMap from those files.
+      initContainers:
+        - name: seed-identity
+          image: ghcr.io/baiganio/aperio:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              mkdir -p /app/var/id
+              for f in /identity/*.md; do
+                t="/app/var/id/$(basename "$f")"
+                if [ -e "$t" ]; then echo "keep $t"; else cp "$f" "$t" && echo "seeded $t"; fi
+              done
+          securityContext:
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: var
+              mountPath: /app/var
+            - name: identity
+              mountPath: /identity
+              readOnly: true
       containers:
         - name: aperio
           # Built in GitHub CI, pushed to ghcr.io
@@ -156,6 +183,9 @@ spec:
             claimName: aperio-var
         - name: tmp
           emptyDir: {}
+        - name: identity
+          configMap:
+            name: aperio-identity
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

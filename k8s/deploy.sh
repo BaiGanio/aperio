@@ -50,6 +50,11 @@ ensure_secrets() {
 apply namespace.yaml
 ensure_secrets
 apply configmap.yaml
+# The compact Pi identity, seeded into var/id/ by aperio.yaml's init container.
+echo "→ Building configmap aperio-identity from identity-compact/ ..."
+"$KUBECTL" -n aperio create configmap aperio-identity \
+  --from-file="$SCRIPT_DIR/identity-compact/" --dry-run=client -o yaml \
+  | "$KUBECTL" apply -f -
 apply postgres.yaml
 # Optional — uncomment if you need external DB access:
 # apply postgres-nodeport.yaml

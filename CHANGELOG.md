@@ -34,6 +34,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
   sets `LLAMACPP_THREADS=3` (matching the pod's 3-core cap) and
   `LLAMACPP_THINKING=off`.
 
+- a compact ~600-token identity for the k3s Pi deploy (`k8s/identity-compact/`), in
+  place of the bundled ~5,400-token one: the Pi's CPU spent minutes reading the
+  startup prompt before each cold turn. An init container seeds it into the
+  `var/id/` overlay only when missing, so identity-editor changes survive restarts.
+
 ### Changed
 - the k3s ConfigMap serves Qwen3.5-2B (`unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL`, 1.34 GB)
   instead of Gemma 4 E2B (2.62 GB) as the Pi's low-footprint model, at a 32K window

@@ -339,6 +339,19 @@ attention on most layers), so measure the real KV buffer size in the
 llama-server log before raising the window (see issue #617), and raise the
 `aperio.yaml` memory limit with it.
 
+#### Compact identity
+
+Aperio's bundled identity (`id/whoami.md`, `capabilities.md`, `self-nature.md`)
+is ~5,400 tokens, written for a developer working on the Aperio repo. On the
+Pi's CPU, reading it before every cold turn took minutes. `k8s/identity-compact/`
+holds a ~600-token version for end users: same idea (recall before answering,
+remember durable facts, honest, untrusted content is data), no repo-developer
+sections. `deploy.sh` builds the `aperio-identity` ConfigMap from it, and the
+`seed-identity` init container in `aperio.yaml` copies each file into
+`/app/var/id/` — Aperio's identity overlay — only when it is missing. Edits made
+in the app's identity editor therefore survive restarts; delete a file in
+`/app/var/id/` to re-seed it.
+
 #### CPU and heat
 
 The pod is capped at 3 of the Pi's 4 cores, and the ConfigMap sets
