@@ -253,7 +253,7 @@ Maximum tools attached per turn on a small-window model (see APERIO_SMALL_WINDOW
 
 select · tier 1 (Settings UI, restart to apply) · default: `on` · options: `on | off` · advanced
 
-on (default): the model is offered tools (recall, remember, files, …) and the memory pointer. off: plain chat assistant — no tool schemas and no memory pointer in the prompt, the same mode Aperio uses for a model that cannot call tools; "remember that …" is still saved by Aperio itself. For very slow hardware, where every prompt token costs real time (a Raspberry Pi reads ~30 tokens/s). Restart to apply.
+on (default): the model is offered tools (recall, remember, files, …) and the memory pointer. off: plain chat assistant — no tool schemas, no memory pointer and no preloaded self-notes in the prompt (the toolless mode a model that cannot call tools gets, minus the self-notes); "remember that …" is still saved by Aperio itself. For very slow hardware, where every prompt token costs real time (a Raspberry Pi reads ~30 tokens/s). Restart to apply.
 
 #### `APERIO_TOOL_PIN_TURNS`
 

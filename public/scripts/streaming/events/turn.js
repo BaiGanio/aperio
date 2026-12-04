@@ -265,7 +265,11 @@ onStreamEvent("stream_end", (msg) => {
     const finalText = streamingText || msg.text;
     removeThinking();
     removeToolIndicator();
-    addMessage("ai", finalText);
+    // Render through the same finalizer as a streamed answer so the stats line
+    // (tokens, time, ⚡P/💨G tok/s) is not lost on this path — addMessage() has
+    // no stats. Toolless thinking models land here: their answer arrives whole
+    // in stream_end instead of as token events.
+    finalizeStreamingBubble(createStreamingBubble(_nextBubbleAgent), finalText, responseStats);
     settleTurnTimer();
     window.Aperio?.tts?.speak(finalText);
     window.Aperio?.voice?.onStreamEnd?.();

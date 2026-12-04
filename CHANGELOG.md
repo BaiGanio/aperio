@@ -9,6 +9,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Fixed
+- the answer's stats line (tokens, time, ⚡P/💨G tok/s) was dropped when the answer
+  arrived whole in `stream_end` instead of as streamed tokens — the path toolless
+  thinking models take. It now renders through the same finalizer as a streamed answer.
+
 
 ## [0.71.0] — 2026-12-04
 
@@ -40,8 +45,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
   `var/id/` overlay only when missing, so identity-editor changes survive restarts.
 
 - `APERIO_TOOLS` (`on` | `off`, default `on`): `off` runs Aperio as a plain chat
-  assistant — no tool schemas and no memory pointer, the toolless mode a model without
-  tool support already gets. For hardware where every prompt token costs real time;
+  assistant — no tool schemas, no memory pointer and no preloaded self-notes (the
+  toolless mode a model without tool support already gets, minus the self-notes). For hardware where every prompt token costs real time;
   the k3s Pi ConfigMap sets it, and tests Qwen3-1.7B at 16K against Qwen3.5-2B.
 
 ### Changed
