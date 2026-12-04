@@ -92,7 +92,7 @@ under `k8s/`). Copy them to the Pi before deploying.
 | `configmap.yaml` | First-boot defaults: local llama.cpp with Gemma 4 E2B at 8K context, local embeddings, LAN host name — overridable via Web UI | — |
 | `postgres.yaml` | **StatefulSet** (pgvector/pg16, 5Gi PVC) + **headless Service** | container: 5432, svc: **8008** |
 | `postgres-nodeport.yaml` | **NodePort** (optional, for external DB access) | host: **30808** → svc: **8008** |
-| `aperio.yaml` | **Deployment** (1 replica, 4Gi request / 6Gi limit — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
+| `aperio.yaml` | **Deployment** (1 replica, 4Gi request / 5.5Gi limit — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
 | `ingress.yaml` | **Traefik IngressRoute** (k3s-native) | host: **80** → svc: **31337** |
 | `deploy.sh` | Applies everything in order + waits for readiness | — |
 

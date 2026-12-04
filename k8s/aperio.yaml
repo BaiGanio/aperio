@@ -102,13 +102,16 @@ spec:
           # + compute buffers + Node/embedder ~1.3 GB ≈ 5.5 GB. Raising
           # LLAMACPP_SERVE_CTX needs this limit raised too (~1.3 GB per extra
           # 8K) — measure the real KV size first (issue #617).
+          # The 5.5Gi limit is set to what the Pi has free next to its other
+          # workloads (~5.6 GiB available, no swap, 2026-12-04): if Aperio
+          # overshoots, the kernel kills this pod, not Keycloak or bgapi.
           # CPU: no hard cap — a 1-core limit throttles llama.cpp's 4 threads.
           resources:
             requests:
               memory: "4Gi"
               cpu: "1000m"
             limits:
-              memory: "6Gi"
+              memory: "5.5Gi"
           volumeMounts:
             - name: var
               mountPath: /app/var

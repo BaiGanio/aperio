@@ -20,7 +20,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   `ubuntu-24.04-arm` runner instead of QEMU emulation, and is enabled again.
 - the k3s manifests run local llama.cpp with Gemma 4 E2B
   (`unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL`) at 8K context inside the pod:
-  memory 4Gi request / 6Gi limit (was 1Gi), no CPU cap (was 1 core), 10Gi
+  memory 4Gi request / 5.5Gi limit (was 1Gi), no CPU cap (was 1 core), 10Gi
   volume (was 1Gi), `IDLE_SHUTDOWN=off`, `APERIO_ALLOWED_HOSTS=aperio.local`.
   LAN-only with no auth token for now.
 
