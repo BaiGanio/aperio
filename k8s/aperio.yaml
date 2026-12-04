@@ -114,13 +114,16 @@ spec:
           # The 5.5Gi limit is set to what the Pi has free next to its other
           # workloads (~5.6 GiB available, no swap, 2026-12-04): if Aperio
           # overshoots, the kernel kills this pod, not Keycloak or bgapi.
-          # CPU: no hard cap — a 1-core limit throttles llama.cpp's 4 threads.
+          # CPU: capped at 3 of the Pi's 4 cores so one core stays free for k3s
+          # and the OS, and the Pi runs cooler. (The old 1-core cap starved
+          # llama.cpp completely.)
           resources:
             requests:
               memory: "4Gi"
               cpu: "1000m"
             limits:
               memory: "5.5Gi"
+              cpu: "3"
           volumeMounts:
             - name: var
               mountPath: /app/var
