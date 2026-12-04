@@ -1,0 +1,215 @@
+---
+# Open WebUI + Ollama — a local-model chat test on the Pi, next to Aperio.
+#
+# Own namespace (openwebui), own PVCs, own host name (openwebui.local), so it
+# never touches Aperio's data. Run it with Aperio scaled to 0: the Pi's ~5.6 GiB
+# free RAM cannot hold Aperio's pod (5.5Gi limit) and a local model at once.
+#
+# Deploy (on the Pi, in k8s/):
+#   sudo kubectl apply -f open-webui.yaml
+#   sudo kubectl -n openwebui create secret generic openwebui-secrets \
+#     --from-literal=webui-secret-key="$(openssl rand -hex 32)"
+#   sudo kubectl -n openwebui exec deploy/ollama -- ollama pull qwen3:1.7b
+#   sudo kubectl -n openwebui exec deploy/ollama -- ollama pull nomic-embed-text
+# Optional second model to compare (bigger, also reads images):
+#   sudo kubectl -n openwebui exec deploy/ollama -- ollama pull gemma4:e2b
+#
+# Laptop /etc/hosts:  <raspberry-pi-ip>  openwebui.local
+# Open http://openwebui.local — the FIRST account you sign up becomes admin.
+#
+# Stop:   sudo kubectl -n openwebui scale deploy/open-webui deploy/ollama --replicas=0
+# Remove: sudo kubectl delete namespace openwebui   (deletes models + chats)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: openwebui
+  labels:
+    app.kubernetes.io/part-of: openwebui
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-models
+  namespace: openwebui
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      # qwen3:1.7b ~1.4 GB, gemma4:e2b a few GB, nomic-embed-text ~0.3 GB.
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+  namespace: openwebui
+  labels:
+    app: ollama
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO volume: the old pod must let go first
+  selector:
+    matchLabels:
+      app: ollama
+  template:
+    metadata:
+      labels:
+        app: ollama
+    spec:
+      containers:
+        - name: ollama
+          image: ollama/ollama:latest
+          ports:
+            - containerPort: 11434
+              name: http
+          env:
+            # Context window. qwen3:1.7b at 8K: ~1.4 GB weights + ~0.9 GB KV.
+            # Gemma 4 E2B has a larger KV cache per token: if its pod is
+            # OOM-killed, drop this to "4096".
+            - name: OLLAMA_CONTEXT_LENGTH
+              value: "8192"
+            # One chat at a time; the chat model + the small embedding model.
+            - name: OLLAMA_NUM_PARALLEL
+              value: "1"
+            - name: OLLAMA_MAX_LOADED_MODELS
+              value: "2"
+            # Keep the model in RAM between messages: a reload costs seconds.
+            - name: OLLAMA_KEEP_ALIVE
+              value: "30m"
+          # 3 of 4 cores, like Aperio: one core stays for k3s and the OS.
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "500m"
+            limits:
+              memory: "4.5Gi"
+              cpu: "3"
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+          readinessProbe:
+            tcpSocket:
+              port: 11434
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: ollama-models
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+  namespace: openwebui
+spec:
+  selector:
+    app: ollama
+  ports:
+    - port: 11434
+      targetPort: 11434
+      name: http
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: open-webui-data
+  namespace: openwebui
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: open-webui
+  namespace: openwebui
+  labels:
+    app: open-webui
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: open-webui
+  template:
+    metadata:
+      labels:
+        app: open-webui
+    spec:
+      containers:
+        - name: open-webui
+          # Slim image (~200 MB, ~300 MiB idle RAM). It has no local embedding
+          # model, so documents (RAG) use Ollama's nomic-embed-text below.
+          image: ghcr.io/open-webui/open-webui:main-slim
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: OLLAMA_BASE_URL
+              value: "http://ollama.openwebui.svc.cluster.local:11434"
+            # Local-only test: no OpenAI-style cloud connection.
+            - name: ENABLE_OPENAI_API
+              value: "false"
+            - name: RAG_EMBEDDING_ENGINE
+              value: "ollama"
+            - name: RAG_EMBEDDING_MODEL
+              value: "nomic-embed-text"
+            - name: WEBUI_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: openwebui-secrets
+                  key: webui-secret-key
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1.5Gi"
+              cpu: "2"
+          volumeMounts:
+            - name: data
+              mountPath: /app/backend/data
+          # TCP, not HTTP: first start runs DB migrations and can take minutes.
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: open-webui-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: open-webui
+  namespace: openwebui
+spec:
+  selector:
+    app: open-webui
+  ports:
+    - port: 8080
+      targetPort: 8080
+      name: http
+---
+# Traefik IngressRoute (k3s default), same pattern as ingress.yaml for Aperio.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: open-webui
+  namespace: openwebui
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`openwebui.local`)
+      services:
+        - name: open-webui
+          port: 8080
