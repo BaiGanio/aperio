@@ -83,14 +83,17 @@ spec:
             # Keep the model in RAM between messages: a reload costs seconds.
             - name: OLLAMA_KEEP_ALIVE
               value: "30m"
-          # 3 of 4 cores, like Aperio: one core stays for k3s and the OS.
+          # All 4 cores. Ollama starts one thread per host core (4) and has no
+          # env var to change that, so a 3-core cap would throttle its 4
+          # threads. The Pi runs hotter this way. To go back to 3: set "3" here
+          # AND num_thread=3 in Open WebUI's Advanced Params.
           resources:
             requests:
               memory: "1Gi"
               cpu: "500m"
             limits:
               memory: "4.5Gi"
-              cpu: "3"
+              cpu: "4"
           volumeMounts:
             - name: models
               mountPath: /root/.ollama
@@ -165,6 +168,33 @@ spec:
               value: "ollama"
             - name: RAG_EMBEDDING_MODEL
               value: "nomic-embed-text"
+            # Small prompts for a small CPU model. A plain "hi" reached Ollama
+            # as a 5,913-token prompt (log: task.n_tokens) — Open WebUI's
+            # built-in tools and extra jobs. At the Pi's prompt speed that is
+            # minutes per cold turn. Turn the extras off:
+            - name: ENABLE_CODE_INTERPRETER
+              value: "false"
+            - name: ENABLE_MEMORIES       # needs Postgres + pgvector anyway
+              value: "false"
+            - name: ENABLE_WEB_SEARCH
+              value: "false"
+            - name: ENABLE_IMAGE_GENERATION
+              value: "false"
+            # Background jobs that queue in front of your next answer
+            # (OLLAMA_NUM_PARALLEL=1 runs one job at a time).
+            - name: ENABLE_TITLE_GENERATION
+              value: "false"
+            - name: ENABLE_TAGS_GENERATION
+              value: "false"
+            - name: ENABLE_FOLLOW_UP_GENERATION
+              value: "false"
+            - name: ENABLE_AUTOCOMPLETE_GENERATION
+              value: "false"
+            # Without this, values already saved in Open WebUI's DB win over
+            # the env vars above. Side effect: Admin Panel changes to these
+            # settings reset on restart — change them here instead.
+            - name: ENABLE_PERSISTENT_CONFIG
+              value: "false"
             - name: WEBUI_SECRET_KEY
               valueFrom:
                 secretKeyRef:
