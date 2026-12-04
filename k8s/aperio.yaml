@@ -36,6 +36,12 @@ metadata:
     app.kubernetes.io/part-of: aperio
 spec:
   replicas: 1
+  # Recreate, not RollingUpdate: a rolling update starts the new pod before the
+  # old one stops, and two pods that each request 4Gi do not fit on the 8 GB
+  # Pi — the new pod sits Pending forever while the old one never goes away.
+  # One pod also owns the ReadWriteOnce /app/var volume and the model cache.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: aperio
