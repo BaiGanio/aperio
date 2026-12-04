@@ -91,7 +91,7 @@ under `k8s/`). Copy them to the Pi before deploying.
 |------|----------------|------|
 | `namespace.yaml` | `aperio` namespace | — |
 | `secrets.yaml` | Reference only — `deploy.sh` creates `aperio-secrets` with a random Postgres password | — |
-| `configmap.yaml` | First-boot defaults: local llama.cpp with Qwen3.5-2B at 32K context (Gemma 4 E2B as a commented alternative), 3 threads, thinking off, local embeddings, LAN host name — overridable via Web UI | — |
+| `configmap.yaml` | First-boot defaults. Now: the DeepSeek cloud test (`deepseek-flash`, tools on). Local llama.cpp lines kept for the switch back (Qwen3-1.7B at 16K, Qwen3.5-2B / Gemma 4 E2B as alternatives, 3 threads, thinking off). Also local embeddings and LAN host name — overridable via Web UI | — |
 | `postgres.yaml` | **StatefulSet** (pgvector/pg16, 5Gi PVC) + **headless Service** | container: 5432, svc: **5432** |
 | `postgres-nodeport.yaml` | **NodePort** (optional, for external DB access) | host: **30808** → container: **5432** |
 | `aperio.yaml` | **Deployment** (1 replica, 4Gi request / 5.5Gi limit, 3-core CPU cap — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
@@ -293,7 +293,8 @@ Aperio's config comes from two places:
 | **ConfigMap** (`configmap.yaml`) | First-boot defaults: AI provider, llama.cpp URL, embeddings | Nothing initially |
 | **Web UI** (Settings panel) | Saved to database: provider, API keys, model, etc. | **Wins** — persists across restarts |
 
-On first deploy, the ConfigMap sets `AI_PROVIDER=llamacpp` and
+On first deploy, the ConfigMap sets `AI_PROVIDER` (now `deepseek`, see
+"Cloud test" below; `llamacpp` for the local model) and
 `EMBEDDING_PROVIDER=transformers` as starting defaults. Once you open
 `http://aperio.local` → **Settings**, change the provider to Anthropic (or
 DeepSeek, Gemini) and save your API key — that value is stored in the
@@ -306,6 +307,44 @@ database and wins on every subsequent pod start.
 
 The Deployment's `APERIO_CONFIG_PRECEDENCE=db` ensures DB-saved settings
 always beat ConfigMap/env defaults.
+
+#### Cloud test: DeepSeek with full capacity
+
+The Pi now runs DeepSeek (`deepseek-flash`) with everything on: tool
+schemas, the memory pointer, the self-notes preload, and the full bundled
+identity (~5,400 tokens). A cloud model reads that prompt fast, so the Pi's
+token-saving cuts are off:
+
+- `configmap.yaml`: `AI_PROVIDER: "deepseek"`, `DEEPSEEK_MODEL: "deepseek-flash"`,
+  `APERIO_TOOLS: "on"`.
+- `aperio.yaml`: the `seed-identity` init container and its `identity`
+  volume are commented out.
+
+**Switch to the cloud test** (on the Pi, in `k8s/`):
+
+1. `kubectl apply -f configmap.yaml -f aperio.yaml`
+2. Check `kubectl -n aperio exec deploy/aperio -- ls -la /app/var/id/`. The
+   next step also deletes any edits made in the app's identity editor.
+3. Remove the seeded compact files, then restart:
+   ```bash
+   kubectl -n aperio exec deploy/aperio -- rm -f /app/var/id/capabilities.md /app/var/id/self-nature.md /app/var/id/whoami.md
+   kubectl -n aperio rollout restart deploy/aperio
+   ```
+4. Web UI → Settings: paste the DeepSeek API key. Make sure no saved
+   `AI_PROVIDER=llamacpp` or `APERIO_TOOLS=off` remains — a saved value
+   beats the ConfigMap.
+
+**Peak hours.** DeepSeek bills peak hours at 2x the off-peak rate. Peak is
+01:00–04:00 and 06:00–10:00 UTC, Monday to Friday. Weekends and Chinese public
+holidays are off-peak all day. Check the
+[official pricing page](https://api-docs.deepseek.com/quick_start/pricing)
+before a long run — prices and hours change.
+
+**Switch back to the local model:** set `AI_PROVIDER: "llamacpp"` and
+`APERIO_TOOLS: "off"` in `configmap.yaml`, uncomment the `seed-identity`
+block and the `identity` volume in `aperio.yaml`, then run `./deploy.sh`. The
+init container re-seeds the compact identity into `/app/var/id/`. Change the
+provider in Web UI → Settings too, if one is saved there.
 
 #### Local model sizing (Pi 5, 8 GB)
 
@@ -350,7 +389,8 @@ sections. `deploy.sh` builds the `aperio-identity` ConfigMap from it, and the
 `seed-identity` init container in `aperio.yaml` copies each file into
 `/app/var/id/` — Aperio's identity overlay — only when it is missing. Edits made
 in the app's identity editor therefore survive restarts; delete a file in
-`/app/var/id/` to re-seed it.
+`/app/var/id/` to re-seed it. The seed is off during the cloud test (see
+above), so Aperio uses the full bundled identity.
 
 #### Chat-only mode and the model test
 
@@ -358,7 +398,8 @@ The Pi's CPU reads the prompt at only ~30 tokens/s with Qwen3.5-2B (measured
 from `prompt eval time` in `var/llamacpp/server.log`), so every startup token
 costs time. `APERIO_TOOLS=off` runs Aperio as a plain chat assistant — no tool
 schemas and no memory pointer — leaving only the ~600-token compact identity.
-`"remember that …"` is still saved by Aperio itself. The ConfigMap also tests
+`"remember that …"` is still saved by Aperio itself. The cloud test sets
+`APERIO_TOOLS=on`; set it back to `off` for the local model. The ConfigMap also tests
 `unsloth/Qwen3-1.7B-GGUF:UD-Q4_K_XL` at 16K against Qwen3.5-2B: compare the
 `prompt eval` tokens/s of each.
 
