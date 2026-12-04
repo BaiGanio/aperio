@@ -64,11 +64,17 @@ spec:
             - containerPort: 11434
               name: http
           env:
-            # Context window. qwen3:1.7b at 8K: ~1.4 GB weights + ~0.9 GB KV.
-            # Gemma 4 E2B has a larger KV cache per token: if its pod is
-            # OOM-killed, drop this to "4096".
+            # Context window: 16K. The KV cache is stored in 8-bit (q8_0, needs
+            # flash attention), which halves it: qwen3:1.7b at 16K is ~1.4 GB
+            # weights + ~0.9 GB KV. Gemma 4 E2B is ~2.6 GB weights + up to
+            # ~1.4 GB KV (catalog worst case) — close to the 4.5Gi limit. If the
+            # pod is OOMKilled with Gemma, raise the limit before cutting context.
             - name: OLLAMA_CONTEXT_LENGTH
-              value: "8192"
+              value: "16384"
+            - name: OLLAMA_FLASH_ATTENTION
+              value: "1"
+            - name: OLLAMA_KV_CACHE_TYPE
+              value: "q8_0"
             # One chat at a time; the chat model + the small embedding model.
             - name: OLLAMA_NUM_PARALLEL
               value: "1"
