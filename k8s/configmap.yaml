@@ -31,12 +31,29 @@ data:
   #   claude-code  → uses Claude Pro/Max via Agent SDK
   #   codex        → uses Codex CLI
   #
-  # AI_PROVIDER: "llamacpp"
+  AI_PROVIDER: "llamacpp"
   # LLAMACPP_BASE_URL: "http://192.168.1.100:8080"
+
+  # ── Local model (Raspberry Pi 5, 8 GB) ──────────────────────
+  # Gemma 4 E2B fits the Pi's RAM. 8K context to start: the KV cache grows
+  # ~1.3 GB per 8K (catalog worst case) and llama-server reserves it at load,
+  # so a window that does not fit gets the pod OOM-killed in a loop. Raise
+  # both values together, and the pod memory limit in aperio.yaml, only after
+  # measuring the real KV size on the Pi (issue #617).
+  LLAMACPP_MODEL: "unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL"
+  LLAMACPP_SERVE_CTX: "8192"
+  LLAMACPP_CTX: "8192"
+  # Always-on server: never stop when the last browser tab closes.
+  IDLE_SHUTDOWN: "off"
+
+  # ── Network ─────────────────────────────────────────────────
+  # Host names the DNS-rebinding guard accepts (the IngressRoute host).
+  # Add the Pi's LAN IP here too if you open it by IP.
+  APERIO_ALLOWED_HOSTS: "aperio.local"
 
   # ── Embeddings ──────────────────────────────────────────────
   # Options:
   #   transformers → local (no API key, lightweight)
   #   voyage       → cloud (needs VOYAGE_API_KEY, set in UI)
   #
-  # EMBEDDING_PROVIDER: "transformers"
+  EMBEDDING_PROVIDER: "transformers"

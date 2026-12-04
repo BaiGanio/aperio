@@ -1,9 +1,10 @@
 # (cd) K3s Deploy — build Docker image, notify Pi to redeploy.
 #
-# Triggered on pushes to the `main` branch (or dispatch). Cross-compiles the
-# Aperio Docker image for ARM64 on GitHub's AMD64 runners using QEMU, pushes
-# it to ghcr.io, then sends a webhook to your Raspberry Pi k3s cluster so it
-# pulls the new image and rolls out.
+# Triggered on pushes to the `master` branch (or dispatch). Builds the Aperio
+# Docker image natively on GitHub's ARM64 runner (ubuntu-24.04-arm — no QEMU
+# emulation, the same runner the install-matrix test job uses), pushes it to
+# ghcr.io, then (once the webhook step below is re-enabled) sends a webhook to
+# the Raspberry Pi k3s cluster so it pulls the new image and rolls out.
 #
 # Prerequisites (set these in GitHub → Settings → Secrets and variables → Actions):
 #   APERIO_PI_WEBHOOK_URL   — e.g. https://aperio-webhook.your-pi.ts.net:9001
@@ -54,7 +55,7 @@ env:
 jobs:
   build-and-deploy:
     name: Build Image & Notify Pi
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
       packages: write
@@ -68,9 +69,6 @@ jobs:
       # ── Build on GitHub, push to ghcr.io, Pi pulls ──────────────
       - name: Lowercase registry owner
         run: echo "REGISTRY_OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1

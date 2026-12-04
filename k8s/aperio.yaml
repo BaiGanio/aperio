@@ -6,7 +6,7 @@
 # on a non-default port (8008) to avoid conflicts with other Postgres instances
 # in the cluster.
 #
-# The image is built on GitHub CI (QEMU cross-compile for ARM64), pushed to
+# The image is built on GitHub CI (native ARM64 runner), pushed to
 # ghcr.io, then pulled by k3s. For public repos the image is public — no
 # imagePullSecrets needed. If your repo is private, add imagePullSecrets.
 apiVersion: v1
@@ -95,13 +95,20 @@ spec:
               value: "31337"
             - name: HOST
               value: "0.0.0.0"
+            # No APERIO_AUTH_TOKEN: LAN-only for now, auth to come via Keycloak.
+          # llama-server runs inside this pod (vendored child process), so the
+          # limits carry the model too. Budget at Gemma 4 E2B UD-Q4_K_XL, 8K ctx:
+          # weights ~2.6 GB + KV ~1.3 GB (catalog worst case, 168 KB/token f16)
+          # + compute buffers + Node/embedder ~1.3 GB ≈ 5.5 GB. Raising
+          # LLAMACPP_SERVE_CTX needs this limit raised too (~1.3 GB per extra
+          # 8K) — measure the real KV size first (issue #617).
+          # CPU: no hard cap — a 1-core limit throttles llama.cpp's 4 threads.
           resources:
             requests:
-              memory: "512Mi"
-              cpu: "250m"
-            limits:
-              memory: "1Gi"
+              memory: "4Gi"
               cpu: "1000m"
+            limits:
+              memory: "6Gi"
           volumeMounts:
             - name: var
               mountPath: /app/var
@@ -141,4 +148,6 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 1Gi
+      # Model (~3.6 GB with its multimedia projector) + llama.cpp engine +
+      # embedding model + DB-side files under /app/var.
+      storage: 10Gi

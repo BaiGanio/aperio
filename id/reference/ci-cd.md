@@ -111,9 +111,10 @@ and one-time VM setup are documented in [`vms/README.md`](../../vms/README.md).
   does not run on `push`. A `workflow_dispatch` with a `tag` input packages an
   **existing** tag instead of cutting a new one.
 - `cd.gh-pages.yml` — docs site deployment
-- `cd.k3s-deploy.yml` — cross-compiles the ARM64 image with QEMU on GitHub's
-  AMD64 runners, pushes it to `ghcr.io`, then sends an HMAC-signed webhook to the
-  Raspberry Pi k3s cluster so it pulls and rolls out. Fires on pushes to `master`
+- `cd.k3s-deploy.yml` — builds the ARM64 image natively on GitHub's
+  `ubuntu-24.04-arm` runner (no QEMU) and pushes it to `ghcr.io`. Its webhook
+  step, which tells the Raspberry Pi k3s cluster to pull and roll out, is
+  commented out for now; deploy with `k8s/deploy.sh`. Fires on pushes to `master`
   touching the boot path, `public/**`, `docker/**`, or `k8s/**`, or by dispatch
   (with `branch` and `skip_build` inputs). Requires the `APERIO_PI_WEBHOOK_URL`
   and `APERIO_PI_WEBHOOK_SECRET` repository secrets; Pi-side setup is documented
@@ -311,8 +312,8 @@ gh api repos/BaiGanio/aperio/actions/workflows --paginate \
   -q '.workflows[]|"\(.state)\t\(.path)"' | sort
 ```
 
-As of 2026-10-22, these are `disabled_manually`: `ci.pr-guard.yml`,
-`ci.pr-lint-feedback.yml`, `cd.k3s-deploy.yml`. Everything else in
+As of 2026-12-04, these are `disabled_manually`: `ci.pr-guard.yml`,
+`ci.pr-lint-feedback.yml`. Everything else in
 `.github/workflows/*.yml` is `active`.
 
 ## Parked workflows

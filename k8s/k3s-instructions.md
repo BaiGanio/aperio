@@ -88,11 +88,11 @@ under `k8s/`). Copy them to the Pi before deploying.
 | File | What it creates | Port |
 |------|----------------|------|
 | `namespace.yaml` | `aperio` namespace | — |
-| `secrets.yaml` | Postgres password | — |
-| `configmap.yaml` | First-boot defaults (AI provider, embeddings) — overridable via Web UI | — |
+| `secrets.yaml` | Reference only — `deploy.sh` creates `aperio-secrets` with a random Postgres password | — |
+| `configmap.yaml` | First-boot defaults: local llama.cpp with Gemma 4 E2B at 8K context, local embeddings, LAN host name — overridable via Web UI | — |
 | `postgres.yaml` | **StatefulSet** (pgvector/pg16, 5Gi PVC) + **headless Service** | container: 5432, svc: **8008** |
 | `postgres-nodeport.yaml` | **NodePort** (optional, for external DB access) | host: **30808** → svc: **8008** |
-| `aperio.yaml` | **Deployment** (1 replica, 1Gi mem) + **ClusterIP Service** + PVC | container: **31337**, svc: **31337** |
+| `aperio.yaml` | **Deployment** (1 replica, 4Gi request / 6Gi limit — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
 | `ingress.yaml` | **Traefik IngressRoute** (k3s-native) | host: **80** → svc: **31337** |
 | `deploy.sh` | Applies everything in order + waits for readiness | — |
 
@@ -100,7 +100,7 @@ under `k8s/`). Copy them to the Pi before deploying.
 
 | File | What it does |
 |------|-------------|
-| `.github/workflows/cd.k3s-deploy.yml` | GitHub Actions — on push to `main`, notifies Pi via webhook |
+| `.github/workflows/cd.k3s-deploy.yml` | GitHub Actions — on push to `master`, builds the ARM64 image on a native ARM64 runner and pushes it to ghcr.io. The webhook step is commented out for now: deploy with `deploy.sh` (§7) |
 | `aperio-webhook.conf` | Webhook receiver config (HMAC-signed) |
 | `aperio-webhook.service` | systemd service for the webhook (port **9001**) |
 | `aperio-watch-deploy.sh` | Build + deploy script (git pull → docker build → k3s import → rollout) |
@@ -116,20 +116,25 @@ under `k8s/`). Copy them to the Pi before deploying.
 scp -r k8s/* pi@<pi-ip>:/home/pi/aperio-k3s/
 ```
 
-### 4.2 Set the Postgres password
+### 4.2 The Postgres password
 
-```bash
-# On your Mac (or any machine):
-echo -n "YourStrongPassword" | base64
-# → e.g. WW91clN0cm9uZ1Bhc3N3b3Jk
-```
+Nothing to do. `deploy.sh` creates the `aperio-secrets` Secret on the first
+deploy, with a random `postgres-password`, and keeps it on every re-run. Do not
+apply `secrets.yaml`: its example password (`aperio_secret`) makes Aperio
+refuse to start (`db/postgres/store.js`), and applying it would overwrite the
+generated value.
 
-Edit `secrets.yaml` on the Pi and replace `YXBlcmlvX3NlY3JldA==` with your
-real base64-encoded password. Set any API keys you'll need (Anthropic, etc.).
+If the cluster already has an `aperio-secrets` Secret that still holds
+`aperio_secret`, `deploy.sh` stops. Postgres already uses that password, so
+change it in Postgres first (`ALTER USER aperio PASSWORD '...'`), then in the
+Secret.
+
+Cloud API keys (Anthropic, etc.) are not needed for the local model; set them
+later in Web UI → Settings if you switch provider.
 
 ### 4.3 Deploy
 
-The image is built automatically by GitHub CI when you push to `main` — no
+The image is built automatically by GitHub CI when you push to `master` — no
 local Docker build on the Pi. k3s pulls `ghcr.io/baiganio/aperio:latest`
 directly.
 
@@ -197,7 +202,11 @@ Open [http://localhost:31337](http://localhost:31337).
 
 The pipeline works in two halves:
 
-1. **GitHub**: on push to `main`, a workflow sends an HMAC-signed POST to your Pi.
+> **Status (2026-12-04):** the webhook step in `cd.k3s-deploy.yml` is commented
+> out. The workflow builds and pushes the image only; deploy with `deploy.sh`
+> (§7) until the steps below are done and the step is re-enabled.
+
+1. **GitHub**: on push to `master`, a workflow sends an HMAC-signed POST to your Pi.
 2. **Pi**: the `webhook` receiver validates the signature and runs the deploy script.
 
 ### 6.1 Pi-side: Webhook Setup
@@ -296,18 +305,47 @@ database and wins on every subsequent pod start.
 The Deployment's `APERIO_CONFIG_PRECEDENCE=db` ensures DB-saved settings
 always beat ConfigMap/env defaults.
 
+#### Local model sizing (Pi 5, 8 GB)
+
+The ConfigMap runs `unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL` with
+`LLAMACPP_SERVE_CTX=8192` and `LLAMACPP_CTX=8192`. llama-server runs inside the
+Aperio pod and reserves its whole KV cache when it loads the model, so the
+pod memory limit must hold the model, the cache, and the Node server:
+
+| Context | KV cache (catalog worst case, 168 KB/token) | + model (2.6 GB) |
+|---|---|---|
+| 8K | 1.3 GB | 3.9 GB |
+| 16K | 2.7 GB | 5.3 GB |
+| 32K | 5.4 GB | 8.0 GB |
+
+The Node server and embedder add about 1.3 GB, and the OS, k3s and Postgres
+need the rest of the Pi's 8 GB. A window that does not fit gets the pod
+OOM-killed in a restart loop; an explicit `LLAMACPP_SERVE_CTX` skips Aperio's
+own RAM-fit check. The catalog figure may be high (Gemma uses sliding-window
+attention on most layers), so measure the real KV buffer size in the
+llama-server log before raising the window (see issue #617), and raise the
+`aperio.yaml` memory limit with it.
+
+#### Network access
+
+Aperio is reachable at `http://aperio.local` from the LAN with no
+authentication (`APERIO_AUTH_TOKEN` is not set). Do not expose it outside the
+LAN until auth is in place (planned: Keycloak). `APERIO_ALLOWED_HOSTS` in the
+ConfigMap lists the host names the DNS-rebinding guard accepts — add the Pi's
+LAN IP there if you open it by IP.
+
 The workflow `.github/workflows/cd.k3s-deploy.yml` was already added to the
 aperio repo. It triggers on:
 
-- **Push to `main`** — automatically
+- **Push to `master`** — automatically
 - **Manual dispatch** — from the Actions tab in GitHub UI
 
 What it does:
 
 1. Checks out the pushed commit
-2. Sets up QEMU + Docker Buildx for ARM64 cross-compilation
+2. Sets up Docker Buildx on GitHub's native ARM64 runner (`ubuntu-24.04-arm`, no QEMU emulation)
 3. Logs in to ghcr.io and builds + pushes the image for `linux/arm64`
-4. Sends an HMAC-signed POST to the Pi webhook URL
+4. Sends an HMAC-signed POST to the Pi webhook URL *(step commented out for now)*
 5. The Pi validates the signature and runs `aperio-watch-deploy.sh`
 
 #### The deploy script on the Pi (`aperio-watch-deploy.sh`)
@@ -321,7 +359,7 @@ graph TD
     E --> F[Run db migrations]
 ```
 
-The image is built in GitHub CI (QEMU cross-compile for ARM64), pushed to
+The image is built in GitHub CI (native ARM64 runner), pushed to
 `ghcr.io/baiganio/aperio:latest`, then pulled by k3s when the Deployment
 restarts. No local Docker build or image import needed on the Pi.
 
@@ -376,7 +414,7 @@ kubectl -n aperio logs postgres-0
 
 Common issues:
 - PersistentVolumeClaim stuck — check `kubectl get pvc -n aperio`
-- Password mismatch — `secrets.yaml` value doesn't match what's expected
+- Password mismatch — the `aperio-secrets` value doesn't match the password Postgres was initialised with (Postgres reads it only on first start of an empty volume)
 
 ### Aperio can't connect to Postgres
 
@@ -445,7 +483,7 @@ Check the node's firewall — port 30808 must be open.
 ```
 aperio-k3s/
 ├── namespace.yaml                # aperio namespace
-├── secrets.yaml                  # Postgres password
+├── secrets.yaml                  # Reference only (deploy.sh generates the Secret)
 ├── configmap.yaml                # First-boot defaults (AI, embeddings)
 ├── postgres.yaml                 # StatefulSet + headless svc (8008)
 ├── postgres-nodeport.yaml        # NodePort (30808 → 8008)

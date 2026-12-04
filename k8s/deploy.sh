@@ -23,9 +23,32 @@ apply() {
   "$KUBECTL" apply -f "$SCRIPT_DIR/$file"
 }
 
+# Create aperio-secrets once, with random values, instead of applying the
+# committed secrets.yaml: its example password (aperio_secret) makes the app
+# refuse to start (db/postgres/store.js assertNonDefaultDbUrl), and a real
+# password must never live in the repo. Re-runs keep the existing value.
+ensure_secrets() {
+  local ns=aperio name=aperio-secrets
+  if ! "$KUBECTL" -n "$ns" get secret "$name" >/dev/null 2>&1; then
+    echo "→ Creating secret $name with a random postgres-password ..."
+    "$KUBECTL" -n "$ns" create secret generic "$name" \
+      --from-literal=postgres-password="$(openssl rand -hex 24)"
+    "$KUBECTL" -n "$ns" label secret "$name" app.kubernetes.io/part-of=aperio
+    return
+  fi
+  local pw
+  pw="$("$KUBECTL" -n "$ns" get secret "$name" -o jsonpath='{.data.postgres-password}' | base64 -d)"
+  if [ "$pw" = "aperio_secret" ]; then
+    echo "✗ $name still holds the example Postgres password (aperio_secret)." >&2
+    echo "  Aperio refuses to start with it. Postgres already uses it, so change it" >&2
+    echo "  in Postgres first (ALTER USER aperio PASSWORD '...'), then in the secret." >&2
+    exit 1
+  fi
+}
+
 # Order matters: namespace first, then secrets, then infrastructure, then app.
 apply namespace.yaml
-apply secrets.yaml
+ensure_secrets
 apply configmap.yaml
 apply postgres.yaml
 # Optional — uncomment if you need external DB access:
@@ -40,7 +63,8 @@ apply ingress.yaml
 
 echo
 echo "→ Waiting for Aperio to be ready..."
-"$KUBECTL" -n aperio wait --for=condition=ready pod -l app=aperio --timeout=120s
+# First start can be slow on a Pi (migrations, embedder warm-up).
+"$KUBECTL" -n aperio wait --for=condition=ready pod -l app=aperio --timeout=600s
 
 echo
 echo "=== Deploy complete ==="
