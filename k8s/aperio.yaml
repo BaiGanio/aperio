@@ -127,27 +127,23 @@ spec:
             # readOnlyRootFilesystem also seals /tmp; give it a scratch mount.
             - name: tmp
               mountPath: /tmp
-          # The kubelet probes with Host: <pod-ip>:31337, which Aperio's DNS-rebinding
-          # guard (lib/helpers/netGuard.js) rejects with 403 — the pod never turns
-          # Ready and the liveness probe restarts it mid-bootstrap. Probe as
-          # localhost, which the guard always allows.
+          # TCP probes, not HTTP: an HTTP probe on / fails two ways here. The
+          # kubelet sends Host: <pod-ip>, which Aperio's DNS-rebinding guard
+          # (lib/helpers/netGuard.js) rejects with 403; and until bootstrap
+          # finishes, / redirects to /setup, and the kubelet follows that redirect
+          # without the custom Host header, so a Host: localhost override does
+          # not survive it. Without Ready, Traefik sends no traffic, so the
+          # /setup wizard itself is unreachable. "Port 31337 accepts" is the
+          # honest signal: the server listens before bootstrap starts.
           readinessProbe:
-            httpGet:
-              path: /
+            tcpSocket:
               port: 31337
-              httpHeaders:
-                - name: Host
-                  value: localhost
-            initialDelaySeconds: 30
+            initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
           livenessProbe:
-            httpGet:
-              path: /
+            tcpSocket:
               port: 31337
-              httpHeaders:
-                - name: Host
-                  value: localhost
             initialDelaySeconds: 60
             periodSeconds: 30
             timeoutSeconds: 5

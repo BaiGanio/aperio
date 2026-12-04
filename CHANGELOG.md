@@ -29,10 +29,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
   is also defined before `DATABASE_URL` now — Kubernetes only expands `$(VAR)`
   from earlier entries, so the URL had carried the literal `$(POSTGRES_PASSWORD)`
   as its password.
-- the k3s Aperio pod turns Ready: its probes now send `Host: localhost` (the
-  DNS-rebinding guard rejected the kubelet's pod-IP Host with 403 and the liveness
-  probe restarted the pod mid-bootstrap), and the Deployment uses `Recreate` so a
-  redeploy does not need room for two 4Gi pods.
+- the k3s Aperio pod turns Ready: its probes are now TCP checks on port 31337.
+  The HTTP probes on `/` failed — the DNS-rebinding guard rejected the kubelet's
+  pod-IP Host with 403, and during bootstrap `/` redirects to `/setup`, which the
+  kubelet follows without any Host override — so the liveness probe restarted the
+  pod mid-bootstrap and Traefik never routed to it. The Deployment also uses
+  `Recreate` so a redeploy does not need room for two 4Gi pods.
 
 ### Changed
 - `cd.k3s-deploy.yml` builds the ARM64 image on GitHub's native
