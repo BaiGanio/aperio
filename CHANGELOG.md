@@ -25,7 +25,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
   Postgres password and stops if an existing Secret still holds the example one.
 - the k3s Aperio pod can reach its Postgres. `DATABASE_URL` pointed at port 8008
   on a headless Service, which resolves to the pod IP and never remaps ports, so
-  every connection was refused; Postgres is now reached on 5432.
+  every connection was refused; Postgres is now reached on 5432. `POSTGRES_PASSWORD`
+  is also defined before `DATABASE_URL` now — Kubernetes only expands `$(VAR)`
+  from earlier entries, so the URL had carried the literal `$(POSTGRES_PASSWORD)`
+  as its password.
 - the k3s Aperio pod turns Ready: its probes now send `Host: localhost` (the
   DNS-rebinding guard rejected the kubelet's pod-IP Host with 403 and the liveness
   probe restarted the pod mid-bootstrap), and the Deployment uses `Recreate` so a

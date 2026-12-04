@@ -76,13 +76,17 @@ spec:
             # ---- Database ----
             - name: DB_BACKEND
               value: "postgres"
-            - name: DATABASE_URL
-              value: "postgresql://aperio:$(POSTGRES_PASSWORD)@postgres.aperio.svc.cluster.local:5432/aperio"
+            # POSTGRES_PASSWORD must come BEFORE DATABASE_URL: Kubernetes expands
+            # $(VAR) only for variables defined earlier in this list. In the
+            # other order the URL kept the literal text "$(POSTGRES_PASSWORD)"
+            # as its password, and Postgres refused it.
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: aperio-secrets
                   key: postgres-password
+            - name: DATABASE_URL
+              value: "postgresql://aperio:$(POSTGRES_PASSWORD)@postgres.aperio.svc.cluster.local:5432/aperio"
             # ---- Security / Paths ----
             # One list, and it grants read AND write — Aperio has no
             # read-only tier. This was already the effective grant: the old
