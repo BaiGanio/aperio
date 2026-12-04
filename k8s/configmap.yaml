@@ -43,6 +43,11 @@ data:
   LLAMACPP_MODEL: "unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL"
   LLAMACPP_SERVE_CTX: "8192"
   LLAMACPP_CTX: "8192"
+  # Match the pod's 3-core CPU limit in aperio.yaml: llama.cpp otherwise starts
+  # one thread per host core (4) and they contend for 3 cores' quota.
+  LLAMACPP_THREADS: "3"
+  # No hidden reasoning before each answer: shorter turns, less CPU and heat.
+  LLAMACPP_THINKING: "off"
   # Always-on server: never stop when the last browser tab closes.
   IDLE_SHUTDOWN: "off"
 

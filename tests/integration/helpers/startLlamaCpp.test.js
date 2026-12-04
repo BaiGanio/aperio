@@ -50,6 +50,7 @@ const {
   pruneServerLogs,
 } = await import("../../../lib/helpers/startLlamaCpp.js");
 const { PRESET_DIR, PRESET_PATH, STATE_FILE, SERVER_LOG_PATH } = await import("../../../lib/helpers/llamacpp/constants.js");
+const { buildVisionOnlyPreset } = await import("../../../lib/helpers/llamacpp/preset.js");
 const { recommendContextLength, resolveModelFacts, DEFAULT_LOCAL_MODEL } = await import("../../../lib/providers/index.js");
 const { installCuratedModelFacts } = await import("../../fixtures/model-facts.js");
 
@@ -195,6 +196,20 @@ describe("buildModelsPreset", () => {
   test("emits a [*] global section with jinja enabled", async () => {
     const ini = await buildModelsPreset({}, {});
     assert.match(ini, /^\[\*\]\njinja = true\nparallel = 1/);
+  });
+
+  test("LLAMACPP_THREADS writes a global threads line; unset or invalid leaves llama.cpp's own pick", async () => {
+    const ini = await buildModelsPreset({ LLAMACPP_THREADS: "3" }, {});
+    assert.match(ini, /^\[\*\]\njinja = true\nparallel = 1\nthreads = 3\n/);
+    assert.equal(ini.match(/^threads = /gm)?.length, 1, "global only, not repeated per model");
+    for (const bad of [undefined, "", "0", "-2", "2.5", "abc", "3 cores"]) {
+      const out = await buildModelsPreset(bad === undefined ? {} : { LLAMACPP_THREADS: bad }, {});
+      assert.doesNotMatch(out, /^threads = /m, `LLAMACPP_THREADS=${JSON.stringify(bad)} must not emit threads`);
+    }
+  });
+
+  test("the vision-only preset honours LLAMACPP_THREADS too", () => {
+    assert.match(buildVisionOnlyPreset({ LLAMACPP_THREADS: "2" }, {}), /^\[\*\]\njinja = true\nparallel = 1\nthreads = 2\n/);
   });
 
   test("defaults to the curated main model, no RAM tiering; omits the VLM bridge since it's natively vision-capable", async () => {

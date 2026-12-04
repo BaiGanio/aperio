@@ -328,6 +328,14 @@ attention on most layers), so measure the real KV buffer size in the
 llama-server log before raising the window (see issue #617), and raise the
 `aperio.yaml` memory limit with it.
 
+#### CPU and heat
+
+The pod is capped at 3 of the Pi's 4 cores, and the ConfigMap sets
+`LLAMACPP_THREADS=3` to match (inside a container llama.cpp counts the host's
+cores, not the limit). `LLAMACPP_THINKING=off` stops the model's hidden
+reasoning before each answer — shorter turns, less CPU. The UI's reasoning
+toggle cannot do this: it only hides the reasoning bubble.
+
 #### Network access
 
 Aperio is reachable at `http://aperio.local` from the LAN with no

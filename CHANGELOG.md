@@ -9,6 +9,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- `LLAMACPP_THREADS`: the CPU thread count for the local llama-server (written as a
+  global `threads` line into the router preset). Unset keeps llama.cpp's own pick.
+  Set it to match a container CPU limit — inside one, llama.cpp counts the host's
+  cores, not the limit.
+- `LLAMACPP_THINKING` (`on` | `off`, default `on`): `off` asks the chat template
+  to skip thinking on every llama.cpp request. The UI's reasoning toggle only hides
+  the reasoning bubble; this stops the model from producing it. The k3s ConfigMap
+  sets `LLAMACPP_THREADS=3` (matching the pod's 3-core cap) and
+  `LLAMACPP_THINKING=off`.
+
 
 ## [0.70.1] — 2026-12-04
 

@@ -139,7 +139,7 @@ after(() => {
 
 // ─── Dynamic import ───────────────────────────────────────────────────────
 
-let runLlamaCppLoop, warmLlamaCppCache;
+let runLlamaCppLoop, warmLlamaCppCache, thinkingDisabledByConfig;
 
 // Vision/tool-calling capability is now measured from the GGUF cache
 // (modelCapabilitiesSync — never touches the network, cache-only), not a
@@ -171,6 +171,7 @@ before(async () => {
   const mod = await import("../../../lib/agent/providers/llamacpp.js");
   runLlamaCppLoop = mod.runLlamaCppLoop;
   warmLlamaCppCache = mod.warmLlamaCppCache;
+  thinkingDisabledByConfig = mod.thinkingDisabledByConfig;
 });
 
 after(() => { rmSync(FIXTURE_CACHE, { recursive: true, force: true }); });
@@ -835,6 +836,42 @@ describe("runLlamaCppLoop — empty-completion retry", () => {
     assert.equal(result, "Recovered");
     assert.equal(bodies[0].chat_template_kwargs, undefined, "first attempt keeps thinking");
     assert.deepEqual(bodies[1].chat_template_kwargs, { enable_thinking: false }, "retry suppresses thinking");
+  });
+
+  test("LLAMACPP_THINKING=off suppresses thinking on the first request too", async () => {
+    const bodies = [];
+    mock.method(globalThis, "fetch", async (url, opts) => {
+      const tag = String(url);
+      if (tag.includes("/health")) return { ok: true, status: 200, text: async () => "" };
+      if (tag.includes("/chat/completions")) {
+        bodies.push(JSON.parse(opts.body));
+        return { ok: true, status: 200, text: async () => "", body: sseStream([
+          'data: {"choices":[{"index":0,"delta":{"content":"Hi"},"finish_reason":null}]}\n\n',
+          'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"input_tokens":10,"output_tokens":1}}\n\n',
+          'data: [DONE]\n\n',
+        ]) };
+      }
+      return { ok: false, status: 404, text: async () => "Not found" };
+    });
+    const prev = process.env.LLAMACPP_THINKING;
+    process.env.LLAMACPP_THINKING = "off";
+    try {
+      const result = await runLlamaCppLoop(
+        [{ role: "user", content: "hello" }], { send: makeEmittersend() }, {}, undefined, () => {}, baseCtx("gemma4:12b"));
+      assert.equal(result, "Hi");
+    } finally {
+      if (prev === undefined) delete process.env.LLAMACPP_THINKING; else process.env.LLAMACPP_THINKING = prev;
+    }
+    assert.equal(bodies.length, 1);
+    assert.deepEqual(bodies[0].chat_template_kwargs, { enable_thinking: false });
+  });
+
+  test("thinkingDisabledByConfig reads only an explicit off", () => {
+    assert.equal(thinkingDisabledByConfig({ LLAMACPP_THINKING: "off" }), true);
+    assert.equal(thinkingDisabledByConfig({ LLAMACPP_THINKING: " OFF " }), true);
+    for (const v of [undefined, "", "on", "false", "0"]) {
+      assert.equal(thinkingDisabledByConfig(v === undefined ? {} : { LLAMACPP_THINKING: v }), false, `${JSON.stringify(v)} keeps thinking on`);
+    }
   });
 
   test("gives up after one retry and returns the no-response fallback", async () => {

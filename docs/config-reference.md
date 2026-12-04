@@ -359,6 +359,18 @@ select · tier 1 (Settings UI, restart to apply) · default: `off` · options: `
 
 off (default): when every model in the router preset is already cached, llama-server starts with --offline, so it never re-checks Hugging Face on load — an upstream re-upload of the same repo can't trigger a surprise multi-GB re-download mid-conversation. on: revalidate against Hugging Face on every model load and pull upstream updates. Models not yet cached are always downloaded regardless of this setting.
 
+#### `LLAMACPP_THREADS`
+
+number · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
+
+CPU threads llama-server uses for generation and prompt processing (written as `threads` into the router preset). Unset = llama.cpp picks from the core count it sees, which inside a CPU-limited container is the host's full core count, not the limit — set it to match a container/pod CPU limit (e.g. 3 on a Raspberry Pi with a 3-core cap) so threads do not contend for a smaller quota. Positive whole numbers only; anything else is ignored. Restart to apply.
+
+#### `LLAMACPP_THINKING`
+
+select · tier 1 (Settings UI, restart to apply) · default: `on` · options: `on | off` · advanced
+
+on (default): reasoning models think before they answer. off: every llama.cpp request asks the chat template to skip thinking (chat_template_kwargs.enable_thinking = false) — shorter turns and less CPU, at some cost on hard questions. Unlike the UI's reasoning toggle, which only hides the reasoning bubble, this stops the model from producing it.
+
 #### `APERIO_LOCAL_PERF_PROFILE`
 
 select · tier 1 (Settings UI, restart to apply) · default: `balanced` · options: `balanced | fast-low-vram | long-context | quality` · advanced
