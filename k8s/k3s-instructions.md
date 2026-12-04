@@ -92,6 +92,7 @@ under `k8s/`). Copy them to the Pi before deploying.
 | `namespace.yaml` | `aperio` namespace | — |
 | `secrets.yaml` | Reference only — `deploy.sh` creates `aperio-secrets` with a random Postgres password | — |
 | `configmap.yaml` | First-boot defaults. Now: the DeepSeek cloud test (`deepseek-flash`, tools on). Local llama.cpp lines kept for the switch back (Qwen3-1.7B at 16K, Qwen3.5-2B / Gemma 4 E2B as alternatives, 3 threads, thinking off). Also local embeddings and LAN host name — overridable via Web UI | — |
+| `open-webui.yaml` | Optional local-model chat test: **Open WebUI** + **Ollama** in their own `openwebui` namespace, own PVCs, host `openwebui.local`. Not applied by `deploy.sh` | via Traefik: **80** |
 | `postgres.yaml` | **StatefulSet** (pgvector/pg16, 5Gi PVC) + **headless Service** | container: 5432, svc: **5432** |
 | `postgres-nodeport.yaml` | **NodePort** (optional, for external DB access) | host: **30808** → container: **5432** |
 | `aperio.yaml` | **Deployment** (1 replica, 4Gi request / 5.5Gi limit, 3-core CPU cap — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
@@ -402,6 +403,73 @@ schemas and no memory pointer — leaving only the ~600-token compact identity.
 `APERIO_TOOLS=on`; set it back to `off` for the local model. The ConfigMap also tests
 `unsloth/Qwen3-1.7B-GGUF:UD-Q4_K_XL` at 16K against Qwen3.5-2B: compare the
 `prompt eval` tokens/s of each.
+
+#### Open WebUI + Ollama (local-model chat test)
+
+`open-webui.yaml` runs Open WebUI (`:main-slim`) and Ollama next to Aperio,
+in their own `openwebui` namespace. It is a plain-chat test of small local
+models — no shared memory, no Aperio tools. Run it with Aperio scaled to 0:
+the Pi's free RAM does not hold Aperio's pod and a local model at once.
+
+**Start** (on the Pi, in `k8s/`):
+
+```bash
+sudo kubectl -n aperio scale deploy/aperio --replicas=0
+sudo kubectl apply -f open-webui.yaml
+sudo kubectl -n openwebui create secret generic openwebui-secrets \
+  --from-literal=webui-secret-key="$(openssl rand -hex 32)"
+sudo kubectl -n openwebui exec deploy/ollama -- ollama pull qwen3:1.7b
+sudo kubectl -n openwebui exec deploy/ollama -- ollama pull nomic-embed-text
+```
+
+Add `<pi-ip>  openwebui.local` to your laptop's `/etc/hosts`
+(`echo "<pi-ip>  openwebui.local" | sudo tee -a /etc/hosts` — an editor cannot
+save that file without root), then open http://openwebui.local. **The first
+account you sign up becomes admin.**
+
+**Why it is fast now.** A plain "hi" first reached Ollama as a 5,913-token
+prompt (`task.n_tokens` in the Ollama log). Open WebUI's native function
+calling sends every built-in tool's schema (time, notes, chats, knowledge,
+files, …) with every message, and the Pi reads only ~50 prompt tokens/s. The
+manifest turns that off: `DEFAULT_MODEL_PARAMS={"function_calling":"legacy"}`
+plus the `ENABLE_*=false` switches (code interpreter, memories, web search,
+image generation, title/tags/follow-up/autocomplete jobs). Measured on
+2026-12-04 with qwen3:1.7b: the same message dropped to 48 prompt tokens,
+~50 prompt tokens/s, ~9 answer tokens/s, ~8 s per short answer.
+`ENABLE_PERSISTENT_CONFIG=false` makes these env values win over the DB, so
+Admin Panel changes to them reset on restart — change them in the file.
+
+**Thinking.** qwen3 thinks before every answer by default. Turn it off once
+for all chats: your avatar → **Settings** (not Admin Panel) → **General** →
+**Advanced Parameters** → **think (Ollama)** = Off → Save. A new chat's own
+panel still shows "Default" — that means "use the setting above".
+
+**Ollama settings.** 16K context with an 8-bit KV cache
+(`OLLAMA_KV_CACHE_TYPE=q8_0` + flash attention), all 4 cores (Ollama starts one
+thread per host core and has no env var for it, so a 3-core cap throttles it),
+4.5Gi limit. `gemma4:e2b` is close to that limit at 16K: if its pod is
+OOMKilled, raise the limit before cutting the context.
+
+**Check what Ollama is doing** (Ollama is only inside the pod, not on the Pi):
+
+```bash
+sudo kubectl -n openwebui exec deploy/ollama -- ollama ps     # loaded models
+sudo kubectl -n openwebui exec deploy/ollama -- ollama list   # downloaded models
+sudo kubectl -n openwebui logs deploy/ollama --tail=50 | grep "task.n_tokens"
+```
+
+Ollama runs one request at a time (`OLLAMA_NUM_PARALLEL=1`): a terminal
+`ollama run` waits behind a chat that is still answering.
+
+**Stop / back to Aperio:**
+
+```bash
+sudo kubectl -n openwebui scale deploy/open-webui deploy/ollama --replicas=0
+sudo kubectl -n aperio scale deploy/aperio --replicas=1
+```
+
+Remove it completely (deletes models and chats):
+`sudo kubectl delete namespace openwebui`.
 
 #### CPU and heat
 
