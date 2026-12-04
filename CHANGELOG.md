@@ -9,6 +9,20 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.71.0] — 2026-12-04
+
+### Added
+- add LLAMACPP_THREADS and LLAMACPP_THINKING; the Pi runs 3 threads with thinking off
+- cap the Aperio pod at 3 CPU cores to keep one core free and the Pi cooler
+- use TCP probes — HTTP probes on / hit the host guard after the /setup redirect
+- define POSTGRES_PASSWORD before DATABASE_URL so Kubernetes expands it
+- use the Recreate strategy so a redeploy fits the Pi's memory
+- probe as Host localhost so the DNS-rebinding guard stops failing the pod
+- wait on rollout status in deploy.sh, not on a pod selector that is still empty
+
+---
+
 ### Added
 - `LLAMACPP_THREADS`: the CPU thread count for the local llama-server (written as a
   global `threads` line into the router preset). Unset keeps llama.cpp's own pick.
