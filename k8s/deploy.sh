@@ -56,7 +56,10 @@ apply postgres.yaml
 
 echo
 echo "→ Waiting for PostgreSQL to be ready..."
-"$KUBECTL" -n aperio wait --for=condition=ready pod -l app=postgres --timeout=300s
+# rollout status, not "wait pod -l": right after apply the StatefulSet has not
+# created its pod yet, and "kubectl wait" on a selector that matches nothing
+# fails at once ("no matching resources found"), aborting the script.
+"$KUBECTL" -n aperio rollout status statefulset/postgres --timeout=300s
 
 apply aperio.yaml
 apply ingress.yaml
@@ -64,7 +67,7 @@ apply ingress.yaml
 echo
 echo "→ Waiting for Aperio to be ready..."
 # First start can be slow on a Pi (migrations, embedder warm-up).
-"$KUBECTL" -n aperio wait --for=condition=ready pod -l app=aperio --timeout=600s
+"$KUBECTL" -n aperio rollout status deploy/aperio --timeout=600s
 
 echo
 echo "=== Deploy complete ==="
