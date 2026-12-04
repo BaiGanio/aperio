@@ -3,11 +3,11 @@
 #
 # The headless Service in postgres.yaml gives the StatefulSet stable in-cluster
 # DNS but is not reachable from outside the cluster. This NodePort publishes
-# port 8008 on the node as 30808 for direct access (e.g. from a Cloudflare
+# Postgres on the node as port 30808 for direct access (e.g. from a Cloudflare
 # Tunnel, pgAdmin on your laptop, or a backup script).
 #
 # Publish chain:
-#   host:30808  →  nodePort 30808  →  service port 8008  →  container 5432
+#   host:30808  →  nodePort 30808  →  service port 5432  →  container 5432
 #
 # SECURITY: a NodePort is reachable by anything on the LAN. If you expose it
 # through a tunnel, gate it behind a Cloudflare Access policy.
@@ -22,7 +22,7 @@ metadata:
 spec:
   type: NodePort
   ports:
-    - port: 8008
+    - port: 5432
       targetPort: 5432
       nodePort: 30808
       name: postgres

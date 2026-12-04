@@ -3,8 +3,7 @@
 #
 # Aperio runs as a Node.js web server with an Express frontend and WebSocket
 # streaming on port 31337 (local mode). It connects to its own Postgres database (in the same namespace)
-# on a non-default port (8008) to avoid conflicts with other Postgres instances
-# in the cluster.
+# on port 5432 — see postgres.yaml for why not 8008.
 #
 # The image is built on GitHub CI (native ARM64 runner), pushed to
 # ghcr.io, then pulled by k3s. For public repos the image is public — no
@@ -78,7 +77,7 @@ spec:
             - name: DB_BACKEND
               value: "postgres"
             - name: DATABASE_URL
-              value: "postgresql://aperio:$(POSTGRES_PASSWORD)@postgres.aperio.svc.cluster.local:8008/aperio"
+              value: "postgresql://aperio:$(POSTGRES_PASSWORD)@postgres.aperio.svc.cluster.local:5432/aperio"
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:

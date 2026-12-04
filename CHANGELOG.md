@@ -23,6 +23,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
   secret held `aperio_secret`, the password Aperio refuses at startup, so the pod
   could never come up; `k8s/deploy.sh` now creates `aperio-secrets` with a random
   Postgres password and stops if an existing Secret still holds the example one.
+- the k3s Aperio pod can reach its Postgres. `DATABASE_URL` pointed at port 8008
+  on a headless Service, which resolves to the pod IP and never remaps ports, so
+  every connection was refused; Postgres is now reached on 5432.
+- the k3s Aperio pod turns Ready: its probes now send `Host: localhost` (the
+  DNS-rebinding guard rejected the kubelet's pod-IP Host with 403 and the liveness
+  probe restarted the pod mid-bootstrap), and the Deployment uses `Recreate` so a
+  redeploy does not need room for two 4Gi pods.
 
 ### Changed
 - `cd.k3s-deploy.yml` builds the ARM64 image on GitHub's native

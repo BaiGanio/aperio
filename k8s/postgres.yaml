@@ -2,9 +2,15 @@
 # PostgreSQL (pgvector) — Aperio's database.
 #
 # Uses pgvector/pgvector:pg16 for vector-embedding support. The container
-# listens on the standard port 5432 internally, but the Kubernetes Service
-# exposes it on port 8008 so it does not conflict with another Postgres
-# service in the cluster (e.g. the bgapi postgres on port 5432).
+# listens on the standard port 5432 and clients connect on 5432.
+#
+# The Service below is headless (clusterIP: None): its DNS name resolves
+# straight to the pod IP, with no kube-proxy in between, so a port/targetPort
+# remap is never applied. The old port 8008 → 5432 mapping therefore made
+# every in-cluster connection to :8008 fail with ECONNREFUSED. Port numbers do
+# not collide across pods (each pod has its own IP), so the bgapi/keycloak
+# Postgres on 5432 is no reason to move this one. The optional NodePort in
+# postgres-nodeport.yaml is a normal Service and still remaps 30808 → 5432.
 #
 # Aperio's migrate.js handles schema setup on first run — no init Job needed.
 apiVersion: v1
@@ -19,7 +25,7 @@ spec:
   type: ClusterIP
   clusterIP: None          # Headless — StatefulSet pod gets stable DNS
   ports:
-    - port: 8008
+    - port: 5432
       targetPort: 5432
       name: postgres
   selector:

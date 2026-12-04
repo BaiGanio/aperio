@@ -33,7 +33,7 @@
 │  │  │  postgres    │ │   aperio     │                  │  │
 │  │  │  StatefulSet │ │  Deployment  │                  │  │
 │  │  │  :5432┬┘     │ │  :31337      │                  │  │
-│  │  │  svc:8008    │ │  svc:31337   │                  │  │
+│  │  │  svc:5432    │ │  svc:31337   │                  │  │
 │  │  │    pgvector  │ │  Node.js    │                  │  │
 │  │  └──────┬───────┘ └──────┬──────┘                  │  │
 │  │         │  aperio DB     │                          │  │
@@ -55,17 +55,19 @@
 
 ### Port mapping for PostgreSQL
 
-The Aperio Postgres uses **port 8008** on the Kubernetes Service level to avoid
-collisions with any other Postgres in the cluster (e.g. the bgapi Postgres on
-port 5432).
+The Aperio Postgres listens on the standard **port 5432**, and the app connects
+on 5432. Each pod has its own IP, so it does not collide with the bgapi or
+keycloak Postgres.
 
 ```
-Postgres container:       5432  (internal)
-Kubernetes Service:       8008  (in-cluster DNS)
-NodePort (external):     30808  (host → cluster)
+Postgres container:       5432
+Headless Service:         5432  (in-cluster DNS → pod IP, no port remap)
+NodePort (external):     30808  (host → container 5432, optional)
 ```
 
-The Aperio app connects to `postgres.aperio.svc.cluster.local:8008`.
+The Aperio app connects to `postgres.aperio.svc.cluster.local:5432`. An earlier
+version used port 8008 on the headless Service; a headless Service cannot remap
+ports, so every connection to :8008 was refused.
 
 ---
 
@@ -90,8 +92,8 @@ under `k8s/`). Copy them to the Pi before deploying.
 | `namespace.yaml` | `aperio` namespace | — |
 | `secrets.yaml` | Reference only — `deploy.sh` creates `aperio-secrets` with a random Postgres password | — |
 | `configmap.yaml` | First-boot defaults: local llama.cpp with Gemma 4 E2B at 8K context, local embeddings, LAN host name — overridable via Web UI | — |
-| `postgres.yaml` | **StatefulSet** (pgvector/pg16, 5Gi PVC) + **headless Service** | container: 5432, svc: **8008** |
-| `postgres-nodeport.yaml` | **NodePort** (optional, for external DB access) | host: **30808** → svc: **8008** |
+| `postgres.yaml` | **StatefulSet** (pgvector/pg16, 5Gi PVC) + **headless Service** | container: 5432, svc: **5432** |
+| `postgres-nodeport.yaml` | **NodePort** (optional, for external DB access) | host: **30808** → container: **5432** |
 | `aperio.yaml` | **Deployment** (1 replica, 4Gi request / 5.5Gi limit — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
 | `ingress.yaml` | **Traefik IngressRoute** (k3s-native) | host: **80** → svc: **31337** |
 | `deploy.sh` | Applies everything in order + waits for readiness | — |
@@ -166,7 +168,7 @@ pod/postgres-0                 1/1     Running   0          2m
 
 NAME                         TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
 service/aperio               ClusterIP   10.43.x.x      <none>        31337/TCP   1m
-service/postgres             ClusterIP   None           <none>        8008/TCP   2m
+service/postgres             ClusterIP   None           <none>        5432/TCP   2m
 
 NAME                                        AGE
 ingressroute.traefik.io/aperio              1m
@@ -428,7 +430,7 @@ Check the `DATABASE_URL` env var:
 kubectl -n aperio exec deploy/aperio -- env | grep DATABASE_URL
 ```
 
-Expected: `postgresql://aperio:<password>@postgres.aperio.svc.cluster.local:8008/aperio`
+Expected: `postgresql://aperio:<password>@postgres.aperio.svc.cluster.local:5432/aperio`
 
 ### Webhook not firing
 
@@ -485,8 +487,8 @@ aperio-k3s/
 ├── namespace.yaml                # aperio namespace
 ├── secrets.yaml                  # Reference only (deploy.sh generates the Secret)
 ├── configmap.yaml                # First-boot defaults (AI, embeddings)
-├── postgres.yaml                 # StatefulSet + headless svc (8008)
-├── postgres-nodeport.yaml        # NodePort (30808 → 8008)
+├── postgres.yaml                 # StatefulSet + headless svc (5432)
+├── postgres-nodeport.yaml        # NodePort (30808 → 5432)
 ├── aperio.yaml                   # Deployment + ClusterIP (31337)
 ├── ingress.yaml                  # Traefik IngressRoute
 ├── deploy.sh                     # Initial deploy script
