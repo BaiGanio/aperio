@@ -83,6 +83,7 @@
     "// 7  benchmarking": "── measure local model / prompt-cache performance, outside the test suite ──",
     "local:bench": "node scripts/local-bench.js",
     "prompt-cache:bench": "node scripts/prompt-cache-bench.js",
+    "prefix:bench": "node scripts/prefix-bench.js",
     "model-tier:pilot": "node scripts/model-tier-bench.js",
     "model-tier:export": "node scripts/model-tier-export.js",
     "memory:baseline": "SQLITE_PATH=:memory: node scripts/memory-compact-baseline.js",

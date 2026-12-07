@@ -9,6 +9,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- `npm run prefix:bench` (#616): a fixed 3-turn chat through the llama.cpp provider loop, N times
+  (default 5). Reports the mean, spread and max of each turn's time and KV-cache reuse, and how many
+  runs kept the same system + tools bytes. A CI test now checks that prefix over a 3-turn mock chat.
+
 ### Removed
 - `APERIO_TOOLS` (the chat-only mode added in 0.71.0). The Pi now runs cloud agents,
   so the toolless, minimal-prompt mode for slow local hardware is no longer needed. A

@@ -153,6 +153,19 @@ Verify: run `npm run test:memory` + tool tests for any ctx field touched.
 - **Path operations** — always use `lib/routes/paths.js`, never raw `fs`
 - **`package.json` version** — never bump manually; release workflow reads commits
 
+## No Comments in Code
+
+Do not write comments in code. No file headers, no JSDoc, no line comments, no
+explanations. Names, small functions and tests carry the meaning. When you change
+a function, delete the comments above it and inside it. The only allowed comment
+lines are directives a tool needs to work (`#!` shebang, `eslint-disable`).
+
+## v2 → v1 Back-port (temporary — remove when #604 is closed)
+
+Every back-port PR (#605–#617) adds the v2 parts it does not port to #630: what
+was skipped, why, and a short plan for how to port it later. No future session
+should have to redo that research.
+
 ## Refactoring and Resource Stewardship
 
 Refactoring is a core engineering value. Every change should leave the affected code at
