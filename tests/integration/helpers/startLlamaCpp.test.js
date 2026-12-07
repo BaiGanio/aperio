@@ -51,7 +51,9 @@ const {
 } = await import("../../../lib/helpers/startLlamaCpp.js");
 const { PRESET_DIR, PRESET_PATH, STATE_FILE, SERVER_LOG_PATH } = await import("../../../lib/helpers/llamacpp/constants.js");
 const { buildVisionOnlyPreset } = await import("../../../lib/helpers/llamacpp/preset.js");
-const { recommendContextLength, resolveModelFacts, DEFAULT_LOCAL_MODEL } = await import("../../../lib/providers/index.js");
+const { pickContext, serveCtxFor } = await import("../../../lib/helpers/llamacpp/sizing.js");
+const { resolveModelCacheDir } = await import("../../../lib/helpers/modelCache.js");
+const { resolveModelFacts, DEFAULT_LOCAL_MODEL } = await import("../../../lib/providers/index.js");
 const { installCuratedModelFacts } = await import("../../fixtures/model-facts.js");
 
 assert.equal(PRESET_DIR, RUNTIME_DIR, "llamacpp constants must resolve inside this suite's isolated runtime dir, never the shared var/llamacpp");
@@ -85,6 +87,11 @@ test("preset ownership includes aliases and underlying hf repos", async () => {
 // A fake kill that returns the given value (true = killed, false = failed).
 function fakeKill(result) {
   return async () => result;
+}
+
+async function killAndFreePort() {
+  globalThis.fetch = baselineFetch;
+  return true;
 }
 
 // await buildModelsPreset() now measures vision via modelCapabilities(), which (for
@@ -325,37 +332,6 @@ describe("buildModelsPreset", () => {
     for (const ctx of ctxLines) assert.ok(ctx <= 262144, `ctx-size ${ctx} should be capped at model max context`);
   });
 
-  test("small RAM sizes down toward the floor", async () => {
-    const ini = await buildModelsPreset({}, { totalRamGB: 4 });
-    const ctxLines = ini.match(/ctx-size = (\d+)/g).map(l => parseInt(l.split(" = ")[1], 10));
-    for (const ctx of ctxLines) assert.ok(ctx <= 4096, `expected a small window on a 4GB machine, got ${ctx}`);
-  });
-
-  test("the 8 GiB curated small Gemma agents receive enough context for Aperio's startup prompt", async () => {
-    const models = [
-      "unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL",
-      "unsloth/gemma-4-E4B-it-qat-GGUF:Q4_K_XL",
-    ];
-    const noCache = { modelCacheDir: "/definitely/not/a/cache" };
-    const mainSection = ini => ini.slice(ini.indexOf("[aperio-main]"), ini.indexOf("[aperio-vlm]"));
-
-    for (const model of models) {
-      const atEightGiB = await buildModelsPreset({ LLAMACPP_MODEL: model }, { ...noCache, totalRamGB: 7.8 });
-      const belowTier = await buildModelsPreset({ LLAMACPP_MODEL: model }, { ...noCache, totalRamGB: 7.4 });
-
-      assert.match(mainSection(atEightGiB), /ctx-size = 8192/, `${model} should receive the agent floor`);
-      assert.doesNotMatch(mainSection(belowTier), /ctx-size = 8192/, `${model} should retain RAM-fit sizing below the tier`);
-    }
-  });
-
-  test("uses curated hybrid facts conservatively when no inspectable cache is supplied", async () => {
-    const noCache = { totalRamGB: 32, modelCacheDir: "/definitely/not/a/cache" };
-    const q35 = await buildModelsPreset({ LLAMACPP_MODEL: "unsloth/Qwen3.5-9B-GGUF:Q4_K_M" }, noCache);
-    const q36 = await buildModelsPreset({ LLAMACPP_MODEL: "unsloth/Qwen3.6-35B-A3B-MTP-GGUF:Q4_K_XL" }, noCache);
-    assert.match(q35, /\[aperio-main\][\s\S]*?ctx-size = 131072/);
-    assert.match(q36, /\[aperio-main\][\s\S]*?ctx-size = 2048/);
-  });
-
   test("VLM alias caps at 24576 even on a huge machine that would otherwise RAM-fit it much larger", async () => {
     // A custom VLM model with no curated entry falls to GENERIC_MODEL_FACTS
     // (maxContext 131072) — without the bridge ceiling, 512GB of RAM would
@@ -364,13 +340,6 @@ describe("buildModelsPreset", () => {
     const ini = await buildModelsPreset({ LLAMACPP_MODEL: DEFAULT_MODEL, LLAMACPP_VLM_MODEL: "my-org/custom-vlm-GGUF" }, { totalRamGB: 512 });
     const vlmSection = ini.slice(ini.indexOf("[aperio-vlm]"));
     assert.match(vlmSection, /ctx-size = 24576/);
-  });
-
-  test("VLM alias still sizes down below the bridge ceiling on a genuinely tight machine", async () => {
-    const ini = await buildModelsPreset({ LLAMACPP_MODEL: DEFAULT_MODEL }, { totalRamGB: 4 });
-    const vlmSection = ini.slice(ini.indexOf("[aperio-vlm]"));
-    const ctx = parseInt(vlmSection.match(/ctx-size = (\d+)/)[1], 10);
-    assert.ok(ctx < 24576, `expected the VLM window to shrink below the bridge ceiling on 4GB RAM, got ${ctx}`);
   });
 
   test("main-model role is unaffected by the VLM bridge ceiling: pointing LLAMACPP_MODEL at the VLM's own hf id gets the full RAM-fit window", async () => {
@@ -512,23 +481,16 @@ describe("buildModelsPreset — perf profiles", () => {
     }
   });
 
-  test("long-context sizes with the same f16 policy it emits", async () => {
+  test("long-context lifts the default cap to the model maximum on any RAM, and stays on f16", async () => {
     const model = MODEL_FACTS["qwen3.5:9b"].hf;
     const facts = resolveModelFacts(model, { LLAMA_CACHE: "/definitely/not/a/cache" });
-    for (const totalRamGB of [8, 16, 24, 32, 64]) {
+    for (const totalRamGB of [8, 64]) {
       const ini = await buildModelsPreset(
         { APERIO_LOCAL_PERF_PROFILE: "long-context", LLAMACPP_MODEL: model },
         { totalRamGB, modelCacheDir: "/definitely/not/a/cache" },
       );
-      const actual = parseInt(ini.match(/ctx-size = (\d+)/)[1], 10);
-      const expected = recommendContextLength({
-        modelMaxContext: facts.maxContext,
-        weightsGB: facts.sizeGB,
-        fixedKvGB: facts.kvFixedGB ?? 0,
-        bytesPerToken: facts.kvBytesPerToken,
-        totalRamGB,
-      }, { ceiling: 262144, fitFraction: 0.90 });
-      assert.equal(actual, expected, `mismatch at totalRamGB=${totalRamGB}`);
+      assert.equal(parseInt(ini.match(/ctx-size = (\d+)/)[1], 10), Math.min(262144, facts.maxContext));
+      assert.doesNotMatch(ini, /cache-type/);
     }
   });
 
@@ -565,53 +527,6 @@ describe("buildModelsPreset — perf profiles", () => {
     const bogus    = await buildModelsPreset({ APERIO_LOCAL_PERF_PROFILE: "ultra-turbo" }, { totalRamGB: 64 });
     const balanced = await buildModelsPreset({}, { totalRamGB: 64 });
     assert.equal(bogus, balanced);
-  });
-});
-
-// =============================================================================
-// Sizing parity: buildModelsPreset must size the main model exactly the way
-// recommendContextLength would when given the same facts — it's the same pure
-// function underneath, just fed llama.cpp's local facts table instead of
-// providers/index.js's Ollama-tag-keyed MODEL_FACTS.
-describe("buildModelsPreset — sizing parity with recommendContextLength", () => {
-
-  test("main model ctx-size matches a direct recommendContextLength call at several RAM sizes", async () => {
-    // Derive the expected window from the SAME facts serveCtxFor resolves, so the
-    // parity holds regardless of the current default roster or whether the GGUF
-    // is cached locally (gguf facts carry the reserveGB:4/0.15 override that a
-    // curated-only entry does not). balanced profile => cacheScale 1, no ceiling.
-    // Deliberately not one of the curated small Gemma agents — those models get
-    // a special agent-floor override in serveCtxFor (see sizing.js), which
-    // would break this parity check at small RAM sizes.
-    const hf = MODEL_FACTS["qwen3.5:9b"].hf;
-    for (const totalRamGB of [4, 8, 16, 24, 48, 64]) {
-      const facts = resolveModelFacts(hf, {});
-      const ini = await buildModelsPreset({ LLAMACPP_MODEL: hf }, { totalRamGB });
-      const mainCtx = parseInt(ini.match(/ctx-size = (\d+)/)[1], 10);
-      const expected = recommendContextLength({
-        modelMaxContext: facts.maxContext,
-        weightsGB: facts.sizeGB,
-        fixedKvGB: facts.kvFixedGB ?? 0,
-        bytesPerToken: facts.kvBytesPerToken,
-        totalRamGB,
-      }, facts.source === "gguf" ? { reserveGB: 4, reserveFraction: 0.15 } : {});
-      assert.equal(mainCtx, expected, `mismatch at totalRamGB=${totalRamGB}`);
-    }
-  });
-
-  test("an unrecognized custom model falls back to the generic facts recommendServeContextLength used", async () => {
-    const ini = await buildModelsPreset({ LLAMACPP_MODEL: "someone/custom-GGUF" }, { totalRamGB: 64 });
-    const mainCtx = parseInt(ini.match(/ctx-size = (\d+)/)[1], 10);
-    // GENERIC_MODEL_FACTS carries a conservative kvBytesPerToken (a modern
-    // 9B-class KV cost) so an unknown model sizes down rather than OOMing at
-    // inference — see the comment on GENERIC_MODEL_FACTS in startLlamaCpp.js.
-    const expected = recommendContextLength({
-      modelMaxContext: 131072,
-      weightsGB: 8,
-      bytesPerToken: 524288,
-      totalRamGB: 64,
-    });
-    assert.equal(mainCtx, expected);
   });
 });
 
@@ -658,7 +573,7 @@ describe("ensureLlamaCpp", () => {
     );
     await ensureLlamaCpp(fakeSpawn(88888), fakeKill(false), () => 42424, () => true);
     assert.equal(getLlamaCppPid(), 42424);
-    await stopLlamaCpp(fakeKill(true), () => null);
+    await stopLlamaCpp(killAndFreePort, () => null);
     assert.equal(getLlamaCppPid(), null);
   });
 
@@ -870,7 +785,7 @@ describe("ensureLlamaCpp — preset reconciliation", () => {
     // the only PID reconciliation can find comes from the injected port scanner.
     mockFetchSequence({ ok: false }, { ok: true });
     await ensureLlamaCpp(fakeSpawn(80001));
-    await stopLlamaCpp(fakeKill(true), () => null);
+    await stopLlamaCpp(killAndFreePort, () => null);
     assert.equal(getLlamaCppPid(), null);
 
     // No state file → no stored PID. Server is UP, so reconciliation runs; the
@@ -893,7 +808,7 @@ describe("ensureLlamaCpp — preset reconciliation", () => {
     // Reset ownership so both sizing runs take the clean unowned-return branch.
     mockFetchSequence({ ok: false }, { ok: true });
     await ensureLlamaCpp(fakeSpawn(81001));
-    await stopLlamaCpp(fakeKill(true), () => null);
+    await stopLlamaCpp(killAndFreePort, () => null);
     assert.equal(getLlamaCppPid(), null);
 
     const DEFAULT_MODEL = "unsloth/gemma-4-E4B-it-qat-GGUF:Q4_K_XL";
@@ -1101,7 +1016,7 @@ describe("ensureVisionEngine — idle-unload", () => {
     mockFetchSequence({ ok: false }, { ok: false }, { ok: true });
     const trackerSpawn = () => ({ on: () => {}, unref: () => {}, pid: 63001 });
     let killedPid = null;
-    const fakeKill = async (pid) => { killedPid = pid; return true; };
+    const fakeKill = async (pid) => { killedPid = pid; globalThis.fetch = baselineFetch; return true; };
 
     await ensureVisionEngine(null, trackerSpawn, fakeKill, () => null);
     assert.equal(getLlamaCppPid(), 63001, "the on-demand engine is up");
@@ -1186,7 +1101,7 @@ describe("stopLlamaCpp — owner + preset guard", () => {
     assert.equal(getLlamaCppPid(), 90001, "we now own the spawned router PID");
 
     let killedPid = null;
-    const stopped = await stopLlamaCpp(async (pid) => { killedPid = pid; return true; });
+    const stopped = await stopLlamaCpp(async (pid) => { killedPid = pid; globalThis.fetch = baselineFetch; return true; });
     assert.equal(stopped, true, "owned + no foreign model resident → stops");
     assert.equal(killedPid, 90001, "tears down the router PID we own");
     assert.equal(getLlamaCppPid(), null, "ownership cleared after stopping");
@@ -1223,7 +1138,114 @@ describe("stopLlamaCpp — owner + preset guard", () => {
     assert.equal(getLlamaCppPid(), 90777, "ownership is retained so the leaked group can be retried");
 
     // A subsequent successful kill relinquishes ownership.
-    assert.equal(await stopLlamaCpp(fakeKill(true), () => null), true);
+    assert.equal(await stopLlamaCpp(killAndFreePort, () => null), true);
+    assert.equal(getLlamaCppPid(), null);
+  });
+});
+
+describe("served context and clean stop (v2 S2.5-e/f/h, #609)", () => {
+  const CUSTOM = "someone/custom-GGUF";
+  const GGUF_DIR = mkdtempSync(join(tmpdir(), "aperio-609-"));
+  const CACHED = join(GGUF_DIR, "custom-Q4_K_M.gguf");
+  writeFileSync(CACHED, "not a real gguf");
+  after(() => rmSync(GGUF_DIR, { recursive: true, force: true }));
+  const servedBudget = (n) => Math.max(1, Math.min(Math.floor(n * 0.92), n - 512));
+
+  function routeFetch({ health = () => ({ ok: true }), props = null, models = ["aperio-main", "aperio-vlm"] } = {}) {
+    const calls = [];
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      if (isHubTreeUrl(u)) return hubTreeResponse(u);
+      calls.push(u);
+      if (u.endsWith("/health")) return health();
+      if (u.includes("/props")) return props === null ? { ok: false } : jsonResponse({ default_generation_settings: { n_ctx: props } });
+      if (u.endsWith("/v1/models")) return jsonResponse({ data: models.map(id => ({ id })) });
+      return { ok: false };
+    };
+    return calls;
+  }
+
+  test("pickContext: the smaller of the configured cap and the model maximum", () => {
+    assert.equal(pickContext({ cap: 32768, headerContext: 131072 }), 32768);
+    assert.equal(pickContext({ cap: 32768, headerContext: 8192 }), 8192);
+  });
+
+  test("pickContext: no model maximum -> the cap", () => {
+    assert.equal(pickContext({ cap: 16384, headerContext: null }), 16384);
+    assert.equal(pickContext({ cap: 16384, headerContext: 0 }), 16384);
+  });
+
+  test("serveCtxFor: no KV math, RAM does not change the window", () => {
+    const small = serveCtxFor(CUSTOM, {}, { totalRamGB: 4 }, "balanced");
+    const huge = serveCtxFor(CUSTOM, {}, { totalRamGB: 512 }, "balanced");
+    assert.equal(small, 32768);
+    assert.equal(huge, 32768);
+  });
+
+  test("serveCtxFor: a model maximum below the cap wins", () => {
+    const env = { APERIO_MODEL_FACTS_OVERRIDES: JSON.stringify({ [CUSTOM]: { sizeGB: 2, maxContext: 8192, kvBytesPerToken: 1 } }) };
+    assert.equal(serveCtxFor(CUSTOM, env, { totalRamGB: 64 }, "balanced"), 8192);
+  });
+
+  test("buildModelsPreset: a 4 GiB machine still gets the capped window, and the VLM keeps its 24576 ceiling", async () => {
+    const ini = await buildModelsPreset({ LLAMACPP_MODEL: DEFAULT_MODEL }, { totalRamGB: 4 });
+    const main = ini.slice(ini.indexOf("[aperio-main]"), ini.indexOf("[aperio-vlm]"));
+    const vlm = ini.slice(ini.indexOf("[aperio-vlm]"));
+    assert.match(main, /ctx-size = 32768/);
+    assert.match(vlm, /ctx-size = 24576/);
+  });
+
+  test("a fresh spawn: the n_ctx llama-server reports is the budget, even when it differs from the request", async () => {
+    process.env.LLAMACPP_MODEL = CACHED;
+    delete process.env.LLAMACPP_SERVE_CTX;
+    delete process.env.LLAMACPP_CTX;
+    let up = false;
+    const calls = routeFetch({ health: () => ({ ok: up }), props: 8192 });
+    const spawn = () => { up = true; return { on: () => {}, unref: () => {}, pid: 91111 }; };
+    await ensureLlamaCpp(spawn);
+    assert.ok(calls.some(u => u.includes("/props?model=aperio-main")), "asks the main alias for its served n_ctx");
+    assert.equal(process.env.LLAMACPP_SERVE_CTX, "8192");
+    assert.equal(process.env.LLAMACPP_CTX, String(servedBudget(8192)));
+    await stopLlamaCpp(async () => { up = false; return true; }, () => null);
+  });
+
+  test("the already-running path also takes the served n_ctx", async () => {
+    process.env.LLAMACPP_MODEL = CACHED;
+    process.env.LLAMACPP_SERVE_CTX = "16384";
+    delete process.env.LLAMACPP_CTX;
+    const preset = await buildModelsPreset(process.env, { modelCacheDir: resolveModelCacheDir() });
+    mkdirSync(PRESET_DIR, { recursive: true });
+    writeFileSync(STATE_FILE, JSON.stringify({ pid: 99999, hash: createHash("sha256").update(preset).digest("hex"), at: Date.now() }));
+    routeFetch({ props: 12288 });
+    let spawned = false;
+    await ensureLlamaCpp(() => { spawned = true; return { on: () => {}, unref: () => {}, pid: 1 }; }, fakeKill(false));
+    assert.equal(spawned, false, "reuses the matching server");
+    assert.equal(process.env.LLAMACPP_SERVE_CTX, "12288");
+    assert.equal(process.env.LLAMACPP_CTX, String(servedBudget(12288)));
+  });
+
+  test("an unreadable /props keeps the requested window", async () => {
+    process.env.LLAMACPP_MODEL = CACHED;
+    delete process.env.LLAMACPP_SERVE_CTX;
+    delete process.env.LLAMACPP_CTX;
+    let up = false;
+    routeFetch({ health: () => ({ ok: up }), props: null });
+    await ensureLlamaCpp(() => { up = true; return { on: () => {}, unref: () => {}, pid: 91112 }; });
+    assert.equal(process.env.LLAMACPP_SERVE_CTX, "32768");
+    assert.equal(process.env.LLAMACPP_CTX, String(servedBudget(32768)));
+    await stopLlamaCpp(async () => { up = false; return true; }, () => null);
+  });
+
+  test("stop: a kill that leaves the port answering is not a clean stop, and ownership stays", async () => {
+    process.env.LLAMACPP_MODEL = CACHED;
+    let up = false;
+    routeFetch({ health: () => ({ ok: up }), props: 32768 });
+    await ensureLlamaCpp(() => { up = true; return { on: () => {}, unref: () => {}, pid: 91113 }; });
+    assert.equal(getLlamaCppPid(), 91113);
+    const stopped = await stopLlamaCpp(fakeKill(true), () => null);
+    assert.equal(stopped, false, "the port still answers /health");
+    assert.equal(getLlamaCppPid(), 91113);
+    assert.equal(await stopLlamaCpp(async () => { up = false; return true; }, () => null), true);
     assert.equal(getLlamaCppPid(), null);
   });
 });

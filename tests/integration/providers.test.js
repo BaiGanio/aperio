@@ -7,7 +7,6 @@ import { tmpdir } from "node:os";
 import {
   llamacppContextWindow,
   llamacppCtxStatus,
-  recommendContextLength,
   estimateKvBytesPerToken,
   resolveProvider,
   factsForHf,
@@ -90,77 +89,6 @@ describe("estimateKvBytesPerToken", () => {
   test("returns null when there is not enough to estimate", () => {
     assert.equal(estimateKvBytesPerToken({}), null);
     assert.equal(estimateKvBytesPerToken({ "general.architecture": "x" }), null);
-  });
-});
-
-describe("recommendContextLength", () => {
-  test("caps at the model's trained max when the budget could fit more", () => {
-    // 32 GB box, tiny 3B model (36 KB/token), model max only 32768 → max wins.
-    assert.equal(recommendContextLength({
-      modelMaxContext: 32768, weightsGB: 1.9, bytesPerToken: 36864, totalRamGB: 32,
-    }), 32768);
-  });
-
-  test("targets the 82% policy when model max and budget are both larger", () => {
-    // 32 GB, big-context model: neither the model max nor the hard ceiling binds,
-    // so the window is the fit-fraction of the RAM budget (headroom kept below the
-    // physical fit). With the conservative fallback reserve this snaps to 88064.
-    assert.equal(recommendContextLength({
-      modelMaxContext: 262144, weightsGB: 6.1, bytesPerToken: 147456, totalRamGB: 32,
-    }, { ceiling: 131072 }), 88064);
-  });
-
-  test("small machines keep their full RAM fit — no headroom shave", () => {
-    // Same model + budget, only the fit-fraction threshold differs. Below it the
-    // window is the full RAM fit; at/above it, ~82% of it.
-    const args = { modelMaxContext: 262144, weightsGB: 6.1, bytesPerToken: 147456, totalRamGB: 32 };
-    const full   = recommendContextLength(args, { minFitRamGB: 64, ceiling: 262144 }); // 32 < 64 → full fit
-    const shaved = recommendContextLength(args, { minFitRamGB: 16, ceiling: 262144 }); // 32 ≥ 16 → ~82%
-    assert.ok(shaved < full, `expected fraction (${shaved}) < full fit (${full})`);
-    assert.ok(shaved / full > 0.8 && shaved / full <= 0.83, `~82% of fit, got ${(shaved / full).toFixed(3)}`);
-  });
-
-  test("is bounded by the RAM budget for a heavy per-token model", () => {
-    // A heavy-KV model: budget, not max/ceiling, binds.
-    const n = recommendContextLength({
-      modelMaxContext: 262144, weightsGB: 7.6, bytesPerToken: 48 * 16 * 1024 * 2, totalRamGB: 32,
-    });
-    assert.ok(n >= 2048 && n < 16384, `expected a small RAM-bound window, got ${n}`);
-    assert.equal(n % 1024, 0);
-  });
-
-  test("returns the floor when there is no room to breathe", () => {
-    assert.equal(recommendContextLength({
-      modelMaxContext: 262144, weightsGB: 30, bytesPerToken: 147456, totalRamGB: 16,
-    }), 2048);
-  });
-
-  test("uses the conservative default when bytesPerToken is unknown", () => {
-    const n = recommendContextLength({ modelMaxContext: 262144, weightsGB: 6, totalRamGB: 32 });
-    assert.ok(n >= 2048 && n % 1024 === 0);
-  });
-
-  test("knobs are tunable — a larger ceiling lets more context through", () => {
-    const base = recommendContextLength(
-      { modelMaxContext: 262144, weightsGB: 6.1, bytesPerToken: 147456, totalRamGB: 64 },
-      { ceiling: 65536 },
-    );
-    const wide = recommendContextLength(
-      { modelMaxContext: 262144, weightsGB: 6.1, bytesPerToken: 147456, totalRamGB: 64 },
-      { ceiling: 131072 },
-    );
-    assert.equal(base, 65536);
-    assert.ok(wide > base);
-  });
-
-  test("hybrid qwen3.5:9b reaches the balanced 131K ceiling on a 32 GB baseline", () => {
-    const f = MODEL_FACTS["qwen3.5:9b"];
-    assert.equal(recommendContextLength({
-      modelMaxContext: f.maxContext,
-      weightsGB: f.sizeGB,
-      bytesPerToken: f.kvBytesPerToken,
-      totalRamGB: 32,
-    }), 131072);
   });
 });
 

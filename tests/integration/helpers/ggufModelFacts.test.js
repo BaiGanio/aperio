@@ -57,8 +57,8 @@ describe("GGUF model facts", () => {
     symlinkSync(blob, join(snap, "Model-Q4_K_M.gguf"));
     assert.equal(findCachedGguf("org/Model-GGUF:Q4_K_M", cache), join(snap, "Model-Q4_K_M.gguf"));
     assert.equal(inspectCachedModel("org/Model-GGUF:Q4_K_M", cache)?.kvBytesPerToken, 20480);
-    const preset = await buildModelsPreset({ LLAMACPP_MODEL: "org/Model-GGUF:Q4_K_M" }, { totalRamGB: 32, modelCacheDir: cache });
-    assert.match(preset, /\[aperio-main\][\s\S]*?ctx-size = 131072/);
+    const preset = await buildModelsPreset({ LLAMACPP_MODEL: "org/Model-GGUF:Q4_K_M", LLAMACPP_SERVE_CTX: "1000000" }, { totalRamGB: 32, modelCacheDir: cache });
+    assert.match(preset, /\[aperio-main\][\s\S]*?ctx-size = 262144/);
   });
 
   test("excludes llama.cpp auxiliary GGUFs from weight selection and cache inventory", () => {

@@ -10,6 +10,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Fixed
+- llama.cpp context and clean stop (#609):
+  - the served context is min(`LLAMACPP_SERVE_CTX` (default 32768), the model's own maximum). The old RAM fit read KV
+    memory from the GGUF header and was about 10x too high (gemma-4-E4B: 168 KiB/token estimated, 16 KiB/token plus
+    40 MiB real), so on a 32 GB Mac it served 113,664 tokens; it now serves 32,768.
+  - after start, Aperio reads `n_ctx` from llama-server (`/props?model=aperio-main`) and the context budget uses that
+    number. If the model is not cached yet or `/props` does not answer, it keeps the requested value and logs why.
+  - stop checks that the port is free after the kill. If something still answers, the stop is reported as failed and
+    the PID is kept for a retry.
+  - without `LLAMACPP_SERVE_CTX`, `APERIO_LOCAL_PERF_PROFILE=long-context` uses the model maximum (up to 262144) and
+    `fast-low-vram` caps at 16384. `LLAMACPP_MIN_AGENT_CTX` no longer has an effect.
 - config hygiene (#613):
   - a bad value in `.env` (not a number, not on/off, not one of a key's choices) stops boot with exit code 1, and the
     error names every bad key; a value under a secret-looking key is never printed. Before, each module silently fell

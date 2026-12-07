@@ -770,6 +770,18 @@ recoverable via `git log -- trash/plans/document-intelligence-epic/document-inte
   `lib/agent/tool-profiles.js:317` enable the shell only for exactly `"1"`. `on` passes the new value check and
   leaves the shell off. Harmless (fails closed), but the docs and the code disagree.
 
+## llama.cpp — header KV math still drives two readouts (#609)
+
+- 2026-12-07 `machineCapacityPct` (`lib/providers/index.js`, the boot "% of RAM capacity" line) and `mainPlusVlmFit`
+  (`lib/helpers/llamacpp/vlm.js`, picks `models-max = 1` swap mode) still use the GGUF-header KV bytes/token. On
+  gemma-4-E4B that is 168 KiB/token; llama-server allocates 16 KiB/token plus 40 MiB (measured). Boot says 32% of RAM
+  where the real figure is about 14%, and swap mode can start when both models fit.
+
+## Tests — flaky under full-suite load
+
+- 2026-12-07 `tests/e2e/real-app/real-app-ws.test.js` T45 (three overlapping chats) failed once in `npm test`
+  ("First turn was superseded": completed, expected interrupted) and passed 3 of 3 runs alone. Timing race.
+
 ## Tests — the suite writes into the repo's `var/`
 
 - 2026-12-07 One `npm test` run creates files under the real `var/`: `var/handoffs/aperio-handoff-*` (the folder holds
@@ -790,6 +802,7 @@ These are intentional deferrals. Do not "fix" them without discussion.
 | `tree-sitter` pinned at `^0.24.7` | Cannot upgrade to 0.25+ (ABI 15) | `tree-sitter-wasms` must ship ABI-15 grammar builds |
 | A graph read can briefly see one file or document mid-rebuild (`lib/codegraph/backends/sqlite.js` `reindexFile()`, `lib/docgraph/backends/sqlite.js` `reindexDocument()`) | Permanent and accepted (S2.1, 2026-10-22): the write loops yield to the event loop so indexing cannot freeze the server, which means a file's symbols and its edges are no longer written in one event-loop turn. There was never a transaction around them — each statement already autocommitted, so a crash mid-file always left exactly this state; yielding only makes the window reachable by a reader. A query that lands in it sees a momentarily thin file instead of a server that stopped answering for three seconds. Do not "fix" by holding a transaction across the yields: better-sqlite3 transactions must be synchronous, and a manual `BEGIN`/`COMMIT` spanning awaits would fold any other writer's statement on the shared connection into this transaction | Deliberate trade-off — nothing to unblock |
 | `run_node_script` / `run_python_script` are registered unconditionally and are not in `CONFIRMABLE_TOOLS`, so a clean turn can `write_file` a `.js` file and run it with no confirm click and `APERIO_ENABLE_SHELL` unset (`mcp/tools/shell.js:640,652`; the one `SHELL_ENABLED` check is at `:519`, inside `runShellHandler`) | Permanent and accepted (2026-10-30). **Do not "fix" this by implementing #456** — its 2026-08-15 resolution (gate at registration + join `CONFIRMABLE_TOOLS`) was overruled nine days later by commit `1d1b4ccb`, *"docs(security): record ungated script execution as a decision, not a gap"*, which wrote `SECURITY.md:41-79`. Eight bundled skills build output by writing a script then running it, and both runners ship in the default `file-generate` profile (`lib/agent/tool-profiles.js:109`), so a gate leaves a fresh install unable to produce a deck or a document until the user edits `.env`. Only #456 part 4 was kept and shipped (`write_file` calls `isSecretFile()`, `mcp/tools/files/write.js:114`). Confirm-once-per-session was weighed on 2026-10-30 as the one option `SECURITY.md`'s "several clicks per document" objection does not cover, and **declined** for the 2026-12-15 launch: the posture is already stated plainly and in public, and the time goes to #467's missing capability note instead. #456 is superseded, not outstanding | Nothing to unblock — the posture is the decision, documented at `SECURITY.md:41-79` |
+| `ensureLlamaCpp` adopts any llama-server on `LLAMACPP_PORT` (`isLlamaServerPid` checks the process name only), so a second session on the same port can have its server reused or replaced | Kept on purpose (developer decision 2026-12-07, #609): the adopt flow lets `chat:local`, the bench scripts and wiki regenerate share one server and reuses a server left by a crash with no reload. Only matters when two sessions share one port | Nothing to unblock — give each session its own `LLAMACPP_PORT` |
 | A v1-era `extraction` row whose connection string is edited before the new build's first touch stays orphaned (`lib/db-connect/extraction.js`) | Permanent: the old identity is gone the moment the process restarts with a new connection string, and a one-way hash can't be inverted. Fails closed on purpose (rejects rather than silently adopting an arbitrary path). 2026-08-22: error message now names the stranded file for manual recovery (`reservedExtractionNameError()`) | Unrecoverable by design — nothing to unblock |
 
 ## Investigated and rejected
