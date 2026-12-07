@@ -38,7 +38,7 @@ function mockCtx(overrides = {}) {
   return {
     store: {
       exportAll: async () => ({ memories: [], wiki_articles: [] }),
-      importAll: async () => ({ imported: { memories: 0, wiki: 0 }, skipped: { memories: 0, wiki: 0 } }),
+      importAll: async () => ({ imported: { memories: 0, wiki: 0 }, skipped: { memories: 0, wiki: 0 }, rejected: [], importedIds: [] }),
       ...overrides.store,
     },
     embeddingQueue: null,
@@ -141,7 +141,7 @@ describe("importDataHandler", () => {
       store: {
         importAll: async (data) => {
           captured = data;
-          return { imported: { memories: 2, wiki: 1 }, skipped: { memories: 0, wiki: 0 } };
+          return { imported: { memories: 2, wiki: 1 }, skipped: { memories: 0, wiki: 0 }, rejected: [], importedIds: ["m1", "m2"] };
         },
       },
     });
@@ -192,7 +192,7 @@ describe("importDataHandler", () => {
     const queued = [];
     const ctx = mockCtx({
       store: {
-        importAll: async () => ({ imported: { memories: 1, wiki: 0 }, skipped: { memories: 0, wiki: 0 } }),
+        importAll: async () => ({ imported: { memories: 1, wiki: 0 }, skipped: { memories: 0, wiki: 0 }, rejected: [], importedIds: ["m1"] }),
       },
       embeddingQueue: {
         enqueue: (id, text) => { queued.push({ id, text }); },
@@ -213,11 +213,40 @@ describe("importDataHandler", () => {
     assert.ok(queued[0].text.includes("My Memory"));
   });
 
+  test("queues embeddings only for the rows the import added, and reports rejected rows", async () => {
+    const queued = [];
+    const ctx = mockCtx({
+      store: {
+        importAll: async () => ({
+          imported: { memories: 1, wiki: 0 }, skipped: { memories: 1, wiki: 0 },
+          rejected: [{ kind: "memories", id: "m3", field: "importance", why: "must be a whole number from 1 to 5" }],
+          importedIds: ["m2"],
+        }),
+      },
+      embeddingQueue: { enqueue: (id) => { queued.push(id); } },
+    });
+    const path = makeExportFile({
+      aperio_export: 1,
+      exported_at: "2026-01-01T00:00:00Z",
+      counts: { memories: 3, wiki_articles: 0 },
+      memories: [
+        { id: "m1", title: "Already here", content: "x" },
+        { id: "m2", title: "New", content: "y" },
+        { id: "m3", title: "Bad", content: "z", importance: 9 },
+      ],
+      wiki_articles: [],
+    });
+
+    const result = await importDataHandler(ctx, { input_path: path });
+    assert.deepStrictEqual(queued, ["m2"]);
+    assert.match(result.content[0].text, /1 rejected: m3 importance/);
+  });
+
   test("skips embedding queue when no memories were imported", async () => {
     let enqueued = false;
     const ctx = mockCtx({
       store: {
-        importAll: async () => ({ imported: { memories: 0, wiki: 0 }, skipped: { memories: 0, wiki: 0 } }),
+        importAll: async () => ({ imported: { memories: 0, wiki: 0 }, skipped: { memories: 0, wiki: 0 }, rejected: [], importedIds: [] }),
       },
       embeddingQueue: {
         enqueue: () => { enqueued = true; },

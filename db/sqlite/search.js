@@ -69,7 +69,7 @@ export async function recallMemories(db, { query, queryEmbedding, type, tags, li
        WHERE v.embedding MATCH @vec AND k = @cap AND ${where}
        ORDER BY similarity DESC
     `).all({ ...baseParams, vec: vecBuf(queryEmbedding), cap });
-    if (rows.length) return rows.map(r => ({ ...rowToMemory(r), similarity: Number(r.similarity) }));
+    if (rows.length || !useText) return rows.map(r => ({ ...rowToMemory(r), similarity: Number(r.similarity) }));
   }
 
   if (useText) {
@@ -159,7 +159,7 @@ export async function recallSelfMemories(db, { query, queryEmbedding, tags, limi
        WHERE v.embedding MATCH @vec AND k = @cap AND ${where}
        ORDER BY similarity DESC
     `).all({ ...baseParams, vec: vecBuf(queryEmbedding), cap });
-    if (rows.length) return rows.map(r => ({ ...rowToSelf(r), similarity: Number(r.similarity) }));
+    if (rows.length || !useText) return rows.map(r => ({ ...rowToSelf(r), similarity: Number(r.similarity) }));
   }
 
   if (useText) {

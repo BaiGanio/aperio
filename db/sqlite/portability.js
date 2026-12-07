@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import { nowIso } from './mappers.js';
+import { memoryImportProblem, importDates, assertImportCounts } from '../importRules.js';
 
 export const withPortability = (Base) => class extends Base {
   // ── Data portability (export / import) ─────────────────────────────────────
@@ -15,7 +16,7 @@ export const withPortability = (Base) => class extends Base {
   async exportAll() {
     const memories = this.db.prepare(`
       SELECT id, type, title, content, tags, importance,
-             expires_at, source, pinned, lang, confidence
+             expires_at, source, pinned, lang, confidence, created_at, updated_at
         FROM memories
        WHERE valid_until IS NULL
        ORDER BY pinned DESC, importance DESC
@@ -31,6 +32,8 @@ export const withPortability = (Base) => class extends Base {
       pinned:     !!m.pinned,
       lang:       m.lang ?? 'english',
       confidence: m.confidence !== null ? Number(m.confidence) : 1.0,
+      created_at: m.created_at,
+      updated_at: m.updated_at,
     }));
 
     const articles = this.db.prepare(`
@@ -96,52 +99,63 @@ export const withPortability = (Base) => class extends Base {
     const result = {
       imported: { memories: 0, wiki: 0, jobs: 0, runs: 0, self_memories: 0 },
       skipped:  { memories: 0, wiki: 0, jobs: 0, runs: 0, self_memories: 0 },
+      rejected: [],
+      importedIds: [],
     };
 
     const tx = this.db.transaction(() => {
+      const now = nowIso();
+      const memoryExists = this.db.prepare(`SELECT 1 FROM memories WHERE id = ?`);
       const insertMem = this.db.prepare(`
-        INSERT OR IGNORE INTO memories
-          (id, type, title, content, tags, importance, expires_at, source, pinned, lang, confidence, valid_from)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO memories
+          (id, type, title, content, tags, importance, expires_at, source, pinned, lang, confidence, valid_from, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       for (const m of memories) {
-        const info = insertMem.run(
+        const problem = memoryImportProblem(m);
+        if (problem) { result.rejected.push({ kind: 'memories', id: m?.id ?? null, ...problem }); continue; }
+        if (memoryExists.get(m.id)) { result.skipped.memories++; continue; }
+        const dates = importDates(m, now);
+        insertMem.run(
           m.id, m.type, m.title, m.content, JSON.stringify(m.tags ?? []),
-          m.importance ?? 3, m.expires_at ?? null, m.source ?? 'import',
+          m.importance ?? 3, m.expires_at ? new Date(m.expires_at).toISOString() : null, m.source ?? 'import',
           m.pinned ? 1 : 0, m.lang ?? 'english', m.confidence ?? 1.0,
-          new Date().toISOString()
+          dates.valid_from, dates.created_at, dates.updated_at,
         );
-        info.changes > 0 ? result.imported.memories++ : result.skipped.memories++;
+        result.imported.memories++;
+        result.importedIds.push(m.id);
       }
+      assertImportCounts('memories', memories, result);
 
-      const upsertWiki = this.db.prepare(`
-        INSERT OR IGNORE INTO wiki_articles
+      const wikiExists = this.db.prepare(`SELECT 1 FROM wiki_articles WHERE slug = ?`);
+      const insertWiki = this.db.prepare(`
+        INSERT INTO wiki_articles
           (id, slug, title, summary, body_md, tags, generated_by, revision)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `);
-
       const insertSource = this.db.prepare(
         `INSERT OR IGNORE INTO wiki_article_sources (article_id, memory_id) VALUES (?, ?)`
       );
 
       for (const a of wiki_articles) {
+        if (wikiExists.get(a.slug)) { result.skipped.wiki++; continue; }
         const wikiId = randomUUID();
-        const info = upsertWiki.run(
+        insertWiki.run(
           wikiId, a.slug, a.title, a.summary ?? null, a.body_md,
           JSON.stringify(a.tags ?? []), a.generated_by ?? 'import', a.revision ?? 1
         );
-        if (info.changes > 0) {
-          result.imported.wiki++;
-          for (const memId of (a.source_memory_ids ?? [])) {
-            try { insertSource.run(wikiId, memId); } catch { /* memory may not exist */ }
+        result.imported.wiki++;
+        for (const memId of (a.source_memory_ids ?? [])) {
+          if (!memoryExists.get(memId)) {
+            result.rejected.push({ kind: 'wiki_sources', id: a.slug, field: 'source_memory_ids', why: `memory ${memId} not found` });
+            continue;
           }
-        } else {
-          result.skipped.wiki++;
+          insertSource.run(wikiId, memId);
         }
       }
+      assertImportCounts('wiki', wiki_articles, result);
 
-      // ── Agent jobs ───────────────────────────────────────────
       if (agent_jobs.length) {
         const upsertJob = this.db.prepare(`
           INSERT OR IGNORE INTO agent_jobs (id, enabled, definition, updated_at)
@@ -155,7 +169,6 @@ export const withPortability = (Base) => class extends Base {
         }
       }
 
-      // ── Agent runs (dedup by job_id + started_at) ────────────
       if (agent_runs.length) {
         const upsertRun = this.db.prepare(`
           INSERT OR IGNORE INTO agent_runs
@@ -174,7 +187,6 @@ export const withPortability = (Base) => class extends Base {
         }
       }
 
-      // ── Self-memories (dedup by id, like memories) ───────────
       if (self_memories.length) {
         const insertSelfMem = this.db.prepare(`
           INSERT OR IGNORE INTO self_memories

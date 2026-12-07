@@ -102,7 +102,7 @@ export async function recallMemories(pool, { query, queryEmbedding, type, tags, 
        LIMIT $${idx}`,
       params
     );
-    if (rows.length) {
+    if (rows.length || !useText) {
       return rows.map(r => ({ ...rowToMemory(r), similarity: Number.parseFloat(r.similarity) }));
     }
   }
@@ -209,7 +209,7 @@ export async function recallSelfMemories(pool, { query, queryEmbedding, tags, li
        LIMIT $${idx}`,
       params
     );
-    if (rows.length) return rows.map(r => ({ ...rowToSelf(r), similarity: Number.parseFloat(r.similarity) }));
+    if (rows.length || !useText) return rows.map(r => ({ ...rowToSelf(r), similarity: Number.parseFloat(r.similarity) }));
   }
 
   const params = [];

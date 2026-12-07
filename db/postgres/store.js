@@ -234,7 +234,7 @@ export class PostgresStore extends PostgresStoreBase {
   // second concurrent approval of the same id blocks on the lock, then — once
   // this transaction commits — finds the row no longer pending and fails
   // loudly instead of silently promoting a duplicate memory.
-  async approvePending(id) {
+  async approvePending(id, embedding = null) {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
@@ -249,7 +249,7 @@ export class PostgresStore extends PostgresStoreBase {
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now())
          RETURNING id, title`,
         [row.type, row.title, row.content, row.tags, row.importance, row.tier,
-         null, row.source, null, row.lang, row.confidence]
+         null, row.source, embedding ? toVec(embedding) : null, row.lang, row.confidence]
       );
 
       const { rowCount } = await client.query(

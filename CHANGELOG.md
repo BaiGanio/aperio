@@ -10,6 +10,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Fixed
+- store integrity (#606), SQLite and Postgres:
+  - approving an inbox memory now saves its vector, so semantic search finds it right away;
+  - a semantic search with no vector match returns nothing, instead of every memory ranked as a perfect match;
+  - export carries `created_at` / `updated_at`, and import keeps them;
+  - import reports each rejected row (`rejected: [{id, field, why}]`) and each wiki source that points at a missing
+    memory, instead of skipping them silently; it runs in one transaction and rolls back if the counts do not add up;
+  - the MCP import queues embeddings only for the rows it added.
 - full-text recall (#605) now matches any word of the query, not every word, and ranks a title match 4× a
   content match. A normal sentence used to find almost nothing: on the 24-query recall corpus, full-text
   hit@5 goes from 10/24 to 22/24. Memories, self-notes and wiki search, on SQLite and Postgres.

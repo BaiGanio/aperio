@@ -494,7 +494,7 @@ export class SqliteStore extends SqliteStoreBase {
   // itself re-guarded by `AND status = 'pending'` and checked via info.changes,
   // so a losing concurrent call fails loudly (and rolls back its insert) instead
   // of silently double-promoting.
-  async approvePending(id) {
+  async approvePending(id, embedding = null) {
     const result = this.db.transaction(() => {
       const row = this.db.prepare(
         `SELECT * FROM pending_memories WHERE id = ? AND status = 'pending'`
@@ -506,7 +506,7 @@ export class SqliteStore extends SqliteStoreBase {
         tags: JSON.parse(row.tags ?? '[]'), importance: row.importance,
         tier: row.tier, source: row.source, lang: row.lang,
         confidence: row.confidence,
-      }, null);
+      }, embedding);
 
       const info = this.db.prepare(
         `UPDATE pending_memories SET status = 'approved', reviewed_at = ? WHERE id = ? AND status = 'pending'`

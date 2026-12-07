@@ -1351,11 +1351,11 @@ describe("PostgresStore — exportAll / importAll / close", () => {
     let queryCount = 0;
     _poolQuery = async () => {
       queryCount++;
-      return { rows: [], rowCount: 1 };
+      return { rows: [{ id: "row-1" }], rowCount: 1 };
     };
     const store = await PostgresStore.init();
     const result = await store.importAll({
-      memories: [{ id: "imp-m1", type: "fact", title: "Imported", content: "Imported content" }],
+      memories: [{ id: "6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f", type: "fact", title: "Imported", content: "Imported content" }],
       wiki_articles: [{ slug: "imp-wiki", title: "Imported Wiki", body_md: "content" }],
       agent_jobs: [{ id: "imp-job", enabled: true, prompt: "test" }],
       agent_runs: [{ job_id: "imp-job", started_at: "2026-06-01T00:00:00Z", verdict: "ok" }],
