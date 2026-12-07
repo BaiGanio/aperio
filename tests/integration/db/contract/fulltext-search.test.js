@@ -37,8 +37,8 @@ for (const backend of await contractBackends()) {
 
     test("a title match ranks above a content-only match", async () => {
       const tag = contractId("title-weight");
-      await insert(fact("Weekly notes", "The standup moved, and the standup is short.", { tags: [tag] }));
-      await insert(fact("Standup time", "Every day at ten.", { tags: [tag] }));
+      await insert(fact("Standup time", "Every day at ten.", { tags: [tag], importance: 1 }));
+      await insert(fact("Weekly notes", "The standup moved, and the standup is short.", { tags: [tag], importance: 5 }));
       const hits = await store.recall({ query: "standup", mode: "fulltext", tags: [tag], limit: 5 });
       assert.deepEqual(hits.map((h) => h.title), ["Standup time", "Weekly notes"]);
     });

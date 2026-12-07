@@ -1,6 +1,8 @@
 import { rowToMemory, rowToSelf, toVec } from './mappers.js';
 
 const anyWordQuery = (lang, param) => `replace(plainto_tsquery('${lang}', ${param})::text, ' & ', ' | ')::tsquery`;
+const TITLE_WEIGHTED = `setweight(to_tsvector(COALESCE(lang, 'simple')::regconfig, title), 'A') || to_tsvector(COALESCE(lang, 'simple')::regconfig, content)`;
+const relevance = (lang, param) => `ts_rank('{0.25, 0.25, 0.25, 1.0}', ${TITLE_WEIGHTED}, ${anyWordQuery(lang, param)}, 1)`;
 
 export async function recallMemories(pool, { query, queryEmbedding, type, tags, limit = 10, mode = 'auto', lang = 'english', asOf = null, order = 'importance', maxTier = 3 }) {
   const useVector = !!queryEmbedding && mode !== 'fulltext';
@@ -45,8 +47,7 @@ export async function recallMemories(pool, { query, queryEmbedding, type, tags, 
       ),
       fts_ranked AS (
         SELECT id, ROW_NUMBER() OVER (
-          ORDER BY ts_rank(search_vector,
-                           ${anyWordQuery(lang, '$2')}) DESC
+          ORDER BY ${relevance(lang, '$2')} DESC
         ) AS rank
         FROM memories
         WHERE ${base}
@@ -134,12 +135,12 @@ export async function recallMemories(pool, { query, queryEmbedding, type, tags, 
   params.push(limit);
 
   const selectScore = queryParamIdx !== null
-    ? `, ts_rank(search_vector, ${anyWordQuery(lang, `$${queryParamIdx}`)}) AS ts_score`
+    ? `, ${relevance(lang, `$${queryParamIdx}`)} AS ts_score`
     : '';
 
-  const orderBy = (order === 'recent' && queryParamIdx === null)
-    ? 'created_at DESC'
-    : 'importance DESC, created_at DESC';
+  const orderBy = queryParamIdx !== null
+    ? 'ts_score DESC, importance DESC, created_at DESC'
+    : order === 'recent' ? 'created_at DESC' : 'importance DESC, created_at DESC';
   const { rows } = await pool.query(
     `SELECT *${selectScore} FROM memories
      WHERE ${conditions.join(' AND ')}
@@ -174,7 +175,7 @@ export async function recallSelfMemories(pool, { query, queryEmbedding, tags, li
       ),
       fts_ranked AS (
         SELECT id, ROW_NUMBER() OVER (
-          ORDER BY ts_rank(search_vector, ${anyWordQuery(lang, '$2')}) DESC
+          ORDER BY ${relevance(lang, '$2')} DESC
         ) AS rank
         FROM self_memories
         WHERE search_vector @@ ${anyWordQuery(lang, '$2')}${tagFilter}
@@ -223,13 +224,13 @@ export async function recallSelfMemories(pool, { query, queryEmbedding, tags, li
   }
   params.push(limit);
   const selectScore = queryParamIdx !== null
-    ? `, ts_rank(search_vector, ${anyWordQuery(lang, `$${queryParamIdx}`)}) AS ts_score`
+    ? `, ${relevance(lang, `$${queryParamIdx}`)} AS ts_score`
     : '';
   const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
   const { rows } = await pool.query(
     `SELECT *${selectScore} FROM self_memories
      ${where}
-     ORDER BY importance DESC, created_at DESC
+     ORDER BY ${queryParamIdx !== null ? 'ts_score DESC, ' : ''}importance DESC, created_at DESC
      LIMIT $${idx}`,
     params
   );
