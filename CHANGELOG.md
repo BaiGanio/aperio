@@ -10,6 +10,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Fixed
+- tool calls with broken JSON arguments (#614) are no longer "repaired" by guesswork or run with `{}`. The tool is
+  not run; the model gets an error that quotes the text it sent, and the UI gets a `tool_args_invalid` event.
+  This covers native calls, the gemma pipe-quoted shape, `call:name{…}` and `call:name(k=v)` text calls, and
+  valid JSON that is not an object.
+- token counts (#614) use one shared estimate, `ceil(chars / 3)`, instead of `gpt-tokenizer` (an OpenAI
+  tokenizer that counted gemma and Ornith text 4–15% too low) and four separate `chars / 4` copies. Before a
+  llama.cpp request that is near the context limit, Aperio asks llama-server `/tokenize` for the exact count,
+  so tool and system-prompt trimming uses the real number. The `gpt-tokenizer` dependency is removed.
 - store integrity (#606), SQLite and Postgres:
   - approving an inbox memory now saves its vector, so semantic search finds it right away;
   - a semantic search with no vector match returns nothing, instead of every memory ranked as a perfect match;

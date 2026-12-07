@@ -137,7 +137,7 @@ describe("memory-compact-baseline script (G0-4)", () => {
     process.env.DB_BACKEND = "sqlite";
     const { getStore } = await import("../../../db/index.js");
     const { generateEmbedding } = await import("../../../lib/helpers/embeddings.js");
-    const { countTokens } = await import("../../../lib/memory/tokenCount.js");
+    const { estimateTokens } = await import("../../../lib/memory/tokenCount.js");
     const { formatRecallPayload, avg, median, isHit, clearSeedData } = await import("../../../lib/memory/compactionBaseline.js");
 
     const store = await getStore();
@@ -152,7 +152,7 @@ describe("memory-compact-baseline script (G0-4)", () => {
     for (const q of TINY_QUERIES) {
       const queryEmbedding = await generateEmbedding(q.query, "query");
       const autoRows = await store.recall({ query: q.query, queryEmbedding, limit: 10, mode: "auto" });
-      tokenCounts.push(countTokens(formatRecallPayload(autoRows)));
+      tokenCounts.push(estimateTokens(formatRecallPayload(autoRows)));
 
       const semRows = await store.recall({ query: q.query, queryEmbedding, limit: 3, mode: "semantic" });
       if (isHit(q.expectedTitles, semRows)) semanticHits++;

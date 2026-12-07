@@ -39,7 +39,7 @@ process.env.DB_BACKEND = "sqlite";
 
 const { getStore } = await import("../db/index.js");
 const { generateEmbedding } = await import("../lib/helpers/embeddings.js");
-const { countTokens } = await import("../lib/memory/tokenCount.js");
+const { estimateTokens } = await import("../lib/memory/tokenCount.js");
 const { formatSelfPreload, SESSION_POINTER, median, avg, clearSeedData, measureRecallPayloadTokens, measureHitRate } =
   await import("../lib/memory/compactionBaseline.js");
 
@@ -69,7 +69,7 @@ const SELF_SAMPLE = [
   { title: "Prefers terse responses", content: "The developer wants short, direct answers with no trailing summaries unless asked.", tags: ["preference", "communication"], importance: 4 },
   { title: "Prompt-cache hygiene matters", content: "Keep system-prompt-adjacent strings byte-stable across a session where possible to preserve cache hits.", tags: ["performance", "context"], importance: 3 },
   { title: "Ledger convention: tab-separated, ts first column", content: "New measurement ledgers under var/ follow the autotune/toolrepair convention: header written lazily on first !existsSync, ts (ISO) is always the first column.", tags: ["convention", "ledger"], importance: 2 },
-  { title: "Token counting goes through gpt-tokenizer", content: "lib/memory/tokenCount.js wraps gpt-tokenizer's encode() — do not add a fourth char-based estimator.", tags: ["convention", "tokens"], importance: 1 },
+  { title: "Token counting goes through estimateTokens", content: "lib/memory/tokenCount.js estimateTokens is ceil(chars / 3) — do not add another estimator.", tags: ["convention", "tokens"], importance: 1 },
 ];
 
 // clearSeedData (imported above) exists because SqliteStore.init() seeds
@@ -101,7 +101,7 @@ async function seedSelfMemories(store) {
 
 async function measureSelfPreload(store) {
   const rows = await store.recallSelf({ limit: 6, mode: "auto" });
-  return { tokens: countTokens(formatSelfPreload(rows)), sampleN: rows.length };
+  return { tokens: estimateTokens(formatSelfPreload(rows)), sampleN: rows.length };
 }
 
 function appendLedgerRow(fields) {
@@ -122,7 +122,7 @@ async function main() {
   const corpus = JSON.parse(readFileSync(CORPUS_PATH, "utf8")).queries;
 
   const selfPreload = await measureSelfPreload(store);
-  const sessionPointerTokens = countTokens(SESSION_POINTER);
+  const sessionPointerTokens = estimateTokens(SESSION_POINTER);
   const recallTokenCounts = await measureRecallPayloadTokens(store, corpus, generateEmbedding);
   const semanticHitRate = await measureHitRate(store, corpus, "semantic", generateEmbedding, K);
   const fulltextHitRate = await measureHitRate(store, corpus, "fulltext", generateEmbedding, K);

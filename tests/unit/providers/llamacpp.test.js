@@ -1160,8 +1160,7 @@ describe("estimateThinkingTokens", () => {
   });
 
   test("falls back to a char-based estimate when the total is unknown", () => {
-    // No usage reported (output 0) but reasoning text exists → ceil(len/4).
-    assert.equal(estimateThinkingTokens(0, 40, 0), 10);
+    assert.equal(estimateThinkingTokens(0, 40, 0), 14);
   });
 });
 

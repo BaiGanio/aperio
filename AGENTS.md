@@ -160,6 +160,16 @@ explanations. Names, small functions and tests carry the meaning. When you chang
 a function, delete the comments above it and inside it. The only allowed comment
 lines are directives a tool needs to work (`#!` shebang, `eslint-disable`).
 
+## No Code Duplication
+
+We do not accept duplicated code. Before you write a function, search the repo
+for one that already does the job: search by name, by verb, and by the formula
+or literal it uses (`rg`). If one exists, use it. If it is close but not
+right, change it so both callers share it. If you find two copies of the same
+logic in the code you touch, merge them into one in the same change. A second
+copy "to get the work done" is a defect, not a shortcut. Name the shared
+function you reused, or the copies you merged, in the handoff.
+
 ## v2 → v1 Back-port (temporary — remove when #604 is closed)
 
 Every back-port PR (#605–#617) adds the v2 parts it does not port to #630: what

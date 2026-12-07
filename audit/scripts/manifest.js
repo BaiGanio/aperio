@@ -15,7 +15,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { encode } from "gpt-tokenizer";
+import { estimateTokens } from "../../lib/memory/tokenCount.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 export const TOKEN_CEILING = 30_000;
@@ -60,7 +60,7 @@ function hashContent(content) {
   return {
     sha256: createHash("sha256").update(content).digest("hex"),
     bytes: Buffer.byteLength(content, "utf8"),
-    tokens: encode(content).length,
+    tokens: estimateTokens(content),
   };
 }
 

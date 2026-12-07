@@ -257,12 +257,13 @@ describe("extractTextToolCall", () => {
     assert.equal(extractTextToolCall(text, [], toolNames), null);
   });
 
-  test("without a toolNames list (legacy callers), unbounded fallbacks are unchanged", () => {
-    // Backward compatibility: callers that don't pass toolNames keep the old,
-    // permissive behavior — this is what every pre-existing test above relies on.
-    const text = "Letter (612, 792)";
-    const result = extractTextToolCall(text, []);
+  test("without a toolNames list, any readable call name is accepted", () => {
+    const result = extractTextToolCall("Letter(width=612, height=792)", []);
     assert.equal(result?.name, "Letter");
+  });
+
+  test("prose ending in an unreadable parenthetical is not a call", () => {
+    assert.equal(extractTextToolCall("Letter (612, 792)", []), null);
   });
 });
 
@@ -671,11 +672,11 @@ describe("ToolExecutor", () => {
       const result = executor.parseArgs('{"path": broken}', "write_file");
       assert.ok(result.__parse_error__);
       assert.ok(result.__parse_error__.includes("write_file"));
-      assert.ok(result.__parse_error__.includes("JSON.parse error"));
+      assert.ok(result.__parse_error__.includes("not valid JSON"));
       assert.strictEqual(errorSpy.mock.calls.length, 1);
     });
 
-    test("does NOT attempt regex repair for destructive tools", () => {
+    test("does not repair bad JSON for destructive tools", () => {
       const result = executor.parseArgs('{"key""val"}', "write_file");
       assert.ok(result.__parse_error__);
     });
@@ -694,48 +695,11 @@ describe("ToolExecutor", () => {
       }
     });
 
-    test("attempts regex repair for non-destructive tools", () => {
-      const warnSpy = mock.method(logger, "warn", () => {});
-      // Missing colon: {"key""val"} -> repaired to {"key":"val"}
-      const result = executor.parseArgs('{"key""val"}', "read_file");
-      assert.ok(!result.__parse_error__);
-      assert.deepEqual(result, { key: "val" });
-      assert.strictEqual(warnSpy.mock.calls.length, 1);
-      warnSpy.mock.restore();
-    });
-
-    test("repairs missing colon between key and value", () => {
-      const warnSpy = mock.method(logger, "warn", () => {});
-      const result = executor.parseArgs('{"path""/tmp/x"}', "read_file");
-      assert.deepEqual(result, { path: "/tmp/x" });
-      warnSpy.mock.restore();
-    });
-
-    test("repairs unclosed key quotes", () => {
-      const warnSpy = mock.method(logger, "warn", () => {});
-      const result = executor.parseArgs('{"path: "/tmp/x"}', "read_file");
-      assert.deepEqual(result, { path: "/tmp/x" });
-      warnSpy.mock.restore();
-    });
-
-    test("repairs missing closing quote at end of value", () => {
-      const warnSpy = mock.method(logger, "warn", () => {});
-      // Input: {"path": "/tmp/x}  — the value "/tmp/x has no closing quote.
-      // The repair regex adds one:  x}  ->  x"}
-      const result = executor.parseArgs('{"path": "/tmp/x}', "read_file");
-      assert.deepEqual(result, { path: "/tmp/x" });
-      assert.strictEqual(warnSpy.mock.calls.length, 1);
-      warnSpy.mock.restore();
-    });
-
-    test("returns __parse_error__ when regex repair fails for non-destructive tools", () => {
-      const warnSpy = mock.method(logger, "warn", () => {});
+    test("returns __parse_error__ for invalid JSON in non-destructive tools too", () => {
       const result = executor.parseArgs("{[[[broken", "read_file");
       assert.ok(result.__parse_error__);
       assert.ok(result.__parse_error__.includes("not valid JSON"));
-      // Called once from the outer catch fallthrough
       assert.strictEqual(errorSpy.mock.calls.length, 1);
-      warnSpy.mock.restore();
     });
   });
 
