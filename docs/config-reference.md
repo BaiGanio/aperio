@@ -185,19 +185,19 @@ Seed-only: these populate the allowed-folders list on first run, then it's edite
 
 #### `APERIO_ALLOWED_PATHS`
 
-list · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
+list · tier 0 (bootstrap — .env only) · default: *(unset)*
 
-Seed only. Comma-separated absolute paths that populate the allowed-folders list on first run; edited in the UI thereafter. There is ONE list and it grants BOTH read and write: the model may write, edit and delete anywhere under a folder you list here. Aperio has no read-only tier. Project dir + session scratch are always allowed.
+Seed only, env-only. Comma-separated absolute paths that populate the allowed-folders list on first run; you add or remove folders in the UI after that, and every change is logged. There is ONE list and it grants BOTH read and write: the model may write, edit and delete anywhere under a folder you list here. Aperio has no read-only tier. Project dir + session scratch are always allowed.
 
 #### `APERIO_ALLOWED_PATHS_TO_READ`
 
-list · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
+list · tier 0 (bootstrap — .env only) · default: *(unset)*
 
 DEPRECATED alias for APERIO_ALLOWED_PATHS, kept so existing .env files keep working. It never granted read-only access — Aperio has a single allowed-folders list covering read and write alike, so anything listed here is merged into that one list. Use APERIO_ALLOWED_PATHS instead.
 
 #### `APERIO_ALLOWED_PATHS_TO_WRITE`
 
-list · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
+list · tier 0 (bootstrap — .env only) · default: *(unset)*
 
 DEPRECATED alias for APERIO_ALLOWED_PATHS, kept so existing .env files keep working. Merged into the same single list as the other two. Use APERIO_ALLOWED_PATHS instead.
 
@@ -440,7 +440,7 @@ transformers (local, no key) or voyage (cloud). EMBEDDING_DIMS must match the mo
 
 select · tier 1 (Settings UI, restart to apply) · default: `transformers` · options: `transformers | voyage`
 
-transformers (default, fully local, no key) | voyage (cloud). transformers downloads mxbai-embed-large-v1 on first run.
+transformers (default, fully local, no key) | voyage (cloud) | none (embeddings off; recall uses full-text only). transformers downloads mxbai-embed-large-v1 on first run.
 
 #### `EMBEDDING_DIMS`
 

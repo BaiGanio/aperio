@@ -760,6 +760,26 @@ recoverable via `git log -- trash/plans/document-intelligence-epic/document-inte
 
 ---
 
+## Config — gaps found by the strict value check (#613)
+
+- 2026-12-07 `AI_PROVIDER=deepseek` with no `DEEPSEEK_MODEL` crashes app boot with
+  `TypeError: Cannot read properties of undefined (reading 'toLowerCase')` in `resolveReasoningAdapter`
+  (`lib/workers/reasoning.js:488`, called from `lib/agent/index.js:140`). The registry has no default for
+  `DEEPSEEK_MODEL`. A missing model should be a named config error, not a TypeError.
+- 2026-12-07 `APERIO_ENABLE_SHELL` is a registry boolean and AGENTS.md says "set `on`", but `mcp/tools/shell.js:76` and
+  `lib/agent/tool-profiles.js:317` enable the shell only for exactly `"1"`. `on` passes the new value check and
+  leaves the shell off. Harmless (fails closed), but the docs and the code disagree.
+
+## Tests — the suite writes into the repo's `var/`
+
+- 2026-12-07 One `npm test` run creates files under the real `var/`: `var/handoffs/aperio-handoff-*` (the folder holds
+  123), `var/sessions/<uuid>.json`, `var/llamacpp/<uuid>.log`, `var/roundtables/aperio-manifesto-test-manifesto.md`.
+  Sources include `tests/integration/workers/roundtable.test.js` and `tests/integration/terminal/protocol-parity.test.js`.
+  `var/` is gitignored, so nothing reaches git, but each run leaves stray state; the tests should write under a
+  `mkdtemp` runtime root.
+
+---
+
 ## Intentional deferrals
 
 These are intentional deferrals. Do not "fix" them without discussion.

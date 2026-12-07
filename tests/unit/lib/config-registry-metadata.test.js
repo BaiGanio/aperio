@@ -6,6 +6,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { CONFIG, UI_CATEGORIES } from "../../../lib/config.js";
+import { configValueProblem } from "../../../lib/config-resolver.js";
 
 // Tier-1 keys allowed into the slim template's START-HERE provider block.
 const START_HERE = /^(AI_PROVIDER|[A-Z_]+_API_KEY|[A-Z_]+_MODEL)$/;
@@ -28,8 +29,8 @@ describe("config registry metadata (#252 group A)", () => {
     }
   });
 
-  test("A1: every tier-0 entry is in the template", () => {
-    for (const e of CONFIG.filter((e) => e.tier === 0)) {
+  test("A1: every tier-0 entry is in the template, except deprecated aliases", () => {
+    for (const e of CONFIG.filter((e) => e.tier === 0 && !e.deprecated)) {
       assert.equal(e.envTemplate, true, `tier-0 ${e.key} missing envTemplate`);
     }
   });
@@ -51,6 +52,26 @@ describe("config registry metadata (#252 group A)", () => {
     const simple = CONFIG.filter((e) => editable(e) && !e.advanced);
     assert.ok(simple.length <= 15,
       `simple view has ${simple.length} controls (${simple.map((e) => e.key).join(", ")}), budget is 15`);
+  });
+
+  test("deprecated aliases stay out of the slim template (#613)", () => {
+    for (const e of CONFIG.filter((e) => e.deprecated)) assert.equal(e.envTemplate, false, e.key);
+  });
+
+  test("security and bootstrap keys are Tier-0 (#613)", () => {
+    const tier = Object.fromEntries(CONFIG.map((e) => [e.key, e.tier]));
+    for (const k of ["APERIO_CONFIG_PRECEDENCE", "PORT", "HOST", "SQLITE_PATH", "APERIO_ALLOWED_PATHS", "APERIO_ALLOWED_PATHS_TO_READ", "APERIO_ALLOWED_PATHS_TO_WRITE"]) {
+      assert.equal(tier[k], 0, `${k} must be Tier-0`);
+    }
+  });
+
+  test("every default, example and lite default passes its own type check (#613)", () => {
+    for (const e of CONFIG) {
+      for (const field of ["default", "example", "liteDefault"]) {
+        if (e[field] === undefined) continue;
+        assert.equal(configValueProblem(e.key, e[field]), null, `${e.key}.${field} = ${JSON.stringify(e[field])}`);
+      }
+    }
   });
 
   test("A2 edge: secrets in the simple view are provider API keys only", () => {

@@ -12,6 +12,19 @@ import {
   EDITABLE_KEYS,
 } from "../../../lib/config-resolver.js";
 import { CONFIG } from "../../../lib/config.js";
+import { mock } from "node:test";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import logger from "../../../lib/helpers/logger.js";
+
+const envFile = (text) => {
+  const dir = mkdtempSync(join(tmpdir(), "aperio-cfg-"));
+  const path = join(dir, ".env");
+  writeFileSync(path, text);
+  return { path, done: () => rmSync(dir, { recursive: true, force: true }) };
+};
+const isConfigError = (re) => (err) => err?.name === "ConfigError" && re.test(err.message);
 
 // Minimal store: just the getSettings() the resolver needs.
 const storeWith = (settings = {}) => ({ async getSettings() { return { ...settings }; } });
@@ -200,6 +213,102 @@ describe("config-resolver", () => {
         }
       }
     });
+  });
+
+  describe("bad values (#613)", () => {
+    let logs;
+    let infos;
+    beforeEach(() => {
+      logs = { error: [], warn: [] };
+      infos = [];
+      mock.method(logger, "error", (...a) => { logs.error.push(a.join(" ")); });
+      mock.method(logger, "warn", (...a) => { logs.warn.push(a.join(" ")); });
+      mock.method(logger, "info", (...a) => { infos.push(a.join(" ")); });
+    });
+    afterEach(() => mock.restoreAll());
+
+    test("a bad number in .env stops boot; the error names the key and the file", async () => {
+      const env = envFile("LLAMACPP_CTX=lots\n");
+      process.env.LLAMACPP_CTX = "lots";
+      await assert.rejects(applyConfigToEnv(storeWith({}), { envPath: env.path }), isConfigError(/LLAMACPP_CTX.*\.env/s));
+      env.done();
+    });
+
+    test("every bad .env value is named in one error: a bad on/off and a bad choice", async () => {
+      const env = envFile("APERIO_CODEGRAPH=maybe\nEMBEDDING_PROVIDER=openai\n");
+      process.env.APERIO_CODEGRAPH = "maybe";
+      process.env.EMBEDDING_PROVIDER = "openai";
+      await assert.rejects(
+        applyConfigToEnv(storeWith({}), { envPath: env.path }),
+        (err) => isConfigError(/APERIO_CODEGRAPH/)(err) && /EMBEDDING_PROVIDER/.test(err.message) && /transformers/.test(err.message),
+      );
+      env.done();
+    });
+
+    test("a bad .env value stops boot even when there is no store", async () => {
+      const env = envFile("LLAMACPP_CTX=lots\n");
+      process.env.LLAMACPP_CTX = "lots";
+      await assert.rejects(applyConfigToEnv(undefined, { envPath: env.path }), isConfigError(/LLAMACPP_CTX/));
+      env.done();
+    });
+
+    test("a bad value under a secret-looking key is never printed", async () => {
+      const env = envFile("CODEX_TURN_MAX_PROCESSED_TOKENS=sk-not-a-number-12345\n");
+      process.env.CODEX_TURN_MAX_PROCESSED_TOKENS = "sk-not-a-number-12345";
+      await assert.rejects(
+        applyConfigToEnv(storeWith({}), { envPath: env.path }),
+        (err) => isConfigError(/CODEX_TURN_MAX_PROCESSED_TOKENS/)(err) && !err.message.includes("sk-not-a-number-12345"),
+      );
+      env.done();
+    });
+
+    test("a bad Settings value is skipped with a loud error naming the key; the .env value stays", async () => {
+      const env = envFile("LLAMACPP_CTX=8192\n");
+      process.env.LLAMACPP_CTX = "8192";
+      const applied = await applyConfigToEnv(storeWith({ [configSettingKey("LLAMACPP_CTX")]: "lots" }), { envPath: env.path });
+      assert.equal(process.env.LLAMACPP_CTX, "8192");
+      assert.ok(!applied.includes("LLAMACPP_CTX"));
+      assert.ok(logs.error.some((l) => /LLAMACPP_CTX/.test(l) && /Settings/.test(l)), logs.error.join("\n"));
+      assert.ok(!infos.some((l) => /LLAMACPP_CTX.*shadowed/.test(l)), "an ignored Settings value must not be reported as shadowing .env");
+      env.done();
+    });
+
+    test("a bad value set only in the shell warns and does not stop boot", async () => {
+      const env = envFile("");
+      process.env.APERIO_CODEGRAPH = "maybe";
+      await applyConfigToEnv(storeWith({}), { envPath: env.path });
+      assert.ok(logs.warn.some((l) => /APERIO_CODEGRAPH/.test(l)), logs.warn.join("\n"));
+      env.done();
+    });
+
+    test("EMBEDDING_PROVIDER=none (embeddings off) is a valid value, not a bad one", async () => {
+      const env = envFile("EMBEDDING_PROVIDER=none\n");
+      process.env.EMBEDDING_PROVIDER = "none";
+      await applyConfigToEnv(storeWith({}), { envPath: env.path });
+      env.done();
+    });
+
+    test("good values pass: on/off words, true/1, numbers, a choice in any case", async () => {
+      const env = envFile("APERIO_CODEGRAPH=on\nAPERIO_DOCGRAPH=true\nAPERIO_ENABLE_SHELL=1\nLLAMACPP_CTX= 16384 \nEMBEDDING_PROVIDER=Transformers\nAPERIO_SKILL_SEMANTIC_FLOOR=\n");
+      Object.assign(process.env, { APERIO_CODEGRAPH: "on", APERIO_DOCGRAPH: "true", APERIO_ENABLE_SHELL: "1", LLAMACPP_CTX: " 16384 ", EMBEDDING_PROVIDER: "Transformers", APERIO_SKILL_SEMANTIC_FLOOR: "" });
+      await applyConfigToEnv(storeWith({ [configSettingKey("GEMINI_THINKING_BUDGET")]: "0" }), { envPath: env.path });
+      assert.equal(logs.error.length, 0, logs.error.join("\n"));
+      env.done();
+    });
+  });
+
+  test("APERIO_ALLOWED_PATHS and its aliases in the Settings DB are never injected (#613)", async () => {
+    const env = envFile("");
+    for (const key of ["APERIO_ALLOWED_PATHS", "APERIO_ALLOWED_PATHS_TO_READ", "APERIO_ALLOWED_PATHS_TO_WRITE"]) delete process.env[key];
+    await applyConfigToEnv(storeWith({
+      [configSettingKey("APERIO_ALLOWED_PATHS")]: "/",
+      [configSettingKey("APERIO_ALLOWED_PATHS_TO_READ")]: "/etc",
+      [configSettingKey("APERIO_ALLOWED_PATHS_TO_WRITE")]: "/usr",
+    }), { envPath: env.path });
+    assert.equal(process.env.APERIO_ALLOWED_PATHS, undefined);
+    assert.equal(process.env.APERIO_ALLOWED_PATHS_TO_READ, undefined);
+    assert.equal(process.env.APERIO_ALLOWED_PATHS_TO_WRITE, undefined);
+    env.done();
   });
 
   test("missing / brokenstore is a safe no-op", async () => {

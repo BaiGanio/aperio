@@ -116,6 +116,28 @@ describe("PUT /api/settings/:key — Tier-0 guard (#530)", () => {
     assert.equal(stored.value, "qwen2.5-coder-7b");
   });
 
+  test("APERIO_ALLOWED_PATHS is env-only: the Settings API refuses it (#613)", async () => {
+    const res = await put(configSettingKey("APERIO_ALLOWED_PATHS"), "/");
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /env-only/);
+  });
+
+  test("a bad value is refused when saved, and the error names the key and what it expects (#613)", async () => {
+    for (const [bare, value, want] of [["LLAMACPP_CTX", "lots", /number/], ["APERIO_CODEGRAPH", "maybe", /on\/off/], ["EMBEDDING_PROVIDER", "openai", /transformers/]]) {
+      const key = configSettingKey(bare);
+      const res = await put(key, value);
+      assert.equal(res.status, 400, bare);
+      assert.match(res.body.error, new RegExp(bare));
+      assert.match(res.body.error, want);
+      assert.equal((await getOne(key)).value, null, `${bare} must not be stored`);
+    }
+  });
+
+  test("a good number is saved", async () => {
+    const res = await put(configSettingKey("LLAMACPP_CTX"), "16384");
+    assert.equal(res.status, 200);
+  });
+
   test("built-in (non-registry) keys are unaffected", async () => {
     const res = await put("triage.repos", ["octocat/hello"]);
     assert.equal(res.status, 200);

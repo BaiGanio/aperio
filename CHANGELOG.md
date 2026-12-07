@@ -10,6 +10,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Fixed
+- config hygiene (#613):
+  - a bad value in `.env` (not a number, not on/off, not one of a key's choices) stops boot with exit code 1, and the
+    error names every bad key; a value under a secret-looking key is never printed. Before, each module silently fell
+    back to its own default.
+  - the Settings API refuses a bad value on save and says what the key expects. A bad value saved before this change
+    is skipped at boot with a loud error, so the app still starts and the value can be fixed in Settings.
+  - a bad value set outside `.env` (shell, Docker, k8s) logs a warning and does not stop boot.
+  - `APERIO_ALLOWED_PATHS` (and its deprecated aliases) is env-only: a first-run seed. You still add or remove any
+    folder in the UI, with no upper limit; every change to the allowed-folders list is now logged with what was added
+    or removed and where the change came from.
+  - `EMBEDDING_PROVIDER=none` / `off` / `disabled` are listed in the config registry, so they pass the new check.
 - memory write guards (#607), SQLite and Postgres:
   - `remember`, `propose_memory`, `update_memory` and the `/api/memories/import` route refuse text that looks
     like a secret (API keys, tokens, passwords, private keys, long hex or base64 runs). The secret is never stored,
