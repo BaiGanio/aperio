@@ -335,12 +335,6 @@ number · tier 1 (Settings UI, restart to apply) · default: `32768` · advanced
 
 Context window (tokens) the app assumes for its trim/cap math. Successor of OLLAMA_NUM_CTX. The real KV cache is sized by LLAMACPP_SERVE_CTX (the model's --ctx-size in the router preset); Aperio passes this through when it starts llama-server for you.
 
-#### `LLAMACPP_MIN_AGENT_CTX`
-
-number · tier 1 (Settings UI, restart to apply) · default: `8192` · advanced
-
-Minimum served context for Aperio's default Gemma 4 E2B local agent on machines with at least 7.5 GiB RAM. Prevents the identity, memory pointer, and minimum tool schema from exceeding a tiny llama.cpp window.
-
 #### `LLAMACPP_SERVE_CTX`
 
 number · tier 1 (Settings UI, restart to apply) · default: `32768` · advanced

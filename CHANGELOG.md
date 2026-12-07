@@ -19,7 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - stop checks that the port is free after the kill. If something still answers, the stop is reported as failed and
     the PID is kept for a retry.
   - without `LLAMACPP_SERVE_CTX`, `APERIO_LOCAL_PERF_PROFILE=long-context` uses the model maximum (up to 262144) and
-    `fast-low-vram` caps at 16384. `LLAMACPP_MIN_AGENT_CTX` no longer has an effect.
+    `fast-low-vram` caps at 16384.
+  - `LLAMACPP_MIN_AGENT_CTX` is removed: it floored the RAM fit, which is gone.
 - config hygiene (#613):
   - a bad value in `.env` (not a number, not on/off, not one of a key's choices) stops boot with exit code 1, and the
     error names every bad key; a value under a secret-looking key is never printed. Before, each module silently fell
