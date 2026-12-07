@@ -4,7 +4,7 @@
 // forgetHandler, backfillHandler, dedupHandler.
 // Imports directly from mcp/tools/memory.js — no inline copies.
 
-import { test, describe } from "node:test";
+import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import {
   rememberHandler,
@@ -16,6 +16,20 @@ import {
   takeRedactionMap,
 } from "../../../lib/handlers/memory/memoryHandlers.js";
 import { restore } from "../../../lib/privacy/redact.js";
+import logger from "../../../lib/helpers/logger.js";
+import { proposeMemoryHandler } from "../../../lib/handlers/memory/memoryHandlers.js";
+
+const SECRET = "sk-proj-4f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c";
+const KNOWN_ID = "aaaaaaaa-0000-4000-8000-000000000001";
+const MISSING_ID = "00000000-0000-4000-8000-000000000000";
+
+function captureLogs(t) {
+  const calls = [];
+  for (const level of ["info", "warn", "error", "debug"]) {
+    t.mock.method(logger, level, (...args) => { calls.push(args); });
+  }
+  return () => JSON.stringify(calls);
+}
 
 // ─── ctx / store factories ────────────────────────────────────────────────────
 
@@ -100,6 +114,84 @@ describe("rememberHandler", () => {
     const result = await rememberHandler(ctx, { title: "Meeting", content: "tonight at 21:00" });
     assert.equal(received.type, "fact");
     assert.match(result.content[0].text, /Memory saved \[fact\]/);
+  });
+
+  test("a secret is refused: nothing saved, the reason says why, the secret is not repeated or logged", async (t) => {
+    const logs = captureLogs(t);
+    const insert = mock.fn(async (data) => makeMemory(data));
+    const result = await rememberHandler(makeCtx({ insert }), { title: "API key", content: `My key is ${SECRET}.` });
+    assert.equal(insert.mock.callCount(), 0);
+    assert.match(result.content[0].text, /secret/i);
+    assert.ok(!JSON.stringify(result).includes(SECRET));
+    assert.ok(!logs().includes(SECRET));
+  });
+
+  test("a secret in the title is refused too", async () => {
+    const insert = mock.fn(async (data) => makeMemory(data));
+    const result = await rememberHandler(makeCtx({ insert }), { title: `key ${SECRET}`, content: "My API key." });
+    assert.equal(insert.mock.callCount(), 0);
+    assert.match(result.content[0].text, /secret/i);
+  });
+
+  test("the same fact twice -> no new row; the old id comes back with duplicate: true", async () => {
+    const insert = mock.fn(async (data) => makeMemory(data));
+    const recall = mock.fn(async () => [{ ...makeMemory({ id: KNOWN_ID, title: "Dentist" }), similarity: 0.86 }]);
+    const result = await rememberHandler(makeCtx({ insert, recall }), { title: "Dentist", content: "My dentist is Dr. Ivanova." });
+    assert.equal(insert.mock.callCount(), 0);
+    assert.deepEqual(result.structuredContent, { id: KNOWN_ID, duplicate: true });
+    assert.match(result.content[0].text, new RegExp(KNOWN_ID));
+    assert.match(result.content[0].text, /duplicate/i);
+    assert.match(result.content[0].text, /update_memory/);
+  });
+
+  test("the duplicate check is one semantic lookup with the stored vector shape", async () => {
+    const recall = mock.fn(async () => []);
+    let embedded;
+    const ctx = { ...makeCtx({ recall }), generateEmbedding: async (text) => { embedded = text; return [0.1, 0.2, 0.3]; } };
+    await rememberHandler(ctx, { title: "Dentist", content: "My dentist is Dr. Ivanova." });
+    assert.equal(embedded, "Dentist. My dentist is Dr. Ivanova.");
+    assert.equal(recall.mock.callCount(), 1);
+    const args = recall.mock.calls[0].arguments[0];
+    assert.equal(args.mode, "semantic");
+    assert.equal(args.limit, 1);
+    assert.deepEqual(args.queryEmbedding, [0.1, 0.2, 0.3]);
+  });
+
+  test("a near fact below the bar is saved as a new row", async () => {
+    const insert = mock.fn(async (data) => makeMemory(data));
+    const recall = async () => [{ ...makeMemory({ id: KNOWN_ID }), similarity: 0.79 }];
+    const result = await rememberHandler(makeCtx({ insert, recall }), { title: "Vet", content: "My vet is Dr. Petrova." });
+    assert.equal(insert.mock.callCount(), 1);
+    assert.equal(result.structuredContent, undefined);
+  });
+
+  test("APERIO_REMEMBER_DUP_SCORE moves the bar", async (t) => {
+    const old = process.env.APERIO_REMEMBER_DUP_SCORE;
+    process.env.APERIO_REMEMBER_DUP_SCORE = "0.95";
+    t.after(() => { if (old === undefined) delete process.env.APERIO_REMEMBER_DUP_SCORE; else process.env.APERIO_REMEMBER_DUP_SCORE = old; });
+    const insert = mock.fn(async (data) => makeMemory(data));
+    const recall = async () => [{ ...makeMemory({ id: KNOWN_ID }), similarity: 0.9 }];
+    await rememberHandler(makeCtx({ insert, recall }), { title: "Dentist", content: "My dentist is Dr. Ivanova." });
+    assert.equal(insert.mock.callCount(), 1);
+  });
+
+  test("no embedding -> no duplicate check, the row is saved", async () => {
+    const recall = mock.fn(async () => [{ ...makeMemory(), similarity: 1 }]);
+    const insert = mock.fn(async (data) => makeMemory(data));
+    const ctx = { ...makeCtx({ recall, insert }), generateEmbedding: async () => null };
+    await rememberHandler(ctx, { title: "T", content: "C" });
+    assert.equal(recall.mock.callCount(), 0);
+    assert.equal(insert.mock.callCount(), 1);
+  });
+});
+
+describe("proposeMemoryHandler secret check", () => {
+  test("a secret is refused: nothing goes to the inbox, the secret is not repeated", async () => {
+    const insertPending = mock.fn(async (data) => ({ id: KNOWN_ID, ...data }));
+    const result = await proposeMemoryHandler(makeCtx({ insertPending }), { title: "Key", content: `password: ${SECRET}` });
+    assert.equal(insertPending.mock.callCount(), 0);
+    assert.match(result.content[0].text, /secret/i);
+    assert.ok(!JSON.stringify(result).includes(SECRET));
   });
 });
 
@@ -379,18 +471,48 @@ describe("recallHandler", () => {
 describe("updateMemoryHandler", () => {
   test("returns error when memory id does not exist", async () => {
     const ctx = makeCtx({ getById: async () => null });
-    const result = await updateMemoryHandler(ctx, { id: "missing-id", title: "X" });
+    const result = await updateMemoryHandler(ctx, { id: MISSING_ID, title: "X" });
     assert.ok(result.content[0].text.includes("❌ No memory found"));
+    assert.match(result.content[0].text, /call recall/i);
   });
 
-  test("returns error when no fields are provided", async () => {
-    const result = await updateMemoryHandler(makeCtx(), { id: "some-id" });
+  test("an unknown id with vectors off still names the id and hints recall", async () => {
+    const ctx = makeCtx({ update: async (id) => { throw new Error(`Memory ${id} not found`); } }, { vectorOn: false });
+    const result = await updateMemoryHandler(ctx, { id: MISSING_ID, tags: ["x"] });
+    assert.match(result.content[0].text, /id/);
+    assert.match(result.content[0].text, /call recall/i);
+  });
+
+  test("a malformed id names the field and hints recall; the store is not touched", async () => {
+    const update = mock.fn(async () => makeMemory());
+    const result = await updateMemoryHandler(makeCtx({ update }), { id: "missing-id", title: "X" });
+    assert.equal(update.mock.callCount(), 0);
+    assert.match(result.content[0].text, /\bid\b/);
+    assert.match(result.content[0].text, /UUID/);
+    assert.match(result.content[0].text, /call recall/i);
+  });
+
+  test("returns error when no fields are provided, naming the fields it accepts", async () => {
+    const result = await updateMemoryHandler(makeCtx(), { id: KNOWN_ID });
     assert.ok(result.content[0].text.includes("❌ No fields to update"));
+    assert.match(result.content[0].text, /title, content, tags, importance/);
+  });
+
+  test("a secret in new content or title is refused: nothing updated, secret not repeated or logged", async (t) => {
+    const logs = captureLogs(t);
+    for (const field of ["content", "title"]) {
+      const update = mock.fn(async () => makeMemory());
+      const result = await updateMemoryHandler(makeCtx({ update }), { id: KNOWN_ID, [field]: `My key is ${SECRET}.` });
+      assert.equal(update.mock.callCount(), 0, field);
+      assert.match(result.content[0].text, /secret/i);
+      assert.ok(!JSON.stringify(result).includes(SECRET));
+    }
+    assert.ok(!logs().includes(SECRET));
   });
 
   test("updates title and returns confirmation", async () => {
     const result = await updateMemoryHandler(makeCtx(), {
-      id: "some-id", title: "New title",
+      id: KNOWN_ID, title: "New title",
     });
     assert.ok(result.content[0].text.includes("✅ Updated"));
     assert.ok(result.content[0].text.includes("New title"));
@@ -403,7 +525,7 @@ describe("updateMemoryHandler", () => {
       generateEmbedding: async () => { embeddingCalled = true; return [0.1]; },
       vectorEnabled: () => true,
     };
-    await updateMemoryHandler(ctx, { id: "id", content: "Updated content" });
+    await updateMemoryHandler(ctx, { id: KNOWN_ID, content: "Updated content" });
     assert.equal(embeddingCalled, true);
   });
 
@@ -414,7 +536,7 @@ describe("updateMemoryHandler", () => {
       generateEmbedding: async () => { embeddingCalled = true; return [0.1]; },
       vectorEnabled: () => false,
     };
-    await updateMemoryHandler(ctx, { id: "id", content: "Updated" });
+    await updateMemoryHandler(ctx, { id: KNOWN_ID, content: "Updated" });
     assert.equal(embeddingCalled, false);
   });
 
@@ -425,7 +547,7 @@ describe("updateMemoryHandler", () => {
       generateEmbedding: async () => { embeddingCalled = true; return [0.1]; },
       vectorEnabled: () => true,
     };
-    await updateMemoryHandler(ctx, { id: "id", tags: ["new"], importance: 4 });
+    await updateMemoryHandler(ctx, { id: KNOWN_ID, tags: ["new"], importance: 4 });
     assert.equal(embeddingCalled, false);
   });
 });
@@ -434,15 +556,24 @@ describe("updateMemoryHandler", () => {
 
 describe("forgetHandler", () => {
   test("returns confirmation when memory is deleted", async () => {
-    const result = await forgetHandler(makeCtx(), { id: "some-id" });
+    const result = await forgetHandler(makeCtx(), { id: KNOWN_ID });
     assert.ok(result.content[0].text.includes("🗑️ Forgotten"));
     assert.ok(result.content[0].text.includes("Test title"));
   });
 
   test("returns error when memory id does not exist", async () => {
     const ctx = makeCtx({ delete: async () => null });
-    const result = await forgetHandler(ctx, { id: "missing-id" });
+    const result = await forgetHandler(ctx, { id: MISSING_ID });
     assert.ok(result.content[0].text.includes("❌ No memory found"));
+    assert.match(result.content[0].text, /call recall/i);
+  });
+
+  test("a malformed id names the field and hints recall; nothing is deleted", async () => {
+    const del = mock.fn(async () => "Test title");
+    const result = await forgetHandler(makeCtx({ delete: del }), { id: "missing-id" });
+    assert.equal(del.mock.callCount(), 0);
+    assert.match(result.content[0].text, /UUID/);
+    assert.match(result.content[0].text, /call recall/i);
   });
 });
 

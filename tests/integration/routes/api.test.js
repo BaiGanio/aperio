@@ -675,6 +675,19 @@ describe("POST /memories/import", () => {
     assert.strictEqual(body.errors.length, 2);
   });
 
+  test("rejects a row that holds a secret, without echoing the secret", async () => {
+    const secret = "sk-proj-4f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c";
+    let inserted = null;
+    const router = importRouter({ storeOverrides: { bulkInsert: async (rows) => { inserted = rows; } } });
+    const memories = [{ title: "good", content: "valid memory" }, { title: "key", content: `My key is ${secret}` }];
+    const { body } = await invoke(router, "POST", "/memories/import", { body: { memories } });
+    assert.strictEqual(body.imported, 1);
+    assert.deepEqual(inserted.map((r) => r.title), ["good"]);
+    assert.strictEqual(body.errors[0].index, 1);
+    assert.match(body.errors[0].reason, /secret/i);
+    assert.ok(!JSON.stringify(body).includes(secret));
+  });
+
   test("rejects title over 200 chars", async () => {
     const router = importRouter();
     const memories = [{ title: "x".repeat(201), content: "body" }];

@@ -5,7 +5,7 @@
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { contractBackends, postgresSkipNotice, contractId } from "./backends.js";
-import { randomEmbedding } from "./embeddings.js";
+import { randomEmbedding, sparseUnit } from "./embeddings.js";
 
 postgresSkipNotice(test);
 
@@ -14,6 +14,15 @@ for (const backend of await contractBackends()) {
     let store;
     before(async () => { store = await backend.getStore(); });
     after(async () => { await backend.teardown(store); });
+
+    test("semantic self-recall scores are cosine similarity on every backend", async () => {
+      const title = contractId("self-cosine");
+      const row = await store.insertSelf({ title, content: "cosine probe" }, sparseUnit([[1000, 0.8], [1001, 0.6]]));
+      const [hit] = await store.recallSelf({ queryEmbedding: sparseUnit([[1000, 1]]), mode: "semantic", limit: 1 });
+      assert.equal(hit.id, row.id);
+      assert.ok(Math.abs(hit.similarity - 0.8) < 1e-4, `similarity ${hit.similarity} should be cosine 0.8`);
+      await store.deleteSelf(row.id);
+    });
 
     test("insertSelf -> getSelfById roundtrips core fields", async () => {
       const title = contractId("self-insert");

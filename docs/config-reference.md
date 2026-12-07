@@ -472,6 +472,12 @@ boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advan
 
 Semantic skill-match rescue: when keyword matching finds no skill for a turn, fall back to embedding similarity so paraphrases still attach the right skill. Fills blanks only — never overrides a keyword match. Requires an embedder (EMBEDDING_PROVIDER). on to enable.
 
+#### `APERIO_REMEMBER_DUP_SCORE`
+
+number · tier 1 (Settings UI, restart to apply) · default: `0.85` · advanced
+
+Duplicate bar for remember (cosine similarity, 0–1). When a new memory scores at or above this against a saved one, nothing is saved and the saved id comes back with duplicate: true. Lower = more saves treated as duplicates. Measured on mxbai-embed-large-v1 with the stored text shape (title. content): real duplicates 0.88–0.93, highest new fact 0.81. Recalibrate for other embedders.
+
 #### `APERIO_SKILL_SEMANTIC_FLOOR`
 
 number · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced

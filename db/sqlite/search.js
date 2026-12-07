@@ -63,7 +63,7 @@ export async function recallMemories(db, { query, queryEmbedding, type, tags, li
 
   if (useVector) {
     const rows = db.prepare(`
-      SELECT m.*, (1.0 - v.distance) AS similarity
+      SELECT m.*, (1.0 - vec_distance_cosine(v.embedding, @vec)) AS similarity
         FROM vec_memories v
         JOIN memories m ON m.rowid = v.rowid
        WHERE v.embedding MATCH @vec AND k = @cap AND ${where}
@@ -153,7 +153,7 @@ export async function recallSelfMemories(db, { query, queryEmbedding, tags, limi
 
   if (useVector) {
     const rows = db.prepare(`
-      SELECT m.*, (1.0 - v.distance) AS similarity
+      SELECT m.*, (1.0 - vec_distance_cosine(v.embedding, @vec)) AS similarity
         FROM vec_self_memories v
         JOIN self_memories m ON m.rowid = v.rowid
        WHERE v.embedding MATCH @vec AND k = @cap AND ${where}

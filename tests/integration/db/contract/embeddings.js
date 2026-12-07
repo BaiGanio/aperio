@@ -6,3 +6,9 @@
 export function randomEmbedding() {
   return new Array(1024).fill(0).map(() => Math.random());
 }
+
+export function sparseUnit(pairs) {
+  const v = new Array(1024).fill(0);
+  for (const [i, x] of pairs) v[i] = x;
+  return v;
+}

@@ -10,6 +10,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Fixed
+- memory write guards (#607), SQLite and Postgres:
+  - `remember`, `propose_memory`, `update_memory` and the `/api/memories/import` route refuse text that looks
+    like a secret (API keys, tokens, passwords, private keys, long hex or base64 runs). The secret is never stored,
+    logged or repeated in the reply. A full 40-character commit id is refused too; the reply says to save a short form.
+  - `remember` no longer saves the same fact twice: when the new memory scores at or above the duplicate bar against
+    a saved one, it returns the saved id with `duplicate: true` and says to call `update_memory`.
+  - `update_memory` and `forget` errors name the bad field, list the fields `update_memory` accepts, and tell the
+    model to call `recall` to find the id. A malformed id is caught before it reaches the store.
+  - SQLite semantic recall scores are now cosine similarity, like Postgres. They were `1 − L2 distance`, so a
+    cosine 0.80 match showed as 37%. Memories and self-notes.
+  - the `/api/memories/import` route accepts the `inference` and `workflow` types; it used its own shorter list.
 - tool calls with broken JSON arguments (#614) are no longer "repaired" by guesswork or run with `{}`. The tool is
   not run; the model gets an error that quotes the text it sent, and the UI gets a `tool_args_invalid` event.
   This covers native calls, the gemma pipe-quoted shape, `call:name{…}` and `call:name(k=v)` text calls, and
@@ -30,6 +41,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
   hit@5 goes from 10/24 to 22/24. Memories, self-notes and wiki search, on SQLite and Postgres.
 
 ### Added
+- `APERIO_REMEMBER_DUP_SCORE` (#607, default `0.85`): the cosine bar for the `remember` duplicate check. Measured
+  on mxbai-embed-large-v1 with the stored `title. content` text: real duplicates score 0.88–0.93, the highest new
+  fact 0.81.
 - `npm run prefix:bench` (#616): a fixed 3-turn chat through the llama.cpp provider loop, N times
   (default 5). Reports the mean, spread and max of each turn's time and KV-cache reuse, and how many
   runs kept the same system + tools bytes. A CI test now checks that prefix over a 3-turn mock chat.

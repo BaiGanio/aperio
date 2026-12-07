@@ -747,6 +747,19 @@ recoverable via `git log -- trash/plans/document-intelligence-epic/document-inte
     Re-check both when `exceljs` publishes a release that moves its `uuid` pin; if either
     is ever promoted to high, it needs a real decision, not a ledger entry.
 
+## SQLite vectors — vec0 tables use L2, not cosine
+
+- 2026-12-07 Every `vec0` table (`vec_memories`, `vec_self_memories`, wiki, codegraph, docgraph) is created with no
+  `distance_metric`, so sqlite-vec ranks the KNN candidates by L2 distance. #607 made the memory and self-note
+  *scores* cosine (`vec_distance_cosine`), so they match Postgres, but the *candidate set* is still picked by L2. For
+  unit-length vectors (mxbai `normalize: true`, Voyage) L2 and cosine give the same order, so nothing differs today.
+  An embedder that returns unnormalized vectors would rank differently on the two backends. Fix: `distance_metric=cosine`
+  on the vec0 tables, a migration in lockstep plus the three create sites (`db/sqlite/vecSupport.js`,
+  `db/sqlite/vectorMeta.js`, migrations-sqlite). The header comment of `db/sqlite/store.js` also says sqlite-vec
+  returns cosine distance, which is wrong.
+
+---
+
 ## Intentional deferrals
 
 These are intentional deferrals. Do not "fix" them without discussion.

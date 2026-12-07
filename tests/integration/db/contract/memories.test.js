@@ -5,7 +5,7 @@
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { contractBackends, postgresSkipNotice, contractId } from "./backends.js";
-import { randomEmbedding } from "./embeddings.js";
+import { randomEmbedding, sparseUnit } from "./embeddings.js";
 
 postgresSkipNotice(test);
 
@@ -14,6 +14,29 @@ for (const backend of await contractBackends()) {
     let store;
     before(async () => { store = await backend.getStore(); });
     after(async () => { await backend.teardown(store); });
+
+    test("semantic recall scores are cosine similarity on every backend", async () => {
+      const title = contractId("cosine");
+      const row = await store.insert({ type: "fact", title, content: "cosine probe" }, sparseUnit([[1000, 0.8], [1001, 0.6]]));
+      const [hit] = await store.recall({ queryEmbedding: sparseUnit([[1000, 1]]), mode: "semantic", limit: 1 });
+      assert.equal(hit.id, row.id);
+      assert.ok(Math.abs(hit.similarity - 0.8) < 1e-4, `similarity ${hit.similarity} should be cosine 0.8`);
+      await store.delete(row.id);
+    });
+
+    test("remembering the same fact twice keeps one row and returns the old id", async () => {
+      const { rememberHandler } = await import("../../../../lib/handlers/memory/memoryHandlers.js");
+      const title = contractId("dup");
+      const vector = sparseUnit([[1010, 1]]);
+      const ctx = { store, generateEmbedding: async () => vector, vectorEnabled: () => true };
+      const first = await rememberHandler(ctx, { title, content: "My dentist is Dr. Ivanova." });
+      const id = first.content[0].text.match(/id: ([0-9a-f-]{36})/)[1];
+      const second = await rememberHandler(ctx, { title, content: "My dentist is Dr. Ivanova." });
+      assert.deepEqual(second.structuredContent, { id, duplicate: true });
+      const rows = await store.recall({ query: title, mode: "fulltext", limit: 50 });
+      assert.equal(rows.filter((r) => r.title === title).length, 1);
+      await store.delete(id);
+    });
 
     test("insert -> getById roundtrips core fields", async () => {
       const title = contractId("insert");

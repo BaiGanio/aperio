@@ -9,6 +9,10 @@ import {
   dedupHandler,
   proposeMemoryHandler,
 } from "../../lib/handlers/memory/memoryHandlers.js";
+import { MEMORY_TYPES } from "../../db/importRules.js";
+
+const memoryType = () => z.enum([...MEMORY_TYPES]);
+const memoryId = () => z.string().describe("The memory id (a UUID) from recall.");
 
 // Pre-bind handlers to avoid recreating functions on every register call
 const createBoundHandlers = (ctx) => ({
@@ -27,7 +31,7 @@ const TOOLS = [
     name: "remember",
     description: "Save a new memory to Aperio. Automatically generates embeddings for semantic search. For time-sensitive information, propose a TTL via expires_at: 1–7 days for session/today context (current task, meeting agenda, temp credentials), 7–30 days for sprint or phase info, 30–90 days for temporary project decisions. Omit expires_at for stable facts, long-term preferences, and permanent knowledge.",
     schema: {
-      type: z.enum(["fact", "preference", "project", "decision", "solution", "source", "person", "inference", "workflow"]).optional().describe("Category of the memory. Defaults to 'fact' when omitted — don't interrogate the user for it; pick the best fit or let it default."),
+      type: memoryType().optional().describe("Category of the memory. Defaults to 'fact' when omitted — don't interrogate the user for it; pick the best fit or let it default."),
       title: z.string(),
       content: z.string(),
       tier: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional().describe("Sensitivity tier: 1=normal (default, always shared), 2=sensitive (withheld or redacted on cloud providers), 3=private (never leaves the machine). The legacy tag \"local-only\" also maps to tier 2 when no explicit tier is given."),
@@ -44,7 +48,7 @@ const TOOLS = [
     name: "propose_memory",
     description: "Propose a memory for user review. Use this instead of 'remember' when you discover something worth saving but want the user to confirm before it enters the permanent store. The memory goes to the user's inbox for approval. Only use 'remember' when the user explicitly asks you to remember something.",
     schema: {
-      type: z.enum(["fact", "preference", "project", "decision", "solution", "source", "person", "inference", "workflow"]).optional().describe("Category of the memory. Defaults to 'fact' when omitted."),
+      type: memoryType().optional().describe("Category of the memory. Defaults to 'fact' when omitted."),
       title: z.string(),
       content: z.string(),
       tier: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional().describe("Sensitivity tier: 1=normal, 2=sensitive, 3=private."),
@@ -60,7 +64,7 @@ const TOOLS = [
     description: "Search memories. Uses semantic similarity when a query is provided, falls back to full-text.",
     schema: {
       query: z.string().optional(),
-      type: z.enum(["fact", "preference", "project", "decision", "solution", "source", "person", "inference", "workflow"]).optional(),
+      type: memoryType().optional(),
       tags: z.array(z.string()).optional(),
       limit: z.number().min(1).max(50).optional(),
       search_mode: z.enum(["semantic", "fulltext", "auto"]).optional(),
@@ -75,7 +79,7 @@ const TOOLS = [
     name: "update_memory",
     description: "Update an existing memory by ID. Creates a new version and tombstones the old one so history is preserved.",
     schema: {
-      id: z.string().uuid(),
+      id: memoryId(),
       title: z.string().optional(),
       content: z.string().optional(),
       tags: z.array(z.string()).optional(),
@@ -87,7 +91,7 @@ const TOOLS = [
     name: "forget",
     description: "Delete a memory from Aperio by ID.",
     schema: {
-      id: z.string().uuid(),
+      id: memoryId(),
     },
     getHandler: (handlers) => handlers.forget,
   },

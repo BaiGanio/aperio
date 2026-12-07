@@ -1,5 +1,5 @@
-const MEMORY_TYPES = new Set(["fact", "preference", "project", "decision", "solution", "source", "person", "inference", "workflow"]);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const MEMORY_TYPES = new Set(["fact", "preference", "project", "decision", "solution", "source", "person", "inference", "workflow"]);
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isDate = (v) => v == null || !Number.isNaN(Date.parse(v));
 const inRange = (v, lo, hi) => v == null || (Number.isFinite(Number(v)) && Number(v) >= lo && Number(v) <= hi);
 
