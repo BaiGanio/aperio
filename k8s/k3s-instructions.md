@@ -316,8 +316,7 @@ schemas, the memory pointer, the self-notes preload, and the full bundled
 identity (~5,400 tokens). A cloud model reads that prompt fast, so the Pi's
 token-saving cuts are off:
 
-- `configmap.yaml`: `AI_PROVIDER: "deepseek"`, `DEEPSEEK_MODEL: "deepseek-flash"`,
-  `APERIO_TOOLS: "on"`.
+- `configmap.yaml`: `AI_PROVIDER: "deepseek"`, `DEEPSEEK_MODEL: "deepseek-flash"`.
 - `aperio.yaml`: the `seed-identity` init container and its `identity`
   volume are commented out.
 
@@ -332,7 +331,7 @@ token-saving cuts are off:
    kubectl -n aperio rollout restart deploy/aperio
    ```
 4. Web UI → Settings: paste the DeepSeek API key. Make sure no saved
-   `AI_PROVIDER=llamacpp` or `APERIO_TOOLS=off` remains — a saved value
+   `AI_PROVIDER=llamacpp` remains — a saved value
    beats the ConfigMap.
 
 **Peak hours.** DeepSeek bills peak hours at 2x the off-peak rate. Peak is
@@ -341,8 +340,8 @@ holidays are off-peak all day. Check the
 [official pricing page](https://api-docs.deepseek.com/quick_start/pricing)
 before a long run — prices and hours change.
 
-**Switch back to the local model:** set `AI_PROVIDER: "llamacpp"` and
-`APERIO_TOOLS: "off"` in `configmap.yaml`, uncomment the `seed-identity`
+**Switch back to the local model:** set `AI_PROVIDER: "llamacpp"` in
+`configmap.yaml`, uncomment the `seed-identity`
 block and the `identity` volume in `aperio.yaml`, then run `./deploy.sh`. The
 init container re-seeds the compact identity into `/app/var/id/`. Change the
 provider in Web UI → Settings too, if one is saved there.
@@ -393,16 +392,12 @@ in the app's identity editor therefore survive restarts; delete a file in
 `/app/var/id/` to re-seed it. The seed is off during the cloud test (see
 above), so Aperio uses the full bundled identity.
 
-#### Chat-only mode and the model test
+#### The local model test
 
 The Pi's CPU reads the prompt at only ~30 tokens/s with Qwen3.5-2B (measured
 from `prompt eval time` in `var/llamacpp/server.log`), so every startup token
-costs time. `APERIO_TOOLS=off` runs Aperio as a plain chat assistant — no tool
-schemas and no memory pointer — leaving only the ~600-token compact identity.
-`"remember that …"` is still saved by Aperio itself. The cloud test sets
-`APERIO_TOOLS=on`; set it back to `off` for the local model. The ConfigMap also tests
-`unsloth/Qwen3-1.7B-GGUF:UD-Q4_K_XL` at 16K against Qwen3.5-2B: compare the
-`prompt eval` tokens/s of each.
+costs time. The ConfigMap tests `unsloth/Qwen3-1.7B-GGUF:UD-Q4_K_XL` at 16K
+against Qwen3.5-2B: compare the `prompt eval` tokens/s of each.
 
 #### Open WebUI + Ollama (local-model chat test)
 

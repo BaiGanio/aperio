@@ -32,9 +32,8 @@ data:
   #   codex        → uses Codex CLI
   #
   # Cloud test (2026-12-04): DeepSeek with everything on — tools, schemas,
-  # memories, full identity. Back to the Pi model: set "llamacpp" here,
-  # APERIO_TOOLS "off" below, and restore the seed-identity init container
-  # in aperio.yaml.
+  # memories, full identity. Back to the Pi model: set "llamacpp" here and
+  # restore the seed-identity init container in aperio.yaml.
   AI_PROVIDER: "deepseek"
   # Current name; the legacy "deepseek-v4-flash" is an alias for it.
   DEEPSEEK_MODEL: "deepseek-flash"
@@ -75,10 +74,6 @@ data:
   LLAMACPP_THREADS: "3"
   # No hidden reasoning before each answer: shorter turns, less CPU and heat.
   LLAMACPP_THINKING: "off"
-  # "on": full tool schemas, memory pointer and self-notes preload (cloud test).
-  # "off" makes it a plain chat assistant for the Pi's local model: ~2.6K fewer
-  # prompt tokens, ~90 s less per cold turn at the Pi's ~30 tokens/s.
-  APERIO_TOOLS: "on"
   # Always-on server: never stop when the last browser tab closes.
   IDLE_SHUTDOWN: "off"
 

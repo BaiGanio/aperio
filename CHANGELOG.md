@@ -9,6 +9,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Removed
+- `APERIO_TOOLS` (the chat-only mode added in 0.71.0). The Pi now runs cloud agents,
+  so the toolless, minimal-prompt mode for slow local hardware is no longer needed. A
+  saved `APERIO_TOOLS` value is ignored.
+
 ### Fixed
 - the answer's stats line (tokens, time, ⚡P/💨G tok/s) was dropped when the answer
   arrived whole in `stream_end` instead of as streamed tokens — the path toolless
