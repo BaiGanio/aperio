@@ -1,8 +1,3 @@
-// db/sqlite/search.js
-// Hybrid/semantic/fulltext recall over `memories` and `self_memories`.
-// Extracted as standalone functions taking `db` explicitly (rather than
-// methods) since they only ever touch the db handle, never store.cache.
-
 import { ftsMatchQuery, nowIso, rowToMemory, rowToSelf, vecBuf } from './mappers.js';
 
 export async function recallMemories(db, { query, queryEmbedding, type, tags, limit = 10, mode = 'auto', asOf = null, order = 'importance', maxTier = 3 }) {
@@ -11,7 +6,6 @@ export async function recallMemories(db, { query, queryEmbedding, type, tags, li
   const useText   = !!ftsQuery       && mode !== 'semantic';
   const cap       = Math.min(Math.max(parseInt(limit, 10) || 10, 1), 50);
 
-  // Temporal + base filter as a SQL fragment.
   const baseConds = [`(m.expires_at IS NULL OR m.expires_at > @now)`, `m.tier <= @maxTier`];
   const baseParams = { now: nowIso(), maxTier };
   if (asOf) {
@@ -22,7 +16,6 @@ export async function recallMemories(db, { query, queryEmbedding, type, tags, li
   }
   if (type) { baseConds.push(`m.type = @type`); baseParams.type = type; }
   if (tags?.length) {
-    // Tags is JSON array; require *any* match (matches Postgres `tags && $`).
     baseConds.push(`EXISTS (
       SELECT 1 FROM json_each(m.tags) je
        WHERE je.value IN (${tags.map((_, i) => `@t${i}`).join(', ')})
@@ -40,7 +33,7 @@ export async function recallMemories(db, { query, queryEmbedding, type, tags, li
          WHERE v.embedding MATCH @vec AND k = 60 AND ${where}
       ),
       fts_ranked AS (
-        SELECT f.rowid AS rid, ROW_NUMBER() OVER (ORDER BY f.rank) AS rank
+        SELECT f.rowid AS rid, ROW_NUMBER() OVER (ORDER BY bm25(memories_fts, 4.0, 1.0)) AS rank
           FROM memories_fts f
           JOIN memories m ON m.rowid = f.rowid
          WHERE memories_fts MATCH @q AND ${where}
@@ -77,12 +70,11 @@ export async function recallMemories(db, { query, queryEmbedding, type, tags, li
        ORDER BY similarity DESC
     `).all({ ...baseParams, vec: vecBuf(queryEmbedding), cap });
     if (rows.length) return rows.map(r => ({ ...rowToMemory(r), similarity: Number(r.similarity) }));
-    // Fall through to fulltext if vector returned nothing AND there's a query.
   }
 
   if (useText) {
     const rows = db.prepare(`
-      SELECT m.*, (-f.rank) AS ts_score
+      SELECT m.*, (-bm25(memories_fts, 4.0, 1.0)) AS ts_score
         FROM memories_fts f
         JOIN memories m ON m.rowid = f.rowid
        WHERE memories_fts MATCH @q AND ${where}
@@ -93,7 +85,6 @@ export async function recallMemories(db, { query, queryEmbedding, type, tags, li
     return rows.map(r => ({ ...rowToMemory(r), similarity: Number(r.ts_score) / maxScore }));
   }
 
-  // No query at all → list by importance (default) or recency, like Postgres.
   const orderBy = order === 'recent'
     ? 'm.created_at DESC'
     : 'm.importance DESC, m.created_at DESC';
@@ -132,7 +123,7 @@ export async function recallSelfMemories(db, { query, queryEmbedding, tags, limi
          WHERE v.embedding MATCH @vec AND k = 60 AND ${where}
       ),
       fts_ranked AS (
-        SELECT f.rowid AS rid, ROW_NUMBER() OVER (ORDER BY f.rank) AS rank
+        SELECT f.rowid AS rid, ROW_NUMBER() OVER (ORDER BY bm25(self_memories_fts, 4.0, 1.0)) AS rank
           FROM self_memories_fts f
           JOIN self_memories m ON m.rowid = f.rowid
          WHERE self_memories_fts MATCH @q AND ${where}
@@ -173,7 +164,7 @@ export async function recallSelfMemories(db, { query, queryEmbedding, tags, limi
 
   if (useText) {
     const rows = db.prepare(`
-      SELECT m.*, (-f.rank) AS ts_score
+      SELECT m.*, (-bm25(self_memories_fts, 4.0, 1.0)) AS ts_score
         FROM self_memories_fts f
         JOIN self_memories m ON m.rowid = f.rowid
        WHERE self_memories_fts MATCH @q AND ${where}
@@ -184,7 +175,6 @@ export async function recallSelfMemories(db, { query, queryEmbedding, tags, limi
     return rows.map(r => ({ ...rowToSelf(r), similarity: Number(r.ts_score) / maxScore }));
   }
 
-  // No query → list by importance (this is the preload path).
   const rows = db.prepare(`
     SELECT m.* FROM self_memories m
      WHERE ${where}

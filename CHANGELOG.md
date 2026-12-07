@@ -9,6 +9,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Fixed
+- full-text recall (#605) now matches any word of the query, not every word, and ranks a title match 4× a
+  content match. A normal sentence used to find almost nothing: on the 24-query recall corpus, full-text
+  hit@5 goes from 10/24 to 22/24. Memories, self-notes and wiki search, on SQLite and Postgres.
+
 ### Added
 - `npm run prefix:bench` (#616): a fixed 3-turn chat through the llama.cpp provider loop, N times
   (default 5). Reports the mean, spread and max of each turn's time and KV-cache reuse, and how many

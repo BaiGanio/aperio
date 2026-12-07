@@ -151,7 +151,6 @@ export class SqliteWiki {
     const useText   = !!ftsQuery && mode !== 'semantic';
 
     if (useVector && useText) {
-      // Reciprocal Rank Fusion across both indices, computed in SQL.
       const rows = this.db.prepare(`
         WITH vector_ranked AS (
           SELECT v.rowid AS rid, ROW_NUMBER() OVER (ORDER BY v.distance) AS rank
@@ -159,7 +158,7 @@ export class SqliteWiki {
            WHERE v.embedding MATCH ? AND k = 60
         ),
         fts_ranked AS (
-          SELECT f.rowid AS rid, ROW_NUMBER() OVER (ORDER BY f.rank) AS rank
+          SELECT f.rowid AS rid, ROW_NUMBER() OVER (ORDER BY bm25(${fts}, 4.0, 1.0)) AS rank
             FROM ${fts} f
            WHERE ${fts} MATCH ?
            LIMIT 60
@@ -198,10 +197,9 @@ export class SqliteWiki {
       return rows.map(r => ({ ...rowToArticle(r), score: Number(r.score) }));
     }
 
-    // Fulltext only — note FTS5 `rank` is more-negative = better; negate it.
     const rows = this.db.prepare(`
       SELECT a.id, a.slug, a.title, a.summary, a.tags, a.status, a.revision, a.generated_at,
-             (-f.rank) * CASE WHEN a.status='stale' THEN 0.7 ELSE 1.0 END AS score
+             (-bm25(${fts}, 4.0, 1.0)) * CASE WHEN a.status='stale' THEN 0.7 ELSE 1.0 END AS score
         FROM ${fts} f
         JOIN ${articles} a ON a.rowid = f.rowid
        WHERE ${fts} MATCH ?

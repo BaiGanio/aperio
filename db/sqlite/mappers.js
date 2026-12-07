@@ -37,22 +37,13 @@ export function vecBuf(embedding) {
   return Float32Array.from(embedding);
 }
 
-// FTS5 parses the MATCH argument as a query *expression*, so raw user text with
-// operator characters throws instead of matching — a `:` reads as a
-// `column:term` filter (e.g. "meeting at 21:00" → "no such column: 21"), and
-// `-`/`*`/`^`/`(`/`"` are operators too. Wrap each whitespace-delimited token as
-// a quoted phrase so arbitrary text is matched literally (implicit-AND, same as
-// bare terms). Tokens with no letter or digit are dropped, since they tokenize
-// to nothing and would make an empty phrase. Returns "" when nothing is left,
-// which callers treat as "no text query" (Postgres' plainto_tsquery is already
-// safe this way).
 export function ftsMatchQuery(raw) {
   return String(raw ?? '')
     .split(/\s+/)
     .map(tok => tok.replace(/"/g, '').trim())
     .filter(tok => /[\p{L}\p{N}]/u.test(tok))
     .map(tok => `"${tok}"`)
-    .join(' ');
+    .join(' OR ');
 }
 
 export function rowToMemory(row) {

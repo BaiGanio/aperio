@@ -1,6 +1,32 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { latencyStats, summarize } from "../../../lib/helpers/evalMetrics.js";
+import { hitRateAtK, latencyStats, summarize } from "../../../lib/helpers/evalMetrics.js";
+
+describe("hitRateAtK", () => {
+  const rows = [
+    { expectedTitles: ["A"], titles: ["X", "A"] },
+    { expectedTitles: ["B", "C"], titles: ["C"] },
+    { expectedTitles: ["D"], titles: ["1", "2", "3", "4", "5", "D"] },
+    { expectedTitles: ["E"], titles: [] },
+  ];
+
+  test("a hit is any expected title in the top k rows", () => {
+    assert.equal(hitRateAtK(rows, 5), 0.5);
+  });
+
+  test("a title at rank k+1 is not a hit", () => {
+    assert.equal(hitRateAtK([rows[2]], 5), 0);
+    assert.equal(hitRateAtK([rows[2]], 6), 1);
+  });
+
+  test("an empty query list fails loudly instead of scoring 0", () => {
+    assert.throws(() => hitRateAtK([], 5), /no queries/);
+  });
+
+  test("a query with no expectedTitles fails loudly with its id", () => {
+    assert.throws(() => hitRateAtK([{ id: "q-9", expectedTitles: [], titles: ["A"] }], 5), /q-9/);
+  });
+});
 
 describe("latencyStats", () => {
   test("returns mean, stdev, p95, max and max event-loop lag", () => {

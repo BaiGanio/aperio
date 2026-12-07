@@ -1,16 +1,11 @@
-// db/postgres/search.js
-// Hybrid/semantic/fulltext recall over `memories` and `self_memories`.
-// Standalone functions taking `pool` explicitly, mirroring db/sqlite/search.js.
-
 import { rowToMemory, rowToSelf, toVec } from './mappers.js';
+
+const anyWordQuery = (lang, param) => `replace(plainto_tsquery('${lang}', ${param})::text, ' & ', ' | ')::tsquery`;
 
 export async function recallMemories(pool, { query, queryEmbedding, type, tags, limit = 10, mode = 'auto', lang = 'english', asOf = null, order = 'importance', maxTier = 3 }) {
   const useVector = !!queryEmbedding && mode !== 'fulltext';
   const useText   = !!query          && mode !== 'semantic';
 
-  // Temporal filter — "current" by default, point-in-time when asOf is set.
-  // asOf is pushed once as a parameter even though it appears twice in the SQL;
-  // Postgres allows reusing $N in the same query.
   const buildTemporalFilter = (paramIdx) => {
     if (!asOf) return { sql: `valid_until IS NULL`, params: [], nextIdx: paramIdx };
     return {
@@ -20,9 +15,7 @@ export async function recallMemories(pool, { query, queryEmbedding, type, tags, 
     };
   };
 
-  // ── Hybrid path (RRF) ────────────────────────────────────────────────────
   if (useVector && useText) {
-    // $1 = vector, $2 = query text; optional filters start at $3
     const params = [toVec(queryEmbedding), query];
     let idx = 3;
 
@@ -53,11 +46,11 @@ export async function recallMemories(pool, { query, queryEmbedding, type, tags, 
       fts_ranked AS (
         SELECT id, ROW_NUMBER() OVER (
           ORDER BY ts_rank(search_vector,
-                           plainto_tsquery('${lang}', $2)) DESC
+                           ${anyWordQuery(lang, '$2')}) DESC
         ) AS rank
         FROM memories
         WHERE ${base}
-          AND search_vector @@ plainto_tsquery('${lang}', $2)
+          AND search_vector @@ ${anyWordQuery(lang, '$2')}
         LIMIT 60
       ),
       fused AS (
@@ -79,7 +72,6 @@ export async function recallMemories(pool, { query, queryEmbedding, type, tags, 
     return rows.map(r => ({ ...rowToMemory(r), similarity: Number.parseFloat(r.rrf_score) / maxRrf }));
   }
 
-  // ── Semantic-only path ───────────────────────────────────────────────────
   if (useVector) {
     const params = [toVec(queryEmbedding)];
     let idx = 2;
@@ -114,7 +106,6 @@ export async function recallMemories(pool, { query, queryEmbedding, type, tags, 
     }
   }
 
-  // ── Fulltext-only path ───────────────────────────────────────────────────
   const params = [];
   let idx = 1;
 
@@ -136,18 +127,16 @@ export async function recallMemories(pool, { query, queryEmbedding, type, tags, 
   if (query) {
     queryParamIdx = idx;
     conditions.push(
-      `search_vector @@ plainto_tsquery('${lang}', $${idx++})`
+      `search_vector @@ ${anyWordQuery(lang, `$${idx++}`)}`
     );
     params.push(query);
   }
   params.push(limit);
 
   const selectScore = queryParamIdx !== null
-    ? `, ts_rank(search_vector, plainto_tsquery('${lang}', $${queryParamIdx})) AS ts_score`
+    ? `, ts_rank(search_vector, ${anyWordQuery(lang, `$${queryParamIdx}`)}) AS ts_score`
     : '';
 
-  // Recency ordering only applies to the no-query listing; a fulltext query
-  // keeps its relevance-then-importance order.
   const orderBy = (order === 'recent' && queryParamIdx === null)
     ? 'created_at DESC'
     : 'importance DESC, created_at DESC';
@@ -170,7 +159,6 @@ export async function recallSelfMemories(pool, { query, queryEmbedding, tags, li
   const useVector = !!queryEmbedding && mode !== 'fulltext';
   const useText   = !!query          && mode !== 'semantic';
 
-  // ── Hybrid path (RRF) ──
   if (useVector && useText) {
     const params = [toVec(queryEmbedding), query];
     let idx = 3;
@@ -186,10 +174,10 @@ export async function recallSelfMemories(pool, { query, queryEmbedding, tags, li
       ),
       fts_ranked AS (
         SELECT id, ROW_NUMBER() OVER (
-          ORDER BY ts_rank(search_vector, plainto_tsquery('${lang}', $2)) DESC
+          ORDER BY ts_rank(search_vector, ${anyWordQuery(lang, '$2')}) DESC
         ) AS rank
         FROM self_memories
-        WHERE search_vector @@ plainto_tsquery('${lang}', $2)${tagFilter}
+        WHERE search_vector @@ ${anyWordQuery(lang, '$2')}${tagFilter}
         LIMIT 60
       ),
       fused AS (
@@ -206,7 +194,6 @@ export async function recallSelfMemories(pool, { query, queryEmbedding, tags, li
     return rows.map(r => ({ ...rowToSelf(r), similarity: Number.parseFloat(r.rrf_score) / maxRrf }));
   }
 
-  // ── Semantic-only path ──
   if (useVector) {
     const params = [toVec(queryEmbedding)];
     let idx = 2;
@@ -224,7 +211,6 @@ export async function recallSelfMemories(pool, { query, queryEmbedding, tags, li
     if (rows.length) return rows.map(r => ({ ...rowToSelf(r), similarity: Number.parseFloat(r.similarity) }));
   }
 
-  // ── Fulltext / list-by-importance path ──
   const params = [];
   let idx = 1;
   const conds = [];
@@ -232,12 +218,12 @@ export async function recallSelfMemories(pool, { query, queryEmbedding, tags, li
   let queryParamIdx = null;
   if (query) {
     queryParamIdx = idx;
-    conds.push(`search_vector @@ plainto_tsquery('${lang}', $${idx++})`);
+    conds.push(`search_vector @@ ${anyWordQuery(lang, `$${idx++}`)}`);
     params.push(query);
   }
   params.push(limit);
   const selectScore = queryParamIdx !== null
-    ? `, ts_rank(search_vector, plainto_tsquery('${lang}', $${queryParamIdx})) AS ts_score`
+    ? `, ts_rank(search_vector, ${anyWordQuery(lang, `$${queryParamIdx}`)}) AS ts_score`
     : '';
   const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
   const { rows } = await pool.query(
