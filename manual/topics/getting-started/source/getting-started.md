@@ -12,7 +12,7 @@ routes:
   - num: "01"
     href: "install"
     label: "Install Aperio"
-    desc: "Download, unzip, double-click START"
+    desc: "Download, unzip, run START"
   - num: "02"
     href: "chat"
     label: "Chat and remember"
@@ -36,7 +36,7 @@ Right now, when you close a chat with an AI assistant, it forgets everything. Ap
 <ol class="steps">
 <li>Go to the Aperio releases page and download <strong>Aperio-lite</strong>.</li>
 <li>Unzip the file you downloaded.</li>
-<li>Open the unzipped folder and double-click <strong>START</strong>.</li>
+<li>Start Aperio. On Windows, double-click <strong>START.bat</strong> in the unzipped folder. On macOS or Linux, open a terminal in that folder and run <code>bash START.sh</code>.</li>
 <li>Wait — a browser tab should open by itself at a local address on your own computer.</li>
 <li>First time only: Aperio downloads a small AI engine and model to run locally. Keep your computer online and awake until it finishes — a few minutes.</li>
 </ol>
@@ -47,8 +47,8 @@ Right now, when you close a chat with an AI assistant, it forgets everything. Ap
 <blockquote class="snag"><p><strong>The first-time download is slow.</strong> That's normal on a slower connection. It only happens once — after that, Aperio starts in seconds.</p></blockquote>
 
 <div class="note-box"><span class="label">Worth knowing</span><ul>
-<li>Aperio lives in the folder you unzipped — nothing else was installed on your computer.</li>
-<li>To stop or restart it, close or reopen that window, or double-click START again.</li>
+<li>Aperio and your memories live in the folder you unzipped. A few things go outside it: Node.js (if you didn't have it), a Desktop launcher, and the AI model. <em>Privacy &amp; upkeep</em> lists them all.</li>
+<li>On the first run, closing the START window stops Aperio. After that, start it from the <strong>Aperio</strong> icon on your Desktop, and stop it with <strong>Quit Aperio</strong> in the app's power menu.</li>
 </ul></div>
 
 If you'd rather install from the source code instead of using the ready-made download — for example, to run Aperio on a server — that longer path lives in the *Setup & configuration* topic, not here.
@@ -94,7 +94,7 @@ Close the conversation from Part 2 completely. Start a new one. Ask a related qu
 <div class="done-check"><span class="label">Done looks like</span>The new conversation answers correctly, using only what Aperio remembered — you didn't repeat the original information.</div>
 
 <blockquote class="snag"><p><strong>It doesn't recall anything.</strong> Open the web app's memory list to confirm the memory was actually stored in Part 2.</p></blockquote>
-<blockquote class="snag"><p><strong>It remembers the wrong thing.</strong> Memories can be edited or removed from the same memory list.</p></blockquote>
+<blockquote class="snag"><p><strong>It remembers the wrong thing.</strong> Tell Aperio the right version in chat and it updates the memory, or delete it from the memory list.</p></blockquote>
 
 You've now installed Aperio, talked to it, and proven recall works — all inside Aperio itself. Want that same memory available inside Claude, Codex, or another AI tool you already use? That's a separate step, covered in the *Connecting Aperio to your world* topic. The *Everyday memory* topic goes further on organizing memories and what Aperio tracks day to day.
 
@@ -107,7 +107,7 @@ You've now installed Aperio, talked to it, and proven recall works — all insid
 Most first-run problems come down to one of a few things. Check here before asking for help.
 
 <blockquote class="snag"><p><strong>The setup page looks broken, or buttons do nothing.</strong> You likely opened <code>setup.html</code> directly as a file. Close that tab and start Aperio with <strong>START</strong> instead — the correct address is <code>http://localhost:31337</code>.</p></blockquote>
-<blockquote class="snag"><p><strong>"Port 31337 is already in use."</strong> Aperio may already be running — open <code>http://localhost:31337</code> in your browser. If not, close the old launcher window and start Aperio again.</p></blockquote>
-<blockquote class="snag"><p><strong>AI responses are very slow.</strong> The chosen local model may be large for your computer's memory. In <strong>Settings → Configuration</strong>, switch to a smaller local model.</p></blockquote>
+<blockquote class="snag"><p><strong>Aperio was already running.</strong> Starting it again is safe — the Desktop icon just opens the running copy, and START takes over port 31337 from any old copy by itself. If no browser tab opens, go to <code>http://localhost:31337</code>.</p></blockquote>
+<blockquote class="snag"><p><strong>AI responses are very slow.</strong> The chosen local model may be large for your computer's memory. In <strong>Settings → AI Model</strong>, switch to a smaller local model.</p></blockquote>
 
 <div class="note-box"><span class="label">Still stuck?</span>Open the in-app Help page, linked from the setup finish screen, or ask in Aperio's GitHub Discussions.</div>

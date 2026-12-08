@@ -52,24 +52,24 @@ Say you want a shopping list, a simple budget tracker, or a set of scribbled not
 
 <p class="promise">After this page, Aperio can read a file you already have and answer questions about it — no retyping.</p>
 
-Say you have a PDF bill, a Word document, a budget spreadsheet, or a photo of a handwritten receipt. Attach it, then ask about it in plain language. Aperio reads what's actually in the file instead of guessing — typed or scanned, it doesn't matter:
+Say you have a PDF bill, a Word document, a slide deck, or a photo of a handwritten receipt. Attach it, then ask about it in plain language. Aperio reads what's actually in the file instead of guessing — typed or scanned, it doesn't matter:
 
 <ul>
 <li><em>"What's the total on this bill?"</em> — a PDF</li>
 <li><em>"Summarize this report in three sentences."</em> — a Word document</li>
-<li><em>"What did we spend on the Expenses tab in June?"</em> — a spreadsheet</li>
+<li><em>"What are these slides about, one line each?"</em> — a PowerPoint deck</li>
 <li><em>"What does this say?"</em> — a photo of a handwritten note or a receipt</li>
 </ul>
 
 <ol class="steps">
-<li>Next to the chat box, click the paperclip icon (<strong>Attach files</strong>), or drag the file in.</li>
+<li>Next to the chat box, click the <strong>+</strong> button, choose <strong>Attach files</strong>, and pick the file. You can also paste a file or image into the chat box.</li>
 <li>Ask your question about it in plain language.</li>
 <li>Read Aperio's answer — it comes from what's actually in the file.</li>
 </ol>
 
 <div class="done-check"><span class="label">Done looks like</span>Aperio's answer matches something really in the file you attached.</div>
 
-<blockquote class="snag"><p><strong>Aperio says it can't read the file.</strong> It reads PDFs, Word documents, spreadsheets, PowerPoint slides, plain text, and images (including photos of paper documents). For anything else, save or export it to one of those first.</p></blockquote>
+<blockquote class="snag"><p><strong>Aperio says it can't read the file.</strong> It reads PDFs, Word documents, PowerPoint slides, plain text, and images (including photos of paper documents). For a spreadsheet, put it in a folder and use Part 3, or export it as a PDF first.</p></blockquote>
 <blockquote class="snag"><p><strong>The file is long, and the answer misses something.</strong> Ask about one part at a time — for example, <em>"What's on page 3?"</em> or <em>"Just the Marketing section, not the whole report."</em></p></blockquote>
 
 <div class="next-link"><span class="label">Next</span>Search a whole folder</div>
@@ -95,7 +95,7 @@ Say you have a folder of household papers — insurance policies, warranties, in
 
 <div class="done-check"><span class="label">Done looks like</span>Aperio answers using the right file from the folder, and can tell you which one it came from.</div>
 
-<blockquote class="snag"><p><strong>Aperio says it isn't allowed to read that folder.</strong> Open <strong>Settings → Allowed folders</strong> and add it — Aperio only reads folders it's been given permission for.</p></blockquote>
+<blockquote class="snag"><p><strong>Aperio asks before it reads the folder.</strong> Aperio only reads folders you have allowed. Confirm its request in chat, and indexing starts. To see or change the list later, open <strong>Config → Allowed folders</strong> (on Aperio-lite, first turn on <strong>Advanced mode</strong> in Settings).</p></blockquote>
 
 <div class="note-box"><span class="label">Worth knowing</span><ul>
 <li>If the folder is a programming project instead of documents, Aperio can also map how the code fits together — look for <strong>Code</strong> in the sidebar. (Not shown on Aperio-lite, since it's built for developers.)</li>

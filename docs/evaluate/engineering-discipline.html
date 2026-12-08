@@ -75,7 +75,7 @@
 <section class="section" id="checklist" style="padding:20px 0 60px"><div class="section-inner"><h2 class="reveal">Quick-Reference Checklist</h2>
 <div class="checklist-box reveal"><h4>After changing any of these skills</h4>
 <ol style="font-size:.92rem;line-height:2;padding-left:20px;margin-bottom:0">
-<li>Re-run <code>node skills/autotune/score.mjs</code> — <code>exam</code> must stay 23/23.</li>
+<li>Re-run <code>node skills/autotune/score.mjs</code> — <code>exam</code> must stay 23/24 (the one miss, <code>7.12</code>, expects the removed <code>mcp-builder</code> skill).</li>
 <li>If you changed keywords, re-do the relevant Layer-1 probe rows from the <a href="skill-matching.html">Skill Matching</a> page (Tests 6–10).</li>
 <li>Log the result: <code>node skills/autotune/score.mjs --log keep --desc "what changed"</code>.</li>
 </ol></div>
@@ -85,7 +85,7 @@
 <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px 10px"><code>"run a Playwright browser test…"</code></td><td style="padding:8px 10px"><code>webapp-testing</code> (not TDD)</td></tr>
 <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px 10px"><code>"complex multi-step task… plan first"</code></td><td style="padding:8px 10px"><code>reasoning-planning</code></td></tr>
 </tbody></table></div>
-<div class="note-box reveal" style="margin-top:20px"><strong>Note:</strong> <code>holdout 0.5</code> and the <code>hard</code> failures for pptx/canvas/docx-adv/prompt-opt/memory/wiki/mcp are <strong>pre-existing</strong> known-hard cases, unrelated to these skills. Don't chase them here.</div>
+<div class="note-box reveal" style="margin-top:20px"><strong>Note:</strong> <code>holdout 0.5</code> and the <code>hard</code> failures for pptx/canvas/docx-adv/prompt-opt/wiki/xlsx/mcp are <strong>pre-existing</strong> known-hard cases (the mcp ones expect <code>mcp-builder</code>, which no longer ships), unrelated to these skills. Don't chase them here.</div>
 </div></section>
 
 <footer><div class="footer-warning">⚠️ Warning: Excessive use of AI agents may cause your brain to atrophy, leading to irreversible stupidity. Use responsibly.</div></footer>

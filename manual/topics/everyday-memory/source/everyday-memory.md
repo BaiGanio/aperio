@@ -12,7 +12,7 @@ routes:
   - num: "01"
     href: "search"
     label: "Find a memory"
-    desc: "Search by meaning, not exact words"
+    desc: "Search the list, or just ask"
   - num: "02"
     href: "fix"
     label: "Fix a memory"
@@ -27,23 +27,23 @@ routes:
 
 <p class="promise">After this page, you can find any memory Aperio has saved by typing a few words — no scrolling through a long list.</p>
 
-Say you told Aperio your Wi-Fi password months ago and can't picture where. Open the Memories panel and type "Wi-Fi." Aperio finds it — even without the exact words you used originally, because it searches by meaning as well as by exact words. The same works for almost anything you've told it before:
+Say you told Aperio your Wi-Fi password months ago and can't picture where. Open the Memories panel and type "Wi-Fi." The list keeps only the memories with that word in their title, text, or tags. Don't remember the words you used? Ask in chat instead — there, Aperio searches by meaning:
 
 <ul>
-<li>"Wi-Fi password" finds it, even if you originally said "the network key for the house."</li>
-<li>"vet phone number" finds it, even if you saved it as "Dr. Alvarez, animal clinic."</li>
-<li>"car license plate" finds it, even months after you mentioned it once, in passing.</li>
+<li>Typing "wi-fi" in the Memories search finds "Wi-Fi password: sunflower42."</li>
+<li>Asking in chat, <em>"What's the network key for the house?"</em> finds your Wi-Fi password, even though you never used those words.</li>
+<li>Asking <em>"What's the vet's number?"</em> finds it, even if you saved it as "Dr. Alvarez, animal clinic."</li>
 </ul>
 
 <ol class="steps">
 <li>In Aperio's sidebar, open <strong>Memories</strong>.</li>
-<li>Type a few words about what you're looking for into the search box.</li>
-<li>Read the results — the closest matches appear first.</li>
+<li>Type a word that is in the memory — in its title, its text, or a tag — into the search box.</li>
+<li>Read the results — the list shrinks to the memories that contain what you typed.</li>
 </ol>
 
-<div class="done-check"><span class="label">Done looks like</span>The memory you were thinking of is somewhere in the results, usually near the top.</div>
+<div class="done-check"><span class="label">Done looks like</span>The memory you were thinking of is in the filtered list — or, if you asked in chat, Aperio names it in its reply.</div>
 
-<blockquote class="snag"><p><strong>Nothing comes up.</strong> Try fewer, plainer words. Aperio matches meaning, not just exact spelling, but a very short or unusual search can still miss.</p></blockquote>
+<blockquote class="snag"><p><strong>Nothing comes up.</strong> The search box matches the exact letters you type. Try one shorter word, or ask in chat — chat search matches meaning, not just exact words.</p></blockquote>
 <blockquote class="snag"><p><strong>Too many results, and not the one I want.</strong> Add one more specific word — a name, a place, a date — to narrow it down.</p></blockquote>
 
 <div class="next-link"><span class="label">Next</span>Fix a memory</div>

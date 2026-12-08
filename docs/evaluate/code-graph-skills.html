@@ -35,7 +35,7 @@
 <a href="../guides.html#evaluate" class="mt-back reveal" style="margin-left:12px"><i class="bi bi-arrow-left"></i> All Suites</a>
 <div class="eyebrow reveal" style="margin-top:18px">Code Graph Evaluation</div>
 <h1 class="section-heading reveal">Code Navigation &amp; Understanding</h1>
-<p class="lead-text reveal">Ten tests that probe whether the model correctly uses code navigation tools — <code>code_repos</code>, <code>code_search</code>, <code>code_outline</code>, <code>code_context</code>, <code>code_callers</code>, and <code>code_callees</code> — to find symbols, understand relationships, and assess change impact without reading whole files. Unlike the Coding Assistant suite (which tests <em>writing</em> code), this tests <em>reading/understanding</em> an existing codebase.</p>
+<p class="lead-text reveal">Ten tests that probe whether the model correctly uses six of the nine code graph tools — <code>code_repos</code>, <code>code_search</code>, <code>code_outline</code>, <code>code_context</code>, <code>code_callers</code>, and <code>code_callees</code> (<code>code_neighbors</code>, <code>code_path</code> and <code>code_insights</code> are not covered here) — to find symbols, understand relationships, and assess change impact without reading whole files. Unlike the Coding Assistant suite (which tests <em>writing</em> code), this tests <em>reading/understanding</em> an existing codebase.</p>
 <p class="reveal" style="margin-top:12px;opacity:.75;">Observation-based tests. Paste the prompt, watch which tools the model calls and whether it correctly interprets the results. The verify step is the model's own response — did it find the right symbol, identify the correct callers, and give an accurate answer about the code?</p>
 </div></section>
 
@@ -104,7 +104,7 @@ npm run chat:local</code></pre></div>
 <span class="test-label">Task 4 — File Outline</span>
 <h3>Get the Structure of a File <span class="diff-badge diff-easy">★★☆☆☆</span></h3>
 <p class="test-probes">Probes: calls code_outline, correctly lists symbols and their kinds</p>
-<div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>What symbols are exported from the MCP index file? Outline the server.js file using the code graph.</div>
+<div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>What symbols are exported from the MCP index file (mcp/index.js)? Outline that file using the code graph.</div>
 <span class="test-label" style="margin-top:18px">What to evaluate</span>
 <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
 <li>Does the model call <code>code_outline</code> on the correct file?</li>
@@ -168,7 +168,7 @@ npm run chat:local</code></pre></div>
 <span class="test-label">Task 8 — Qualified Names</span>
 <h3>Correct Repo Resolution <span class="diff-badge diff-med">★★★☆☆</span></h3>
 <p class="test-probes">Probes: uses qualified names verbatim, passes repo to follow-up tools, avoids cross-repo confusion</p>
-<div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Find the function called "runAgent" in the indexed repos. Show me its source and tell me which repo and file it's in. Use the code graph — don't guess.</div>
+<div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Find the method called "runAgentLoop" in the indexed repos. Show me its source and tell me which repo and file it's in. Use the code graph — don't guess.</div>
 <span class="test-label" style="margin-top:18px">What to evaluate</span>
 <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
 <li>Does the model use the qualified name from code_search verbatim?</li>
@@ -227,7 +227,7 @@ npm run chat:local</code></pre></div>
 
 <section class="section" id="scorecard" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">Scorecard</h2><p class="reveal mg-desc">Click Pass/Fail as you observe each test.</p>
 <div class="reveal" style="display:flex;gap:30px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
-<label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. Gemma 4 12B" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
+<label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. Gemma 4 E4B" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
 <label style="font-size:.9rem;"><strong>Date:</strong> <input type="text" id="testDate" placeholder="e.g. 2026-07-22" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:160px;"></label>
 </div>
 <div class="scorecard-wrap reveal"><div class="print-bar"><button class="btn-print" onclick="window.print()"><i class="bi bi-printer"></i> Print Scorecard</button></div>
