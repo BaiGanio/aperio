@@ -70,11 +70,8 @@ class Fixture {
     assert.strictEqual(result.ok, true, `unreviewed drift: ${JSON.stringify({
       sqliteOnly: result.unreviewedSqliteOnly, postgresOnly: result.unreviewedPostgresOnly,
     })}`);
-    // Pin exactly today's two reviewed asymmetries, so a THIRD one appearing
-    // in either sqliteOnly/postgresOnly (reviewed or not) is visible here —
-    // this is the "detects drift" half of the gate, not just "passes today."
-    assert.deepStrictEqual(result.sqliteOnly, ["refreshCache"]);
+    assert.deepStrictEqual(result.sqliteOnly, []);
     assert.deepStrictEqual(result.postgresOnly, ["seedBaseline"]);
-    assert.deepStrictEqual(Object.keys(REVIEWED_EXCEPTIONS).sort(), ["refreshCache", "seedBaseline"]);
+    assert.deepStrictEqual(Object.keys(REVIEWED_EXCEPTIONS).sort(), ["seedBaseline"]);
   });
 });

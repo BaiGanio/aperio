@@ -40,7 +40,7 @@ function makeMockStore(overrides = {}) {
       search: overrides.search ?? (async () => []),
       get:    overrides.get    ?? (async () => null),
     },
-    cache: overrides.cache ?? [],
+    getLiveByIds: async (ids) => (overrides.cache ?? []).filter(r => ids.includes(r.id) && !r.valid_until),
   };
 }
 
@@ -266,7 +266,7 @@ describe("GET /wiki/article/:slug", () => {
     assert.ok(Array.isArray(body.sources));
   });
 
-  test("resolves source memories from store.cache", async () => {
+  test("resolves source memory titles through getLiveByIds", async () => {
     const article = {
       ...fakeArticle,
       source_memory_ids: ["mem-1", "mem-2"],

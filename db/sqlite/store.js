@@ -1,11 +1,8 @@
 // db/sqlite/store.js
 // SqliteStore: the SQLite backend for Aperio.
 //
-// Surface area is the union of two store shapes: the store.pool patterns (so
-// Postgres-style handlers work) AND the store.wiki/store.cache sub-store shape
-// (so handlers built around the in-memory cache also work). Carrying both lets
-// every handler run unchanged regardless of backend; the redundant paths could
-// be collapsed in a future cleanup.
+// Surface area matches PostgresStore, plus the store.wiki sub-store shape.
+// The store keeps no in-memory copy of the memories table: every read is a query.
 //
 // Storage layout:
 //   • memories         — main table; rowid is the FTS5 + vec0 join key
@@ -106,14 +103,8 @@ export class SqliteStore extends SqliteStoreBase {
     this.db       = db;
     this.wiki     = new SqliteWiki(db);
     this.selfWiki = new SqliteWiki(db, SELF_WIKI_TABLES);
-    this.cache = [];   // in-memory snapshot of current memories
-    // Whether sqlite-vec loaded. Assumed true until SqliteStore.init() says
-    // otherwise, so a directly-constructed store (tests, advanced callers)
-    // behaves exactly as it did before this flag existed.
     this._vectorSupported = true;
     this._rebuiltVectorStores = [];
-    // PostgresStore exposes .pool; we don't, but expose .db for advanced
-    // callers (e.g. codegraph handlers in Phase 2).
   }
 
   // Read by lib/helpers/vecMeta.js to serve every store FTS-only when the
@@ -132,98 +123,43 @@ export class SqliteStore extends SqliteStoreBase {
   }
 
   static async init() {
-    // ':memory:' opens an ephemeral in-RAM database — no file is created on disk
-    // (used by tests, and available to callers wanting a throwaway store).
     const memory = DEFAULT_PATH === ':memory:';
     const dbPath = memory ? ':memory:' : resolve(DEFAULT_PATH);
-    // 0700 applies only to directories we create here — an existing dir keeps
-    // its mode, so pointing SQLITE_PATH into a shared folder never re-permissions it.
     if (!memory) mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 });
 
-    // ── Reconcile: encryption OFF but the file on disk is still encrypted ──
-    // prepareDatabase already migrates the other three states (off+plaintext,
-    // on+plaintext→encrypt, on+encrypted→decrypt-to-temp). The one direction it
-    // can't is this: the user turned APERIO_DB_ENCRYPT off (or commented it out)
-    // while aperio.db is still an encrypted blob — opening it raw throws the
-    // cryptic SQLITE_NOTADB the non-coder reported. Transparently decrypt it back
-    // to plaintext in place, one time, so the file always follows the flag both
-    // ways and startup never crashes on a mismatch.
     if (!memory && !isEncryptionEnabled() && existsSync(dbPath) && !isPlaintextSqlite(dbPath)) {
       decryptDbFileInPlace(dbPath);
     }
 
-    // ── Encryption (opt-in via APERIO_DB_ENCRYPT=1) ──────────────────
-    // When enabled: the file at dbPath IS the encrypted file. We decrypt
-    // it to a temp location and open that; on close() we re-encrypt back.
-    // :memory: databases are never encrypted (transient by definition).
     const encryptKey = memory ? null : getOrCreateKey();
     const tempDbPath = encryptKey ? prepareDatabase(dbPath, encryptKey) : null;
     const encrypted = tempDbPath !== null;
-    // Freshness: when encrypted, a fresh DB means no encrypted file existed
-    // before prepareDatabase — so the temp file we'll open is brand new.
     const isFresh = encrypted
       ? !existsSync(dbPath)
       : (memory ? true : !existsSync(dbPath));
 
     const openPath = encrypted ? tempDbPath : dbPath;
-    // SECRET-02, creation — better-sqlite3 opens the file itself, so it takes no
-    // `mode` and the umask (0644 by default) decides. Create it 0600 first: a
-    // chmod after the fact cannot revoke a descriptor another local user grabbed
-    // during that window. No-ops when the database already exists.
     if (!memory) precreateSecureFile(openPath);
 
-    // SECRET-02, pre-flight pass — precreateSecureFile only creates; it no-ops on
-    // a database that already exists, so a legacy 0644 install (and its 0644
-    // WAL/SHM) is still wide open at this point. The reconciliation below opens
-    // and, on a platform transition, writes those exact files, so they have to be
-    // tightened before it touches them rather than after.
     if (!memory) _hardenDbFiles(openPath, dbPath);
 
-    // Pre-flight: a database whose sidecars were built on the *other* kind of
-    // machine has to be reconciled before anything queries it — a surviving
-    // vec0 table fails every read here with "no such module: vec0", and a
-    // surviving plain table silently breaks KNN back on a supported one.
-    // Its own connection, because deleting a schema row does not invalidate
-    // the deleting connection's cached schema. Skipped for :memory: and for a
-    // brand-new file, which have no sidecars yet.
     let rebuiltVectorStores = [];
     try {
       if (!memory && !isFresh && existsSync(openPath)) {
         rebuiltVectorStores = reconcileVecSidecars(openPath).rebuilt;
       }
     } finally {
-      // The pre-flight connection can materialise -wal/-shm sidecars of its own,
-      // carrying the same rows as the database file. In `finally` because a
-      // reconciliation that throws still leaves them behind, and that boot must
-      // not hand a legacy install to other local users on its way out.
       if (!memory) _hardenDbFiles(openPath, dbPath);
     }
 
     const db = new Database(openPath);
-    // SECRET-02, first pass — tighten everything that exists the instant the
-    // handle is open, before anything that can throw. better-sqlite3 creates the
-    // file under the process umask (0644 by default) and it holds every memory
-    // and, since #252, the provider API keys in the settings overlay. Everything
-    // between here and the second pass below can fail hard — runSqliteMigrations()
-    // still throws uncaught — and a boot that never finished must not leave a
-    // legacy install readable. The sidecars are included because
-    // an unclean exit leaves them on disk (a clean close checkpoints them away),
-    // so a pre-#466 database can arrive here with 0644 WAL/SHM already present
-    // holding the same rows. restrictFileMode no-ops on the ones not yet created,
-    // and swallows the chmod that Windows cannot perform.
     if (!memory) _hardenDbFiles(openPath, dbPath);
-    // DELETE journal mode when encrypted: WAL/SHM files would leak plaintext
-    // to the temp directory even after the main file is encrypted on close.
-    // For single-user local access, the performance difference is negligible.
     db.pragma(encrypted ? 'journal_mode = DELETE' : 'journal_mode = WAL');
     db.pragma('foreign_keys = ON');
     db.pragma('synchronous = NORMAL');
     db.pragma('busy_timeout = 5000');
 
-    // Load sqlite-vec. A platform with no prebuilt extension (win32-arm64) is
-    // a supported degraded mode, not a fatal error — see db/sqlite/vecSupport.js.
     const vectorSupported = loadVectorExtension(db);
-    // Sanity check the dim — vec0 tables encode it at CREATE time.
     if (!isFresh && vectorSupported) {
       try {
         const probe = db.prepare(`SELECT vec_length(?) AS d`).get(vecBuf(new Array(EMBED_DIMS).fill(0)));
@@ -231,44 +167,21 @@ export class SqliteStore extends SqliteStoreBase {
           throw new Error(`vector dim mismatch — set EMBEDDING_DIMS=${probe.d} or delete ${dbPath}`);
         }
       } catch (err) {
-        // vec_length unavailable in older versions; soft-skip.
         logger.debug(`[sqlite] dim probe skipped: ${err.message}`);
       }
     }
 
     await runSqliteMigrations(db, { vectorSupported });
-    // SECRET-02, second pass — sidecars the first pass could not have seen: the
-    // WAL, SHM and journal files this boot materialised itself, which appear only
-    // once the journal-mode pragma and the migrations start writing.
     if (!memory) _hardenDbFiles(openPath, dbPath);
     const store = new SqliteStore(db);
     store._vectorSupported = vectorSupported;
-    // Read by lib/helpers/embeddings.js: these stores lost their vectors to the
-    // pre-flight above and need reindexing.
     store._rebuiltVectorStores = rebuiltVectorStores;
-    // …and recorded in the database as well, because the property alone dies
-    // with the process. Only the server and the MCP entrypoint run
-    // checkEmbeddingProvider(); scripts/config-sync.js, the terminal runtime and
-    // both graph indexers open a store and exit without it. Any of those can be
-    // the first process to open a database after a platform transition, and the
-    // reconciliation above has already destroyed the vectors by then. The next
-    // server boot would find correctly-shaped, empty sidecars, an empty rebuilt
-    // list, and vec_meta still reading `current` — semantic search silently
-    // enabled over nothing. The marker is consumed and cleared by
-    // checkEmbeddingProvider(), which is also the first point where vec_meta
-    // rows are guaranteed to have been seeded.
     if (rebuiltVectorStores.length) await recordRebuiltVectorStores(store, rebuiltVectorStores);
-    await store.refreshCache();
-    // Persist encryption state so close() can re-encrypt and clean up.
     store._encrypted        = encrypted;
     store._encryptKey       = encryptKey;
     store._encryptTempPath  = tempDbPath;
     store._encryptSourcePath = dbPath;
 
-    // Seed baseline memories on a fresh or empty memories table. Mirrors the
-    // wiki seed below: gives the sidebar + memory table something to render
-    // on first boot, and primes the LLM with context about Aperio itself.
-    // The lite profile (APERIO_LITE=on) gets the non-coder starter set.
     const memorySeed = process.env.APERIO_LITE === 'on' ? MEMORY_SEED_LITE : MEMORY_SEED;
     const memoryCount = db.prepare(`SELECT COUNT(*) AS n FROM memories`).get().n;
     if (memoryCount === 0) {
@@ -287,11 +200,9 @@ export class SqliteStore extends SqliteStoreBase {
         }
       });
       txMem();
-      await store.refreshCache();
       logger.info(`[sqlite] Seeded ${memorySeed.length} baseline memories.`);
     }
 
-    // Seed baseline wiki articles on a fresh or empty wiki.
     const articleCount = db.prepare(`SELECT COUNT(*) AS n FROM wiki_articles`).get().n;
     if (articleCount === 0) {
       const ins = db.prepare(`
@@ -308,7 +219,6 @@ export class SqliteStore extends SqliteStoreBase {
       logger.info(`[sqlite] Seeded ${WIKI_SEED.length} baseline wiki articles.`);
     }
 
-    // Seed baseline self-memories (the agent-private store) on a fresh/empty table.
     const selfCount = db.prepare(`SELECT COUNT(*) AS n FROM self_memories`).get().n;
     if (selfCount === 0) {
       const insSelf = db.prepare(`
@@ -357,16 +267,6 @@ export class SqliteStore extends SqliteStoreBase {
     try { this.db.close(); } catch (err) { logError('[sqlite] close failed', err); }
   }
 
-  // ── In-memory cache (store.cache compatibility shape) ─────────────────────
-  async refreshCache() {
-    const rows = this.db.prepare(`
-      SELECT * FROM memories
-       WHERE valid_until IS NULL
-         AND (expires_at IS NULL OR expires_at > ?)
-       ORDER BY pinned DESC, importance DESC
-    `).all(nowIso());
-    this.cache = rows.map(rowToMemory);
-  }
 
   // ── Counts ────────────────────────────────────────────────────────────────
   async counts() {
@@ -386,12 +286,11 @@ export class SqliteStore extends SqliteStoreBase {
   }
 
   // ── Insert / bulkInsert ───────────────────────────────────────────────────
-  // Synchronous core of insert() — just the row write, no cache refresh. Split
+  // Synchronous core of insert() — just the row write. Split
   // out so approvePending() can compose it into ITS OWN db.transaction() (the
   // pending-row status check and the memory insert must commit atomically, or
   // two concurrent approvals of the same pending id can both pass the
-  // status='pending' check and each create a promoted memory). Callers are
-  // responsible for awaiting refreshCache() afterward, same as insert() does.
+  // status='pending' check and each create a promoted memory).
   _insertRowSync(input, embedding) {
     const id = randomUUID();
     const info = this.db.prepare(`
@@ -417,7 +316,6 @@ export class SqliteStore extends SqliteStoreBase {
   async insert(input, embedding) {
     const tx = this.db.transaction(() => this._insertRowSync(input, embedding));
     const id = tx();
-    await this.refreshCache();
     return this.getById(id);
   }
 
@@ -445,7 +343,6 @@ export class SqliteStore extends SqliteStoreBase {
       }
     });
     tx();
-    await this.refreshCache();
     return ids.map(id => this._getByIdSync(id));
   }
 
@@ -454,6 +351,16 @@ export class SqliteStore extends SqliteStoreBase {
     return rowToMemory(this.db.prepare(`SELECT * FROM memories WHERE id = ?`).get(id));
   }
   async getById(id) { return this._getByIdSync(id); }
+
+  async getLiveByIds(ids) {
+    if (!ids?.length) return [];
+    return this.db.prepare(`
+      SELECT id, title, updated_at FROM memories
+       WHERE id IN (SELECT value FROM json_each(?))
+         AND valid_until IS NULL
+         AND (expires_at IS NULL OR expires_at > ?)
+    `).all(JSON.stringify(ids), nowIso());
+  }
 
   // ── Pending memories (inbox) ─────────────────────────────────────────────
   async insertPending(input) {
@@ -485,15 +392,6 @@ export class SqliteStore extends SqliteStoreBase {
     ).get().c;
   }
 
-  // async only for the refreshCache() at the end — the promotion itself (pending
-  // row check + memory insert + status flip) runs inside ONE db.transaction(),
-  // using the shared _insertRowSync() core so it never awaits mid-transaction.
-  // That atomicity matters: without it, two concurrent approvals of the same
-  // pending id could both pass the status='pending' check before either writes
-  // 'approved', each promoting its own duplicate memory. The status UPDATE is
-  // itself re-guarded by `AND status = 'pending'` and checked via info.changes,
-  // so a losing concurrent call fails loudly (and rolls back its insert) instead
-  // of silently double-promoting.
   async approvePending(id, embedding = null) {
     const result = this.db.transaction(() => {
       const row = this.db.prepare(
@@ -515,7 +413,6 @@ export class SqliteStore extends SqliteStoreBase {
 
       return { id: memId, title: row.title };
     })();
-    await this.refreshCache();
     return result;
   }
 
@@ -574,7 +471,6 @@ export class SqliteStore extends SqliteStoreBase {
     return { columns, rows: stmt.all(...params) };
   }
 
-  // ── Mutate ───────────────────────────────────────────────────────────────
   async update(id, input, embedding) {
     const existing = this._getByIdSync(id);
     if (!existing)                throw new Error(`Memory ${id} not found`);
@@ -611,11 +507,6 @@ export class SqliteStore extends SqliteStoreBase {
         this.db.prepare(`INSERT INTO vec_memories (rowid, embedding) VALUES (?, ?)`)
           .run(BigInt(info.lastInsertRowid), vecBuf(embedding));
       }
-      // Tombstone+insert means the AFTER-UPDATE stale trigger never sees this edit
-      // (only valid_until changes; the new content arrives via a fresh-id INSERT).
-      // Do explicitly what Postgres's trigger does: mark citing fresh articles stale,
-      // then re-point their source links from the old id to the new version so
-      // provenance keeps resolving to a live memory instead of a dangling UUID.
       this.db.prepare(`
         UPDATE wiki_articles SET status = 'stale'
          WHERE status = 'fresh'
@@ -625,7 +516,6 @@ export class SqliteStore extends SqliteStoreBase {
         .run(newId, id);
     });
     tx();
-    await this.refreshCache();
     return this._getByIdSync(newId);
   }
 
@@ -648,7 +538,6 @@ export class SqliteStore extends SqliteStoreBase {
     const info = this.db.prepare(`
       UPDATE memories SET pinned = ? WHERE id = ? AND valid_until IS NULL
     `).run(pinned ? 1 : 0, id);
-    if (info.changes > 0) await this.refreshCache();
     return info.changes > 0;
   }
 
@@ -656,34 +545,21 @@ export class SqliteStore extends SqliteStoreBase {
     const info = this.db.prepare(`
       UPDATE memories SET expires_at = ? WHERE id = ? AND valid_until IS NULL
     `).run(expiresAt ? new Date(expiresAt).toISOString() : null, id);
-    if (info.changes > 0) await this.refreshCache();
     return info.changes > 0;
   }
 
   async delete(id) {
     const row = this.db.prepare(`SELECT title FROM memories WHERE id = ?`).get(id);
     if (!row) return null;
-    // Mark citing wiki articles stale before the delete cascades away the
-    // source links — same staleness contract as update()'s tombstone path.
     this.db.prepare(`
       UPDATE wiki_articles SET status = 'stale'
        WHERE status = 'fresh'
          AND id IN (SELECT article_id FROM wiki_article_sources WHERE memory_id = ?)
     `).run(id);
     this.db.prepare(`DELETE FROM memories WHERE id = ?`).run(id);
-    await this.refreshCache();
     return row.title;
   }
 
-  // Set-based purge for an owned tag/source namespace — e.g. the docgraph
-  // bridge retiring every memory it promoted for a set of documents that
-  // just left the index (#360). Matches purely at the SQL layer (source
-  // exact-match + tag overlap), so a memory with a different `source` is
-  // never touched even when its tags collide, and there is no row-count cap
-  // the way recall() has — every matching row is found and deleted. Batched
-  // by `batchSize` tags per round trip (a few queries total, not one per
-  // document) and refreshes the cache once at the end rather than per row.
-  // Returns the number of memories deleted.
   async deleteByTagsAndSource(tags, source, { batchSize = 500 } = {}) {
     if (!tags?.length) return 0;
     let deleted = 0;
@@ -706,7 +582,6 @@ export class SqliteStore extends SqliteStoreBase {
       this.db.prepare(`DELETE FROM memories WHERE id IN (${idPlaceholders})`).run(...ids);
       deleted += ids.length;
     }
-    if (deleted) await this.refreshCache();
     return deleted;
   }
 
@@ -761,11 +636,6 @@ export class SqliteStore extends SqliteStoreBase {
         this.db.prepare(`UPDATE memories SET content = content || ' | ' || ? WHERE id = ?`)
           .run(b.content, id_a);
       }
-      // Fold the duplicate's wiki citations into the survivor before it's deleted:
-      // mark citing fresh articles stale, then re-point their sources from id_b to
-      // id_a. OR IGNORE drops the redundant row if the article already cites id_a;
-      // the leftover then cascade-deletes with id_b below. Without this, the DELETE
-      // would silently cascade away id_b's source rows and leave dangling citations.
       this.db.prepare(`
         UPDATE wiki_articles SET status = 'stale'
          WHERE status = 'fresh'
@@ -776,7 +646,6 @@ export class SqliteStore extends SqliteStoreBase {
       this.db.prepare(`DELETE FROM memories WHERE id = ?`).run(id_b);
     });
     tx();
-    await this.refreshCache();
   }
 
   // ── Wiki drafts (parity with PostgresStore — api-wiki.js and the

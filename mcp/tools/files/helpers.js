@@ -2,6 +2,7 @@
 // formatting used by every file tool handler.
 
 import { extname, basename } from "path";
+import fs from "fs/promises";
 import { getActivePaths } from "../../../lib/routes/paths.js";
 
 export const ALLOWED_EXTENSIONS = new Set([
@@ -51,6 +52,14 @@ export function formatPathError(action, filePath) {
     `you already have the information needed to proceed.\n\n` +
     `Allowed ${action.toLowerCase()} paths:\n${list}`
   }] };
+}
+
+export async function statOrNull(p, { followLinks = true } = {}) {
+  try {
+    return await (followLinks ? fs.stat(p) : fs.lstat(p));
+  } catch {
+    return null;
+  }
 }
 
 export function textOut(text) {

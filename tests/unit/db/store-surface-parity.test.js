@@ -30,8 +30,6 @@ const KNOWN_ASYMMETRY = {
     // has pgvector or the migrations failed outright, so there is nothing to ask.
     "vectorSupported",
     "rebuiltVectorStores",
-    // store.cache compatibility shape; the Postgres store never materialized one.
-    "refreshCache",
   ],
   postgres: [
     // Postgres seeds wiki/memory/self/job baselines as a separate step after

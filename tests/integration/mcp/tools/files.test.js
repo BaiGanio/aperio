@@ -148,12 +148,13 @@ async function mockMkdir(path, opts) {
     vfs.set(path, { type: "dir", content: "" });
 }
 async function mockStat(path) {
-  const e = vfs.get(path);
-  if (!e) throw Object.assign(new Error(`ENOENT: stat '${path}'`), { code: "ENOENT" });
-  return {
-    size: e.type === "file" ? Buffer.byteLength(e.content, "utf8") : 0,
-    isDirectory: () => e.type === "dir",
-  };
+  return mockStatSync(path);
+}
+async function mockAccess(path) {
+  mockStatSync(path);
+}
+async function mockReaddir(path) {
+  return mockReaddirSync(path);
 }
 async function mockRm(path, opts) {
   if (opts?.recursive)
@@ -189,6 +190,9 @@ mock.method(fsAsync, "readFile", keyed(mockReadFile));
 mock.method(fsAsync, "appendFile", keyed(mockAppendFile));
 mock.method(fsAsync, "mkdir", keyed(mockMkdir));
 mock.method(fsAsync, "stat", keyed(mockStat));
+mock.method(fsAsync, "lstat", keyed(mockStat));
+mock.method(fsAsync, "access", keyed(mockAccess));
+mock.method(fsAsync, "readdir", keyed(mockReaddir));
 mock.method(fsAsync, "rm", keyed(mockRm));
 mock.method(fsAsync, "unlink", keyed(mockRm));
 

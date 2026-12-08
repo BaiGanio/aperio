@@ -2,11 +2,10 @@
 // directly when the write target and turn don't require confirmation, or
 // stashes a proposal for the user via interrupt.js's confirm-before-write flow.
 
-import { existsSync } from "fs";
 import fs from "fs/promises";
 import { basename, extname } from "path";
-import { isWritePathAllowed } from "../../../lib/routes/paths.js";
-import { ALLOWED_EXTENSIONS, isSecretFile, formatPathError } from "./helpers.js";
+import { isWritePathAllowed, pathExists } from "../../../lib/routes/paths.js";
+import { ALLOWED_EXTENSIONS, isSecretFile, formatPathError, statOrNull } from "./helpers.js";
 import { performWrite, performAppend, performEdit } from "./perform.js";
 import {
   readConfirmToken, commitFileInterrupt, needsWriteConfirm, taintNote,
@@ -31,9 +30,9 @@ export async function writeFileHandler(ctx, args) {
   if (!isWritePathAllowed(resolved))
     return formatPathError("Write", resolved);
 
-  const exists = existsSync(resolved);
-  let existingSize = null;
-  try { existingSize = exists ? (await fs.stat(resolved)).size : null; } catch {}
+  const existing = await statOrNull(resolved);
+  const exists = existing !== null;
+  const existingSize = existing?.size ?? null;
   const canonicalArguments = {
     path: resolved,
     content,
@@ -67,7 +66,7 @@ export async function appendFileHandler(ctx, args) {
   if (!isWritePathAllowed(resolved))
     return formatPathError("Write", resolved);
 
-  if (!existsSync(resolved))
+  if (!await pathExists(resolved))
     return { content: [{ type: "text", text: `❌ File not found: ${resolved}` }] };
 
   const canonicalArguments = {
@@ -95,8 +94,6 @@ export async function editFileHandler(ctx, args) {
   if (token) return commitFileInterrupt(ctx, token, "❌ Confirmation token invalid or expired. Nothing was written.");
 
   const filePath = args.path;
-  // Normalize the find/replace text from whatever alias the model used. First
-  // string-valued match wins; spaced keys ("old string") are covered too.
   const pick = (...keys) => {
     for (const k of keys) { const v = args[k]; if (typeof v === "string") return v; }
     return undefined;
@@ -117,7 +114,7 @@ export async function editFileHandler(ctx, args) {
   const ext = extname(filePath).toLowerCase();
   if (!ALLOWED_EXTENSIONS.has(ext))
     return { content: [{ type: "text", text: `❌ File type not allowed: ${ext}` }] };
-  if (!existsSync(filePath))
+  if (!await pathExists(filePath))
     return { content: [{ type: "text", text: `❌ File not found: ${filePath}` }] };
 
   let original;
@@ -133,11 +130,6 @@ export async function editFileHandler(ctx, args) {
   if (!replace_all && occurrences > 1)
     return { content: [{ type: "text", text: `❌ old_string matches ${occurrences} times. Provide more context to make it unique, or set replace_all: true.` }] };
 
-  // No targetDigest snapshot here (unlike write/append/delete): performEdit
-  // reapplies old_string/new_string against the file's live content at
-  // execution time, so this doesn't bake a stale full-text replacement that
-  // would silently discard an earlier edit confirmed earlier in the same
-  // turn (#299).
   const replaced = replace_all ? occurrences : 1;
   const canonicalArguments = { path: filePath, old_string, new_string, replace_all, ext };
 

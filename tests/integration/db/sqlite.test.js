@@ -33,8 +33,7 @@ describe("SqliteStore init", () => {
   test("store has expected properties", () => {
     assert.ok(store.db, "should have db");
     assert.ok(store.wiki, "should have wiki sub-store");
-    assert.ok(Array.isArray(store.cache), "should have cache array");
-    assert.ok(store.cache.length > 0, "should have seeded memories");
+    assert.equal(store.cache, undefined, "the store keeps no copy of the memories table");
   });
 
   test("store.db is a better-sqlite3 Database instance", () => {
@@ -340,9 +339,7 @@ describe("deleteByTagsAndSource", () => {
       store.db.prepare = realPrepare;
     }
     assert.equal(n, 5);
-    // 5 tags at batchSize 2 → 3 batches, each issuing SELECT + UPDATE + DELETE
-    // (9 queries) plus one refreshCache SELECT — never one round trip per tag.
-    assert.ok(calls <= 10, `expected a bounded query count, got ${calls}`);
+    assert.ok(calls <= 9, `expected a bounded query count, got ${calls}`);
   });
 });
 

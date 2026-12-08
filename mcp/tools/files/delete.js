@@ -1,8 +1,7 @@
 // mcp/tools/files/delete.js — delete_file, two-phase commit (always requires
 // confirmation; there is no confirm-bypass path for deletes).
 
-import { existsSync } from "fs";
-import { isWritePathAllowed } from "../../../lib/routes/paths.js";
+import { isWritePathAllowed, pathExists } from "../../../lib/routes/paths.js";
 import { formatPathError } from "./helpers.js";
 import {
   fileInterruptService, commitFileInterrupt, currentTargetDigest,
@@ -12,27 +11,20 @@ import {
 const DELETE_TOKEN_TTL_MS = 2 * 60 * 1000; // 2 minutes
 
 export async function deleteFileHandler(args, ctx = {}) {
-  // Normalize token aliases — models frequently use "token", "confirm", etc.
   const confirmation_token =
     args.confirmation_token ?? args.token ?? args.confirm ??
     args.auth_token ?? args.confirmationToken ?? null;
 
-  // Phase 2: commit. The token maps to the path stashed at propose time, so the
-  // confirmation needs only the token — the web button click executes this
-  // directly on the server, and a terminal user can reply with the token.
   if (confirmation_token) {
     return commitFileInterrupt(ctx, confirmation_token, "❌ Confirmation token invalid or expired. Deletion aborted.");
   }
 
-  // Phase 1: propose.
   const filePath = args.path;
   if (!isWritePathAllowed(filePath))
     return formatPathError("Write", filePath);
-  if (!existsSync(filePath))
+  if (!await pathExists(filePath))
     return { content: [{ type: "text", text: `❌ File not found: ${filePath}` }] };
 
-  // If a live token was already issued for this path, re-surface it so the
-  // user doesn't have to re-confirm with yet another token.
   const service = fileInterruptService(ctx);
   const pending = await service.list({
     sessionId: ctx?.sessionId ?? process.env.APERIO_SESSION_ID ?? FILE_INTERRUPT_SESSION_ID,

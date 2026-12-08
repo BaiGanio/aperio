@@ -2,9 +2,9 @@
 // delete, run either directly (no confirm needed) or via the interrupt service
 // once a proposed write is approved (see interrupt.js's executeFileInterrupt).
 
-import { existsSync } from "fs";
 import fs from "fs/promises";
 import { dirname } from "path";
+import { pathExists } from "../../../lib/routes/paths.js";
 import { textOut } from "./helpers.js";
 
 export async function performWrite({ path: resolved, content, create_dirs = true, existedAtProposal = false, existingSize = null }) {
@@ -63,7 +63,7 @@ export async function performEdit({ path: filePath, old_string, new_string, repl
 export async function performDelete({ path: filePath }) {
   try {
     await fs.rm(filePath, { recursive: true, force: false });
-    if (existsSync(filePath)) throw new Error("file still exists after delete");
+    if (await pathExists(filePath)) throw new Error("file still exists after delete");
     return textOut(`✅ Deleted ${filePath}`);
   } catch (err) {
     return textOut(`❌ delete_file failed: ${err.message}`);

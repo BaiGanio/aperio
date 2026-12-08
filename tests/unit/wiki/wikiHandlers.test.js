@@ -10,6 +10,7 @@
 // we pre-import and mock that module before triggering the refresh path.
 
 import { describe, test, mock, before, after, afterEach } from "node:test";
+import { PostgresStore } from "../../../db/postgres.js";
 import assert from "node:assert/strict";
 
 import logger from "../../../lib/helpers/logger.js";
@@ -64,8 +65,7 @@ function makeWikiCtx(wikiOverrides = {}, extra = {}) {
   return {
     store: {
       wiki: makeWikiStore(wikiOverrides),
-      refreshCache: extra.refreshCache ?? (async () => {}),
-      cache,
+      getLiveByIds: async (ids) => cache.filter(r => ids.includes(r.id) && !r.valid_until),
     },
     generateEmbedding: extra.generateEmbedding ?? (async (text) => `[mock:${text.length}]`),
     ...extra.ctxOverrides,
@@ -93,11 +93,10 @@ function makePgPool(overrides = {}) {
  * Create a mock context with `store.pool` (Postgres path).
  */
 function makePgCtx(poolOverrides = {}, extra = {}) {
+  const store = { pool: makePgPool(poolOverrides) };
+  store.getLiveByIds = PostgresStore.prototype.getLiveByIds.bind(store);
   return {
-    store: {
-      pool: makePgPool(poolOverrides),
-      // no store.wiki — the handlers check for store.wiki first
-    },
+    store,
     generateEmbedding: extra.generateEmbedding ?? (async (text) => [0.1, 0.2, 0.3]),
     ...extra.ctxOverrides,
   };

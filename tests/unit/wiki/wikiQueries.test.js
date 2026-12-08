@@ -21,6 +21,10 @@ function makeMem(id, title = "Memory title", updated_at = "2026-01-01T00:00:00.0
   return { id, title, updated_at, valid_until: null };
 }
 
+function liveFrom(rows) {
+  return async (ids) => rows.filter(r => ids.includes(r.id) && !r.valid_until);
+}
+
 function makeWikiStore(overrides = {}) {
   return {
     search: overrides.search ?? (async () => []),
@@ -171,14 +175,14 @@ describe("listArticles — store.wiki path", () => {
 // getArticle — store.wiki path
 // =============================================================================
 describe("getArticle — store.wiki path", () => {
-  test("returns article with resolved source titles from cache", async () => {
+  test("returns article with resolved source titles", async () => {
     const article = { id: "art-1", slug: "my-art", source_memory_ids: ["mem-1", "mem-2"] };
     const store = {
       wiki: makeWikiStore({ get: async () => article }),
-      cache: [
+      getLiveByIds: liveFrom([
         makeMem("mem-1", "Memory One"),
         makeMem("mem-2", "Memory Two"),
-      ],
+      ]),
     };
 
     const result = await queries.getArticle(store, "my-art");
@@ -198,11 +202,11 @@ describe("getArticle — store.wiki path", () => {
     assert.equal(result, null);
   });
 
-  test("uses memory id as title when not found in cache", async () => {
+  test("uses memory id as title when the memory is not live", async () => {
     const article = { id: "art-2", slug: "other", source_memory_ids: ["mem-missing"] };
     const store = {
       wiki: makeWikiStore({ get: async () => article }),
-      cache: [],  // cache is empty
+      getLiveByIds: liveFrom([]),
     };
 
     const result = await queries.getArticle(store, "other");
@@ -212,11 +216,11 @@ describe("getArticle — store.wiki path", () => {
     assert.equal(result.sources[0].title, "mem-missing");  // fallback to id
   });
 
-  test("filters out valid_until (expired) cache entries", async () => {
+  test("falls back to the id for a tombstoned (valid_until) memory", async () => {
     const article = { id: "art-3", slug: "slug-3", source_memory_ids: ["mem-expired"] };
     const store = {
       wiki: makeWikiStore({ get: async () => article }),
-      cache: [{ id: "mem-expired", title: "Old Memory", updated_at: "2025-01-01T00:00:00.000Z", valid_until: "2025-06-01T00:00:00.000Z" }],
+      getLiveByIds: liveFrom([{ id: "mem-expired", title: "Old Memory", updated_at: "2025-01-01T00:00:00.000Z", valid_until: "2025-06-01T00:00:00.000Z" }]),
     };
 
     const result = await queries.getArticle(store, "slug-3");
@@ -229,7 +233,7 @@ describe("getArticle — store.wiki path", () => {
     const article = { id: "art-4", slug: "no-sources" };
     const store = {
       wiki: makeWikiStore({ get: async () => article }),
-      cache: [],
+      getLiveByIds: liveFrom([]),
     };
 
     const result = await queries.getArticle(store, "no-sources");
@@ -241,7 +245,7 @@ describe("getArticle — store.wiki path", () => {
     const article = { id: "art-5", slug: "undef-sources", source_memory_ids: undefined };
     const store = {
       wiki: makeWikiStore({ get: async () => article }),
-      cache: [],
+      getLiveByIds: liveFrom([]),
     };
 
     const result = await queries.getArticle(store, "undef-sources");
@@ -253,7 +257,7 @@ describe("getArticle — store.wiki path", () => {
     const article = { id: "art-6", slug: "full-art", title: "Full Article", body_md: "# Hello", status: "fresh" };
     const store = {
       wiki: makeWikiStore({ get: async () => article }),
-      cache: [],
+      getLiveByIds: liveFrom([]),
     };
 
     const result = await queries.getArticle(store, "full-art");

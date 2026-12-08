@@ -30,6 +30,27 @@ for (const backend of await contractBackends()) {
     before(async () => { store = await backend.getStore(); });
     after(async () => { await backend.teardown(store); });
 
+    test("wiki_write links live source memories and drops tombstoned or unknown ids", async () => {
+      const { wikiWriteHandler } = await import("../../../../lib/handlers/wiki/wikiHandlers.js");
+      const live = await store.insert({ type: "fact", title: contractId("src-live"), content: "a" }, randomEmbedding());
+      const old = await store.insert({ type: "fact", title: contractId("src-old"), content: "b" }, randomEmbedding());
+      const next = await store.update(old.id, { content: "b2" });
+      const slug = contractId("wiki-src");
+
+      const result = await wikiWriteHandler({ store, generateEmbedding }, {
+        slug, title: "Sourced", body_md: "# body",
+        source_memory_ids: [live.id, old.id, "10000000-0000-4000-8000-000000000009"],
+      });
+      const text = result.content[0].text;
+      assert.match(text, /sources: 1/);
+      assert.match(text, /2 unrecognized source id\(s\) omitted/);
+
+      const article = await getArticle(store, slug);
+      assert.deepEqual(article.sources.map((s) => ({ id: String(s.id), title: s.title })), [{ id: live.id, title: live.title }]);
+
+      for (const id of [live.id, next.id]) await store.delete(id);
+    });
+
     test("proposeWikiDraft creates a draft that appears in listWikiDrafts", async () => {
       const slug = contractId("wiki-draft");
       const proposed = await store.proposeWikiDraft({

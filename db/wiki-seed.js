@@ -79,7 +79,7 @@ Memories are never deleted in place — they are **tombstoned**.
 
 - Every row has \`valid_from\` (ISO timestamp) and \`valid_until\` (null = current).
 - When a memory is updated, the old row gets \`valid_until = now()\` and a new row is inserted.
-- \`store.cache\` only holds rows where \`valid_until IS NULL\` (current versions).
+- Reads of current versions filter \`valid_until IS NULL\`.
 - Historical snapshots are preserved for audit and point-in-time recall (\`asOf\` parameter).
 
 ## Other Fields
@@ -101,12 +101,11 @@ Memories are never deleted in place — they are **tombstoned**.
 
 Hybrid is the default and almost always the best choice.
 
-## In-Memory Cache
+## No In-Memory Copy
 
-The store maintains \`store.cache\` — a snapshot of all current (non-tombstoned,
-non-expired) rows loaded at startup and refreshed on each \`checkoutLatest()\` call.
-The MCP subprocess writes to the same SQLite file; calling \`refreshCache()\` before
-sensitive reads ensures cross-process consistency.
+The store keeps no copy of the memories table in RAM. Every read is a SQL query,
+so the server and the MCP subprocess always see the same rows, and RAM does not
+grow with the table.
 
 ## See Also
 
@@ -155,7 +154,7 @@ At startup \`db/index.js\` resolves the backend in this order:
 | Feature | SQLite | Postgres |
 |---|---|---|
 | Wiki stale-marking | Trigger present, but no-op under temporal versioning (tombstone + insert) | Automatic via DB trigger |
-| Source memory validation | \`store.cache\` lookup | \`SELECT … WHERE id = ANY($1)\` |
+| Source memory validation | \`getLiveByIds()\`: \`id IN json_each(?)\` | \`getLiveByIds()\`: \`id = ANY($1::uuid[])\` |
 | Embedding storage | sqlite-vec \`vec0\` (float32) | \`vector(1024)\` pgvector type |
 | Delete semantics | Physical delete + re-insert | Physical delete (wiki); tombstone (memories) |
 

@@ -19,11 +19,6 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 // asymmetries as questions, not automatic bugs"). Each entry names which
 // backend has the method and why the other doesn't need an equivalent.
 export const REVIEWED_EXCEPTIONS = {
-  refreshCache: {
-    backend: "sqlite",
-    reason: "SQLite has no cross-process cache to refresh; prunes SqliteStore's own " +
-      "process-local settings cache. Postgres callers query live instead.",
-  },
   seedBaseline: {
     backend: "postgres",
     reason: "PostgresStore factors baseline-row seeding into a named method called from " +

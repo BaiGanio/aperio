@@ -56,6 +56,25 @@ for (const backend of await contractBackends()) {
       assert.equal(await store.getById(contractId("missing")), null);
     });
 
+    test("getLiveByIds returns only current, unexpired rows and skips unknown or malformed ids", async () => {
+      const live = await store.insert({ type: "fact", title: contractId("live"), content: "a" }, randomEmbedding());
+      const old = await store.insert({ type: "fact", title: contractId("old"), content: "b" }, randomEmbedding());
+      const next = await store.update(old.id, { content: "b2" });
+      const gone = await store.insert({ type: "fact", title: contractId("gone"), content: "c" }, randomEmbedding());
+      await store.setExpiry(gone.id, new Date(Date.now() - 60_000));
+
+      const rows = await store.getLiveByIds([
+        live.id, old.id, next.id, gone.id, "not-a-uuid", "10000000-0000-4000-8000-000000000009",
+      ]);
+      assert.deepEqual(rows.map((r) => String(r.id)).sort(), [live.id, next.id].sort());
+      const row = rows.find((r) => String(r.id) === live.id);
+      assert.equal(row.title, live.title);
+      assert.ok(!Number.isNaN(new Date(row.updated_at).getTime()));
+      assert.deepEqual(await store.getLiveByIds([]), []);
+
+      for (const id of [live.id, next.id, gone.id]) await store.delete(id);
+    });
+
     test("bulkInsert inserts every row and returns them in order", async () => {
       const a = contractId("bulk-a");
       const b = contractId("bulk-b");

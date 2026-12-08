@@ -196,6 +196,19 @@ export class PostgresStore extends PostgresStoreBase {
     return rows.length ? rowToMemory(rows[0]) : null;
   }
 
+  async getLiveByIds(ids) {
+    const wellFormed = (ids ?? []).filter(isUuid);
+    if (!wellFormed.length) return [];
+    const { rows } = await this.pool.query(
+      `SELECT id, title, updated_at FROM memories
+        WHERE id = ANY($1::uuid[])
+          AND valid_until IS NULL
+          AND (expires_at IS NULL OR expires_at > NOW())`,
+      [wellFormed]
+    );
+    return rows;
+  }
+
   // ── Pending memories (inbox) ─────────────────────────────────────────────
   async insertPending(input) {
     const id = randomUUID();

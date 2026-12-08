@@ -12,7 +12,6 @@
 // (#299 follow-up).
 
 import { createHash } from "crypto";
-import { existsSync } from "fs";
 import fs from "fs/promises";
 import { basename } from "path";
 import { isWritePathAllowed } from "../../../lib/routes/paths.js";
@@ -55,7 +54,7 @@ function digestText(text) {
   return "sha256:" + createHash("sha256").update(String(text ?? ""), "utf8").digest("hex");
 }
 
-async function targetDigest(path) {
+export async function currentTargetDigest(path) {
   try {
     const text = await fs.readFile(path, "utf8");
     return digestText(text);
@@ -63,10 +62,6 @@ async function targetDigest(path) {
     if (err?.code === "ENOENT" || err?.code === "EISDIR") return null;
     throw err;
   }
-}
-
-export async function currentTargetDigest(path) {
-  return existsSync(path) ? targetDigest(path) : null;
 }
 
 function makeMemoryInterruptStore() {

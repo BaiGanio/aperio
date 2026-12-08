@@ -105,35 +105,35 @@ describe("isUnder", () => {
 });
 
 describe("resolveScratchPath", () => {
-  test("rebases a legacy scratch-root file into the active session workspace", () => {
+  test("rebases a legacy scratch-root file into the active session workspace", async () => {
     const sessionScratch = join(process.cwd(), "var", "scratch", "session-123");
     const legacyPath = join(process.cwd(), "var", "scratch", "create-pdf.js");
 
-    const resolved = runWithPaths([], [], sessionScratch, () =>
+    const resolved = await runWithPaths([], [], sessionScratch, () =>
       resolveScratchPath(legacyPath),
     );
 
     assert.equal(resolved, join(sessionScratch, "create-pdf.js"));
   });
 
-  test("leaves absolute paths outside the legacy scratch root unchanged", () => {
+  test("leaves absolute paths outside the legacy scratch root unchanged", async () => {
     const sessionScratch = join(process.cwd(), "var", "scratch", "session-123");
     const projectPath = join(process.cwd(), "scripts", "build.js");
 
-    const resolved = runWithPaths([], [], sessionScratch, () =>
+    const resolved = await runWithPaths([], [], sessionScratch, () =>
       resolveScratchPath(projectPath),
     );
 
     assert.equal(resolved, projectPath);
   });
 
-  test("rebases a repeated legacy path when the session file now exists", () => {
+  test("rebases a repeated legacy path when the session file now exists", async () => {
     const { allowed: sessionScratch } = sandbox();
     const sessionScript = join(sessionScratch, "create-pdf.js");
     const legacyPath = join(process.cwd(), "var", "scratch", "create-pdf.js");
     writeFileSync(sessionScript, "// generated");
 
-    const resolved = runWithPaths([], [], sessionScratch, () =>
+    const resolved = await runWithPaths([], [], sessionScratch, () =>
       resolveScratchPath(legacyPath, { mustExist: true }),
     );
 
@@ -146,11 +146,11 @@ describe("resolveScratchPath", () => {
   // folder straight into the real project tree instead of the session
   // workspace. The redirect must fire for this nested case exactly as it
   // already does for a flat "BASE_DIR/file.js" write.
-  test("redirects a new absolute path under a NOT-YET-EXISTING project subdirectory into scratch", () => {
+  test("redirects a new absolute path under a NOT-YET-EXISTING project subdirectory into scratch", async () => {
     const sessionScratch = join(process.cwd(), "var", "scratch", "session-456");
     const inventedPath = join(process.cwd(), "aperio-test-invented-outputs-dir", "deck.pptx");
 
-    const resolved = runWithPaths([], [], sessionScratch, () =>
+    const resolved = await runWithPaths([], [], sessionScratch, () =>
       resolveScratchPath(inventedPath, { redirectProjectRoot: true }),
     );
 
@@ -160,11 +160,11 @@ describe("resolveScratchPath", () => {
   // An absolute path under a directory that's a genuine, existing part of the
   // project (the model editing a real source file) must never be hijacked
   // into scratch — the redirect is only for directories the model just made up.
-  test("leaves an absolute path under an EXISTING project directory unchanged", () => {
+  test("leaves an absolute path under an EXISTING project directory unchanged", async () => {
     const sessionScratch = join(process.cwd(), "var", "scratch", "session-456");
     const realProjectPath = join(process.cwd(), "lib", "aperio-test-nonexistent-file.js");
 
-    const resolved = runWithPaths([], [], sessionScratch, () =>
+    const resolved = await runWithPaths([], [], sessionScratch, () =>
       resolveScratchPath(realProjectPath, { redirectProjectRoot: true }),
     );
 
@@ -176,11 +176,11 @@ describe("resolveScratchPath", () => {
   // as genuine engineering work (a new subdirectory of an existing area), not
   // an invented one-off output folder, so it must NOT be redirected even
   // though its immediate parent doesn't exist yet.
-  test("leaves a new subdirectory of an EXISTING project directory unchanged", () => {
+  test("leaves a new subdirectory of an EXISTING project directory unchanged", async () => {
     const sessionScratch = join(process.cwd(), "var", "scratch", "session-456");
     const newSubdirPath = join(process.cwd(), "lib", "aperio-test-invented-subdir", "new.js");
 
-    const resolved = runWithPaths([], [], sessionScratch, () =>
+    const resolved = await runWithPaths([], [], sessionScratch, () =>
       resolveScratchPath(newSubdirPath, { redirectProjectRoot: true }),
     );
 

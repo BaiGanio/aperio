@@ -348,10 +348,9 @@ describe("regenerateArticle", () => {
         recall: async () => ("memories" in overrides ? overrides.memories : [
           { id: memId, title: "Memory 1", content: "Some relevant content", updated_at: "2025-01-01" },
         ]),
-        refreshCache: async () => {},
-        cache: "cache" in overrides ? overrides.cache : [
+        getLiveByIds: async (ids) => ("cache" in overrides ? overrides.cache : [
           { id: memId, updated_at: new Date().toISOString(), valid_until: null },
-        ],
+        ]).filter(r => ids.includes(r.id) && !r.valid_until),
       },
       generateEmbedding: async () => null,
       ...overrides,

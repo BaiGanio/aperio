@@ -25,6 +25,10 @@ housekeeping go in `A2D.md`, not here.
 
 <!-- Add topic sections below as they come up (e.g. ## Codegraph, ## Migrations, ## Providers). -->
 
+## MCP file tools
+
+- 2026-12-08 `mcp/tools/files/interrupt.js` `makeMemoryInterruptStore()` keeps every pending write in a module-level `Map` and never deletes a row: expiry only flips the status. It is the fallback when `ctx.store` has no interrupt methods, so production MCP rarely uses it, but in that mode RAM grows with each proposed write. The #615 AP6 scan misses it because the `Map` is made inside a factory, not at module level.
+
 ## Indexing shares the server's event loop
 
 - 2026-10-17 Code-graph and doc-graph indexing run in-process on the main thread. Tree-sitter
