@@ -254,17 +254,13 @@ test("WebSocket tests", async (t) => {
     const { ws } = await connect(fixture);
     t.after(() => closeWs(ws));
 
-    // Invalid JSON
+    const refusals = collectMessages(ws, { filter: (m) => m.type === "error", max: 4 });
     ws.send("not json");
-    await new Promise(r => setTimeout(r, 100));
-
-    // Unknown type (should be silently ignored per production behavior)
     ws.send(JSON.stringify({ type: "unknown_type_xyz" }));
-    await new Promise(r => setTimeout(r, 100));
-
-    // Empty object
     ws.send(JSON.stringify({}));
-    await new Promise(r => setTimeout(r, 100));
+    ws.send(JSON.stringify({ type: "set_paths", paths: ["  "] }));
+    const codes = (await refusals).map((m) => m.code);
+    assert.deepEqual(codes, ["bad_json", "unknown_type", "unknown_type", "bad_field"]);
 
     // Now verify we can still do a chat
     const turnId = `after-malformed-${randomUUID().slice(0, 8)}`;

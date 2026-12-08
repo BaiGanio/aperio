@@ -102,6 +102,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - the allowed-folders seed is read from the environment on each call, not once at import.
   - `edit_file` puts `new_string` in as written: `$&` and `$$` in it are no longer expanded.
   - still check-then-use (#630): `delete_file`, `grep_files`, the image tools and the artifact actions.
+- WebSocket input (#612): every client message is checked once, at the edge, against one schema
+  (`lib/emitters/handlers/ws/schema.js`, all 19 v1 message types and the fields the web UI and the terminal send).
+  - a bad message gets an `error` event with a `code` (`bad_json`, `not_object`, `unknown_type`, `missing_field`,
+    `bad_field`, `too_large`) and a `text`. Before, an unknown type, a bad `set_paths` list, a too-long `turnId` or a
+    bad language were ignored in silence. The socket stays open.
+  - the error text never holds the raw message. `__proto__`, `constructor` and `prototype` keys are refused at any
+    depth. The size is checked before `JSON.parse`.
+  - a field the schema does not list is dropped, not refused, so the v1 UI does not change.
 
 ### Added
 - `APERIO_REMEMBER_DUP_SCORE` (#607, default `0.85`): the cosine bar for the `remember` duplicate check. Measured

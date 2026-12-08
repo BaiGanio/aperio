@@ -933,22 +933,26 @@ describe("message type: set_paths", () => {
     assert.ok(Array.isArray(updated[0].paths), "payload carries a paths array");
   });
 
-  test("is silently ignored when paths is not an array", async (t) => {
+  test("is refused with bad_field when paths is not an array", async (t) => {
     const ws = makeWs(t);
     makeHandler()(ws);
 
     await ws.emit({ type: "set_paths", paths: "/not-an-array" });
 
     assert.strictEqual(sentOf(ws, "paths_updated").length, 0);
+    assert.deepEqual(sentOf(ws, "error").map(e => e.code), ["bad_field"]);
   });
 
-  test("is silently ignored when a path entry is not a non-empty string", async (t) => {
-    const ws = makeWs(t);
-    makeHandler()(ws);
+  test("is refused with bad_field when a path entry is not a non-empty string", async (t) => {
+    for (const paths of [[123], ["  "]]) {
+      const ws = makeWs(t);
+      makeHandler()(ws);
 
-    await ws.emit({ type: "set_paths", paths: [123] });
+      await ws.emit({ type: "set_paths", paths });
 
-    assert.strictEqual(sentOf(ws, "paths_updated").length, 0);
+      assert.strictEqual(sentOf(ws, "paths_updated").length, 0);
+      assert.deepEqual(sentOf(ws, "error").map(e => e.code), ["bad_field"], JSON.stringify(paths));
+    }
   });
 
   test("each connection gets its own paths_updated echo", async (t) => {
@@ -987,7 +991,33 @@ describe("error handling", () => {
     await listeners["message"]?.(Buffer.from("not { json"));
 
     const errors = ws2.sent.filter(m => m.type === "error");
-    assert.ok(errors.length > 0);
+    assert.deepEqual(errors.map(e => e.code), ["bad_json"]);
+    assert.ok(!errors[0].text.includes("not { json"), "the error never echoes the raw frame");
+  });
+
+  test("an unknown type gets unknown_type, and the socket keeps working", async (t) => {
+    const ws = makeWs(t);
+    makeHandler()(ws);
+
+    await ws.emit({ type: "unknown_type_xyz" });
+    await ws.emit({ type: "chat", text: "still alive", turnId: "after-bad" });
+
+    assert.deepEqual(sentOf(ws, "error").map(e => e.code), ["unknown_type"]);
+    assert.deepEqual(sentOf(ws, "turn_complete").map(m => [m.turnId, m.status]), [["after-bad", "completed"]]);
+  });
+
+  test("a bad field gets bad_field with the field name, and no handler runs", async (t) => {
+    const ws = makeWs(t);
+    let loops = 0;
+    makeHandler({ runAgentLoop: async () => { loops++; return ""; } })(ws);
+
+    await ws.emit({ type: "chat", text: "hi", turnId: "x".repeat(129) });
+
+    const [error] = sentOf(ws, "error");
+    assert.equal(error.code, "bad_field");
+    assert.match(error.text, /chat\.turnId/);
+    assert.equal(loops, 0);
+    assert.equal(sentOf(ws, "turn_complete").length, 0);
   });
 
   test("does not send a ws error when store.listAll fails — only logs", async (t) => {
