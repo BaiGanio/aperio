@@ -2,9 +2,10 @@
   <img src="docs/assets/mascot/robot-aurora-512.png" alt="Aperio" height="140">
   <h1>✨ Aperio</h1>
 
-  <strong>One brain. Every agent. Nothing forgotten.</strong>
-
-  <p>A self-hosted memory layer and agent runtime for local or cloud AI.</p>
+  <strong>Every memory. Any agent. Total recall.</strong>
+ <p>A self-hosted memory layer with an agent runtime built in — run any model, local or cloud, and share the same memory with Claude Code, Codex and other MCP tools.
+Built on SQLite or Postgres with on-device embeddings. Runs 100% local by default.
+No API keys. No cloud dependency. Your data never leaves your machine.</p>
 
 <!-- [![Bounties Available](https://img.shields.io/badge/bounties-active-brightgreen)](./PAYMENT.md) --> 
 [![Downloads](https://img.shields.io/github/downloads/baiganio/aperio/total?style=flat-square)](https://github.com/baiganio/aperio/releases)
