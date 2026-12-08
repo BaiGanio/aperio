@@ -63,13 +63,14 @@ export async function runMockLoop(messages, emitter, opts = {}, getAbort = () =>
     // other provider loop, even though the mock ignores the returned prompt —
     // this is what makes the harness a regression net for that chain.
     if (prepareModelContext) {
-      await prepareModelContext({
+      const prepared = await prepareModelContext({
         messages,
         observedInputTokens: 0,
         lang: opts.lang,
         extraSystem: opts.extraSystem,
         providerLabel: "mock",
       });
+      script.prepared?.push(prepared);
     }
 
     if (turn.plan !== undefined) {

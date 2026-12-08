@@ -10,6 +10,19 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Fixed
+- prompt cache / KV reuse (#608): the system prompt and the tool list keep the same bytes for the whole turn, so
+  llama.cpp and DeepSeek reuse the cached prompt start:
+  - retry hints (empty answer, tool call written as text, echoed instructions, repeat breaker, step cap, tool-loop
+    guidance) are sent as a last user message, not added to the system prompt. Fixed for llama.cpp and DeepSeek.
+  - llama.cpp no longer removes tool schemas when a request is over the context budget.
+  - search-scope preferences and the "Relevant earlier context" block go into the user's turn, before the user's
+    words, and are sent with that turn byte for byte on every later turn. The saved chat keeps only the user's words.
+- code recall (#608): before each turn, code searches memory with the user's words (semantic, best 5, cosine at or
+  above 0.50) and adds the matches to the user's turn as a preview. Each memory is added once per conversation. The
+  model keeps the `recall` tool. Off-topic chat adds nothing. Settings: `APERIO_AUTO_RECALL`,
+  `APERIO_RECALL_TOP_K`, `APERIO_RECALL_MIN_SCORE`, `APERIO_RECALL_TOKEN_BUDGET`. On a cloud provider the
+  recall tool's privacy tiers apply.
+- `recall` takes an optional `min_score` (0–1, semantic mode only): rows below it are left out. SQLite and Postgres.
 - llama.cpp context and clean stop (#609):
   - the served context is min(`LLAMACPP_SERVE_CTX` (default 32768), the model's own maximum). The old RAM fit read KV
     memory from the GGUF header and was about 10x too high (gemma-4-E4B: 168 KiB/token estimated, 16 KiB/token plus

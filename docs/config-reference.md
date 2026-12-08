@@ -472,6 +472,30 @@ number · tier 1 (Settings UI, restart to apply) · default: `0.85` · advanced
 
 Duplicate bar for remember (cosine similarity, 0–1). When a new memory scores at or above this against a saved one, nothing is saved and the saved id comes back with duplicate: true. Lower = more saves treated as duplicates. Measured on mxbai-embed-large-v1 with the stored text shape (title. content): real duplicates 0.88–0.93, highest new fact 0.81. Recalibrate for other embedders.
 
+#### `APERIO_AUTO_RECALL`
+
+boolean · tier 1 (Settings UI, restart to apply) · default: `on` · advanced
+
+Code recall: before each turn, search memory with the user's words and add the best matches to the user turn (never the system prompt, so the prompt cache stays valid). The model still has the recall tool. Each memory is added once per conversation. On a cloud provider the same privacy tiers apply as for the recall tool. off to disable.
+
+#### `APERIO_RECALL_TOP_K`
+
+number · tier 1 (Settings UI, restart to apply) · default: `5` · advanced
+
+Code recall: the most memories added to one turn.
+
+#### `APERIO_RECALL_MIN_SCORE`
+
+number · tier 1 (Settings UI, restart to apply) · default: `0.50` · advanced
+
+Code recall: lowest cosine similarity (0–1) a memory needs to be added. Measured on mxbai-embed-large-v1: 0.50 kept 24/24 relevant memories and let in 1 of 12 off-topic prompts. Recalibrate for other embedders.
+
+#### `APERIO_RECALL_TOKEN_BUDGET`
+
+number · tier 1 (Settings UI, restart to apply) · default: `800` · advanced
+
+Code recall: the most tokens (chars / 3) the memory block may add to one turn. The best match comes first; a memory that does not fit is left out.
+
 #### `APERIO_SKILL_SEMANTIC_FLOOR`
 
 number · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced

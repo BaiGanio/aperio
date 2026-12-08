@@ -17,7 +17,7 @@ import { makeSinkEmitter } from "../../lib/emitters/sinkEmitter.js";
 import { runWithPaths } from "../../lib/routes/paths.js";
 import { createHarnessHostTools } from "./host-tools.js";
 
-function stubMcpTransport(t) {
+export function stubMcpTransport(t) {
   t.mock.method(StdioClientTransport.prototype, "start", async () => {});
   t.mock.method(StdioClientTransport.prototype, "close", async () => {});
   t.mock.method(Client.prototype, "connect", async () => {});

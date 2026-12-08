@@ -13,45 +13,8 @@ import { tmpdir } from "os";
 import {
   compactSystemPromptToContext,
   estimateThinkingTokens,
-  fitToolsToContext,
   getToolLoopGuidance,
 } from "../../../lib/agent/providers/llamacpp.js";
-
-test("request preflight removes lowest-priority schemas until headroom is restored", () => {
-  const tools = ["recall", "wiki_write", "wiki_search", "wiki_list"].map(name => ({
-    type: "function",
-    function: { name },
-  }));
-  const result = fitToolsToContext(
-    [{ role: "system", content: "prompt" }],
-    tools,
-    1_000,
-    {
-      estimateTokens: value => 500 + value.tools.length * 180,
-      headroomRatio: 0.9,
-    },
-  );
-
-  assert.deepEqual(result.tools.map(tool => tool.function.name), ["recall", "wiki_write"]);
-  assert.equal(result.removed, 2);
-  assert.ok(result.estimatedTokens <= 900);
-});
-
-test("request preflight estimates inline images at a flat allowance, not their base64 length", () => {
-  const tools = [{ type: "function", function: { name: "recall" } }];
-  // ~4MB of base64 tokenized as prose read as ~1M tokens and evicted every
-  // schema + skill prompt; llama-server encodes images via mmproj instead.
-  const hugeBase64 = "A".repeat(4_000_000);
-  const messages = [{ role: "user", content: [
-    { type: "text", text: "describe the image" },
-    { type: "image_url", image_url: { url: `data:image/png;base64,${hugeBase64}` } },
-  ]}];
-
-  const result = fitToolsToContext(messages, tools, 32_768);
-
-  assert.equal(result.removed, 0);
-  assert.ok(result.estimatedTokens < 5_000, `estimate should ignore base64 bulk, got ${result.estimatedTokens}`);
-});
 
 test("request preflight compacts an oversized system prompt below a small local budget", () => {
   const messages = [
@@ -519,7 +482,9 @@ describe("runLlamaCppLoop — successful response", () => {
     assert.equal(result, "Created the Nimbus article.");
     assert.equal(callTool.mock.callCount(), 1, "the successful mutation executes once");
     assert.equal(chatCalls, 2, "one mutation request and one final-response request");
-    assert.match(bodies[1].messages[0].content, /do not call `wiki_write` again/i);
+    assert.equal(bodies[1].messages.at(-1).role, "user", "the hint is a trailing user message");
+    assert.match(bodies[1].messages.at(-1).content, /do not call `wiki_write` again/i);
+    assert.equal(bodies[1].messages[0].content, bodies[0].messages[0].content, "the system prompt keeps its bytes");
   });
 
   // Regression for the 24 GB tier-exam failure (#282): matched skills inflate
@@ -932,8 +897,9 @@ describe("runLlamaCppLoop — tool-call leakage", () => {
     assert.equal(result, "Here is what I found.");
     // The leaked text was wiped before the user saw it.
     assert.ok(emitter.send.mock.calls.some(c => c.arguments[0]?.type === "retract"), "should retract leaked text");
-    // The retry carried the nudge in the system prompt.
-    assert.match(bodies[1].messages[0].content, /printed a tool call as plain text/i);
+    assert.equal(bodies[1].messages.at(-1).role, "user", "the hint is a trailing user message");
+    assert.match(bodies[1].messages.at(-1).content, /printed a tool call as plain text/i);
+    assert.equal(bodies[1].messages[0].content, bodies[0].messages[0].content, "the system prompt keeps its bytes");
   });
 
   test("surfaces an honest error when leakage persists after the retry", async () => {
@@ -1002,7 +968,9 @@ describe("runLlamaCppLoop — system-prompt echo", () => {
     assert.equal(chatCalls, 2, "should retry exactly once");
     assert.equal(result, "Issue #229 asks each model to sign a comment.");
     assert.ok(emitter.send.mock.calls.some(c => c.arguments[0]?.type === "retract"), "should retract the echoed prompt");
-    assert.match(bodies[1].messages[0].content, /repeated your own system instructions/i);
+    assert.equal(bodies[1].messages.at(-1).role, "user", "the hint is a trailing user message");
+    assert.match(bodies[1].messages.at(-1).content, /repeated your own system instructions/i);
+    assert.equal(bodies[1].messages[0].content, bodies[0].messages[0].content, "the system prompt keeps its bytes");
   });
 
   test("surfaces an honest error when the echo persists after the retry", async () => {
@@ -1225,7 +1193,9 @@ describe("runLlamaCppLoop — tool-repeat breaker", () => {
     assert.equal(chatCalls, 4, "three repeats, then exactly one tool-free pass");
     assert.ok(bodies.slice(0, 3).every(b => Array.isArray(b.tools)), "tools are offered while the model is still making progress");
     assert.equal(bodies[3].tools, undefined, "the forced pass carries no tool schemas at all");
-    assert.match(bodies[3].messages[0].content, /No tools are available for this reply/);
+    assert.equal(bodies[3].messages.at(-1).role, "user", "the hint is a trailing user message");
+    assert.match(bodies[3].messages.at(-1).content, /No tools are available for this reply/);
+    assert.equal(bodies[3].messages[0].content, bodies[0].messages[0].content, "the system prompt keeps its bytes");
     // The tool itself runs once; repeats 2 and 3 come from the dedup cache.
     assert.equal(ctx.callTool.mock.calls.length, 1);
     const broke = emitter.send.mock.calls.map(c => c.arguments[0]).find(m => m.type === "tool_repeat_break");
@@ -1339,7 +1309,9 @@ describe("runLlamaCppLoop — per-turn tool-step cap", () => {
     assert.equal(chatCalls(), 4, "three tool passes, then exactly one tool-free pass");
     assert.ok(bodies.slice(0, 3).every(b => Array.isArray(b.tools)), "tools stay available up to the cap");
     assert.equal(bodies[3].tools, undefined, "the forced pass carries no tool schemas at all");
-    assert.match(bodies[3].messages[0].content, /reached the per-reply limit/);
+    assert.equal(bodies[3].messages.at(-1).role, "user", "the hint is a trailing user message");
+    assert.match(bodies[3].messages.at(-1).content, /reached the per-reply limit/);
+    assert.equal(bodies[3].messages[0].content, bodies[0].messages[0].content, "the system prompt keeps its bytes");
     assert.equal(ctx.callTool.mock.calls.length, 3, "every distinct call really ran");
     const capped = emitter.send.mock.calls.map(c => c.arguments[0]).find(m => m.type === "tool_step_limit");
     assert.ok(capped, "the cap is observable to the UI");

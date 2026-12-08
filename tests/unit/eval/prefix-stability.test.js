@@ -112,7 +112,7 @@ describe("prefix stability over a 3-turn chat (#616)", () => {
     assertOnePrefix(bodies);
   });
 
-  test("an empty-completion retry keeps the system + tools bytes", { todo: "red on v1: the retry nudge is appended to the system prompt; #608 fixes it" }, async (t) => {
+  test("an empty-completion retry keeps the system + tools bytes", async (t) => {
     const bodies = mockServer(t, [reply("Hi."), empty(), reply("Noted."), reply("Bye.")]);
     const answers = await chat(["hello", "my cat is Pixel", "thanks"]);
     assert.deepEqual(answers, ["Hi.", "Noted.", "Bye."]);
@@ -120,7 +120,7 @@ describe("prefix stability over a 3-turn chat (#616)", () => {
     assertOnePrefix(bodies);
   });
 
-  test("a tool-call-leak retry keeps the system + tools bytes", { todo: "red on v1: the retry nudge is appended to the system prompt; #608 fixes it" }, async (t) => {
+  test("a tool-call-leak retry keeps the system + tools bytes", async (t) => {
     const bodies = mockServer(t, [reply("Hi."), leak(), reply("Pixel."), reply("Bye.")]);
     const answers = await chat(["hello", "what is my cat called?", "thanks"]);
     assert.deepEqual(answers, ["Hi.", "Pixel.", "Bye."]);

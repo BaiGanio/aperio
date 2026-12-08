@@ -237,6 +237,30 @@ describe("recallHandler", () => {
     assert.equal(embeddingCalled, false);
   });
 
+  test("min_score leaves out semantic rows below the bar", async () => {
+    const ctx = makeCtx({
+      recall: async () => [
+        makeMemory({ id: "aaaaaaaa-0000-4000-8000-000000000011", title: "Close match", similarity: 0.71 }),
+        makeMemory({ id: "aaaaaaaa-0000-4000-8000-000000000012", title: "Joke noise", similarity: 0.42 }),
+      ],
+    });
+    const text = (await recallHandler(ctx, { query: "tell me a joke", search_mode: "semantic", min_score: 0.5 })).content[0].text;
+    assert.match(text, /Close match/);
+    assert.doesNotMatch(text, /Joke noise/);
+  });
+
+  test("min_score with nothing above the bar says no memories were found", async () => {
+    const ctx = makeCtx({ recall: async () => [makeMemory({ similarity: 0.3 })] });
+    const text = (await recallHandler(ctx, { query: "hello", search_mode: "semantic", min_score: 0.5 })).content[0].text;
+    assert.match(text, /No memories found/);
+  });
+
+  test("min_score is ignored outside semantic mode, where scores are relative to the best row", async () => {
+    const ctx = makeCtx({ recall: async () => [makeMemory({ title: "Relative row", similarity: 0.2 })] });
+    const text = (await recallHandler(ctx, { query: "anything", search_mode: "auto", min_score: 0.5 })).content[0].text;
+    assert.match(text, /Relative row/);
+  });
+
   test("applies default limit of 10 when not specified", async () => {
     let capturedLimit;
     const ctx = makeCtx({ recall: async ({ limit }) => { capturedLimit = limit; return []; } });

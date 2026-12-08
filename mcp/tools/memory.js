@@ -68,6 +68,7 @@ const TOOLS = [
       tags: z.array(z.string()).optional(),
       limit: z.number().min(1).max(50).optional(),
       search_mode: z.enum(["semantic", "fulltext", "auto"]).optional(),
+      min_score: z.number().min(0).max(1).optional().describe("Semantic mode only: leave out memories whose cosine similarity is below this (0-1)."),
       lang: z.string().optional().describe("BCP-47 locale for full-text search stemming (e.g. 'en', 'de', 'fr'). Defaults to 'en'."),
       maxTier: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional().describe("Maximum sensitivity tier to return. Defaults to 3 (all tiers). Use 1 to retrieve only normal memories, 2 for normal + sensitive, 3 for everything."),
       as_of: z.string().optional().describe("ISO 8601 timestamp for point-in-time recall, e.g. '2025-01-15T10:00:00Z'. Omit to get current memories only."),

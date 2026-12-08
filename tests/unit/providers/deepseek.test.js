@@ -356,7 +356,9 @@ describe("runDeepSeekLoop — per-turn tool-step cap", () => {
     assert.equal(fetchCount, 4, "three tool passes, then exactly one tool-free pass");
     assert.ok(bodies.slice(0, 3).every(b => Array.isArray(b.tools)), "tools stay available up to the cap");
     assert.equal(bodies[3].tools, undefined, "the forced pass carries no tool schemas at all");
-    assert.match(bodies[3].messages[0].content, /reached the per-reply limit/);
+    assert.equal(bodies[3].messages.at(-1).role, "user", "the hint is a trailing user message");
+    assert.match(bodies[3].messages.at(-1).content, /reached the per-reply limit/);
+    assert.equal(bodies[3].messages[0].content, bodies[0].messages[0].content, "the system prompt keeps its bytes");
     assert.equal(ctx.callTool.mock.calls.length, 3, "every distinct call really ran");
     const capped = emitter.send.mock.calls.map(c => c.arguments[0]).find(m => m.type === "tool_step_limit");
     assert.ok(capped, "the cap is observable to the UI");

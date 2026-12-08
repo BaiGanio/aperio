@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { measureRequestTokens, fitToolsToContext, calibratedRequestEstimator } from "../../../lib/agent/providers/llamacpp.js";
+import { measureRequestTokens, calibratedRequestEstimator } from "../../../lib/agent/providers/llamacpp.js";
 
 const okJson = (body) => ({ ok: true, json: async () => body });
 
@@ -32,10 +32,9 @@ describe("measureRequestTokens: exact count from llama-server /tokenize", () => 
 });
 
 describe("request estimate uses ceil(chars / 3), not an OpenAI tokenizer", () => {
-  test("fitToolsToContext default estimate is ceil(JSON chars / 3)", () => {
-    const messages = [{ role: "system", content: "x".repeat(299) }];
-    const r = fitToolsToContext(messages, [], 0);
-    assert.equal(r.estimatedTokens, Math.ceil(JSON.stringify({ messages, tools: [] }).length / 3));
+  test("with no measured count the estimate is ceil(JSON chars / 3)", () => {
+    const value = { messages: [{ role: "system", content: "x".repeat(299) }], tools: [] };
+    assert.equal(calibratedRequestEstimator(null, value)(value), Math.ceil(JSON.stringify(value).length / 3));
   });
 });
 
