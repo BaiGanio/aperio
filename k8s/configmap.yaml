@@ -80,7 +80,9 @@ data:
   # ── Network ─────────────────────────────────────────────────
   # Host names the DNS-rebinding guard accepts (the IngressRoute host).
   # Add the Pi's LAN IP here too if you open it by IP.
-  APERIO_ALLOWED_HOSTS: "aperio.local"
+  # aperio.aperio.svc.cluster.local: BGAPI calls Aperio in-cluster by this name
+  # (BGAPI bgapi.yaml ScroogeCorp__Vision__AperioBaseUrl).
+  APERIO_ALLOWED_HOSTS: "aperio.local,aperio.aperio.svc.cluster.local"
 
   # ── Embeddings ──────────────────────────────────────────────
   # Options:
