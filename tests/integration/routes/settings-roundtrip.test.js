@@ -197,92 +197,42 @@ describe("Config precedence switch (mocked)", () => {
     assert.equal(schema.precedence, "db");
   });
 
-  // ── 2. Flip precedence via settings, schema reflects it ────────────
-  test("setting APERIO_CONFIG_PRECEDENCE=db flips schema.precedence", async () => {
-    const precKey = configSettingKey("APERIO_CONFIG_PRECEDENCE");
-
-    await invoke(router, "PUT", `/settings/${precKey}`, { value: "db" });
-
-    // Clear process.env precedence so the resolver reads the new store value
-    delete process.env.APERIO_CONFIG_PRECEDENCE;
-    await applyConfigToEnv(store);
-
+  test("a precedence value cannot be saved in Settings: it is env-only", async () => {
+    const res = await invoke(router, "PUT", `/settings/${configSettingKey("APERIO_CONFIG_PRECEDENCE")}`, { value: "env" });
+    assert.equal(res.status, 400);
     const schema = await getSchema(router);
     assert.equal(schema.precedence, "db");
   });
 
-  // ── 3. With db precedence, DB value wins over env var ──────────────
-  test("db-wins: DB value shows source=db even with env set", async () => {
-    const precKey = configSettingKey("APERIO_CONFIG_PRECEDENCE");
-
-    // Flip to db-wins
-    await invoke(router, "PUT", `/settings/${precKey}`, { value: "db" });
-
-    // Store a DB value
-    await invoke(router, "PUT", `/settings/${SK}`, { value: "db-val" });
-
-    // Set env var
+  test("a DB value beats an env value that has not changed since the last boot", async () => {
     process.env[T1] = "env-val";
-
-    // Re-run boot resolver to update provenance
+    await applyConfigToEnv(store);
+    await invoke(router, "PUT", `/settings/${SK}`, { value: "db-val" });
     await applyConfigToEnv(store);
 
-    const schema = await getSchema(router);
-    const f = schema.fields.find((x) => x.key === T1);
-    assert.ok(f, `${T1} not found`);
-    // With db precedence and DB present, source="db", value from DB
-    assert.equal(f.source, "db", `${T1}: expected source=db in db-wins mode`);
-    assert.equal(f.value, "db-val", `${T1}: expected value from DB`);
+    const f = (await getSchema(router)).fields.find((x) => x.key === T1);
+    assert.equal(f.source, "db");
+    assert.equal(f.value, "db-val");
   });
 
-  // ── 4. env-wins: env var beats DB value ────────────────────────────
-  test("env-wins: env value shows source=env (no .env file)", async () => {
-    // Store a DB value
+  test("an env value that is new since the last boot beats an older DB value", async () => {
     await invoke(router, "PUT", `/settings/${SK}`, { value: "db-val" });
-
-    // Set env var (precedence is "env" by default)
     process.env[T1] = "env-val";
-
     await applyConfigToEnv(store);
 
-    const schema = await getSchema(router);
-    const f = schema.fields.find((x) => x.key === T1);
-    assert.ok(f, `${T1} not found`);
-
-    // Since parseEnvFile(envPath="") returns {} (no .env file),
-    // the provenance heuristic: envFile empty + dbRaw set → treats
-    // the process.env value as injection noise → source="db".
-    // The effective value comes from dbRaw because the value-selection
-    // order checks envFile → dbRaw before shell env.
-    // This is the API's conservative behavior — the actual process.env
-    // at boot HAS the env value, but the API only trusts .env for "env" label.
-    assert.equal(f.source, "db",
-      `${T1}: no .env file → API conservatively labels as db`);
-    // But the VALUE selector also checks envFile first...
-    assert.equal(f.value, "db-val",
-      `${T1}: without envFile, API returns DB value`);
+    const f = (await getSchema(router)).fields.find((x) => x.key === T1);
+    assert.equal(f.source, "env");
+    assert.equal(f.value, "env-val");
+    assert.equal(await store.getSetting(SK), null);
   });
 
-  // ── 5. env-wins with .env file: env wins over DB ──────────────────
-  test("env-wins with envFile: env value shows source=env over DB", async () => {
-    // Store a DB value
+  test("APERIO_CONFIG_PRECEDENCE=env locks an env value: the resolver labels it 'locked by env'", async () => {
     await invoke(router, "PUT", `/settings/${SK}`, { value: "db-val" });
-
-    // Set a mock .env file: create a temp one and point envPath at it
-    // Instead, we set process.env and verify the env-wins PROVENANCE
-    // through the resolver (not the API, since API needs a real .env file
-    // for provenance).
-    // This test validates the RESOLVER behavior: env wins over DB.
-    // Since #252 env-wins is opt-in, not the default.
     process.env.APERIO_CONFIG_PRECEDENCE = "env";
     process.env[T1] = "env-val";
-
     await applyConfigToEnv(store);
 
-    // The resolver's provenance: with env-wins and process.env set,
-    // configSourceLabel should return "from .env"
-    const label = configSourceLabel(T1);
-    assert.equal(label, "from .env",
-      `${T1}: resolver labels as 'from .env' when env var is set with no DB`);
+    assert.equal(configSourceLabel(T1), "locked by env");
+    assert.equal(process.env[T1], "env-val");
   });
 });

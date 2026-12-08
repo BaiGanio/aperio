@@ -107,7 +107,6 @@ docker run -d \
   -e DB_BACKEND=sqlite \
   -e SQLITE_PATH=/app/var/aperio.db \
   -e APERIO_LITE=on \
-  -e APERIO_CONFIG_PRECEDENCE=env \
   -p 127.0.0.1:31338:31337 \
   aperio:test-local
 ```

@@ -41,7 +41,7 @@ const HEADER = `# Aperio — configuration bootstrap (AUTO-GENERATED)
 # The same inventory, as readable markdown, is in ${REF_LINK}.
 # Copy to \`.env\`, edit the START HERE values, and run \`npm start\`.
 # As shipped this runs fully local with no API keys needed.
-# The Settings UI wins over .env by default; see APERIO_CONFIG_PRECEDENCE below to flip that.
+# Per key, the newest change wins: a changed .env line beats the Settings UI; see APERIO_CONFIG_PRECEDENCE below to lock it.
 # Use \`npm run gen:env:check\` to detect drift.`;
 
 const BANNER = `# ╶───────────────────────────────────────────────────────────╴
@@ -128,9 +128,10 @@ function buildReference() {
     "",
     "Every variable Aperio reads, grouped as in the app. Most are managed in the",
     "app's **Settings** and saved to the database; all of them also work as lines",
-    "in `.env`. By default a value saved in Settings wins (`APERIO_CONFIG_PRECEDENCE=db`);",
-    "set `APERIO_CONFIG_PRECEDENCE=env` in `.env` to make every line written in the",
-    "file win instead — however few lines it holds. Tier-0 keys are read before the",
+    "in `.env`. Per key, the newest change wins: a `.env` line (or env var) changed since",
+    "the last start beats Settings, and a later Settings save beats the unchanged line.",
+    "Set `APERIO_CONFIG_PRECEDENCE=env` to lock every value set in the environment",
+    "(read-only in Settings). Tier-0 keys are read before the",
     "database opens and therefore live in `.env` only.",
     "",
   ];

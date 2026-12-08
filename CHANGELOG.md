@@ -9,6 +9,19 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Changed
+- config precedence (#632): no global switch any more. Per key, the newest change wins. An env value (`.env`,
+  shell, Docker or k8s) that changed since the last boot wins over the Settings value, and the stale Settings value
+  is removed; a later Settings save wins until that env value changes again. The boot log names each key where a
+  changed env value replaced a Settings value.
+  - the first boot after the update keeps what you see today; a `APERIO_CONFIG_PRECEDENCE=env` saved in Settings is
+    honored once, then ignored with a boot warning. It can no longer be saved in Settings.
+  - `APERIO_CONFIG_PRECEDENCE=env` (env only) is now an opt-in lock: every value set in the environment wins and is
+    read-only in Settings (`PUT /api/settings` answers 400). Default `db` locks nothing.
+  - lite no longer forces `db`; lite launchers keep working, and Settings can change what they set.
+  - Aperio stores only a salted hash of each env value (setting `config-env-seen`), never the value.
+    `GET /api/settings` masks it.
+
 ### Fixed
 - context trim (#610): the chat history is cut by whole turns (a user message and all that follows it), in the
   stored history, not in a copy. At 85 % of the usable window (the context window minus the system prompt, the tools

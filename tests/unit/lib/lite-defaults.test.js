@@ -7,7 +7,7 @@
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { CONFIG, isLite, applyLiteDefaults } from "../../../lib/config.js";
-import { resolvePrecedence, applyConfigToEnv, configSettingKey } from "../../../lib/config-resolver.js";
+import { applyConfigToEnv, configSettingKey } from "../../../lib/config-resolver.js";
 
 describe("lite defaults", () => {
   let saved;
@@ -76,42 +76,18 @@ describe("lite defaults", () => {
   });
 });
 
-// Lite users never edit .env — the launchers/wizard wrote it. The Settings UI
-// is their only config surface, so lite must force db precedence regardless of
-// what .env says.
-describe("lite forces db precedence", () => {
+describe("lite: the Settings UI can change what the launcher set", () => {
   let saved;
   beforeEach(() => { saved = { ...process.env }; });
   afterEach(() => { process.env = saved; });
 
   const storeWith = (settings = {}) => ({ async getSettings() { return { ...settings }; } });
 
-  test("APERIO_LITE=on in env → db, even when .env demands env", () => {
-    process.env.APERIO_LITE = "on";
-    process.env.APERIO_CONFIG_PRECEDENCE = "env";
-    assert.equal(resolvePrecedence({}), "db");
-  });
-
-  test("APERIO_LITE=on saved in the DB (no env flag) → db", () => {
-    delete process.env.APERIO_LITE;
-    delete process.env.APERIO_CONFIG_PRECEDENCE;
-    assert.equal(resolvePrecedence({ [configSettingKey("APERIO_LITE")]: "on" }), "db");
-  });
-
-  test("lite off → normal resolution (db default, #252; =env still honored)", () => {
-    delete process.env.APERIO_LITE;
-    delete process.env.APERIO_CONFIG_PRECEDENCE;
-    assert.equal(resolvePrecedence({}), "db");
-    process.env.APERIO_CONFIG_PRECEDENCE = "env";
-    assert.equal(resolvePrecedence({}), "env");
-  });
-
-  test("end to end: in lite, a UI-saved value beats the launcher env var", async () => {
+  test("a UI-saved value beats an unchanged launcher env var", async () => {
     process.env.APERIO_LITE = "on";
     delete process.env.APERIO_CONFIG_PRECEDENCE;
     process.env.LLAMACPP_MODEL = "from-launcher";
     await applyConfigToEnv(storeWith({ [configSettingKey("LLAMACPP_MODEL")]: "from-ui" }));
     assert.equal(process.env.LLAMACPP_MODEL, "from-ui");
-    assert.equal(process.env.APERIO_CONFIG_PRECEDENCE, "db"); // pinned for downstream readers
   });
 });

@@ -28,7 +28,7 @@ try {
     Write-Host "+ native module: $module"
   }
   $env:HOME=$TempHome; $env:USERPROFILE=$TempHome; $env:DB_BACKEND='sqlite'
-  $env:SQLITE_PATH='.sqlite/vms.db'; $env:EMBEDDING_PROVIDER='transformers'; $env:APERIO_LITE='on'; $env:APERIO_CONFIG_PRECEDENCE='env'
+  $env:SQLITE_PATH='.sqlite/vms.db'; $env:EMBEDDING_PROVIDER='transformers'; $env:APERIO_LITE='on'
   # npm's routine stderr warnings become terminating errors under
   # $ErrorActionPreference = 'Stop', which would abort before the file
   # check below ever runs.

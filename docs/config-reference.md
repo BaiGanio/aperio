@@ -4,9 +4,10 @@
 
 Every variable Aperio reads, grouped as in the app. Most are managed in the
 app's **Settings** and saved to the database; all of them also work as lines
-in `.env`. By default a value saved in Settings wins (`APERIO_CONFIG_PRECEDENCE=db`);
-set `APERIO_CONFIG_PRECEDENCE=env` in `.env` to make every line written in the
-file win instead — however few lines it holds. Tier-0 keys are read before the
+in `.env`. Per key, the newest change wins: a `.env` line (or env var) changed since
+the last start beats Settings, and a later Settings save beats the unchanged line.
+Set `APERIO_CONFIG_PRECEDENCE=env` to lock every value set in the environment
+(read-only in Settings). Tier-0 keys are read before the
 database opens and therefore live in `.env` only.
 
 ## 1 · START HERE — safe to edit
@@ -163,21 +164,21 @@ Port the web app runs on.
 
 boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
 
-Lite profile for non-technical users (the desktop launchers set it). When on: the non-coder starter memory set is seeded on first boot, unset values default to the local llama.cpp engine + SQLite with the document index on, the web UI hides developer surfaces (code graph, DB browser, agents, skills, deep config) behind an Advanced toggle in Settings, and config precedence is always 'db' — the Settings UI rules; .env only spins the app up. Off unless set to exactly 'on'.
+Lite profile for non-technical users (the desktop launchers set it). When on: the non-coder starter memory set is seeded on first boot, unset values default to the local llama.cpp engine + SQLite with the document index on, the web UI hides developer surfaces (code graph, DB browser, agents, skills, deep config) behind an Advanced toggle in Settings. Off unless set to exactly 'on'.
 
 #### `APERIO_CONFIG_PRECEDENCE`
 
-select · tier 0 (bootstrap — .env only) · default: `db` · options: `db | env` · advanced
+select · tier 0 (bootstrap — .env only) · default: `db` · options: `db | env`
 
-Who wins when a setting is in BOTH the Settings UI (DB) and your .env:
-• db (default) → the Settings UI is authoritative; a saved value overrides .env, so you manage everything from the app without editing files.
-• env → the developer escape hatch: every line you write in .env wins, however few lines it holds. Settings that are ONLY in the DB (no .env entry) still apply — env mode overrides, it does not ignore the DB. This is also how to keep API keys file-only.
-Readable from .env (so it can force itself) and editable in the Settings UI.
-Ignored when APERIO_LITE=on: the lite profile is always 'db' (lite users configure everything in the UI; .env only spins the app up).
+Who wins when a setting is in BOTH the Settings UI (DB) and the environment (.env, shell, Docker or k8s):
+• db (default) → per key, the newest change wins. Change a .env line (or an env var) and it wins at the next start; save the key in Settings and the UI wins until that env value changes again. Nothing is locked.
+• env → lock: every value set in the environment wins and is read-only in Settings. Keys not set in the environment stay editable.
+Set it in .env or the environment only. A value saved in the Settings database is ignored, with a warning at boot.
+Aperio stores only a salted hash of each env value, never the value, to see what changed.
 
 ## 2 · OPTIONAL FEATURES
 
-Extra capabilities, all off or at their default until you turn them on. These are normally toggled in the app's Settings panel (saved to the database); they're listed here for headless / file-only setups. By default (APERIO_CONFIG_PRECEDENCE=db) a value saved in the UI wins; set it to env to make what you write here win instead.
+Extra capabilities, all off or at their default until you turn them on. These are normally toggled in the app's Settings panel (saved to the database); they're listed here for headless / file-only setups. Per key, the newest change wins: edit a line here and it wins at the next start; save the key in Settings and the UI wins until the line changes again. Set APERIO_CONFIG_PRECEDENCE=env to lock every value set in the environment.
 
 ### File path safety
 

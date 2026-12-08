@@ -54,7 +54,6 @@ describe("config-resolver", () => {
     const applied = await applyConfigToEnv(storeWith({ [configSettingKey(T1)]: "from-db" }));
     assert.equal(process.env[T1], "from-db");
     assert.deepEqual(applied, [T1]);
-    assert.equal(process.env.APERIO_CONFIG_PRECEDENCE, "db");  // pinned default
   });
 
   test("default (db) with empty DB value: env value applies (resolver skips empties)", async () => {
@@ -165,7 +164,6 @@ describe("config-resolver", () => {
       [configSettingKey(T1)]: "from-db",
     }));
     assert.equal(process.env[T1], "from-db");
-    assert.equal(process.env.APERIO_CONFIG_PRECEDENCE, "db");  // pinned for other consumers
   });
 
   test("an env var still overrides DB-saved precedence (.env can force it)", async () => {
@@ -193,12 +191,12 @@ describe("config-resolver", () => {
       assert.equal(process.env[T0], "31337");
     });
 
-    test("B4: lite forces db even when .env says env (unchanged behavior)", async () => {
+    test("B4: the lock works in lite too (#632: no lite special case)", async () => {
       process.env.APERIO_LITE = "on";
       process.env.APERIO_CONFIG_PRECEDENCE = "env";
       process.env[T1] = "from-env";
       await applyConfigToEnv(storeWith({ [configSettingKey(T1)]: "from-db" }));
-      assert.equal(process.env[T1], "from-db");
+      assert.equal(process.env[T1], "from-env");
       delete process.env.APERIO_LITE;
     });
 

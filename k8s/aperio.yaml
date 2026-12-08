@@ -123,7 +123,7 @@ spec:
             # /app list at startup.
             - name: APERIO_ALLOWED_PATHS
               value: "/app"
-            # Let DB-saved UI settings override env vars (default is "env")
+            # No lock: per key, the newest change wins (UI save or changed env, #632)
             - name: APERIO_CONFIG_PRECEDENCE
               value: "db"
             # ---- Runtime ----

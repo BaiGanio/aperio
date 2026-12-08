@@ -107,7 +107,6 @@ docker run -d --name "$CONTAINER" \
   -e SQLITE_PATH=/app/var/vms.db \
   -e EMBEDDING_PROVIDER=transformers \
   -e APERIO_LITE=on \
-  -e APERIO_CONFIG_PRECEDENCE=env \
   -p "127.0.0.1:${PORT}:31337" \
   "$IMAGE"
 

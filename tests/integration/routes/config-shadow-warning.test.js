@@ -77,7 +77,7 @@ describe("shadow warning — db mode only (#252 group E)", () => {
     assert.ok(w, "expected a shadow warning for EMBEDDING_DIMS");
     assert.match(w.message, /768/, "names the .env value");
     assert.match(w.message, /1024/, "names the winning DB value");
-    assert.match(w.message, /APERIO_CONFIG_PRECEDENCE=env/, "offers the =env remedy");
+    assert.match(w.message, /change that \.env line/, "says how to make .env win again");
   });
 
   test("E1: boot log line is emitted by the resolver", async () => {
@@ -91,7 +91,7 @@ describe("shadow warning — db mode only (#252 group E)", () => {
         { envPath: envFile },
       );
     } finally { logger.info = orig; }
-    const line = logs.find((l) => l.includes("EMBEDDING_DIMS") && l.includes("shadow"));
+    const line = logs.find((l) => l.includes("EMBEDDING_DIMS") && l.includes("Change the .env line"));
     assert.ok(line, `expected a shadow boot-log line, got: ${logs.join(" | ")}`);
   });
 
@@ -134,12 +134,12 @@ describe("shadow warning — db mode only (#252 group E)", () => {
     assert.ok(!w.message.includes("ghp_db_secret"), "must not leak the DB value");
   });
 
-  test("shadowedEnvKeys is pure and empty in env mode", () => {
+  test("shadowedEnvKeys is pure and empty under the lock", () => {
     const args = {
       fileEnv: { EMBEDDING_DIMS: "768" },
       settings: { [configSettingKey("EMBEDDING_DIMS")]: "1024" },
     };
-    assert.equal(shadowedEnvKeys({ ...args, envWins: false }).length, 1);
-    assert.equal(shadowedEnvKeys({ ...args, envWins: true }).length, 0);
+    assert.equal(shadowedEnvKeys({ ...args, locked: false }).length, 1);
+    assert.equal(shadowedEnvKeys({ ...args, locked: true }).length, 0);
   });
 });

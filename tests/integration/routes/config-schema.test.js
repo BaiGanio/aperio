@@ -278,11 +278,11 @@ describe("GET /api/config/schema", () => {
       await assertSourceMatch(T1, "env");
     });
 
-    test("secret (env-wins, .env present, DB present) → both report 'env'", async () => {
-      process.env.APERIO_CONFIG_PRECEDENCE = "env";   // opt-in since #252
+    test("secret under the lock (.env present, DB present) → both report 'locked'", async () => {
+      process.env.APERIO_CONFIG_PRECEDENCE = "env";
       envAlign(SEC, "sk-from-env");
       store.current = fakeStore({ [configSettingKey(SEC)]: "sk-from-db" });
-      await assertSourceMatch(SEC, "env");
+      await assertSourceMatch(SEC, "locked");
     });
 
     test("secret (env-wins, no .env, DB present) → both report 'db'", async () => {

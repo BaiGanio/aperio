@@ -93,17 +93,13 @@ describe("PUT /api/settings/:key — Tier-0 guard (#530)", () => {
     }
   });
 
-  test("a Tier-0 var with editable:true (APERIO_CONFIG_PRECEDENCE) is still writable", async () => {
-    // Schema/UI-documented exception: tier 0 but explicitly opted in via
-    // `editable: true` in the registry. Must not be swept up by the guard.
+  test("APERIO_CONFIG_PRECEDENCE is env-only: a write is refused (#632)", async () => {
     const entry = CONFIG.find((e) => e.key === "APERIO_CONFIG_PRECEDENCE");
-    assert.equal(entry.tier, 0, "test assumption: still tier 0 in the registry");
-    assert.equal(entry.editable, true, "test assumption: still opted in via editable:true");
+    assert.equal(entry.tier, 0);
+    assert.equal(entry.editable, undefined);
 
-    const key = configSettingKey("APERIO_CONFIG_PRECEDENCE");
-    const res = await put(key, "env");
-    assert.equal(res.status, 200);
-    assert.equal(res.body.value, "env");
+    const res = await put(configSettingKey("APERIO_CONFIG_PRECEDENCE"), "env");
+    assert.equal(res.status, 400);
   });
 
   test("existing Tier-1 write behavior still works", async () => {

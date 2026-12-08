@@ -42,7 +42,7 @@ pass "SQLite migrations"
 
 LOG="$ROOT/.sqlite/vms-server.log"
 env HOME="$TMP_HOME" PORT="$PORT" HOST=127.0.0.1 DB_BACKEND=sqlite SQLITE_PATH=.sqlite/vms.db \
-  EMBEDDING_PROVIDER=transformers APERIO_LITE=on APERIO_CONFIG_PRECEDENCE=env node server.js >"$LOG" 2>&1 &
+  EMBEDDING_PROVIDER=transformers APERIO_LITE=on node server.js >"$LOG" 2>&1 &
 SERVER_PID=$!
 ready=0
 for _ in $(seq 1 90); do
