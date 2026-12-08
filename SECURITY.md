@@ -165,75 +165,64 @@ and not with the sharp edges filed off.
   the default) is the second layer here — do not turn it off on an instance that
   renders untrusted content.
 
-- **There is no read-only tier. One allowed-folders list grants read *and*
-  write.** Aperio keeps a single app-wide list (`settings['allowed-paths']`,
-  `lib/routes/paths.js`) that serves as both the read ceiling and the write
-  ceiling: `isReadPathAllowed()` and `isWritePathAllowed()` consult the same
-  array, and `getActivePaths()` returns it for both `readPaths` and
-  `writePaths`. Any folder on that list is fully writable — `write_file`,
-  `edit_file`, `delete_file` and `run_node_script` may all act anywhere under
-  it. `APERIO_ALLOWED_PATHS` only *seeds* the list on first run; afterward the
-  DB setting is authoritative and is edited in Settings → Allowed folders.
+- **One allowed-folders list grants read *and* write, with one exception:
+  Aperio's own folder.** Aperio keeps a single app-wide list
+  (`settings['allowed-paths']`, `lib/routes/paths.js`). Any folder that a user
+  puts on that list is readable and writable — `write_file`, `edit_file`,
+  `delete_file` and `run_node_script` may all act anywhere under it.
+  `APERIO_ALLOWED_PATHS` only *seeds* the list on first run; afterward the DB
+  setting is authoritative and is edited in Settings → Allowed folders.
   `APERIO_ALLOWED_PATHS_TO_READ` and `APERIO_ALLOWED_PATHS_TO_WRITE` are
   deprecated aliases that seed the same single list. In the web app they never
-  enforced a read/write split, in any version. One exception, now removed: up to
-  and including `0.69.0` the **standalone terminal** (`lib/terminal/standalone.js`)
-  did pass the two seeds as separate read and write lists, so a terminal-only
-  deployment that set the two variables to *different* values really did refuse
-  writes outside `_TO_WRITE`. It now uses the same single list as everything
-  else. If you are assessing such a configuration, treat those folders as
-  writable from this version on. If you need a folder the model can read but not
-  write, Aperio cannot express that — do not add it.
+  enforced a read/write split, in any version. Up to and including `0.69.0`
+  the **standalone terminal** (`lib/terminal/standalone.js`) did pass the two
+  seeds as separate read and write lists; it now uses the same single list as
+  everything else. If you need a user folder the model can read but not write,
+  Aperio cannot express that — do not add it.
 
-- **Aperio's own source tree is always write-allowed, and no setting can
-  revoke that.** `lib/routes/paths.js` defines a hard floor —
-  `FLOOR = [BASE_DIR, BASE_DIR/var/scratch]`, where `BASE_DIR` is
-  `process.cwd()` — and `withFloor()` merges it into the allowed-folders list
-  on *every* `loadAllowlist()` and `setAllowlist()`. The merge happens after
-  the DB setting and the env seed are read, so neither can remove it. Removing
-  the project root in Settings → Allowed folders, or narrowing
-  `APERIO_ALLOWED_PATHS`, does not take it away. Because there is no read-only
-  tier (previous entry), the floor grants **write** as well as read: in every
-  deployment, `write_file`, `edit_file`, `delete_file`, `run_node_script` and
-  `run_shell` are *permitted by Aperio* to target its own application code.
-  Whether such a write actually lands is a separate question, answered by the
-  filesystem underneath — see the mitigation below. Treat this as an
-  application-layer grant that Aperio itself will not refuse, not as a
-  guarantee that the source tree is physically writable.
+- **Aperio's own folder is always readable and never writable by the model,
+  except `var/scratch`.** `lib/routes/paths.js` keeps a hard floor —
+  `BASE_DIR` (`process.cwd()`) and `BASE_DIR/var/scratch` — and merges it
+  into the allowed-folders list on every read of the list, after the DB setting
+  and the env seed. Removing the project root in Settings → Allowed folders, or
+  narrowing `APERIO_ALLOWED_PATHS`, does not take it away. The model sees all
+  of `BASE_DIR` from the first run (docgraph, codegraph, bundled skill
+  scripts under `BASE_DIR/skills`). For writes, `BASE_DIR` is denied and only
+  `BASE_DIR/var/scratch` is allowed. The deny wins even when a user adds a
+  parent folder (for example `~/Projects`). The deny is checked on the real
+  path, after links are resolved, so a link elsewhere cannot point a write into
+  `BASE_DIR`. This limits only the model's file tools: a developer can still
+  edit the code on the machine and restart.
   - **In a container this is the application directory.** `docker/Dockerfile`
-    sets `WORKDIR /app`, so `BASE_DIR = /app` and the running application code
-    is on the list. Setting `APERIO_ALLOWED_PATHS: /app/var` in
-    `docker/docker-compose.prod.yml` or `k8s/aperio.yaml` would be *inert*, not
-    merely redundant.
-  - **This is deliberate, not an oversight to route around at the app layer.**
-    Bundled skill helpers live at `BASE_DIR/skills/*/scripts`, and
-    `run_node_script` / `run_python_script` admit a script only if it passes
-    `isWritePathAllowed()` (`mcp/tools/shell.js`). Dropping `BASE_DIR` from the
-    floor changes no default — `DEFAULT_PATHS` still falls back to it — but it
-    lets an operator narrow the list and silently break every script-backed
-    skill (pdf, docx, pptx, xlsx, theme-factory, skill-creator,
-    webapp-testing) with a "Script not allowed" error.
-  - **The supported mitigation is a read-only root filesystem**, applied at the
-    container layer rather than the allowlist. `docker/docker-compose.prod.yml`
-    sets `read_only: true` with a `tmpfs` `/tmp`, and `k8s/aperio.yaml` sets
+    sets `WORKDIR /app`, so `BASE_DIR = /app`: readable by the model, not
+    writable, except `/app/var/scratch`.
+  - **A read-only root filesystem is still the second layer.**
+    `docker/docker-compose.prod.yml` sets `read_only: true` with a `tmpfs`
+    `/tmp`, and `k8s/aperio.yaml` sets
     `securityContext.readOnlyRootFilesystem: true` with an `emptyDir` `/tmp`.
-    All runtime state already lives under `/app/var`, which stays writable
-    through its volume, so the application keeps working while writes to the
-    source tree fail at the kernel with `EROFS`. **On these two manifests the
-    application-layer grant above is therefore not exploitable against the
-    source tree** — the allowlist still permits the call, and the kernel still
-    refuses it. Two writable paths are preserved so supported flows keep
-    working: `/app/.env` is a symlink into `var/` (`docker/Dockerfile`) so the
+    All runtime state lives under `/app/var`, which stays writable through its
+    volume. `/app/.env` is a symlink into `var/` (`docker/Dockerfile`) so the
     first-run setup wizard can still create it, and identity edits from the
-    "more…" modal are written to the `var/id/` overlay rather than into `id/`
-    (`lib/agent/index.js`), matching how skill edits already overlay into
-    `var/skills/`.
-    Note the limits: this does not stop the model *reading* the source, it does
-    not protect anything else the allowlist covers, and it does not apply to a
-    development checkout, where `BASE_DIR` is the repository root and writing it
-    is the intended co-pilot behaviour. **If you run Aperio from a checkout you
-    care about, treat the working tree as writable by the model and keep it
-    under version control.**
+    "more…" modal go to the `var/id/` overlay (`lib/agent/index.js`), as skill
+    edits go to `var/skills/`.
+  - Not covered: `run_shell` and the script runners execute programs, and a
+    program can write wherever the operating system lets it. The deny above is
+    a rule of the file tools, not a sandbox.
+
+- **The file tools open the file first, then prove the path.** `read_file`,
+  `read_docx`, `scan_project` (key files), `write_file`, `append_file`,
+  `edit_file` and the confirm-before-write digest read and write only through
+  `gatedRead()` / `gatedWrite()` (`lib/routes/paths.js`). Each one opens the
+  file, then checks that the real path of the open file (same device and inode)
+  is inside an allowed folder, is not a secret file, and is a regular file. A
+  link swapped in between the check and the use is refused (`E_SWAPPED`). A
+  FIFO or device is refused (`E_NOT_FILE`) and never blocks the read. A null
+  byte or a `\\?\` / `\\.\` device path is refused before any file
+  call. The secret check runs on the requested name and on the real name, so
+  `notes.txt` linked to `.env` is refused. Known gaps, still check-then-use:
+  `delete_file`, `grep_files`, the image tools and
+  `lib/helpers/artifactActions.js`. `create_dirs` can still leave an empty
+  folder outside the list if a parent is swapped during the create.
 
 - **Fixed: the standalone terminal enforced the *env seed*, not the saved
   allowed-folders list.** Up to and including `0.69.0`,
@@ -246,7 +235,7 @@ and not with the sharp edges filed off.
   matters for an assessment — a folder **removed** in Settings stayed fully
   readable and writable in the terminal, so revoking access there did not
   revoke it for the CLI. A DB-stored `APERIO_ALLOWED_PATHS` never reached the
-  terminal at all: `DEFAULT_PATHS` is a module-level constant evaluated when
+  terminal at all: `DEFAULT_PATHS` was a module-level constant evaluated when
   `lib/routes/paths.js` is first imported, which happened before the terminal
   hydrated config from the DB. The terminal now hydrates the same list as
   everything else (`lib/terminal/runtime.js`, called first in

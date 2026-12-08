@@ -1,22 +1,8 @@
-// mcp/tools/files/interrupt.js — write/edit/append/delete confirm-before-write
-// (WRITE-01). Mirrors delete_file's two-phase commit, but only for the
-// untrusted-content case. write_file / edit_file / append_file run directly for
-// any target already inside the allowed-folders list (isWritePathAllowed()
-// is a hard gate the caller has already checked by the time needsWriteConfirm()
-// runs — a write outside the allowlist is rejected outright, never offered a
-// confirm flow). The one case that still stashes the write under a token for the
-// user to confirm is a turn that already read untrusted content (__tainted, set
-// by the agent's tool-hook per INJECT-01) — e.g. a web page, GitHub issue, or
-// file that could have tried to steer the edit. Without this, a model editing
-// 100 allowed fields in a clean turn would otherwise deadlock behind 100 clicks
-// (#299 follow-up).
-
 import { createHash } from "crypto";
-import fs from "fs/promises";
 import { basename } from "path";
-import { isWritePathAllowed } from "../../../lib/routes/paths.js";
+import { gatedRead, isSecretFile, isWritePathAllowed } from "../../../lib/routes/paths.js";
 import { createInterruptService } from "../../../lib/security/interruptService.js";
-import { ALLOWED_EXTENSIONS, isSecretFile, textOut } from "./helpers.js";
+import { ALLOWED_EXTENSIONS, textOut } from "./helpers.js";
 import { performWrite, performAppend, performEdit, performDelete } from "./perform.js";
 
 const WRITE_TOKEN_TTL_MS = parseInt(process.env.APERIO_INTERRUPT_TTL_MS, 10) || (2 * 60 * 1000); // 2 minutes; override via env for tests
@@ -54,14 +40,14 @@ function digestText(text) {
   return "sha256:" + createHash("sha256").update(String(text ?? ""), "utf8").digest("hex");
 }
 
+export function targetDigest(readResult) {
+  return readResult.ok ? digestText(readResult.text) : null;
+}
+
 export async function currentTargetDigest(path) {
-  try {
-    const text = await fs.readFile(path, "utf8");
-    return digestText(text);
-  } catch (err) {
-    if (err?.code === "ENOENT" || err?.code === "EISDIR") return null;
-    throw err;
-  }
+  const current = await gatedRead(path);
+  if (current.ok || current.code === "E_NOT_FOUND" || current.code === "E_NOT_FILE") return targetDigest(current);
+  throw new Error(current.message);
 }
 
 function makeMemoryInterruptStore() {
@@ -160,12 +146,6 @@ async function revalidateFileInterrupt({ canonicalArguments }) {
   if (!await isWritePathAllowed(args.path)) throw new Error(`Write not allowed: ${args.path}`);
   if (args.path && isSecretFile(args.path)) throw new Error(`Secret/credential files cannot be modified: ${basename(args.path)}`);
   if (args.ext && !ALLOWED_EXTENSIONS.has(args.ext)) throw new Error(`File type not allowed: ${args.ext}`);
-  // edit_file has no targetDigest — it revalidates by reapplying old_string/new_string
-  // against the file's live content at execution time (see performEdit), so two
-  // sequential edits proposed in the same turn can chain instead of clobbering
-  // each other (#299). write_file/append_file/delete_file still snapshot a
-  // whole-file digest at propose time, since a full overwrite/delete has no
-  // narrower target to revalidate against.
   if (args.targetDigest !== undefined) {
     const current = await currentTargetDigest(args.path);
     if (current !== args.targetDigest) {

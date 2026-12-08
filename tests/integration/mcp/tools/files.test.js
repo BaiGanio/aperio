@@ -1,23 +1,7 @@
-// tests/mcp/tools/files.test.js
-// Tests for readFileHandler, writeFileHandler, appendFileHandler, scanProjectHandler.
-//
-// Zero real disk access. Strategy:
-//   1. Build an in-memory VFS (Map) with mock implementations for every fs
-//      method that files.js uses.
-//   2. Patch the underlying CJS module objects via createRequire() BEFORE
-//      dynamically importing files.js — Node.js reads named-export values from
-//      the CJS cache at first-import time, so the patches take effect.
-//   3. Mock process.cwd() at module level (before the dynamic import) so that
-//      paths.js computes BASE_DIR = TMP when it loads.  This means
-//      ALLOWED_*_PATHS defaults to [TMP] with no env-var tricks, and ~ paths
-//      are validated against TMP rather than the project directory.
-//   4. Mock process.chdir() to update a virtualCwd variable; the ~ expansion
-//      tests update virtualCwd without touching the real process cwd.
-
 import { mock, test, describe, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { basename, join } from "path";
-import { createRequire } from "module";
+import { createRequire, syncBuiltinESMExports } from "module";
 import { z } from "zod";
 import { createToolHooks } from "../../../../lib/agent/tool-hooks.js";
 import { parseSearchScopes } from "../../../../lib/agent/search-scopes.js";
@@ -69,21 +53,50 @@ const vfsExists = (path) => vfs.has(toKey(path));
 // ─── Virtual cwd and TMP ─────────────────────────────────────────────────────
 
 const TMP = "/vfs/aperio-test";
+const APP = "/vfs/aperio-app";
 vfsSetupDir(TMP);
-let virtualCwd = TMP;
+vfsSetupDir(APP);
+let virtualCwd = APP;
+const savedAllowedPaths = process.env.APERIO_ALLOWED_PATHS;
+process.env.APERIO_ALLOWED_PATHS = TMP;
 
 // ─── Mock implementations ─────────────────────────────────────────────────────
 
 function mockExistsSync(path)   { return vfs.has(path); }
-function mockStatSync(path) {
-  const e = vfs.get(path);
-  if (!e) throw Object.assign(new Error(`ENOENT: stat '${path}'`), { code: "ENOENT" });
+const inodes = new Map();
+function inodeOf(path) {
+  if (!inodes.has(path)) inodes.set(path, BigInt(inodes.size + 1));
+  return inodes.get(path);
+}
+function enoent(path) {
+  return Object.assign(new Error(`ENOENT: '${path}'`), { code: "ENOENT" });
+}
+function vfsResolve(path) {
+  let real = "";
+  for (const part of path.split("/").filter(Boolean)) {
+    real = `${real}/${part}`;
+    for (let hops = 0; vfs.get(real)?.type === "symlink"; hops++) {
+      if (hops > 40) throw Object.assign(new Error(`ELOOP: '${path}'`), { code: "ELOOP" });
+      real = toKey(vfs.get(real).content);
+    }
+    if (!vfs.has(real)) return null;
+  }
+  return real || "/";
+}
+function statOf(path, e) {
   return {
+    dev: 1n,
+    ino: inodeOf(path),
     size: e.type === "file" ? Buffer.byteLength(e.content, "utf8") : 0,
     isDirectory:    () => e.type === "dir",
     isFile:         () => e.type === "file",
     isSymbolicLink: () => e.type === "symlink",
   };
+}
+function mockStatSync(path) {
+  const e = vfs.get(path);
+  if (!e) throw enoent(path);
+  return statOf(path, e);
 }
 function mockReadFileSync(rawPath, ...rest) {
   // Paths outside the VFS namespace (e.g. node_modules sources loaded by
@@ -148,7 +161,63 @@ async function mockMkdir(path, opts) {
     vfs.set(path, { type: "dir", content: "" });
 }
 async function mockStat(path) {
+  const real = vfsResolve(path);
+  if (!real) throw enoent(path);
+  return statOf(real, vfs.get(real));
+}
+async function mockLstat(path) {
   return mockStatSync(path);
+}
+async function mockRealpath(path, ...rest) {
+  if (typeof path !== "string" || !path.startsWith("/vfs")) return realRealpath(path, ...rest);
+  const real = vfsResolve(path);
+  if (!real) throw enoent(path);
+  return real;
+}
+function vfsHandle(real, flags) {
+  const bytes = () => Buffer.from(vfs.get(real).content, "utf8");
+  const store = (buf) => vfs.set(real, { type: "file", content: buf.toString("utf8") });
+  return {
+    async stat() { return statOf(real, vfs.get(real)); },
+    async read(buf, offset, length, position) {
+      const data = bytes();
+      const n = Math.max(0, Math.min(length, data.length - position));
+      data.copy(buf, offset, position, position + n);
+      return { bytesRead: n };
+    },
+    async write(buf, offset, length, position) {
+      const chunk = buf.subarray(offset, offset + length);
+      const current = bytes();
+      if (position === null || flags & fsSync.constants.O_APPEND) {
+        store(Buffer.concat([current, chunk]));
+      } else {
+        const out = Buffer.alloc(Math.max(current.length, position + length));
+        current.copy(out);
+        chunk.copy(out, position);
+        store(out);
+      }
+      return { bytesWritten: length };
+    },
+    async truncate(length = 0) { store(bytes().subarray(0, length)); },
+    async close() {},
+  };
+}
+async function mockOpen(path, flags) {
+  const { O_CREAT, O_EXCL, O_WRONLY, O_RDWR } = fsSync.constants;
+  let real = vfsResolve(path);
+  if (real && (flags & O_CREAT) && (flags & O_EXCL))
+    throw Object.assign(new Error(`EEXIST: '${path}'`), { code: "EEXIST" });
+  if (!real) {
+    if (!(flags & O_CREAT)) throw enoent(path);
+    const cut = path.lastIndexOf("/");
+    const parent = vfsResolve(path.slice(0, cut));
+    if (!parent || vfs.get(parent).type !== "dir") throw enoent(path);
+    real = `${parent}/${path.slice(cut + 1)}`;
+    vfs.set(real, { type: "file", content: "" });
+  }
+  if ((flags & (O_WRONLY | O_RDWR)) && vfs.get(real).type === "dir")
+    throw Object.assign(new Error(`EISDIR: '${path}'`), { code: "EISDIR" });
+  return vfsHandle(real, flags);
 }
 async function mockAccess(path) {
   mockStatSync(path);
@@ -173,9 +242,8 @@ const require  = createRequire(import.meta.url);
 const fsSync   = require("fs");
 const fsAsync  = require("fs/promises");
 const realReadFileSync = fsSync.readFileSync;
+const realRealpath = fsAsync.realpath;
 
-// Mocking process.cwd here (before files.js / paths.js load) causes paths.js
-// to set BASE_DIR = TMP, so ALLOWED_*_PATHS = [TMP] with no env-var changes.
 mock.method(process, "cwd",   () => virtualCwd);
 mock.method(process, "chdir", (dir) => { const d = toKey(dir); virtualCwd = d.startsWith("/") ? d : `${virtualCwd}/${d}`; });
 
@@ -190,11 +258,14 @@ mock.method(fsAsync, "readFile", keyed(mockReadFile));
 mock.method(fsAsync, "appendFile", keyed(mockAppendFile));
 mock.method(fsAsync, "mkdir", keyed(mockMkdir));
 mock.method(fsAsync, "stat", keyed(mockStat));
-mock.method(fsAsync, "lstat", keyed(mockStat));
+mock.method(fsAsync, "lstat", keyed(mockLstat));
+mock.method(fsAsync, "realpath", keyed(mockRealpath));
+mock.method(fsAsync, "open", keyed(mockOpen));
 mock.method(fsAsync, "access", keyed(mockAccess));
 mock.method(fsAsync, "readdir", keyed(mockReaddir));
 mock.method(fsAsync, "rm", keyed(mockRm));
 mock.method(fsAsync, "unlink", keyed(mockRm));
+syncBuiltinESMExports();
 
 // Dynamic import: files.js loads here and binds to our patched functions.
 // paths.js also loads here and computes BASE_DIR = process.cwd() = TMP.
@@ -215,7 +286,23 @@ before(() => {
 after(() => {
   vfs.clear();
   mock.restoreAll();
+  syncBuiltinESMExports();
+  if (savedAllowedPaths === undefined) delete process.env.APERIO_ALLOWED_PATHS;
+  else process.env.APERIO_ALLOWED_PATHS = savedAllowedPaths;
 });
+
+async function withHome(dir, fn) {
+  const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  process.env.HOME = dir;
+  process.env.USERPROFILE = dir;
+  try {
+    return await fn();
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+}
 
 // ─── Test helper ─────────────────────────────────────────────────────────────
 
@@ -464,25 +551,33 @@ describe("writeFileHandler", () => {
     assert.ok(!vfsExists(p));
   });
 
-  test("expands ~ to process.cwd()", async () => {
-    const savedCwd = virtualCwd;
-    const testDir  = join(TMP, "tilde-expand");
-    vfsSetupDir(testDir);
-    process.chdir(testDir); // updates virtualCwd via mock
-
-    try {
-      const expectedPath = join(testDir, "test-file.js");
-      const result = await confirmed(writeFileHandler, ctx, { path: "~/test-file.js", content: "content\n" });
-      assert.ok(result.content[0].text.includes("✅ Created"));
-      assert.ok(vfsExists(expectedPath));
-    } finally {
-      process.chdir(savedCwd);
-    }
+  test("expands ~ to the home folder, not the working folder", async () => {
+    const home = join(TMP, "tilde-expand");
+    vfsSetupDir(home);
+    const result = await withHome(home, () =>
+      confirmed(writeFileHandler, ctx, { path: "~/test-file.js", content: "content\n" }));
+    assert.ok(result.content[0].text.includes("✅ Created"), result.content[0].text);
+    assert.ok(vfsExists(join(home, "test-file.js")));
+    assert.ok(!vfsExists(join(APP, "test-file.js")));
   });
 
-  test("handles write errors gracefully", async () => {
+  test("refuses an empty path", async () => {
     const result = await confirmed(writeFileHandler, ctx, { path: "", content: "x" });
-    assert.ok(result.content[0].text.includes("❌ write_file failed"));
+    assert.ok(result.content[0].text.includes("❌ Write not allowed"));
+  });
+
+  test("refuses a write into the app folder outside var/scratch", async () => {
+    const result = await confirmed(writeFileHandler, ctx, { path: join(APP, "lib", "code.js"), content: "x" });
+    assert.ok(result.content[0].text.includes("❌ Write not allowed"));
+    assert.ok(!vfsExists(join(APP, "lib", "code.js")));
+  });
+
+  test("a write refusal lists only writable folders and suggests scratch", async () => {
+    const result = await writeFileHandler(ctx, { path: join(APP, "notes.md"), content: "x" });
+    const text = result.content[0].text;
+    assert.match(text, new RegExp(`CORRECT PATH TO USE: ${join(APP, "var", "scratch", "notes.md")}`));
+    assert.doesNotMatch(text, new RegExp(`  - ${APP}\\n`));
+    assert.match(text, new RegExp(`  - ${TMP}`));
   });
 });
 
@@ -518,20 +613,14 @@ describe("appendFileHandler", () => {
     assert.ok(result.content[0].text.includes("❌ File not found"));
   });
 
-  test("expands ~ to process.cwd()", async () => {
-    const savedCwd = virtualCwd;
-    const testDir  = join(TMP, "append-tilde");
-    const filePath = join(testDir, "append-test.js");
+  test("expands ~ to the home folder, not the working folder", async () => {
+    const home     = join(TMP, "append-tilde");
+    const filePath = join(home, "append-test.js");
     vfsSetupFile(filePath, "initial\n");
-    process.chdir(testDir);
-
-    try {
-      const result = await confirmed(appendFileHandler, ctx, { path: "~/append-test.js", content: "appended\n" });
-      assert.ok(result.content[0].text.includes("✅ Appended"));
-      assert.equal(vfsRead(filePath), "initial\nappended\n");
-    } finally {
-      process.chdir(savedCwd);
-    }
+    const result = await withHome(home, () =>
+      confirmed(appendFileHandler, ctx, { path: "~/append-test.js", content: "appended\n" }));
+    assert.ok(result.content[0].text.includes("✅ Appended"), result.content[0].text);
+    assert.equal(vfsRead(filePath), "initial\nappended\n");
   });
 
   test("returns error message on fs failure (append to directory)", async () => {
@@ -645,7 +734,6 @@ describe("write confirm gate (WRITE-01)", () => {
       "content",
       "create_dirs",
       "existedAtProposal",
-      "existingSize",
       "path",
       "targetDigest",
     ]);
@@ -708,6 +796,13 @@ describe("write confirm gate (WRITE-01)", () => {
   // The motivating case for dropping the scratch-only auto-execute rule: a
   // model editing many fields of one allowed-path file in a clean turn should
   // not need a confirmation click per field.
+  test("edit_file writes new_string as written, with no $& or $$ expansion", async () => {
+    const p = tmpFile("dollar.js", "const re = X;\n");
+    const r = await editFileHandler(ctx, { path: p, old_string: "X", new_string: "s.replace(a, '$&$$')" });
+    assert.match(r.content[0].text, /✅ Edited/);
+    assert.equal(vfsRead(p), "const re = s.replace(a, '$&$$');\n");
+  });
+
   test("many clean-turn edits to the same allowed-path file all execute with no confirmation", async () => {
     const p = tmpFile("many-fields.txt", "a: 1\nb: 1\nc: 1\nd: 1\ne: 1\n");
     for (const field of ["a", "b", "c", "d", "e"]) {
@@ -1127,6 +1222,25 @@ describe("secret-file deny-list", () => {
     const p = tmpFile(".env.example", "AI_PROVIDER=ollama\n");
     const r = await readFileHandler({ path: p });
     assert.ok(r.content[0].text.includes("not allowed"));
+  });
+
+  test("read_file refuses a harmless name linked to a .env file", async () => {
+    const secret = tmpFile(".env.local", "TOKEN=leak-me\n");
+    const link = join(TMP, "linked-notes.txt");
+    vfsSetupSymlink(link, secret);
+    const r = await readFileHandler({ path: link });
+    assert.doesNotMatch(r.content[0].text, /leak-me/);
+    assert.match(r.content[0].text, /secret or credential/i);
+  });
+
+  test("edit_file cannot write through a link into the read-only app folder", async () => {
+    const target = join(APP, "lib", "code.js");
+    vfsSetupFile(target, "const a = 1;\n");
+    const link = join(TMP, "code-link.js");
+    vfsSetupSymlink(link, target);
+    const r = await editFileHandler(ctx, { path: link, old_string: "const a = 1;", new_string: "PWNED" });
+    assert.match(r.content[0].text, /Write not allowed/);
+    assert.equal(vfsRead(target), "const a = 1;\n");
   });
 
   test("edit_file refuses a .env file before reading it", async () => {

@@ -1,33 +1,26 @@
-// mcp/tools/files/read.js — read-only file tools: read_file, scan_project,
-// grep_files, read_docx.
-
 import fs from "fs/promises";
 import { join, extname, basename, relative } from "path";
 import mammoth from "mammoth";
-import { isReadPathAllowed, pathExists } from "../../../lib/routes/paths.js";
+import { gatedRead, isReadPathAllowed, isSecretFile } from "../../../lib/routes/paths.js";
 import {
-  ALLOWED_EXTENSIONS, isSecretFile, formatPathError,
-  READ_FILE_CHUNK_SIZE, READ_FILE_MAX_OFFSET, SKIP_DIRS, KEY_FILES, CODE_EXTS, statOrNull,
+  ALLOWED_EXTENSIONS, formatPathError, gateErrorOut, textOut,
+  READ_FILE_CHUNK_SIZE, READ_FILE_MAX_OFFSET, READ_FILE_MAX_BYTES, SKIP_DIRS, KEY_FILES, CODE_EXTS, statOrNull,
 } from "./helpers.js";
 
 export async function readFileHandler({ path: filePath, max_lines, offset = 0 }) {
-  if (!await isReadPathAllowed(filePath))
-    return formatPathError("Read", filePath);
+  if (isSecretFile(String(filePath ?? "")))
+    return textOut(`❌ Reading secret/credential files is not allowed: ${basename(filePath)}`);
 
-  if (isSecretFile(filePath))
-    return { content: [{ type: "text", text: `❌ Reading secret/credential files is not allowed: ${basename(filePath)}` }] };
-
-  const ext = extname(filePath).toLowerCase();
+  const ext = extname(String(filePath ?? "")).toLowerCase();
   if (!ALLOWED_EXTENSIONS.has(ext))
-    return { content: [{ type: "text", text: `❌ File type not allowed: ${ext}` }] };
-  const stat = await statOrNull(filePath);
-  if (!stat)
-    return { content: [{ type: "text", text: `❌ File not found: ${filePath}` }] };
+    return textOut(`❌ File type not allowed: ${ext}`);
 
-  if (stat.size > 500_000)
-    return { content: [{ type: "text", text: `❌ File too large (${Math.round(stat.size / 1024)}KB). Max 500KB.` }] };
+  const file = await gatedRead(filePath, { maxBytes: READ_FILE_MAX_BYTES });
+  if (file.code === "E_TOO_LARGE")
+    return textOut(`❌ File too large (over ${READ_FILE_MAX_BYTES / 1000}KB). Max ${READ_FILE_MAX_BYTES / 1000}KB.`);
+  if (!file.ok) return gateErrorOut("Read", filePath, file);
 
-  const lines     = (await fs.readFile(filePath, "utf-8")).split("\n");
+  const lines     = file.text.split("\n");
   const limit     = Math.min(max_lines ?? READ_FILE_CHUNK_SIZE, READ_FILE_CHUNK_SIZE);
   const start     = Math.min(offset, lines.length, READ_FILE_MAX_OFFSET);
   const end       = start + limit;
@@ -74,10 +67,8 @@ export async function scanProjectHandler({ path: projectPath, read_key_files = t
         const icon = CODE_EXTS.has(extname(entry).toLowerCase()) ? "📄" : "📋";
         tree += `${"  ".repeat(depth)}${icon} ${entry}\n`;
         if (read_key_files && KEY_FILES.has(entry)) {
-          try {
-            const content = (await fs.readFile(fullPath, "utf-8")).split("\n").slice(0, 100).join("\n");
-            keyFileContents.push(`\n--- ${entry} ---\n${content}`);
-          } catch {}
+          const key = await gatedRead(fullPath, { maxBytes: READ_FILE_MAX_BYTES });
+          if (key.ok) keyFileContents.push(`\n--- ${entry} ---\n${key.text.split("\n").slice(0, 100).join("\n")}`);
         }
       }
     }
@@ -114,7 +105,7 @@ export async function grepFilesHandler({
   async function searchFile(filePath) {
     if (isSecretFile(filePath) || !ALLOWED_EXTENSIONS.has(extname(filePath).toLowerCase())) return;
     const stat = await statOrNull(filePath);
-    if (!stat || !stat.isFile() || stat.size > 500_000) return;
+    if (!stat || !stat.isFile() || stat.size > READ_FILE_MAX_BYTES) return;
     let content;
     try { content = await fs.readFile(filePath, "utf8"); } catch { return; }
     const lines = content.split("\n");
@@ -153,16 +144,13 @@ export async function grepFilesHandler({
 }
 
 export async function readDocxHandler({ path: filePath }) {
-  if (!await isReadPathAllowed(filePath))
-    return formatPathError("Read", filePath);
-  if (!await pathExists(filePath))
-    return { content: [{ type: "text", text: `❌ File not found: ${filePath}` }] };
-  if (extname(filePath).toLowerCase() !== ".docx")
-    return { content: [{ type: "text", text: `❌ read_docx only supports .docx files` }] };
+  if (extname(String(filePath ?? "")).toLowerCase() !== ".docx")
+    return textOut(`❌ read_docx only supports .docx files`);
+  const file = await gatedRead(filePath, { encoding: null });
+  if (!file.ok) return gateErrorOut("Read", filePath, file);
 
   try {
-    const buffer = await fs.readFile(filePath);
-    const result = await mammoth.convertToHtml({ buffer });
+    const result = await mammoth.convertToHtml({ buffer: file.buffer });
     const html = result.value?.trim();
     if (!html)
       return { content: [{ type: "text", text: `⚠️ DOCX appears to be empty or image-only: ${filePath}` }] };

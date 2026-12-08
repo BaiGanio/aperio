@@ -1,15 +1,10 @@
-// mcp/tools/files/write.js — write_file, append_file, edit_file. Each runs
-// directly when the write target and turn don't require confirmation, or
-// stashes a proposal for the user via interrupt.js's confirm-before-write flow.
-
-import fs from "fs/promises";
 import { basename, extname } from "path";
-import { expandTilde, isWritePathAllowed, pathExists } from "../../../lib/routes/paths.js";
-import { ALLOWED_EXTENSIONS, isSecretFile, formatPathError, statOrNull } from "./helpers.js";
+import { expandTilde, gatedRead, isSecretFile, isWritePathAllowed } from "../../../lib/routes/paths.js";
+import { ALLOWED_EXTENSIONS, formatPathError, gateErrorOut, textOut } from "./helpers.js";
 import { performWrite, performAppend, performEdit } from "./perform.js";
 import {
   readConfirmToken, commitFileInterrupt, needsWriteConfirm, taintNote,
-  proposeWrite, currentTargetDigest,
+  proposeWrite, targetDigest,
 } from "./interrupt.js";
 
 // Render one side of a diff, capped so the confirm summary stays readable.
@@ -30,16 +25,14 @@ export async function writeFileHandler(ctx, args) {
   if (!await isWritePathAllowed(resolved))
     return formatPathError("Write", resolved);
 
-  const existing = await statOrNull(resolved);
-  const exists = existing !== null;
-  const existingSize = existing?.size ?? null;
+  const current = await gatedRead(resolved);
+  const exists = current.ok;
   const canonicalArguments = {
     path: resolved,
     content,
     create_dirs,
-    targetDigest: await currentTargetDigest(resolved),
+    targetDigest: targetDigest(current),
     existedAtProposal: exists,
-    existingSize,
   };
 
   if (!needsWriteConfirm(args)) return performWrite(canonicalArguments);
@@ -66,13 +59,13 @@ export async function appendFileHandler(ctx, args) {
   if (!await isWritePathAllowed(resolved))
     return formatPathError("Write", resolved);
 
-  if (!await pathExists(resolved))
-    return { content: [{ type: "text", text: `❌ File not found: ${resolved}` }] };
+  const current = await gatedRead(resolved);
+  if (current.code === "E_NOT_FOUND") return gateErrorOut("Write", resolved, current);
 
   const canonicalArguments = {
     path: resolved,
     content,
-    targetDigest: await currentTargetDigest(resolved),
+    targetDigest: targetDigest(current),
   };
 
   if (!needsWriteConfirm(args)) return performAppend(canonicalArguments);
@@ -114,15 +107,10 @@ export async function editFileHandler(ctx, args) {
   const ext = extname(filePath).toLowerCase();
   if (!ALLOWED_EXTENSIONS.has(ext))
     return { content: [{ type: "text", text: `❌ File type not allowed: ${ext}` }] };
-  if (!await pathExists(filePath))
-    return { content: [{ type: "text", text: `❌ File not found: ${filePath}` }] };
-
-  let original;
-  try {
-    original = await fs.readFile(filePath, "utf8");
-  } catch (err) {
-    return { content: [{ type: "text", text: `❌ edit_file failed: ${err.message}` }] };
-  }
+  const current = await gatedRead(filePath);
+  if (current.code === "E_NOT_FOUND") return gateErrorOut("Write", filePath, current);
+  if (!current.ok) return textOut(`❌ edit_file failed: ${current.message}`);
+  const original = current.text;
 
   const occurrences = original.split(old_string).length - 1;
   if (occurrences === 0)

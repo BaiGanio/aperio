@@ -2,7 +2,7 @@ import { z }            from "zod";
 import { spawn }         from "child_process";
 import { basename, dirname, resolve as resolvePath, extname, sep } from "path";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from "fs";
-import { isScriptPathAllowed, isWritePathAllowed, isReadPathAllowed, getActivePaths, getActiveScratchDir } from "../../lib/routes/paths.js";
+import { isScriptPathAllowed, isWritePathAllowed, isReadPathAllowed, getActivePaths, getActiveScratchDir, getWritablePaths } from "../../lib/routes/paths.js";
 import { pythonInterpreter } from "../../lib/helpers/capabilities.js";
 import logger from "../../lib/helpers/logger.js";
 import { ALLOWED_CMDS, parsePipeline, validatePipeline, withGithubToken } from "./shell/command.js";
@@ -92,11 +92,10 @@ const SHELL_ENABLED = process.env.APERIO_ENABLE_SHELL === "1";
 const MAX_SHELL_STEPS = 10;
 
 function formatPathError(scriptPath) {
-  const { writePaths } = getActivePaths();
   return {
     content: [{
       type: "text",
-      text: `❌ Script not allowed: ${scriptPath}\nAllowed paths: ${writePaths.join(", ")}`,
+      text: `❌ Script not allowed: ${scriptPath}\nAllowed paths: ${getWritablePaths().join(", ")}`,
     }],
   };
 }

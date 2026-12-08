@@ -88,6 +88,20 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - full-text recall (#605) now matches any word of the query, not every word, and ranks a title match 4× a
   content match. A normal sentence used to find almost nothing: on the 24-query recall corpus, full-text
   hit@5 goes from 10/24 to 22/24. Memories, self-notes and wiki search, on SQLite and Postgres.
+- file gate (#611): the file tools open the file first, then prove the path.
+  - `read_file`, `read_docx`, `scan_project` (key files), `write_file`, `append_file`, `edit_file` and the
+    confirm digest read and write only through `gatedRead` / `gatedWrite` (`lib/routes/paths.js`). After the open,
+    the real path of the open file (same device and inode) must be inside an allowed folder. A link swapped in between
+    is refused.
+  - the model can read all of `aperio/`, but it can write only in `aperio/var/scratch`. This is true also when a parent
+    folder (for example `~/Projects`) is on the list. A refused write lists only the folders the model can write and
+    suggests `var/scratch`.
+  - `~` is the home folder in every tool (`write_file` and `append_file` used the working folder).
+  - a FIFO or a device is refused and cannot block a read. A null byte and `\\?\` / `\\.\` paths are refused.
+  - the secret check runs on the requested name and on the real name: `notes.txt` linked to `.env` is refused.
+  - the allowed-folders seed is read from the environment on each call, not once at import.
+  - `edit_file` puts `new_string` in as written: `$&` and `$$` in it are no longer expanded.
+  - still check-then-use (#630): `delete_file`, `grep_files`, the image tools and the artifact actions.
 
 ### Added
 - `APERIO_REMEMBER_DUP_SCORE` (#607, default `0.85`): the cosine bar for the `remember` duplicate check. Measured

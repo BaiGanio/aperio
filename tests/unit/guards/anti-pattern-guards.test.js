@@ -11,6 +11,9 @@ const AP4_REQUEST_PATH = ["lib/routes/paths.js", "mcp/tools/files"];
 const AP4_EXCEPTIONS = [
 ];
 const AP6_SCOPE = ["db", "mcp/tools/files", "lib/routes/paths.js"];
+const GATE_MODULE = "lib/routes/paths.js";
+const GATE_CALLERS = ["lib", "mcp", "db", "scripts", "server.js"];
+const AWAITED = /(?:\bawait|\breturn|\bfunction|Promise\.all\(\[.*)\s*$/;
 
 const CACHE_DECL = /^(?:export\s+)?(?:const|let|var)\s+(\w+)\s*=\s*new\s+(?:Map|Set|WeakMap|WeakSet)\s*\(/gm;
 const SYNC_CALL = /\b(\w+Sync)\s*\(/g;
@@ -65,6 +68,26 @@ async function scanAp6(root) {
   return found;
 }
 
+async function gateFunctions() {
+  const src = await readFile(path.join(REPO, GATE_MODULE), "utf8");
+  return [...src.matchAll(/^export\s+async\s+function\s+(\w+)/gm)].map((m) => m[1]);
+}
+
+async function scanGateAwait(root) {
+  const names = await gateFunctions();
+  const call = new RegExp(`(?<![\\w.$])(${names.join("|")})\\s*\\(`, "g");
+  const found = [];
+  for (const rel of await jsFiles(root, GATE_CALLERS)) {
+    const src = stripComments(await readFile(path.join(root, rel), "utf8"));
+    for (const m of src.matchAll(call)) {
+      const lineStart = src.lastIndexOf("\n", m.index) + 1;
+      if (AWAITED.test(src.slice(lineStart, m.index))) continue;
+      found.push(`gate: ${rel}:${lineOf(src, m.index)} ${m[1]}() is not awaited`);
+    }
+  }
+  return found;
+}
+
 async function project(t, plants) {
   const root = await mkdtemp(path.join(tmpdir(), "aperio-guard-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -86,7 +109,10 @@ test("AP4: a sync fs call planted in the path module fails", async (t) => {
   const root = await project(t, [["ap4/gate-realpath.js", "lib/routes/paths.js"]]);
   assert.deepEqual(
     (await scanAp4(root)).map((f) => f.replace(/:\d+ /, " ")),
-    ["AP4: lib/routes/paths.js existsSync() blocks the event loop"],
+    [
+      "AP4: lib/routes/paths.js realpathSync() blocks the event loop",
+      "AP4: lib/routes/paths.js existsSync() blocks the event loop",
+    ],
   );
 });
 
@@ -101,6 +127,18 @@ test("green - AP4: a sync call in a comment is not a call", async (t) => {
   const { writeFile } = await import("node:fs/promises");
   await writeFile(path.join(root, "mcp/tools/files/note.js"), "// readFileSync(p)\n/* statSync(p) */\nexport const url = 'https://x.test//existsSync(';\n");
   assert.deepEqual(await scanAp4(root), []);
+});
+
+test("gate: an async gate call with no await fails", async (t) => {
+  const root = await project(t, [["gate/bad-unawaited.js", "mcp/tools/save.js"]]);
+  assert.deepEqual(
+    (await scanGateAwait(root)).map((f) => f.replace(/:\d+ /, " ")),
+    ["gate: mcp/tools/save.js isWritePathAllowed() is not awaited"],
+  );
+});
+
+test("green - every async gate call in the repository is awaited", async () => {
+  assert.deepEqual(await scanGateAwait(REPO), []);
 });
 
 test("AP6: a mutated module-level cache planted in the store fails and names AP6", async (t) => {

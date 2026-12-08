@@ -88,11 +88,8 @@ test("Interrupt tests", async (t) => {
     try { rmSync(scratchRoot, { recursive: true, force: true }); } catch {}
   });
 
-  // process.cwd() of the fixture child (== its runtimeRoot) is always inside
-  // the hard write floor (lib/routes/paths.js), so no extra allowlist config
-  // is needed — target a file directly under it.
   function targetPath(name) {
-    return join(fixture.runtimeRoot, name);
+    return join(fixture.runtimeRoot, "var", "scratch", "e2e-interrupts", name);
   }
 
   await t.test("G1: file write triggers an interrupt", async () => {

@@ -39,55 +39,54 @@ function sandbox() {
 }
 
 describe("realpathSafe", () => {
-  test("resolves an existing path through symlinks", () => {
+  test("resolves an existing path through symlinks", async () => {
     const { allowed, outside } = sandbox();
     const secret = join(outside, "secret.txt");
     writeFileSync(secret, "s");
     const link = join(allowed, "link.txt");
     symlinkSync(secret, link);
 
-    assert.equal(realpathSafe(link), secret);
+    assert.equal(await realpathSafe(link), secret);
   });
 
-  test("resolves the existing prefix and re-appends a non-existent tail", () => {
+  test("resolves the existing prefix and re-appends a non-existent tail", async () => {
     const { allowed } = sandbox();
     const target = join(allowed, "does", "not", "exist.txt");
 
-    // Never throws for write targets that do not exist yet.
-    assert.equal(realpathSafe(target), target);
+    assert.equal(await realpathSafe(target), target);
   });
 });
 
 describe("isUnder", () => {
-  test("accepts the root itself and paths beneath it", () => {
+  test("accepts the root itself and paths beneath it", async () => {
     const { allowed } = sandbox();
     const nested = join(allowed, "a", "b");
     mkdirSync(nested, { recursive: true });
 
-    assert.equal(isUnder(allowed, [allowed]), true);
-    assert.equal(isUnder(nested, [allowed]), true);
+    assert.equal(await isUnder(allowed, [allowed]), true);
+    assert.equal(await isUnder(nested, [allowed]), true);
   });
 
-  test("rejects a sibling that merely shares the root's prefix", () => {
+  test("rejects a sibling that merely shares the root's prefix", async () => {
     const { root, allowed } = sandbox();
     const sibling = `${allowed}-evil`;
     mkdirSync(sibling, { recursive: true });
 
-    assert.equal(isUnder(sibling, [allowed]), false);
-    assert.equal(isUnder(root, [allowed]), false);
+    assert.equal(await isUnder(sibling, [allowed]), false);
+    assert.equal(await isUnder(root, [allowed]), false);
   });
 
-  test("rejects a symlink inside the root that escapes it", () => {
+  test("rejects a symlink inside the root that escapes it", async () => {
     const { allowed, outside } = sandbox();
     const secret = join(outside, "secret.txt");
     writeFileSync(secret, "s");
     const link = join(allowed, "link.txt");
     symlinkSync(secret, link);
 
-    assert.equal(isUnder(link, [allowed]), false);
+    assert.equal(await isUnder(link, [allowed]), false);
   });
 
-  test("matches on the platform path separator, not a hardcoded slash", () => {
+  test("matches on the platform path separator, not a hardcoded slash", async () => {
     // On win32 `resolve()` yields backslash-delimited paths, so a hardcoded
     // "/" boundary would collapse containment to exact-equality and reject
     // every real subpath. Assert the boundary the module actually joins on.
@@ -96,11 +95,11 @@ describe("isUnder", () => {
     mkdirSync(nested, { recursive: true });
 
     assert.equal(nested, allowed + sep + "child");
-    assert.equal(isUnder(nested, [allowed]), true);
+    assert.equal(await isUnder(nested, [allowed]), true);
   });
 
-  test("expands ~ before checking containment", () => {
-    assert.equal(isUnder("~", [realpathSafe(resolve(homedir()))]), true);
+  test("expands ~ before checking containment", async () => {
+    assert.equal(await isUnder("~", [await realpathSafe(resolve(homedir()))]), true);
   });
 });
 

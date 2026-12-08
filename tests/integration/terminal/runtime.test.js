@@ -1,17 +1,3 @@
-// Tests for lib/terminal/runtime.js — the standalone terminal's boot hydration.
-//
-// Regression cover for the bug where the terminal never called loadAllowlist()
-// and ran on the env-derived seed alone: folders added in Settings → Allowed
-// folders were invisible to it, and folders REMOVED there were still writable
-// in it. Plus the import-order half of the same bug — DEFAULT_PATHS is a
-// module-level const in lib/routes/paths.js, so any *static* import of that
-// module (direct or transitive) froze it before config hydration ran.
-//
-// Strategy: a real in-memory SQLite store (:memory:) with embeddings off, so
-// the actual module chain executes with no I/O side effects. The structural
-// import-order test runs in a child process, because it must observe module
-// evaluation from a clean module registry.
-
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -74,7 +60,7 @@ describe("hydrateTerminalRuntime — allowed folders come from the DB", () => {
       "the DB-listed folder should appear in the terminal's allowlist"
     );
     assert.ok(
-      paths.isWritePathAllowed(join(granted, "note.txt")),
+      await paths.isWritePathAllowed(join(granted, "note.txt")),
       "a write under the DB-listed folder should be permitted"
     );
   });
@@ -91,7 +77,7 @@ describe("hydrateTerminalRuntime — allowed folders come from the DB", () => {
     // Granted first, so the refusal below is a genuine revocation.
     await store.setSetting("allowed-paths", { paths: [granted] });
     await hydrateTerminalRuntime();
-    assert.ok(paths.isWritePathAllowed(join(granted, "note.txt")), "precondition: granted");
+    assert.ok(await paths.isWritePathAllowed(join(granted, "note.txt")), "precondition: granted");
 
     // Now revoked in Settings → Allowed folders.
     await store.setSetting("allowed-paths", { paths: [] });
@@ -102,11 +88,11 @@ describe("hydrateTerminalRuntime — allowed folders come from the DB", () => {
       "the revoked folder should be gone from the terminal's allowlist"
     );
     assert.equal(
-      paths.isWritePathAllowed(join(granted, "note.txt")), false,
+      await paths.isWritePathAllowed(join(granted, "note.txt")), false,
       "a write under the revoked folder must be refused"
     );
     assert.equal(
-      paths.isReadPathAllowed(join(granted, "note.txt")), false,
+      await paths.isReadPathAllowed(join(granted, "note.txt")), false,
       "a read under the revoked folder must be refused"
     );
   });
@@ -129,19 +115,10 @@ describe("hydrateTerminalRuntime — allowed folders come from the DB", () => {
       "var/scratch is in the floor"
     );
     assert.ok(
-      paths.isWritePathAllowed(join(process.cwd(), "var/scratch", "out.txt")),
+      await paths.isWritePathAllowed(join(process.cwd(), "var/scratch", "out.txt")),
       "the session scratch workspace must stay writable"
     );
   });
-
-  // ─── TERM-ALLOW-04 — the FLOOR survives a list that points elsewhere ────
-  //
-  // Guards the floor-less-seed bug specifically. The terminal used to pass
-  // DEFAULT_PATHS into runWithPaths(), and DEFAULT_PATHS has NO floor merged —
-  // withFloor() is only applied to the live allowlist. So an allowed-folders
-  // list pointing outside the project locked the terminal out of its own
-  // session scratch dir. The terminal now passes getAllowlist(), which always
-  // carries the floor.
 
   test("var/scratch stays writable when the allowlist points outside the project", async () => {
     const elsewhere = join(sandbox, "granted");
@@ -155,13 +132,12 @@ describe("hydrateTerminalRuntime — allowed folders come from the DB", () => {
       getAllowlist().includes(scratch),
       "getAllowlist() must carry the floor even when the user list is elsewhere"
     );
-    // The seed the terminal used to pass carries no floor — this is the bug.
     assert.ok(
-      !paths.DEFAULT_PATHS.includes(scratch),
-      "DEFAULT_PATHS is floor-less by construction; passing it was the bug"
+      !paths.getUserPaths().includes(scratch),
+      "the user list is floor-less by construction; passing it was the bug"
     );
     assert.ok(
-      paths.isWritePathAllowed(join(scratch, "session", "out.pdf")),
+      await paths.isWritePathAllowed(join(scratch, "session", "out.pdf")),
       "the session scratch workspace must stay writable"
     );
   });
@@ -183,29 +159,14 @@ describe("hydrateTerminalRuntime — allowed folders come from the DB", () => {
   });
 });
 
-// ═══════════════════════════════════════════════════════════════════════════
-// TERM-ALLOW-06 — import-order contract
-// ═══════════════════════════════════════════════════════════════════════════
-//
-// lib/routes/paths.js computes DEFAULT_PATHS from process.env at module
-// evaluation time. If lib/terminal/standalone.js pulls that module into its
-// STATIC import graph — directly, or transitively as it once did through
-// lib/handlers/attachments — the seed freezes at the pre-hydration .env value
-// and a DB-stored APERIO_ALLOWED_PATHS can never reach the terminal.
-//
-// Probe: set a marker env var, import standalone.js, change the marker, then
-// import paths.js. If DEFAULT_PATHS still carries the FIRST marker, paths.js
-// was evaluated during standalone's static graph and the deferral is broken.
-// Runs in a child process so the module registry starts clean.
-
 describe("standalone.js import-order contract", () => {
   test("importing standalone.js does not evaluate lib/routes/paths.js", () => {
     const probe = `
       process.env.APERIO_ALLOWED_PATHS = ${JSON.stringify(join(sep + "tmp", "before-marker"))};
       await import(${JSON.stringify(moduleUrl("lib/terminal/standalone.js"))});
       process.env.APERIO_ALLOWED_PATHS = ${JSON.stringify(join(sep + "tmp", "after-marker"))};
-      const { DEFAULT_PATHS } = await import(${JSON.stringify(moduleUrl("lib/routes/paths.js"))});
-      console.log(DEFAULT_PATHS.some(p => p.includes("before-marker")) ? "FROZEN" : "DEFERRED");
+      const { getUserPaths } = await import(${JSON.stringify(moduleUrl("lib/routes/paths.js"))});
+      console.log(getUserPaths().some(p => p.includes("before-marker")) ? "FROZEN" : "DEFERRED");
     `;
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", probe], {
       encoding: "utf8",
@@ -216,7 +177,7 @@ describe("standalone.js import-order contract", () => {
     assert.equal(
       r.stdout.trim(), "DEFERRED",
       "standalone.js must not import lib/routes/paths.js (directly or transitively) " +
-      "before hydrateTerminalRuntime() runs — DEFAULT_PATHS freezes at import time"
+      "before hydrateTerminalRuntime() runs — the allowlist seed must be read when asked, not at import"
     );
   });
 });
