@@ -83,10 +83,12 @@ skills (`id/reference/skills.md`), testing (`id/reference/testing.md`).
 
 ## Configuration
 
-Three sources, resolved by precedence (`APERIO_CONFIG_PRECEDENCE`, default `db`):
-DB Settings overlay → `.env` → `lib/config.js` defaults. Set
-`APERIO_CONFIG_PRECEDENCE=env` to make `.env` win (the developer/secrets escape
-hatch); tier-0 bootstrap vars are env-only in both modes. `.env.example` holds
+Three sources: DB Settings overlay, the environment (`.env`, shell, Docker, k8s), and
+`lib/config.js` defaults. Per key, the newest change wins (#632): an env value changed
+since the last boot beats the DB value; a later Settings save beats the unchanged env
+value. Only a salted hash of each env value is stored (`config-env-seen`). Set
+`APERIO_CONFIG_PRECEDENCE=env` (env only) to lock every env-set key, read-only in the
+UI. Tier-0 bootstrap vars are env-only in both modes. `.env.example` holds
 only the essentials — the full annotated catalog is the generated
 `docs/config-reference.md`.
 

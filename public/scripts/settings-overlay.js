@@ -78,9 +78,9 @@
   const SOURCE_KEY = { env: "stov_src_env", db: "stov_src_db", default: "stov_src_default" };
   function sourceChip(f) {
     const b = document.createElement("span");
-    if (!f.editable && f.tier === 0) {
+    if (f.source === "locked" || (!f.editable && f.tier === 0)) {
       b.className = "stov-chip is-lock";
-      b.textContent = "🔒 " + t("stov_readonly_env");
+      b.textContent = "🔒 " + t(f.source === "locked" ? "stov_src_locked" : "stov_readonly_env");
       return b;
     }
     if (!f.source || !SOURCE_KEY[f.source]) return null;
@@ -422,7 +422,7 @@
     if (schema.precedence === "env") {
       const div = document.createElement("div");
       div.className = "stov-banner";
-      div.innerHTML = `<i class="bi bi-file-earmark-text"></i><span>${t("stov_precedence_env_notice")}</span>`;
+      div.innerHTML = `<i class="bi bi-lock"></i><span>${t("stov_precedence_env_notice")}</span>`;
       host.appendChild(div);
     }
   }

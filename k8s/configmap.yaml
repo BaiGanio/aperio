@@ -6,9 +6,9 @@
 # Aperio uses its built-in defaults (llamacpp + transformers), then you can
 # change them via the Web UI → Settings afterward.
 #
-# Once you save settings in the Web UI, they're stored in the database and
-# override whatever is in this ConfigMap on every pod start. See details
-# in k3s-instructions.md §6.4.
+# Per key, the newest change wins. A value saved in the Web UI beats this
+# ConfigMap until you change that line here; then the changed line wins at
+# the next pod start. See details in k3s-instructions.md §6.4.
 apiVersion: v1
 kind: ConfigMap
 metadata:

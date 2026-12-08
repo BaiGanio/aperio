@@ -17,7 +17,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - the first boot after the update keeps what you see today; a `APERIO_CONFIG_PRECEDENCE=env` saved in Settings is
     honored once, then ignored with a boot warning. It can no longer be saved in Settings.
   - `APERIO_CONFIG_PRECEDENCE=env` (env only) is now an opt-in lock: every value set in the environment wins and is
-    read-only in Settings (`PUT /api/settings` answers 400). Default `db` locks nothing.
+    read-only in Settings (`PUT /api/settings` answers 400). Default `db` locks nothing. Settings shows these
+    fields with a "🔒 locked by env" chip and a lock notice, in all 26 languages.
   - lite no longer forces `db`; lite launchers keep working, and Settings can change what they set.
   - Aperio stores only a salted hash of each env value (setting `config-env-seen`), never the value.
     `GET /api/settings` masks it.

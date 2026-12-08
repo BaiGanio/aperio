@@ -292,22 +292,26 @@ Aperio's config comes from two places:
 | Layer | What | Overrides |
 |-------|------|-----------|
 | **ConfigMap** (`configmap.yaml`) | First-boot defaults: AI provider, llama.cpp URL, embeddings | Nothing initially |
-| **Web UI** (Settings panel) | Saved to database: provider, API keys, model, etc. | **Wins** — persists across restarts |
+| **Web UI** (Settings panel) | Saved to database: provider, API keys, model, etc. | **Wins** until that ConfigMap line changes |
 
 On first deploy, the ConfigMap sets `AI_PROVIDER` (now `deepseek`, see
 "Cloud test" below; `llamacpp` for the local model) and
 `EMBEDDING_PROVIDER=transformers` as starting defaults. Once you open
 `http://aperio.local` → **Settings**, change the provider to Anthropic (or
 DeepSeek, Gemini) and save your API key — that value is stored in the
-database and wins on every subsequent pod start.
+database and wins on every later pod start, until you change that line in
+the ConfigMap. Per key, the newest change wins (#632).
 
 **To switch providers:**
 1. Open Web UI → Settings
 2. Change AI Provider / Embedding Provider
 3. Save — no YAML edits, no pod restart needed
 
-The Deployment's `APERIO_CONFIG_PRECEDENCE=db` ensures DB-saved settings
-always beat ConfigMap/env defaults.
+**To make the ConfigMap win again:** change the line in `configmap.yaml`,
+apply it, and restart the pod. The changed value wins and the old UI value is
+removed. To lock every ConfigMap/env value (read-only in the UI), set
+`APERIO_CONFIG_PRECEDENCE=env` in the Deployment. Aperio stores only a salted
+hash of each env value, never the value.
 
 #### Cloud test: DeepSeek with full capacity
 
@@ -332,7 +336,7 @@ token-saving cuts are off:
    ```
 4. Web UI → Settings: paste the DeepSeek API key. Make sure no saved
    `AI_PROVIDER=llamacpp` remains — a saved value
-   beats the ConfigMap.
+   beats an unchanged ConfigMap line.
 
 **Peak hours.** DeepSeek bills peak hours at 2x the off-peak rate. Peak is
 01:00–04:00 and 06:00–10:00 UTC, Monday to Friday. Weekends and Chinese public

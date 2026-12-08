@@ -17,7 +17,7 @@ aperio/
 ├── lib/
 │   ├── agent/             # Agent orchestration: providers, tool profiles, hooks
 │   ├── config.js          # Configuration registry (every knob in one place)
-│   ├── config-resolver.js # Resolve config from DB / .env / defaults (precedence, default db-first)
+│   ├── config-resolver.js # Resolve config from DB / env / defaults (per key, the newest change wins)
 │   ├── config-sync.js     # Sync hand-edited .env vars into the DB settings
 │   ├── load-env.js        # Early env loading (before the full config stack)
 │   ├── terminal.js        # Terminal chat client entry point
@@ -262,7 +262,7 @@ stale stores and leave the work to the server or the CLI.
 | `server.js` | Express + WebSocket server, bootstrap flow, locale detection |
 | `bootstrap.js` | First-run setup: DB init, config wizard, embeddings download |
 | `lib/config.js` | Configuration registry — single source of truth for all settings |
-| `lib/config-resolver.js` | Resolves config from .env / DB / defaults with precedence |
+| `lib/config-resolver.js` | Resolves config from env / DB / defaults: per key, the newest change wins; `APERIO_CONFIG_PRECEDENCE=env` locks env values |
 | `lib/agent/index.js` | Agent orchestration — creates AI clients, wires tools, manages sessions |
 | `lib/agent/spec.js` | AgentSpec validation/normalization — the runtime contract for chat, background, and delegated agents |
 | `lib/agent/spawn.js` | Sub-agent spawn/delegation — `spawnChild()`/`spawnParallel()` |
