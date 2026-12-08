@@ -371,6 +371,34 @@ select · tier 1 (Settings UI, restart to apply) · default: `balanced` · optio
 
 Hardware/perf preset for the local llama.cpp engine. balanced (default) = current sizing, unchanged. fast-low-vram = lower context ceiling, quantized KV cache (-ctk/-ctv q8_0), flash attention, a MoE-preferred model pick, MoE expert layers offloaded to CPU (--n-cpu-moe), and only one resident model at a time (--models-max 1) — the biggest speed win on tight VRAM. long-context = raised context ceiling and a larger share of RAM committed to the KV cache; trades throughput for a bigger window — expect noticeably slower tokens/sec. quality = the biggest model your RAM allows, accepting slower tokens/sec.
 
+### Context budget (all chat providers)
+
+How much chat history is sent with each model call. Below the trim mark nothing changes, so the prompt cache stays valid; at the mark the oldest whole turns go, down to the target. Token counts are estimates (characters / 3).
+
+#### `CONTEXT_TRIM_AT_PCT`
+
+number · tier 1 (Settings UI, restart to apply) · default: `85` · advanced
+
+Trim the chat history when it reaches this percent of the usable window (the context window minus the system prompt, the tools and CONTEXT_OUTPUT_RESERVE). 1-100.
+
+#### `CONTEXT_TRIM_TO_PCT`
+
+number · tier 1 (Settings UI, restart to apply) · default: `60` · advanced
+
+A trim drops the oldest whole turns until the history is at or below this percent of the usable window. Keep it well below CONTEXT_TRIM_AT_PCT: few, big cuts keep the prompt cache. The current turn is never dropped. 1-100.
+
+#### `CONTEXT_OUTPUT_RESERVE`
+
+number · tier 1 (Settings UI, restart to apply) · default: `2048` · advanced
+
+Tokens kept free in the context window for the model's answer. History never gets less room than this, even when the system prompt and tools alone fill the window.
+
+#### `CONTEXT_TOOL_RESULT_PCT`
+
+number · tier 1 (Settings UI, restart to apply) · default: `25` · advanced
+
+A tool result bigger than this percent of the usable window is cut to its head and tail once, when it is first sent, and stays that way. 1-100.
+
 ### Extended thinking budgets
 
 Tokens reserved for reasoning on providers that charge for it. 0 = off.

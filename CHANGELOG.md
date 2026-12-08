@@ -10,6 +10,20 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Fixed
+- context trim (#610): the chat history is cut by whole turns (a user message and all that follows it), in the
+  stored history, not in a copy. At 85 % of the usable window (the context window minus the system prompt, the tools
+  and a 2048-token answer reserve) the oldest turns go, until the history is at 60 %. Below 85 % nothing changes,
+  so llama.cpp keeps its KV cache; after a cut the system prompt and the tools still come from the cache.
+  - a tool result can no longer lose its tool call; the second "orphan" pass is gone.
+  - one `context_trimmed` event for all providers (it was built in 5 places).
+  - a big tool result is cut to head + tail once, the first time it is sent, so its bytes never change after that.
+  - a user message too big for the window ends the turn with a `context_full` error. Nothing is cut silently.
+  - the cut turns are saved to the session file at once, and they feed "Relevant earlier context". The saved
+    transcript stays complete.
+  - auto-summarize at 80 % is removed: the trim replaces it. The summarize button and the "summarize" request stay.
+  - the 20-message history cap is removed.
+  - Settings: `CONTEXT_TRIM_AT_PCT`, `CONTEXT_TRIM_TO_PCT`, `CONTEXT_OUTPUT_RESERVE`, `CONTEXT_TOOL_RESULT_PCT`.
+- summarize and handoff (web and terminal) no longer lose the turns before the summary from the saved transcript.
 - prompt cache / KV reuse (#608): the system prompt and the tool list keep the same bytes for the whole turn, so
   llama.cpp and DeepSeek reuse the cached prompt start:
   - retry hints (empty answer, tool call written as text, echoed instructions, repeat breaker, step cap, tool-loop

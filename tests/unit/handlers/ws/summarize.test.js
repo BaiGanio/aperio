@@ -40,7 +40,7 @@ describe("handleSummarize", () => {
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
     const deps = makeDeps({ messages: [{ role: "user", content: "hi" }] });
-    await handleSummarize({}, deps);
+    await handleSummarize(deps);
 
     assert.equal(deps.send.mock.calls.length, 1);
     const [type, payload] = deps.send.mock.calls[0].arguments;
@@ -49,42 +49,15 @@ describe("handleSummarize", () => {
     assert.match(payload.reason, /Not enough history/);
   });
 
-  test("sends thinking signal when not in auto mode", async () => {
+  test("sends the thinking signal", async () => {
     const { handleSummarize } = await import(
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
     const deps = makeDeps();
-    await handleSummarize({ auto: false }, deps);
+    await handleSummarize(deps);
 
     const sendTypes = deps.send.mock.calls.map(c => c.arguments[0]);
     assert.ok(sendTypes.includes("thinking"));
-  });
-
-  test("does NOT send thinking signal in auto mode", async () => {
-    const { handleSummarize } = await import(
-      "../../../../lib/emitters/handlers/ws/summarize.js"
-    );
-    const deps = makeDeps();
-    await handleSummarize({ auto: true }, deps);
-
-    const sendTypes = deps.send.mock.calls.map(c => c.arguments[0]);
-    assert.equal(sendTypes.includes("thinking"), false);
-  });
-
-  test("uses sink emitter in auto mode so summary never renders as a chat bubble", async () => {
-    const sinkEmitter = { emitter: { send: mock.fn() } };
-    const makeSinkEmitter = mock.fn(() => sinkEmitter);
-
-    const { handleSummarize } = await import(
-      "../../../../lib/emitters/handlers/ws/summarize.js"
-    );
-    const deps = makeDeps({ makeSinkEmitter });
-    await handleSummarize({ auto: true }, deps);
-
-    // makeSinkEmitter was called to create the sink emitter
-    assert.equal(makeSinkEmitter.mock.calls.length, 1);
-    // runAgentLoop was called with the sink emitter, not the regular one
-    assert.equal(deps.runAgentLoop.mock.calls.length, 1);
   });
 
   test("calls runAgentLoop with noTools:true and the correct language", async () => {
@@ -92,7 +65,7 @@ describe("handleSummarize", () => {
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
     const deps = makeDeps({ currentLang: "es" });
-    await handleSummarize({}, deps);
+    await handleSummarize(deps);
 
     assert.equal(deps.runAgentLoop.mock.calls.length, 1);
     const [, , opts] = deps.runAgentLoop.mock.calls[0].arguments;
@@ -106,7 +79,7 @@ describe("handleSummarize", () => {
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
     const deps = makeDeps({ callTool });
-    await handleSummarize({}, deps);
+    await handleSummarize(deps);
 
     // Should have called callTool("remember", ...) with type: "project" and tags including "conversation-summary"
     const rememberCalls = callTool.mock.calls.filter(c => c.arguments[0] === "remember");
@@ -126,7 +99,7 @@ describe("handleSummarize", () => {
       callTool,
       runAgentLoop: mock.fn(async () => ""),
     });
-    await handleSummarize({}, deps);
+    await handleSummarize(deps);
 
     // Short or empty summary should still be persisted (non-fatal)
     const rememberCalls = callTool.mock.calls.filter(c => c.arguments[0] === "remember");
@@ -143,7 +116,7 @@ describe("handleSummarize", () => {
       { role: "assistant", content: "A1" },
     ];
     const deps = makeDeps({ messages: msgs });
-    await handleSummarize({}, deps);
+    await handleSummarize(deps);
 
     // After summarization: [firstMsg, { role: "assistant", content: "[Conversation summary]\n..." }]
     assert.equal(deps.messages.length, 2);
@@ -160,7 +133,7 @@ describe("handleSummarize", () => {
     const { handleSummarize } = await import(
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
-    await handleSummarize({}, makeDeps({ runAgentLoop, send, sessionLogger }));
+    await handleSummarize(makeDeps({ runAgentLoop, send, sessionLogger }));
 
     // Must send ok:false with the error message
     const ctxSummarized = send.mock.calls.find(c => c.arguments[0] === "context_summarized");
@@ -175,7 +148,7 @@ describe("handleSummarize", () => {
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
     const deps = makeDeps({ ragStore: { index: ragIndex } });
-    await handleSummarize({}, deps);
+    await handleSummarize(deps);
 
     assert.equal(ragIndex.mock.calls.length, 1);
     assert.equal(ragIndex.mock.calls[0].arguments[0], deps.messages);
@@ -189,7 +162,7 @@ describe("handleSummarize", () => {
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
     const deps = makeDeps({ resetProviderSession, provider });
-    await handleSummarize({}, deps);
+    await handleSummarize(deps);
 
     assert.equal(resetProviderSession.mock.calls.length, 1);
     assert.equal(resetProviderSession.mock.calls[0].arguments[0], "ps-1");
@@ -202,7 +175,7 @@ describe("handleSummarize", () => {
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
     const deps = makeDeps({ resetProviderSession }); // default provider is anthropic
-    await handleSummarize({}, deps);
+    await handleSummarize(deps);
 
     assert.equal(resetProviderSession.mock.calls.length, 0);
   });
@@ -212,7 +185,7 @@ describe("handleSummarize", () => {
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
     const deps = makeDeps();
-    await handleSummarize({}, deps);
+    await handleSummarize(deps);
 
     // After sending context_summarized, should also send memories
     const sendTypes = deps.send.mock.calls.map(c => c.arguments[0]);
@@ -238,7 +211,7 @@ describe("handleSummarize", () => {
     // WebSocket resuming the same saved conversation could share (wsHandler.js).
     const clearDocSessionCache = mock.fn(async () => {});
     const deps = makeDeps({ clearDocSessionCache, sessionId: "session-1", docSessionId: "doc-session-1" });
-    await handleSummarize({}, deps);
+    await handleSummarize(deps);
 
     assert.equal(clearDocSessionCache.mock.calls.length, 1, "must call the cache-clear exactly once");
     assert.deepEqual(clearDocSessionCache.mock.calls[0].arguments, ["doc-session-1"]);

@@ -21,7 +21,7 @@ test("projects newly appended recall results into the next request's input press
   }), 11_475);
 });
 
-test("composes trimming, memory pointers, skills, and tool profiles in named order", async () => {
+test("composes the context stage, memory pointers, skills, and tool profiles in named order; the history is not cut here", async () => {
   const events = [];
   const calls = [];
   const messages = [
@@ -35,11 +35,6 @@ test("composes trimming, memory pointers, skills, and tool profiles in named ord
   const tools = [{ name: "read_file", inputSchema: { type: "object" } }];
   const middleware = createModelContextMiddleware({
     emitter: { send: event => events.push(event) },
-    logger,
-    maxHistory: 3,
-    // Composition test: cut on the first message past the cap so the trimmed
-    // shape stays the subject. The cap's hysteresis has its own test.
-    historyCapSlack: 0,
     getMemoryPointers: () => ["MEMORY POINTER"],
     ensureTurn(receivedMessages, userText) {
       calls.push(["ensureTurn", receivedMessages.length, userText]);
@@ -75,23 +70,14 @@ test("composes trimming, memory pointers, skills, and tool profiles in named ord
     tools: [],
   });
 
-  assert.deepEqual(prepared.request.messages, [
-    messages[0],
-    messages[3],
-    messages[4],
-  ]);
+  assert.deepEqual(prepared.request.messages, messages);
   assert.equal(prepared.request.userText, "current request");
-  // Skill prompts attach to the cached system-prompt parts, not to
-  // tailAppend (the request's newest content). Attaching to the newest
-  // message looked cache-neutral within a turn but relocated the block on
-  // every turn boundary, which capped llama.cpp KV reuse at system+tools and
-  // forced a full reprocess (2026-08-13 T-G2.3 round-6 msgprint diagnostic).
   assert.deepEqual(prepared.request.promptParts, ["BASE", "MEMORY POINTER", "SKILL PROMPT"]);
   assert.deepEqual(prepared.request.skillPromptParts, ["SKILL PROMPT"]);
   assert.deepEqual(prepared.request.tailAppend, []);
   assert.deepEqual(selected.request.tools, tools);
   assert.deepEqual(calls, [
-    ["ensureTurn", 3, "current request"],
+    ["ensureTurn", 5, "current request"],
     ["logTurnOnce", turn],
     ["getSkillPrompts", turn],
     ["logTurnOnce", turn],
@@ -244,7 +230,7 @@ test("threads the trimmed request.messages as ensureTurn's imageMessages argumen
   assert.notDeepEqual(prepared.request.messages, untrimmedMessages, "imageMessages must be the trimmed tail, not the untrimmed history the stale image lives in");
 });
 
-test("context trimming emits the existing bounded event without mutating history", async () => {
+test("the context stage sends the pressure signals once and never cuts or changes the history", async () => {
   const events = [];
   const messages = Array.from({ length: 12 }, (_, index) => ({
     role: index % 2 ? "assistant" : "user",
@@ -253,27 +239,20 @@ test("context trimming emits the existing bounded event without mutating history
   const original = structuredClone(messages);
   const runner = createLifecycleRunner(createModelContextMiddleware({
     emitter: { send: event => events.push(event) },
-    logger,
     getMemoryPointers: () => [],
     ensureTurn: () => ({ skills: [] }),
     logTurnOnce: noop,
     getSkillPrompts: () => [],
     getSelectedTools: () => [],
   }));
+  const request = { messages, observedInputTokens: 20_000, contextWindow: 4_000, providerLabel: "llamacpp", promptParts: [] };
 
-  const result = await runner.run("beforeModel", {
-    messages,
-    observedInputTokens: 20_000,
-    contextWindow: 4_000,
-    providerLabel: "ollama",
-    promptParts: [],
-  });
+  const first = await runner.run("beforeModel", request);
+  await runner.run("beforeModel", request);
 
-  assert.ok(result.request.dropped > 0);
-  assert.equal(events.some(event =>
-    event.type === "context_trimmed" &&
-    event.dropped === result.request.dropped &&
-    event.pct === result.request.pct), true);
+  assert.equal(first.request.messages.length, 12);
+  assert.equal(first.request.pct, 500);
+  assert.deepEqual(events.map(event => event.type), ["context_warning", "context_handoff_suggested", "context_summarize_suggested"]);
   assert.deepEqual(messages, original);
 });
 
@@ -628,185 +607,4 @@ test("C4: multimodal first message — skills stay in the system prompt, message
   assert.equal(blocks[0].text, "describe and log this");
   // Original untouched.
   assert.doesNotMatch(userMsg.content[0].text, /IMAGE SKILL GUIDANCE/);
-});
-
-// ── Dedup-cache invalidation on context shed (Step 3 review, round 7, P1) ────
-// onModelContextShed must fire whenever the model-facing context sheds content
-// that was previously visible — the token-pressure trim OR the maxHistory cap —
-// because tool results that carried document text (or offloaded-artifact
-// pointers) may be among the shed messages. The caller invalidates
-// session-scoped caches (the doc_batch dedup cache) on this signal: cache
-// validity must follow the model-facing context, not the untrimmed
-// conversation lifetime.
-
-test("onModelContextShed fires with dropped>0 when the token-pressure trim sheds messages", async () => {
-  const sheds = [];
-  const middleware = stubMiddleware({
-    onModelContextShed: shed => sheds.push(shed),
-  });
-  const messages = Array.from({ length: 12 }, (_, index) => ({
-    role: index % 2 ? "assistant" : "user",
-    content: "x".repeat(2_000),
-  }));
-
-  await runBeforeModel(middleware, {
-    messages,
-    observedInputTokens: 20_000,
-    contextWindow: 4_000,
-  });
-
-  assert.equal(sheds.length, 1, "token-pressure trim must notify the observer exactly once");
-  assert.ok(sheds[0].dropped > 0, "carries the dropped count");
-  assert.equal(sheds[0].historyCapped, false);
-  assert.equal(typeof sheds[0].pct, "number");
-});
-
-test("onModelContextShed fires with historyCapped when the maxHistory cap sheds messages without token pressure", async () => {
-  const sheds = [];
-  const middleware = stubMiddleware({
-    maxHistory: 3,
-    // The cap's own hysteresis (maxHistory + slack) is exercised by its own
-    // test below; this one is about what happens WHEN it sheds, so it cuts on
-    // the first message past the cap.
-    historyCapSlack: 0,
-    onModelContextShed: shed => sheds.push(shed),
-  });
-  const messages = [
-    { role: "user", content: "oldest" },
-    { role: "assistant", content: "older" },
-    { role: "user", content: "previous" },
-    { role: "assistant", content: "recent" },
-    { role: "user", content: "current request" },
-  ];
-
-  await runBeforeModel(middleware, {
-    messages,
-    observedInputTokens: 0,
-    contextWindow: 100_000, // no token pressure — only the cap can shed
-  });
-
-  assert.equal(sheds.length, 1, "history-cap shed must notify the observer exactly once");
-  assert.equal(sheds[0].dropped, 0, "no token-pressure trim happened");
-  assert.equal(sheds[0].historyCapped, true, "the cap is what shed content");
-  assert.deepEqual(messages.map(m => m.content), ["oldest", "older", "previous", "recent", "current request"],
-    "observer must not mutate the caller's history");
-});
-
-// The count cap deletes from the FRONT — the cached prefix — so every cut
-// costs llama.cpp a reprocess of everything behind the cut point. Cutting the
-// moment the array passes maxHistory made that the worst possible schedule: a
-// tool-using turn grows the array by 2 per hop and the cap took 2 back off
-// every hop. Measured 2026-08-13 on the T-G2.3 gate, at ~30-50k of a
-// 104,570-token window (i.e. no token pressure at all): 24,494 tokens / 233 s
-// reprocessed, then 25,122 / 240 s on the very next hop.
-test("the count cap runs on hysteresis: it holds past maxHistory, then cuts back in one bite", async () => {
-  const sheds = [];
-  const middleware = stubMiddleware({
-    maxHistory: 3,          // slack defaults to maxHistory, so the cap bites past 6
-    onModelContextShed: shed => sheds.push(shed),
-  });
-  const history = count => Array.from({ length: count }, (_, index) => ({
-    role: index % 2 ? "assistant" : "user",
-    content: `message ${index}`,
-  }));
-  const runAt = count => runBeforeModel(middleware, {
-    messages: history(count),
-    observedInputTokens: 0,
-    contextWindow: 100_000, // no token pressure — only the cap can shed
-  });
-
-  // Between maxHistory and maxHistory + slack the array is left ALONE. This is
-  // the window the old code cut on every hop, at full reprocess cost each time.
-  for (const count of [4, 5, 6]) {
-    const prepared = await runAt(count);
-    assert.equal(prepared.request.messages.length, count,
-      `${count} messages is past maxHistory but within slack — the prefix must not be cut`);
-  }
-  assert.deepEqual(sheds, [], "nothing shed while the array is inside the slack window");
-
-  // Past the slack it cuts back to maxHistory in one bite, keeping index 0.
-  const prepared = await runAt(7);
-  assert.equal(prepared.request.messages.length, 3, "cut back to maxHistory, not trimmed by one");
-  assert.equal(prepared.request.messages[0].content, "message 0", "the first message is still kept");
-  assert.equal(sheds.length, 1);
-  assert.equal(sheds[0].historyCapped, true);
-  assert.equal(sheds[0].dropped, 0, "this is the count cap, not the token-pressure trim");
-});
-
-test("onModelContextShed does not fire when nothing sheds (no token pressure, under the cap)", async () => {
-  const sheds = [];
-  const middleware = stubMiddleware({
-    maxHistory: 20,
-    onModelContextShed: shed => sheds.push(shed),
-  });
-  await runBeforeModel(middleware, {
-    messages: [
-      { role: "user", content: "one" },
-      { role: "assistant", content: "two" },
-    ],
-    observedInputTokens: 0,
-    contextWindow: 100_000,
-  });
-  assert.deepEqual(sheds, [], "nothing shed — observer must stay silent");
-});
-
-test("onModelContextShed fires when capToolResults truncates a tool result — even with no dropped messages and no history cap (round 9, P1)", async () => {
-  const sheds = [];
-  const middleware = stubMiddleware({
-    onModelContextShed: shed => sheds.push(shed),
-  });
-  const messages = [
-    { role: "user", content: "read these and summarize" },
-    { role: "user", content: [{ type: "tool_result", tool_use_id: "1", content: "y".repeat(20_000) }] },
-  ];
-
-  await runBeforeModel(middleware, {
-    messages,
-    observedInputTokens: 0,
-    contextWindow: 4_000, // 25% budget = 1k tokens — the 20k-char result is capped
-  });
-
-  assert.equal(sheds.length, 1, "a capped tool result is a shed: its truncated middle is no longer model-visible");
-  assert.equal(sheds[0].cappedToolResults, true);
-  assert.equal(sheds[0].dropped, 0, "no message was dropped — only the result was truncated in place");
-  assert.equal(sheds[0].historyCapped, false, "no history cap either — capping is the only shed signal");
-});
-
-test("onModelContextShed reports cappedToolResults: false when nothing was capped", async () => {
-  const sheds = [];
-  const middleware = stubMiddleware({
-    onModelContextShed: shed => sheds.push(shed),
-  });
-  const messages = Array.from({ length: 12 }, (_, index) => ({
-    role: index % 2 ? "assistant" : "user",
-    content: "x".repeat(2_000),
-  }));
-
-  await runBeforeModel(middleware, {
-    messages,
-    observedInputTokens: 20_000,
-    contextWindow: 4_000,
-  });
-
-  assert.equal(sheds.length, 1);
-  assert.ok(sheds[0].dropped > 0, "sanity: the token trim is what shed here");
-  assert.equal(sheds[0].cappedToolResults, false, "plain-string messages are never capped");
-});
-
-test("a throwing onModelContextShed fails open: the trim still produces its request", async () => {
-  const middleware = stubMiddleware({
-    onModelContextShed: () => { throw new Error("cache clear exploded"); },
-  });
-  const messages = Array.from({ length: 12 }, (_, index) => ({
-    role: index % 2 ? "assistant" : "user",
-    content: "x".repeat(2_000),
-  }));
-
-  const prepared = await runBeforeModel(middleware, {
-    messages,
-    observedInputTokens: 20_000,
-    contextWindow: 4_000,
-  });
-
-  assert.ok(prepared.request.dropped > 0, "trimmed request still produced despite observer failure");
 });

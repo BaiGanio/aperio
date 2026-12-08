@@ -1985,3 +1985,55 @@ describe("toReadableMessages — message formatting", () => {
     assert.equal("displayContent" in saved.messages[1], false);
   });
 });
+
+describe("archived turns (#610)", () => {
+  const turn = (q, a) => [{ role: "user", content: q }, { role: "assistant", content: a }];
+  const saved = id => JSON.parse(memFS.get(join(mockCwd, `var/sessions/${id}.json`)));
+
+  test("turns cut from the live history are saved to disk and come back first at finalisation", () => {
+    seedSession({ id: "trimmed", title: null, summaries: [], messages: [] });
+    sessions.archiveMessages("trimmed", [...turn("How do I build a web scraper with Node.js and Puppeteer?", "Install puppeteer first."), ...turn("And pagination?", "Loop the pages.")]);
+    assert.equal(saved("trimmed").archived.length, 4);
+
+    sessions.finaliseSession("trimmed", turn("thanks", "bye"));
+
+    const s = saved("trimmed");
+    assert.deepEqual(s.messages.map(m => m.content), [
+      "How do I build a web scraper with Node.js and Puppeteer?", "Install puppeteer first.",
+      "And pagination?", "Loop the pages.", "thanks", "bye",
+    ]);
+    assert.equal(s.archived, undefined, "the archive is folded into the transcript");
+    assert.match(s.title, /web scraper/, "the title can come from an archived turn");
+  });
+
+  test("a synthetic resume note at the head of the cut is not saved", () => {
+    seedSession({ id: "resumed-trim", title: "Kept", summaries: [], messages: [{ role: "user", content: "old" }], endedAt: "2026-12-01T00:00:00.000Z" });
+    sessions.archiveMessages("resumed-trim", [{ role: "user", content: "You are resuming…" }, ...turn("q1", "a1")], { firstMessageSynthetic: true });
+    sessions.finaliseSession("resumed-trim", turn("q2", "a2"));
+    assert.deepEqual(saved("resumed-trim").messages.map(m => m.content), ["old", "q1", "a1", "q2", "a2"]);
+  });
+
+  test("getSession shows archived turns before finalisation", () => {
+    seedSession({ id: "live", title: "Live", summaries: [], messages: [] });
+    sessions.archiveMessages("live", turn("q1", "a1"));
+    assert.deepEqual(sessions.getSession("live").messages.map(m => m.content), ["q1", "a1"]);
+    assert.equal(sessions.getSession("live").archived, undefined);
+  });
+
+  test("compactHistory saves every turn before it clears the live history (summarize / handoff)", () => {
+    seedSession({ id: "summarized-full", title: null, summaries: [], messages: [] });
+    const messages = [...turn("first question about tee design", "a1"), ...turn("q2", "a2")];
+    const head = messages[0];
+
+    const headKept = sessions.compactHistory("summarized-full", messages, "[Conversation summary]\n- tee", {});
+
+    assert.equal(headKept, true);
+    assert.equal(messages.length, 2);
+    assert.equal(messages[0], head);
+    assert.equal(messages[1].content, "[Conversation summary]\n- tee");
+    sessions.finaliseSession("summarized-full", messages, null, false, { firstMessageSynthetic: headKept });
+    assert.deepEqual(saved("summarized-full").messages.map(m => m.content), [
+      "first question about tee design", "a1", "q2", "a2", "[Conversation summary]\n- tee",
+    ]);
+  });
+});

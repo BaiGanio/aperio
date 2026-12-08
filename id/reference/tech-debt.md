@@ -777,6 +777,15 @@ recoverable via `git log -- trash/plans/document-intelligence-epic/document-inte
   gemma-4-E4B that is 168 KiB/token; llama-server allocates 16 KiB/token plus 40 MiB (measured). Boot says 32% of RAM
   where the real figure is about 14%, and swap mode can start when both models fit.
 
+## Context trim — what the whole-turn cut leaves open (#610)
+
+- 2026-12-08 `ragStore` (`lib/context/ragStore.js`) keeps one embedding per trimmed user/assistant pair for the life of
+  the socket, with no cap. Before #610 it was fed only on a summarize; now every trim feeds it, so a very long chat
+  grows Node RAM by one vector per pair. Its duplicate check is a linear scan too. Cap it (oldest out) when a long
+  Pi session shows the growth.
+- 2026-12-08 After a trim, the sticky tool/skill pin (`turn-planner.js`) sees only the kept turns: `untrimmedMessages`
+  is now the same, cut array. A tool used only in a dropped turn no longer holds the pin. v2 behaves the same.
+
 ## Tests — flaky under full-suite load
 
 - 2026-12-07 `tests/e2e/real-app/real-app-ws.test.js` T45 (three overlapping chats) failed once in `npm test`
