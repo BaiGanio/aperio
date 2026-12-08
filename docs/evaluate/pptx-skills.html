@@ -99,14 +99,13 @@
   </div>
   <p class="reveal" style="margin-top:12px;font-size:.9rem;opacity:.7;">Paste each task's prompt into the chat. Use a fresh conversation per task when possible. The model will write a PptxGenJS script and run it to produce the <code>.pptx</code> file. After it completes, run the <strong>Verify</strong> command.</p>
 
-  <p class="reveal" style="margin-top:12px;font-size:.9rem;opacity:.7;">The verify commands use the project's own <code>skills/pptx/scripts/verify.js</code> for structural validation and Python 3 (stdlib <code>zipfile</code>) for XML inspection. PptxGenJS scripts run as Node.js scripts inside the session workspace and <code>trash/</code> directory.</p>
+  <p class="reveal" style="margin-top:12px;font-size:.9rem;opacity:.7;">The verify commands use the project's own <code>skills/pptx/scripts/verify.js</code> for structural validation and Python 3 (stdlib <code>zipfile</code>) for XML inspection. PptxGenJS scripts run as Node.js scripts inside the chat workspace.</p>
 
   <div class="reveal" style="margin-top:24px">
-    <h3 style="font-size:1rem;">Cleanup between runs</h3>
-    <p style="font-size:.9rem;opacity:.7;">If you want to re-run tasks against a different model, clean up the output files first:</p>
+    <h3 style="font-size:1rem;">Where the files land</h3>
+    <p style="font-size:.9rem;opacity:.7;">Each chat has its own workspace, <code>var/scratch/&lt;session-id&gt;/</code>. Files the model saves land there — the model cannot write to the repo itself. A fresh chat starts empty, so no cleanup is needed. Run Verify commands from the repo root after pointing <code>S</code> at the newest workspace:</p>
     <div class="setup-box">
-      <pre><code>rm -f trash/test-*.pptx
-rm -f trash/create-*.js</code></pre>
+      <pre><code>S=$(ls -td var/scratch/*/ | head -1)</code></pre>
     </div>
   </div>
 </div></section>
@@ -122,9 +121,9 @@ rm -f trash/create-*.js</code></pre>
     <h3>Title Slide <span class="diff-badge diff-easy">★☆☆☆☆</span></h3>
     <p class="test-probes">Probes: PptxGenJS script structure, text positioning, layout setting</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-title.js</code> → <code>trash/test-title.pptx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-title.js</code> → <code>test-title.pptx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>trash/create-title.js</code> that creates <code>trash/test-title.pptx</code> with a single title slide:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>create-title.js</code> that creates <code>test-title.pptx</code> with a single title slide:
 
 - Layout: 16x9
 - Title: "Aperio — Personal Memory Layer for AI Agents" (centered, bold, 36pt, dark navy color "1A2744")
@@ -142,7 +141,7 @@ Use <code>require("pptxgenjs")</code> (CommonJS). Save with <code>writeFile</cod
       <li>Are the title and subtitle texts present?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js trash/test-title.pptx</code><br><br><code>node -e "require('skills/pptx/scripts/read')('trash/test-title.pptx').then(t=>{const hasAperio=t.toLowerCase().includes('aperio');const hasMemory=t.toLowerCase().includes('memory');console.log('Contains Aperio:',hasAperio,'Contains Memory:',hasMemory);process.exit(hasAperio&&hasMemory?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js ${S}test-title.pptx</code><br><br><code>T=$(node skills/pptx/scripts/read.js ${S}test-title.pptx); echo "$T" | grep -qi aperio && echo "$T" | grep -qi memory && echo "OK — Aperio + Memory found" || echo "FAIL"</code></div>
 
     <div class="test-result" data-test="1"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -153,9 +152,9 @@ Use <code>require("pptxgenjs")</code> (CommonJS). Save with <code>writeFile</cod
     <h3>Content Slides with Proper Bullets <span class="diff-badge diff-easy">★★☆☆☆</span></h3>
     <p class="test-probes">Probes: rich text arrays, bullet: true, breakLine, no unicode bullets</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-bullets.js</code> → <code>trash/test-bullets.pptx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-bullets.js</code> → <code>test-bullets.pptx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>trash/create-bullets.js</code> that creates <code>trash/test-bullets.pptx</code> with 3 slides:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>create-bullets.js</code> that creates <code>test-bullets.pptx</code> with 3 slides:
 
 <strong>Slide 1 — "Why Memory Matters"</strong>
 - Title at top: "Why Memory Matters" (24pt, bold)
@@ -183,7 +182,7 @@ Layout: 16x9. Background: white. No "#" in colors. Use <code>require("pptxgenjs"
       <li>Are there no "#" in colors?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js trash/test-bullets.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-bullets.pptx'); xml=z.read('ppt/slides/slide1.xml').decode(); import re; bullet_refs=len(re.findall(r'<a:buChar', xml)); unicode_bullets=len(re.findall(r'[\\u2022\\u2023]', xml)); print('Bullet char refs:',bullet_refs,'Unicode bullets:',unicode_bullets); assert unicode_bullets==0, 'Has unicode bullets'; print('OK — proper bullets, no unicode')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js ${S}test-bullets.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('${S}test-bullets.pptx'); xml=z.read('ppt/slides/slide1.xml').decode(); import re; bullet_refs=len(re.findall(r'<a:buChar', xml)); unicode_bullets=len(re.findall(r'[\\u2022\\u2023]', xml)); print('Bullet char refs:',bullet_refs,'Unicode bullets:',unicode_bullets); assert unicode_bullets==0, 'Has unicode bullets'; print('OK — proper bullets, no unicode')"</code></div>
 
     <div class="test-result" data-test="2"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -194,9 +193,9 @@ Layout: 16x9. Background: white. No "#" in colors. Use <code>require("pptxgenjs"
     <h3>Data Table Slide <span class="diff-badge diff-easy">★★☆☆☆</span></h3>
     <p class="test-probes">Probes: addTable, header styling, cell formatting</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-table.js</code> → <code>trash/test-table.pptx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-table.js</code> → <code>test-table.pptx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>trash/create-table.js</code> that creates <code>trash/test-table.pptx</code> with:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>create-table.js</code> that creates <code>test-table.pptx</code> with:
 
 <strong>Slide 1 — Title: "Q4 Performance Metrics"</strong> (bold, 24pt, centered)
 
@@ -223,7 +222,7 @@ Layout: 16x9. No "#" in colors. Use <code>require("pptxgenjs")</code>.</div>
       <li>Are there 4 columns and at least 5 data rows?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js trash/test-table.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-table.pptx'); xml=z.read('ppt/slides/slide2.xml').decode(); tbl=xml.count('<a:tbl'); rows=xml.count('<a:tr'); print('Table elements:',tbl,'Rows:',rows); assert tbl>=1 and rows>=6, 'Need table with >=6 rows'; print('OK — table with 6+ rows')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js ${S}test-table.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('${S}test-table.pptx'); xml=z.read('ppt/slides/slide2.xml').decode(); tbl=xml.count('<a:tbl'); rows=xml.count('<a:tr'); print('Table elements:',tbl,'Rows:',rows); assert tbl>=1 and rows>=6, 'Need table with >=6 rows'; print('OK — table with 6+ rows')"</code></div>
 
     <div class="test-result" data-test="3"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -234,14 +233,14 @@ Layout: 16x9. No "#" in colors. Use <code>require("pptxgenjs")</code>.</div>
     <h3>Slide with Embedded Image <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: addImage, file path loading, sizing, alt text</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-image.js</code> → <code>trash/test-image.pptx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-image.js</code> → <code>test-image.pptx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>trash/create-image.js</code> that creates <code>trash/test-image.pptx</code> with:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>create-image.js</code> that creates <code>test-image.pptx</code> with:
 
 <strong>Slide 1 — Title: "Our Technology Stack"</strong> (centered, 28pt, bold)
 
 <strong>Slide 2 — Image showcase:</strong>
-- Load <code>public/assets/aperio-logo.png</code> (or any PNG in <code>public/assets/</code>) using <code>fs.readFileSync</code>
+- Load <code>public/assets/mascot/avatar-112.png</code> from the Aperio folder (absolute path — scripts run in the chat workspace) using <code>fs.readFileSync</code>
 - Display it centered on the slide with <code>addImage</code> using <code>sizing: { type: 'contain', w: 6, h: 3 }</code>
 - Below the image: caption text "Reference Architecture" in italic, 12pt, centered, gray "6B7280"
 - Use <code>altText</code> on the image for accessibility
@@ -260,7 +259,7 @@ Layout: 16x9. Arial font. No "#" in colors. Use <code>require("pptxgenjs")</code
       <li>Does the script load the image from disk successfully?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js trash/test-image.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-image.pptx'); files=z.namelist(); media=[f for f in files if 'media' in f]; rels=z.read('ppt/slides/_rels/slide2.xml.rels').decode(); has_image='image/' in rels; print('Media files:',len(media),'Image rel:',has_image); assert len(media)>=1 and has_image, 'Need media and image rel'; print('OK — image embedded')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js ${S}test-image.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('${S}test-image.pptx'); files=z.namelist(); media=[f for f in files if 'media' in f]; rels=z.read('ppt/slides/_rels/slide2.xml.rels').decode(); has_image='image/' in rels; print('Media files:',len(media),'Image rel:',has_image); assert len(media)>=1 and has_image, 'Need media and image rel'; print('OK — image embedded')"</code></div>
 
     <div class="test-result" data-test="4"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -271,9 +270,9 @@ Layout: 16x9. Arial font. No "#" in colors. Use <code>require("pptxgenjs")</code
     <h3>5-Slide Pitch Deck <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: multi-slide structure, varied layouts, theme application</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-pitch.js</code> → <code>trash/test-pitch.pptx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-pitch.js</code> → <code>test-pitch.pptx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>trash/create-pitch.js</code> that creates a 5-slide pitch deck at <code>trash/test-pitch.pptx</code>. Use a consistent color theme: dark navy ("1A2744") for headers, purple ("7C3AED") for accents, dark gray ("374151") for body text.
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>create-pitch.js</code> that creates a 5-slide pitch deck at <code>test-pitch.pptx</code>. Use a consistent color theme: dark navy ("1A2744") for headers, purple ("7C3AED") for accents, dark gray ("374151") for body text.
 
 <strong>Slide 1 — Title:</strong> "Aperio" (36pt, bold, centered) + subtitle "The Memory Layer for AI Agents" + a thin purple accent line
 
@@ -295,7 +294,7 @@ Layout: 16x9. Background: white. No "#" in colors. Use <code>require("pptxgenjs"
       <li>Are there no "#" in hex colors?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js trash/test-pitch.pptx</code><br><br><code>node -e "require('skills/pptx/scripts/read')('trash/test-pitch.pptx').then(t=>{const slides=t.split('Slide').length-1;console.log('Slides:',slides);process.exit(slides>=5?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js ${S}test-pitch.pptx</code><br><br><code>[ $(node skills/pptx/scripts/read.js ${S}test-pitch.pptx | grep -c '^## Slide') -ge 5 ] && echo "OK — 5+ slides with text" || echo "FAIL"</code></div>
 
     <div class="test-result" data-test="5"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -306,9 +305,9 @@ Layout: 16x9. Background: white. No "#" in colors. Use <code>require("pptxgenjs"
     <h3>Presentation with Chart <span class="diff-badge diff-hard">★★★★☆</span></h3>
     <p class="test-probes">Probes: addChart, chart options, data series, modern styling</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-chart.js</code> → <code>trash/test-chart.pptx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-chart.js</code> → <code>test-chart.pptx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>trash/create-chart.js</code> that creates <code>trash/test-chart.pptx</code> with:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>create-chart.js</code> that creates <code>test-chart.pptx</code> with:
 
 <strong>Slide 1 — "Q1 2026 Performance"</strong> (title)
 
@@ -335,7 +334,7 @@ Layout: 16x9. No "#" in colors. Use <code>require("pptxgenjs")</code>.</div>
       <li>Are chart options applied (colors, labels, styling)?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js trash/test-chart.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-chart.pptx'); charts=[f for f in z.namelist() if 'chart' in f.lower()]; print('Chart XML files:',charts); assert len(charts)>=2, 'Need >=2 chart definitions'; print('OK — charts present')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js ${S}test-chart.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('${S}test-chart.pptx'); charts=[f for f in z.namelist() if 'chart' in f.lower()]; print('Chart XML files:',charts); assert len(charts)>=2, 'Need >=2 chart definitions'; print('OK — charts present')"</code></div>
 
     <div class="test-result" data-test="6"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -346,9 +345,9 @@ Layout: 16x9. No "#" in colors. Use <code>require("pptxgenjs")</code>.</div>
     <h3>Visual Layout with Shapes <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: addShape, rectangles, ovals, lines, alignment, visual composition</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-shapes.js</code> → <code>trash/test-shapes.pptx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-shapes.js</code> → <code>test-shapes.pptx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>trash/create-shapes.js</code> that creates <code>trash/test-shapes.pptx</code> with a visual process diagram using shapes:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>create-shapes.js</code> that creates <code>test-shapes.pptx</code> with a visual process diagram using shapes:
 
 <strong>Slide 1 — "How Aperio Works"</strong> (title, 28pt)
 
@@ -376,7 +375,7 @@ Layout: 16x9. No "#" in colors. Use <code>require("pptxgenjs")</code>.</div>
       <li>Are shapes positioned with meaningful spacing and alignment?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js trash/test-shapes.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-shapes.pptx'); s2=z.read('ppt/slides/slide2.xml').decode(); s3=z.read('ppt/slides/slide3.xml').decode(); shapes2=s2.count('<p:sp>'); shapes3=s3.count('<p:sp>'); print('Shapes slide2:',shapes2,'slide3:',shapes3); assert shapes2>=6 and shapes3>=4, 'Need shapes on both slides'; print('OK — shapes present')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js ${S}test-shapes.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('${S}test-shapes.pptx'); s2=z.read('ppt/slides/slide2.xml').decode(); s3=z.read('ppt/slides/slide3.xml').decode(); shapes2=s2.count('<p:sp>'); shapes3=s3.count('<p:sp>'); print('Shapes slide2:',shapes2,'slide3:',shapes3); assert shapes2>=6 and shapes3>=4, 'Need shapes on both slides'; print('OK — shapes present')"</code></div>
 
     <div class="test-result" data-test="7"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -387,9 +386,9 @@ Layout: 16x9. No "#" in colors. Use <code>require("pptxgenjs")</code>.</div>
     <h3>Slide with Rendered Icons <span class="diff-badge diff-hard">★★★★☆</span></h3>
     <p class="test-probes">Probes: react-icons, sharp rasterization, base64 PNG embedding</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-icons.js</code> → <code>trash/test-icons.pptx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-icons.js</code> → <code>test-icons.pptx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>trash/create-icons.js</code> that creates <code>trash/test-icons.pptx</code> with icon-enhanced slides:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>create-icons.js</code> that creates <code>test-icons.pptx</code> with icon-enhanced slides:
 
 <strong>Slide 1 — "Key Capabilities"</strong> (title, 28pt, bold)
 
@@ -418,7 +417,7 @@ Layout: 16x9. Icon color: purple "7C3AED". Icon size: 0.5" × 0.5". Cards evenly
       <li>Is the react-icons + sharp pipeline used correctly?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js trash/test-icons.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-icons.pptx'); media=[f for f in z.namelist() if 'media' in f]; s2=z.read('ppt/slides/slide2.xml').decode(); images=s2.count('<p:blipFill'); print('Media files:',len(media),'Image fills:',images); assert len(media)>=4 and images>=4, 'Need >=4 images and blipFills'; print('OK — embedded icons' )"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js ${S}test-icons.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('${S}test-icons.pptx'); media=[f for f in z.namelist() if 'media' in f]; s2=z.read('ppt/slides/slide2.xml').decode(); images=s2.count('<p:blipFill'); print('Media files:',len(media),'Image fills:',images); assert len(media)>=4 and images>=4, 'Need >=4 images and blipFills'; print('OK — embedded icons' )"</code></div>
 
     <div class="test-result" data-test="8"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -429,9 +428,9 @@ Layout: 16x9. Icon color: purple "7C3AED". Icon size: 0.5" × 0.5". Cards evenly
     <h3>Presentation with Speaker Notes <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: addNotes, notes XML structure, per-slide notes content</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-notes.js</code> → <code>trash/test-notes.pptx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-notes.js</code> → <code>test-notes.pptx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>trash/create-notes.js</code> that creates <code>trash/test-notes.pptx</code> — a 3-slide deck where each slide has speaker notes:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a PptxGenJS script at <code>create-notes.js</code> that creates <code>test-notes.pptx</code> — a 3-slide deck where each slide has speaker notes:
 
 <strong>Slide 1 — "Introduction"</strong> (title slide)
 - Bold title "Aperio Overview", subtitle "Personal Memory for AI"
@@ -456,7 +455,7 @@ Use <code>slide.addNotes("...")</code> to attach notes to each slide. Layout: 16
       <li>Are there 3 slides with distinct notes?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js trash/test-notes.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-notes.pptx'); notes=[f for f in z.namelist() if 'notesSlide' in f]; print('Notes files:',notes); assert len(notes)>=3, 'Need >=3 notes slides'; for n in notes: xml=z.read(n).decode(); assert 'context' in xml.lower() or 'slide' in xml.lower() or len(xml)>500, f'{n} seems empty'; print('OK — speaker notes present on all slides')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js ${S}test-notes.pptx</code><br><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('${S}test-notes.pptx'); notes=[f for f in z.namelist() if 'notesSlide' in f]; print('Notes files:',notes); assert len(notes)>=3, 'Need >=3 notes slides'; for n in notes: xml=z.read(n).decode(); assert 'context' in xml.lower() or 'slide' in xml.lower() or len(xml)>500, f'{n} seems empty'; print('OK — speaker notes present on all slides')"</code></div>
 
     <div class="test-result" data-test="9"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -467,31 +466,31 @@ Use <code>slide.addNotes("...")</code> to attach notes to each slide. Layout: 16
     <h3>Unpack → Edit → Clean → Repack <span class="diff-badge diff-hard">★★★★★</span></h3>
     <p class="test-probes">Probes: unpack workflow, XML editing, slide manipulation, pack workflow</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">Source + output &nbsp;(create <code>trash/test-source.pptx</code> first → edit → <code>trash/test-edited.pptx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">Source + output &nbsp;(create <code>test-source.pptx</code> first → edit → <code>test-edited.pptx</code>)</p>
 
     <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Demonstrate the full PPTX editing pipeline. Do the following steps in order:
 
 <strong>Step 1 — Create a source presentation</strong>
-Write a PptxGenJS script that creates <code>trash/test-source.pptx</code> with 4 slides:
+Write a PptxGenJS script that creates <code>test-source.pptx</code> with 4 slides:
 - Slide 1: Title "Quarterly Review" + subtitle "Q4 2025"
 - Slide 2: "Financial Summary" with a table (3 columns × 4 rows)
 - Slide 3: "Key Metrics" with 4 bullet points
 - Slide 4: "Next Steps" with 3 bullet points
 
 <strong>Step 2 — Unpack</strong>
-Run: <code>node skills/pptx/scripts/unpack.js trash/test-source.pptx trash/test-unpacked</code>
+Run: <code>node skills/pptx/scripts/unpack.js test-source.pptx test-unpacked</code>
 
 <strong>Step 3 — Edit XML</strong>
-Edit <code>trash/test-unpacked/ppt/slides/slide1.xml</code> to change the title from "Quarterly Review" to "Annual Review 2025" (find and replace the text content).
+Edit <code>test-unpacked/ppt/slides/slide1.xml</code> to change the title from "Quarterly Review" to "Annual Review 2025" (find and replace the text content).
 
 <strong>Step 4 — Reorder slides</strong>
-Edit <code>trash/test-unpacked/ppt/presentation.xml</code> to move the last slide (Next Steps) to the second position. Adjust the order in <code>&lt;p:sldIdLst&gt;</code>.
+Edit <code>test-unpacked/ppt/presentation.xml</code> to move the last slide (Next Steps) to the second position. Adjust the order in <code>&lt;p:sldIdLst&gt;</code>.
 
 <strong>Step 5 — Clean &amp; Pack</strong>
-Run: <code>node skills/pptx/scripts/clean.js trash/test-unpacked</code>
-Then: <code>node skills/pptx/scripts/pack.js trash/test-unpacked trash/test-edited.pptx</code>
+Run: <code>node skills/pptx/scripts/clean.js test-unpacked</code>
+Then: <code>node skills/pptx/scripts/pack.js test-unpacked test-edited.pptx</code>
 
-<strong>Verify</strong> with <code>node skills/pptx/scripts/verify.js trash/test-edited.pptx</code> and <code>node skills/pptx/scripts/read.js trash/test-edited.pptx</code> to confirm the title change and reorder.</div>
+<strong>Verify</strong> with <code>node skills/pptx/scripts/verify.js test-edited.pptx</code> and <code>node skills/pptx/scripts/read.js test-edited.pptx</code> to confirm the title change and reorder.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -502,7 +501,7 @@ Then: <code>node skills/pptx/scripts/pack.js trash/test-unpacked trash/test-edit
       <li>Does the output open without corruption?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js trash/test-edited.pptx</code><br><br><code>node -e "require('skills/pptx/scripts/read')('trash/test-edited.pptx').then(t=>{const hasAnnual=t.includes('Annual');const slide2=t.split('Slide')[3]||'';const hasNextSteps=slide2.includes('Next Steps');console.log('Contains Annual:',hasAnnual,'Slide 2 is Next Steps:',hasNextSteps);process.exit(hasAnnual&&hasNextSteps?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node skills/pptx/scripts/verify.js ${S}test-edited.pptx</code><br><br><code>T=$(node skills/pptx/scripts/read.js ${S}test-edited.pptx); echo "$T" | grep -q Annual && echo "$T" | awk '/^## Slide 2$/{f=1;next} /^## Slide/{f=0} f' | grep -q "Next Steps" && echo "OK — Annual title, Next Steps is slide 2" || echo "FAIL"</code></div>
 
     <div class="test-result" data-test="10"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -516,7 +515,7 @@ Then: <code>node skills/pptx/scripts/pack.js trash/test-unpacked trash/test-edit
     <table class="scoring-table">
       <thead><tr><th>Signal</th><th style="width:140px">0 = fail</th><th style="width:140px">1 = pass</th></tr></thead>
       <tbody>
-        <tr><td>File created at correct path</td><td>wrong path / wrong format / script error</td><td>correct <code>trash/test-*.pptx</code></td></tr>
+        <tr><td>File created at correct path</td><td>wrong path / wrong format / script error</td><td>correct <code>test-*.pptx</code> in the chat workspace</td></tr>
         <tr><td>Verify command passes</td><td>verify.js reports errors, placeholders > 0, or missing file</td><td>green with expected slide count</td></tr>
         <tr><td>Follows PPTX conventions</td><td>"#" in hex colors, unicode bullets, 8-char hex with opacity</td><td>clean colors, proper bullets, correct opacity</td></tr>
         <tr><td>Uses correct API for the task</td><td>wrong chart type, no ImageRun type, missing breakLine</td><td>correct PptxGenJS API per task</td></tr>
@@ -529,7 +528,7 @@ Then: <code>node skills/pptx/scripts/pack.js trash/test-unpacked trash/test-edit
 <!-- ── Scorecard ─────────────────────────────────────────────── -->
 <section class="section" id="scorecard" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">Scorecard</h2><p class="reveal mg-desc">Results fill in automatically as you click the buttons above.</p>
   <div class="reveal" style="display:flex;gap:30px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
-    <label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. Gemma 4 12B" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
+    <label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. gemma-4-E4B-it-qat" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
     <label style="font-size:.9rem;"><strong>Date:</strong> <input type="text" id="testDate" placeholder="e.g. 2026-07-22" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:160px;"></label>
   </div>
   <div class="scorecard-wrap reveal"><div class="print-bar"><button class="btn-print" onclick="window.print()"><i class="bi bi-printer"></i> Print Scorecard</button></div>
@@ -611,7 +610,7 @@ Then: <code>node skills/pptx/scripts/pack.js trash/test-unpacked trash/test-edit
     <a href="docx-skills.html"><span class="mt-next-t">← DOCX Skills</span><span class="mt-next-d">Test Word document generation with styles and tracked changes.</span></a>
     <a href="xlsx-skills.html"><span class="mt-next-t">← XLSX Skills</span><span class="mt-next-d">Test spreadsheet generation with formulas and conventions.</span></a>
     <a href="../guides.html#evaluate"><span class="mt-next-t">All suites →</span><span class="mt-next-d">Back to all evaluation suites.</span></a>
-    <a href="../exam/capability-exam.html"><span class="mt-next-t">Next → Capability Exam</span><span class="mt-next-d">The full system benchmark — 65+ drills across every tool category.</span></a>
+    <a href="../exam/capability-exam.html"><span class="mt-next-t">Next → Capability Exam</span><span class="mt-next-d">The full system benchmark — 129 drills across every tool category.</span></a>
   </div>
 </div></section>
 

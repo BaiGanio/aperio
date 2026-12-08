@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <title>Aperio | Gemma 4 e4B — tool calling in a tiny model</title>
-  <meta name="description" content="Gemma 4 e4B inside Aperio — the 4B model that breaks the rule and uses tools, in under 3 GB. Hardware and hands-on tasks scaled to its real, slightly-fragile capability." />
+  <meta name="description" content="Gemma 4 e4B inside Aperio — the default local model, a 4B that uses tools and reads images, in about 4 GB. Hardware and hands-on tasks scaled to its real, slightly-fragile capability." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -38,8 +38,8 @@
   <div class="section-inner">
     <a href="../guides.html#compare" class="mt-back reveal">← All models</a>
     <div class="eyebrow reveal" style="margin-top:14px">Google · 4B · Local</div>
-    <h1 class="section-heading reveal">Gemma 4 e4B <span class="tier-pill tier-tools">tools · the rule-breaker</span></h1>
-    <p class="lead-text reveal">Every other 4B model is chat-only — tool calling normally needs 7–8B. Google's "efficient" e4B breaks that rule: it uses Aperio's memory, files and web in under 3 GB of RAM. Not bulletproof, but genuinely capable for its size.</p>
+    <h1 class="section-heading reveal">Gemma 4 e4B <span class="tier-pill tier-tools">tools + vision · the default</span></h1>
+    <p class="lead-text reveal">Aperio's default local model. Most 4B models fumble tool calls — reliable tool use normally needs 7–8B. Google's "efficient" e4B breaks that rule: it uses Aperio's memory, files and web, and reads images, in about 4 GB of RAM. Not bulletproof, but genuinely capable for its size.</p>
   </div>
 </section>
 
@@ -48,9 +48,9 @@
     <dl class="mt-glance glance-amber reveal">
       <div><dt>Size</dt><dd>4B (efficient)</dd></div>
       <div><dt>Comfortable RAM</dt><dd>8 GB</dd></div>
-      <div><dt>Memory used</dt><dd>~2.5–3 GB</dd></div>
+      <div><dt>Memory used</dt><dd>~4 GB + context</dd></div>
       <div><dt>Tool calling</dt><dd class="ok">~75% — works, retry sometimes</dd></div>
-      <div><dt>Best for</dt><dd>Tools on minimal hardware; a light second model</dd></div>
+      <div><dt>Best for</dt><dd>Tools and images on minimal hardware</dd></div>
       <div><dt>Avoid if</dt><dd>You need 3+ tool chains or rock-solid reliability</dd></div>
     </dl>
     <p class="reveal mg-desc">New here? The <a href="../guides.html#concepts">two-minute concepts primer</a> explains parameters, tool calling and the rest — they apply to every model, so they aren't repeated here.</p>
@@ -60,14 +60,14 @@
 <section class="section" id="hardware" style="padding:20px 0">
   <div class="section-inner">
     <h2 class="reveal">Hardware</h2>
-    <p class="reveal mg-desc">The lightest tool-capable model there is. It runs comfortably where a full 8B model won't fit, which is the whole reason to choose it.</p>
+    <p class="reveal mg-desc">One of the lightest models that uses tools well. It runs comfortably where a full 8B model won't fit, which is the whole reason to choose it.</p>
     <ul class="mt-hw reveal">
-      <li><span class="mt-hw-tag">Apple Silicon · 8 GB+</span>Even a base M1 MacBook Air runs it at full speed. On 16–32 GB machines it's barely a blip — light enough to run alongside a bigger model.</li>
+      <li><span class="mt-hw-tag">Apple Silicon · 8 GB+</span>Even a base M1 MacBook Air runs it at full speed. On 16–32 GB machines it's barely a blip — light enough to run alongside a bigger model — Aperio does exactly that to describe images when your main model can't see.</li>
       <li><span class="mt-hw-tag">PC · NVIDIA GPU, 4 GB+ VRAM</span>A GTX 1050 Ti 4 GB handles it; an RTX 2060 is more than enough.</li>
       <li><span class="mt-hw-tag">PC · CPU only</span>Snappy even without a GPU — roughly 15–25 words/sec on a recent i5 or Ryzen 5.</li>
     </ul>
-    <p class="reveal">Give it room for conversation in <code>.env</code>:</p>
-    <div class="mt-env reveal">LLAMACPP_CTX=32768</div>
+    <p class="reveal">Aperio serves a 32K-token window by default. To change it, set this in <code>.env</code> (bigger costs more RAM):</p>
+    <div class="mt-env reveal">LLAMACPP_SERVE_CTX=32768</div>
   </div>
 </section>
 
@@ -106,7 +106,7 @@
 
     <div class="feat-card reveal mg-card">
       <h3>4 · Reach past its training cutoff</h3>
-      <p class="mg-desc">Its knowledge is frozen (~mid-2025), but unlike the chat-only 4B models it can fetch the live web.</p>
+      <p class="mg-desc">Its knowledge is frozen (~mid-2025), but unlike most 4B models it reliably fetches the live web.</p>
       <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Search the web and tell me who won the most recent FIFA World Cup, with the year and the source.</div>
       <div class="mg-row mg-good"><span class="mg-tag">✅ Good</span><span class="mg-txt">It uses <code>fetch_url</code>, returns the current answer and a source.</span></div>
       <div class="mg-row mg-bad"><span class="mg-tag">❌ The wall</span><span class="mg-txt">It answers from stale memory without fetching. Retry: <em>"Use the web fetch tool to look it up."</em></span></div>
@@ -118,11 +118,11 @@
 <section class="section" id="verdict" style="padding:20px 0 60px">
   <div class="section-inner">
     <h2 class="reveal">The verdict</h2>
-    <p class="reveal">Gemma 4 e4B is impressive engineering: real tool calling at a fraction of the usual memory cost. Choose it when you want memory and file access but can't fit a full 8B model, or want a light second model for background jobs. Just budget for the occasional retry — at 4B, tool calling works most of the time, not every time.</p>
+    <p class="reveal">Gemma 4 e4B is impressive engineering: real tool calling at a fraction of the usual memory cost. That's why it's Aperio's default: memory, files and images on machines that can't fit a full 8B model. Just budget for the occasional retry — at 4B, tool calling works most of the time, not every time.</p>
     <h3 class="reveal" style="margin-top:28px">Where to go next</h3>
     <div class="mt-next reveal">
       <a href="model-llama3.1-8b.html"><span class="mt-next-t">More reliable? → Llama 3.1 8B</span><span class="mt-next-d">~85% tool reliability and 2–3 tool chains, at 16 GB.</span></a>
-      <a href="model-small-local.html"><span class="mt-next-t">Just chatting? → Small models</span><span class="mt-next-d">If you don't need tools, the chat-only 4B models are lighter still.</span></a>
+      <a href="model-small-local.html"><span class="mt-next-t">Just chatting? → Small models</span><span class="mt-next-d">If you don't need tools, the small 3–4B models are lighter still.</span></a>
       <a href="../guides.html#compare"><span class="mt-next-t">Compare everything →</span><span class="mt-next-d">The full lineup in one table.</span></a>
     </div>
   </div>

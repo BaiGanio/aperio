@@ -69,7 +69,7 @@ Aperio's memory lives in one file on your computer. Back it up before you reinst
 
 <blockquote class="snag"><p><strong>I can't find the file.</strong> It's saved in your own user folder — on macOS/Linux that's the one a new terminal opens in; on Windows, it's your own user folder, inside the Users folder on your <code>C:</code> drive. Search your file browser for "aperio-export" if you're still not sure.</p></blockquote>
 
-<div class="note-box"><span class="label">Worth knowing</span>Uninstalling Aperio removes its memory database along with everything else it installed. Back up first if you plan to uninstall, reinstall, or move to a new computer.</div>
+<div class="note-box"><span class="label">Worth knowing</span>Uninstalling Aperio removes its memory database along with its engine and logs. Back up first if you plan to uninstall, reinstall, or move to a new computer.</div>
 
 <div class="next-link"><span class="label">Next</span>Restore a backup</div>
 
@@ -89,7 +89,7 @@ Reinstalled Aperio, or set it up on a different computer? Point it at your backu
 
 <blockquote class="snag"><p><strong>A restored memory doesn't turn up in search yet.</strong> Aperio finishes making restored memories searchable in the background — wait a few minutes and search again.</p></blockquote>
 
-<div class="note-box"><span class="label">Worth knowing</span>Restoring is safe to run more than once — Aperio matches memories and wiki pages by their own ID, so nothing gets duplicated.</div>
+<div class="note-box"><span class="label">Worth knowing</span>Restoring is safe to run more than once — Aperio matches memories by their ID and wiki pages by their short name, so nothing gets duplicated.</div>
 
 You've now marked what should stay private, backed up everything Aperio remembers, and proven you can bring it back. However you use Aperio from here, your memories are yours to keep — and now, yours to protect.
 
@@ -99,12 +99,12 @@ You've now marked what should stay private, backed up everything Aperio remember
 
 <p class="promise">After this page, Aperio and everything it installed are gone from your computer — except the parts you choose to keep.</p>
 
-Everything Aperio installs is contained in its own folder, except Node.js. Back up your memories first (Part 2) if you plan to reinstall or move to a new computer.
+Most of what Aperio installs lives in its own folder. Node.js, the Desktop launcher, and the AI model live outside it — see the table below. Back up your memories first (Part 2) if you plan to reinstall or move to a new computer.
 
 <ol class="steps">
 <li><strong>Windows:</strong> double-click <code>uninstall.bat</code> in the Aperio folder.</li>
 <li><strong>macOS / Linux:</strong> run <code>bash uninstall.sh</code> in the Aperio folder.</li>
-<li>The uninstaller stops the server, removes Aperio's engine, dependencies, database, and logs, and deletes the Desktop launcher. It offers to also delete the downloaded AI model.</li>
+<li>The uninstaller stops the server, removes Aperio's engine, dependencies, database, and logs, and deletes the Desktop launcher. It leaves the downloaded AI model in place, since other tools can share it; on macOS and Linux it prints the command to delete it yourself.</li>
 <li>Delete the Aperio folder itself once the uninstaller finishes.</li>
 </ol>
 
@@ -115,10 +115,11 @@ Everything Aperio installs is contained in its own folder, except Node.js. Back 
 <thead><tr><th>Thing</th><th>Where</th><th>Removed by uninstaller?</th></tr></thead>
 <tbody>
 <tr><td>llama.cpp engine</td><td>Inside the app folder</td><td>Yes</td></tr>
-<tr><td>AI model</td><td>Shared Hugging Face cache, outside the app folder</td><td>Offered, not automatic — shared with other tools</td></tr>
+<tr><td>AI model</td><td>Shared Hugging Face cache, outside the app folder</td><td>No — shared with other tools; macOS and Linux print a delete command</td></tr>
 <tr><td>Dependencies</td><td>Inside the app folder</td><td>Yes</td></tr>
 <tr><td>Memory database, logs, settings</td><td>Inside the app folder</td><td>Yes</td></tr>
-<tr><td>Node.js</td><td>System-wide</td><td>No — kept in case you use it elsewhere</td></tr>
+<tr><td>Desktop launcher</td><td>Your Desktop</td><td>Yes</td></tr>
+<tr><td>Node.js</td><td>System-wide (Windows), or your user's <code>~/.nvm</code> (macOS, Linux)</td><td>No — kept in case you use it elsewhere</td></tr>
 </tbody>
 </table>
 

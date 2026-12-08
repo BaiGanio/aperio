@@ -46,7 +46,7 @@ npm run start:local</code></pre>
 
 <blockquote class="snag"><p><strong>A command isn't recognized.</strong> Reinstall Node.js from nodejs.org — it also installs <code>npm</code>. On Windows, install <a href="https://git-scm.com/downloads">Git</a> separately if <code>git</code> isn't found; macOS and Linux usually already have it.</p></blockquote>
 
-<div class="note-box"><span class="label">Worth knowing</span>Both installs are the same Aperio — Aperio-lite is just this same source code, packaged with the setup steps done for you.</div>
+<div class="note-box"><span class="label">Worth knowing</span>Both installs are the same Aperio. Aperio-lite runs this same code in lite mode, which hides the developer panels; <code>start:local</code> shows everything.</div>
 
 <div class="next-link"><span class="label">Next</span>Run it on a server</div>
 
@@ -63,7 +63,7 @@ By default, Aperio only answers your own computer, for safety. Opening it up to 
 <pre><code>HOST=0.0.0.0
 APERIO_ALLOWED_HOSTS=192.168.1.42</code></pre>
 </li>
-<li>Restart Aperio: stop it (close the START window, or <code>Ctrl+C</code> in its terminal) and start it again.</li>
+<li>Restart Aperio: stop it (<strong>Quit Aperio</strong> in the app's power menu, or <code>Ctrl+C</code> in its terminal) and start it again.</li>
 <li>On another device connected to the <strong>same network</strong>, open <code>http://192.168.1.42:31337</code> in a browser, using your own address and port.</li>
 </ol>
 

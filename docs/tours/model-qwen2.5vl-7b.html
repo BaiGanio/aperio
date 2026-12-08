@@ -66,16 +66,14 @@
     <h2 class="reveal">Hardware &amp; setup</h2>
     <p class="reveal mg-desc">As a single model, its needs match Llama 3.1 8B. Image processing adds a little overhead, so descriptions come back slightly slower than plain chat.</p>
     <ul class="mt-hw reveal">
-      <li><span class="mt-hw-tag">Apple Silicon · 16 GB+</span>Fits in GPU-accessible memory with headroom. On 32 GB you can run it <em>alongside</em> a stronger chat model (see below).</li>
-      <li><span class="mt-hw-tag">PC · NVIDIA GPU, 8 GB+ VRAM</span>An RTX 2070 / 3060 or better. A second model needs extra VRAM or system RAM.</li>
+      <li><span class="mt-hw-tag">Apple Silicon · 16 GB+</span>Fits in GPU-accessible memory with headroom. On 32 GB there is room to spare.</li>
+      <li><span class="mt-hw-tag">PC · NVIDIA GPU, 8 GB+ VRAM</span>An RTX 2070 / 3060 or better.</li>
       <li><span class="mt-hw-tag">PC · CPU only</span>Works at ~5–10 words/sec; expect a touch slower when describing images.</li>
     </ul>
 
     <div class="mt-note reveal">
-      <strong>Two ways to run it.</strong> Either as your <em>only</em> model (it both chats and sees), or as a <em>dedicated vision model</em> beside a stronger chat model — Aperio routes image tasks to the VL model automatically. The second needs enough RAM for both (32 GB+). In <code>.env</code>:
-      <div class="mt-env" style="margin-bottom:0">LLAMACPP_CTX=32768
-LLAMACPP_MODEL=ggml-org/gemma-4-12B-it-GGUF:Q4_K_M       # your preferred chat model
-LLAMACPP_VLM_MODEL=ggml-org/Qwen2.5-VL-7B-Instruct-GGUF  # used only for images</div>
+      <strong>How to run it.</strong> Set it as your main model — it both chats and sees. There is no separate vision-model setting any more: when your main model can't see, Aperio describes images with its default, Gemma 4 E4B, on its own. In <code>.env</code>:
+      <div class="mt-env" style="margin-bottom:0">LLAMACPP_MODEL=ggml-org/Qwen2.5-VL-7B-Instruct-GGUF</div>
     </div>
   </div>
 </section>
@@ -91,7 +89,7 @@ LLAMACPP_VLM_MODEL=ggml-org/Qwen2.5-VL-7B-Instruct-GGUF  # used only for images<
       <div class="mg-prompt"><span class="mg-prompt-label">Paste this (with an image attached)</span>Describe this image in detail. What do you see? Be specific about objects, colours, layout, and anything that stands out.</div>
       <div class="mg-row mg-good"><span class="mg-tag">✅ Good</span><span class="mg-txt">A concrete description that feels like someone narrating over your shoulder — "a red ceramic mug to the left of a silver laptop" — not vague "some objects on a surface". It picks up details you might have missed.</span></div>
       <div class="mg-row mg-bad"><span class="mg-tag">❌ The wall</span><span class="mg-txt">A vague, generic description. Usually means a blurry or dark image — try a clearer, well-lit one with recognisable objects.</span></div>
-      <div class="mg-row mg-means"><span class="mg-tag">→ Means</span><span class="mg-txt">Your AI can see. Every other model in the lineup is text-only; this one isn't.</span></div>
+      <div class="mg-row mg-means"><span class="mg-tag">→ Means</span><span class="mg-txt">Your AI can see. Many local models are text-only; this one, like Aperio's default Gemma 4 E4B, isn't.</span></div>
     </div>
 
     <div class="feat-card reveal mg-card">
@@ -117,7 +115,7 @@ LLAMACPP_VLM_MODEL=ggml-org/Qwen2.5-VL-7B-Instruct-GGUF  # used only for images<
       <p class="mg-desc">Combines sight with tool calling — the model seeing your space, remembering it, and writing it up.</p>
       <div class="mg-prompt"><span class="mg-prompt-label">Paste this (with a photo of your desk/room)</span>Here's a photo of my workspace. Please: (1) describe it in detail; (2) remember this as my current setup; (3) write a wiki article called "My Workspace" with the description and three layout improvements based on what you see.</div>
       <div class="mg-row mg-good"><span class="mg-tag">✅ Good</span><span class="mg-txt">Strong description, then it calls <code>remember</code> and <code>wiki_write</code>. The vision part is reliable; the tool part is ~85% like Llama 3.1 8B — a retry is occasionally needed.</span></div>
-      <div class="mg-row mg-bad"><span class="mg-tag">❌ The wall</span><span class="mg-txt">It describes the photo but skips a tool step. Retry naming the tool, or pair it with a stronger chat model (above).</span></div>
+      <div class="mg-row mg-bad"><span class="mg-tag">❌ The wall</span><span class="mg-txt">It describes the photo but skips a tool step. Retry naming the tool, or split the request into two prompts.</span></div>
       <div class="mg-row mg-means"><span class="mg-tag">→ Means</span><span class="mg-txt">It can act on what it sees — the suggestions, grounded in your actual space, are the payoff.</span></div>
     </div>
   </div>
@@ -126,10 +124,10 @@ LLAMACPP_VLM_MODEL=ggml-org/Qwen2.5-VL-7B-Instruct-GGUF  # used only for images<
 <section class="section" id="verdict" style="padding:20px 0 60px">
   <div class="section-inner">
     <h2 class="reveal">The verdict</h2>
-    <p class="reveal">Qwen2.5VL 7B isn't the strongest text model or the most reliable tool user — but it does something none of the others can: it sees. Choose it if you regularly work with photos, screenshots, or documents. For the best of both worlds, pair it as a dedicated vision model alongside <a href="model-gemma4-12b.html">Gemma 4 12B</a> or <a href="model-qwen3-30b-a3b.html">Qwen3 30B-A3B</a> (needs 32 GB+).</p>
+    <p class="reveal">Qwen2.5VL 7B isn't the strongest text model or the most reliable tool user — but it sees. Choose it if you regularly work with photos, screenshots, or documents. Prefer a stronger text model like <a href="model-gemma4-12b.html">Gemma 4 12B</a> or <a href="model-qwen3-30b-a3b.html">Qwen3 30B-A3B</a>? You keep images: Aperio describes them with Gemma 4 E4B.</p>
     <h3 class="reveal" style="margin-top:28px">Where to go next</h3>
     <div class="mt-next reveal">
-      <a href="model-gemma4-12b.html"><span class="mt-next-t">Stronger chat partner → Gemma 4 12B</span><span class="mt-next-d">Pair the two, or use 12B alone for text-heavy work.</span></a>
+      <a href="model-gemma4-12b.html"><span class="mt-next-t">Stronger chat partner → Gemma 4 12B</span><span class="mt-next-d">For text-heavy work; Gemma 4 E4B handles its images.</span></a>
       <a href="model-llama3.1-8b.html"><span class="mt-next-t">Text-only at 16 GB → Llama 3.1 8B</span><span class="mt-next-d">Same tier, no vision, similar tool reliability.</span></a>
       <a href="../guides.html#compare"><span class="mt-next-t">Compare everything →</span><span class="mt-next-d">The full lineup in one table.</span></a>
     </div>

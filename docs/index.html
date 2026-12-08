@@ -149,10 +149,10 @@
           <span class="t-title" data-i18n="terminal_title">aperio — local · private · yours</span>
         </div>
         <div class="terminal-body">
-          <div><img class="t-mascot" src="assets/mascot/head-64.webp" alt="" aria-hidden="true" width="18" height="18" /> <span class="t-out" data-i18n="terminal_provider">Provider: llama.cpp (qwen3:4b)</span></div>
+          <div><img class="t-mascot" src="assets/mascot/head-64.webp" alt="" aria-hidden="true" width="18" height="18" /> <span class="t-out" data-i18n="terminal_provider">Provider: llama.cpp (gemma-4-E4B-it-qat)</span></div>
           <div><span class="t-ok">✅</span> <span class="t-out" data-i18n="terminal_db_connected">Connected to Aperio database</span></div>
-          <div><span class="t-ok">✅</span> <span class="t-out" data-i18n="terminal_semantic_ready">pgvector enabled — semantic search active (16/16 memories embedded)</span></div>
-          <div><span class="t-ok">🧠</span> <span class="t-out" data-i18n="terminal_mcp_running">Aperio MCP server v2.0 running</span></div>
+          <div><span class="t-ok">✅</span> <span class="t-out" data-i18n="terminal_semantic_ready">Embeddings available (16/16 memories) — semantic search active</span></div>
+          <div><span class="t-ok">🧠</span> <span class="t-out" data-i18n="terminal_mcp_running">Aperio MCP server running</span></div>
           <div><span class="t-ok">✅</span> <span class="t-out" data-i18n="terminal_mcp_connected">MCP server connected</span></div>
           <div>&nbsp;</div>
           <div><span class="t-prompt" data-i18n="terminal_you">You</span> <span class="t-out">›</span> <span class="t-cmd" data-i18n="terminal_query">what's my preferred stack?</span></div>
@@ -176,7 +176,7 @@
 <!-- ── Stats ───────────────────────────────────────────────────── -->
 <div class="stats-bar z1">
   <div class="stats-inner">
-    <div class="stat reveal"><div class="stat-num">54</div><div class="stat-lbl" data-i18n="stat_mcp_tools">MCP Tools</div></div>
+    <div class="stat reveal"><div class="stat-num">74</div><div class="stat-lbl" data-i18n="stat_mcp_tools">MCP Tools</div></div>
     <div class="stat reveal" style="transition-delay:.08s"><div class="stat-num">9</div><div class="stat-lbl" data-i18n="stat_memory_types">Memory Types</div></div>
     <div class="stat reveal" style="transition-delay:.16s"><div class="stat-num">0</div><div class="stat-lbl" data-i18n="stat_api_keys">API Keys Required</div></div>
     <div class="stat reveal" style="transition-delay:.24s"><div class="stat-num">$0</div><div class="stat-lbl" data-i18n="stat_vendor_lock">Vendor Lock-in</div></div>
@@ -193,7 +193,7 @@
       <div class="feat-card reveal">
         <div class="feat-icon"><i class="bi bi-database-fill-check"></i></div>
         <div class="feat-title" data-i18n="feat_memory_title">Persistent Memory</div>
-        <p class="feat-desc" data-i18n="feat_memory_desc">Your memories survive every conversation, every tool, every session. 9 structured types keep things organized — facts, preferences, decisions, solutions and more. Three sensitivity tiers keep your private data safe: tier 1 shared as-is, tier 2 PII-redacted on cloud, tier 3 never leaves your machine.</p>
+        <p class="feat-desc" data-i18n="feat_memory_desc">Your memories survive every conversation, every tool, every session. 9 structured types keep things organized — facts, preferences, decisions, solutions and more. Three sensitivity tiers keep your private data safe: tier 1 shared as-is, tier 2 withheld from cloud models by default (or sent PII-redacted), tier 3 never leaves your machine.</p>
       </div>
       <div class="feat-card reveal" style="transition-delay:.04s">
         <div class="feat-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
@@ -208,7 +208,7 @@
       <div class="feat-card reveal" style="transition-delay:.14s">
         <div class="feat-icon"><i class="bi bi-plug-fill"></i></div>
         <div class="feat-title" data-i18n="feat_mcp_title">MCP Native</div>
-        <p class="feat-desc" data-i18n="feat_mcp_desc">One brain shared across every agent. Claude, Cursor, Windsurf — all connect to the same Postgres database through the MCP protocol.</p>
+        <p class="feat-desc" data-i18n="feat_mcp_desc">One brain shared across every agent. Claude, Cursor, Windsurf — all connect to the same database through the MCP protocol.</p>
       </div>
       <div class="feat-card reveal" style="transition-delay:.05s">
         <div class="feat-icon"><i class="bi bi-lightning-charge-fill"></i></div>
@@ -218,7 +218,7 @@
       <div class="feat-card reveal" style="transition-delay:.12s">
         <div class="feat-icon"><i class="bi bi-box-fill"></i></div>
         <div class="feat-title" data-i18n="feat_local_title">Local by Default</div>
-        <p class="feat-desc" data-i18n="feat_local_desc">Runs fully on your machine with llama.cpp — free, private, offline-capable. Switch to Claude with one env variable when you need more power.</p>
+        <p class="feat-desc" data-i18n="feat_local_desc">Runs fully on your machine with llama.cpp — free, private, offline-capable. Switch to a cloud model in Settings when you need more power.</p>
       </div>
       <div class="feat-card reveal" style="transition-delay:.19s">
         <div class="feat-icon"><i class="bi bi-eraser-fill"></i></div>
@@ -228,7 +228,7 @@
       <div class="feat-card reveal" style="transition-delay:.24s">
         <div class="feat-icon"><i class="bi bi-robot"></i></div>
         <div class="feat-title" data-i18n="feat_reason_title">Reasoning Models</div>
-        <p class="feat-desc" data-i18n="feat_reason_desc">Native support for thinking models like qwen3, gemma4 and llama3 — and cloud models reason out of the box. A collapsible reasoning bubble shows the model's thought process live. Toggle it on or off anytime.</p>
+        <p class="feat-desc" data-i18n="feat_reason_desc">Native support for thinking models like qwen3, gemma4 and Ornith — and cloud models reason out of the box. A collapsible reasoning bubble shows the model's thought process live. Toggle it on or off anytime.</p>
       </div>
       <div class="feat-card reveal" style="transition-delay:.26s">
         <div class="feat-icon"><i class="bi bi-chat-square-quote-fill"></i></div>
@@ -239,7 +239,7 @@
       <div class="feat-card reveal" style="transition-delay:.27s">
         <div class="feat-icon"><i class="bi bi-database-fill"></i></div>
         <div class="feat-title"><a href="tours/databases.html" style="color:inherit;text-decoration:none" data-i18n="feat_database_title">Talk to Your Database</a></div>
-        <p class="feat-desc" data-i18n="feat_database_desc">Connect SQLite, Postgres or MySQL and ask in plain English. Aperio writes the SQL — reads run instantly, and any change to your data asks you to confirm first.</p>
+        <p class="feat-desc" data-i18n="feat_database_desc">Connect SQLite, Postgres, MySQL or SQL Server and ask in plain English. Aperio writes the SQL — reads run instantly, and any change to your data asks you to confirm first.</p>
         <a href="tours/databases.html" class="feat-link" data-i18n="learn_more">learn more...</a>
       </div>
       <div class="feat-card reveal" style="transition-delay:.28s">
@@ -256,7 +256,7 @@
   <div class="section-inner wide">
     <div class="eyebrow reveal" data-i18n="arch_eyebrow">Architecture</div>
     <h2 class="section-heading reveal" data-i18n="arch_h2">Simple stack. Serious power.</h2>
-    <p class="lead-text reveal" data-i18n="arch_lead">One database. One MCP server. Two AI providers. Your brain is just a Postgres table with vectors.</p>
+    <p class="lead-text reveal" data-i18n="arch_lead">One database. One MCP server. Six AI providers. Your brain is just a table with vectors — SQLite by default, Postgres if you prefer.</p>
     <div class="arch-card reveal">
       <div class="arch-header"><i class="bi bi-diagram-3 me-1"></i> <span data-i18n="arch_header">aperio / system architecture</span></div>
       <div class="arch-body">
@@ -265,9 +265,9 @@
           <div class="arch-connector">↕ WebSocket</div>
           <div class="arch-row"><span class="arch-icon">⚡</span><div><div class="arch-name" data-i18n="arch_server">Express Server</div><div class="arch-sub" data-i18n="arch_server_sub">server.js · agent loop</div></div></div>
           <div class="arch-connector">↕ stdio</div>
-          <div class="arch-row"><span class="arch-icon">🔧</span><div><div class="arch-name" data-i18n="arch_mcp">MCP Server</div><div class="arch-sub" data-i18n="arch_mcp_sub">mcp/index.js · 54 tools · 12 categories</div></div></div>
+          <div class="arch-row"><span class="arch-icon">🔧</span><div><div class="arch-name" data-i18n="arch_mcp">MCP Server</div><div class="arch-sub" data-i18n="arch_mcp_sub">mcp/index.js · 74 tools · 14 categories</div></div></div>
           <div class="arch-connector">↕</div>
-          <div class="arch-row"><span class="arch-icon">🐘</span><div><div class="arch-name">SQLite (default) · Postgres 16 + pgvector</div><div class="arch-sub" data-i18n="arch_postgres_sub">sqlite-vec · pgvector · HNSW index</div></div></div>
+          <div class="arch-row"><span class="arch-icon">🐘</span><div><div class="arch-name">SQLite (default) · Postgres 16 + pgvector</div><div class="arch-sub" data-i18n="arch_postgres_sub">sqlite-vec · pgvector + HNSW index</div></div></div>
           <div class="arch-connector">↕</div>
           <div class="arch-row"><span class="arch-icon">⬡</span><div><div class="arch-name" data-i18n="badge_local_embeddings">Local Embeddings</div><div class="arch-sub" data-i18n="arch_embeddings_sub">mxbai-embed-large-v1 · 1024 dims · zero external calls</div></div></div>
           <div class="arch-row"><span class="arch-icon">✦</span><div><div class="arch-name">Voyage AI</div><div class="arch-sub" data-i18n="arch_voyage_sub">optional · voyage-3 · 1024 dims · cloud upgrade</div></div></div>
@@ -295,10 +295,10 @@
 <section class="section" id="tools">
   <div class="section-inner wide">
     <div class="eyebrow reveal" data-i18n="tools_eyebrow">MCP Tools</div>
-    <h2 class="section-heading reveal" data-i18n="tools_h2">54 tools. One protocol.</h2>
+    <h2 class="section-heading reveal" data-i18n="tools_h2">74 tools. One protocol.</h2>
     <p class="lead-text reveal" data-i18n="tools_lead">Each one is available to any MCP-compatible agent (Claude, Cursor, Windsurf).</p>
 
-    <div class="tool-cat-label reveal"><i class="bi bi-database-fill-check"></i><span data-i18n="tools_cat_memory">Memory</span><span class="cat-count" data-i18n="tools_count_6">6 tools</span></div>
+    <div class="tool-cat-label reveal"><i class="bi bi-database-fill-check"></i><span data-i18n="tools_cat_memory">Memory</span><span class="cat-count" data-i18n="tools_count_7">7 tools</span></div>
     <div class="tools-grid">
       <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
         <div class="flip-inner">
@@ -496,7 +496,7 @@
       </div>
     </div>
 
-    <div class="tool-cat-label reveal"><i class="bi bi-files"></i><span data-i18n="tools_cat_files">Files</span><span class="cat-count" data-i18n="tools_count_9">9 tools</span></div>
+    <div class="tool-cat-label reveal"><i class="bi bi-files"></i><span data-i18n="tools_cat_files">Files</span><span class="cat-count" data-i18n="tools_count_10">10 tools</span></div>
     <div class="tools-grid">
       <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
         <div class="flip-inner">
@@ -671,7 +671,7 @@
       </div>
     </div>
 
-    <div class="tool-cat-label reveal"><i class="bi bi-book"></i><span data-i18n="tools_cat_wiki">Wiki</span><span class="cat-count" data-i18n="tools_count_4">4 tools</span></div>
+    <div class="tool-cat-label reveal"><i class="bi bi-book"></i><span data-i18n="tools_cat_wiki">Wiki</span><span class="cat-count" data-i18n="tools_count_5">5 tools</span></div>
     <div class="tools-grid">
       <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
         <div class="flip-inner">
@@ -751,7 +751,7 @@
       </div>
     </div>
 
-    <div class="tool-cat-label reveal"><i class="bi bi-code-slash"></i><span data-i18n="tools_cat_code_graph">Code Graph</span><span class="cat-count" data-i18n="tools_count_6">6 tools</span></div>
+    <div class="tool-cat-label reveal"><i class="bi bi-code-slash"></i><span data-i18n="tools_cat_code_graph">Code Graph</span><span class="cat-count" data-i18n="tools_count_9">9 tools</span></div>
     <div class="tools-grid">
       <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
         <div class="flip-inner">
@@ -869,7 +869,7 @@
       </div>
     </div>
 
-    <div class="tool-cat-label reveal"><i class="bi bi-file-earmark-richtext"></i><span data-i18n="tools_cat_doc_graph">Doc Graph</span><span class="cat-count" data-i18n="tools_count_5">5 tools</span></div>
+    <div class="tool-cat-label reveal"><i class="bi bi-file-earmark-richtext"></i><span data-i18n="tools_cat_doc_graph">Doc Graph</span><span class="cat-count" data-i18n="tools_count_7">7 tools</span></div>
     <div class="tools-grid">
       <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
         <div class="flip-inner">
@@ -977,7 +977,7 @@
               <i class="bi bi-filetype-js tool-icon"></i>
               <div class="chip-body">
                 <div class="tool-name">run_node_script</div>
-                <div class="tool-desc" data-i18n="tool_run_node_script_desc">Execute Node.js scripts in a sandbox</div>
+                <div class="tool-desc" data-i18n="tool_run_node_script_desc">Run a Node.js script file from an allowed folder</div>
               </div>
             </div>
             <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
@@ -996,7 +996,7 @@
               <i class="bi bi-filetype-py tool-icon"></i>
               <div class="chip-body">
                 <div class="tool-name">run_python_script</div>
-                <div class="tool-desc" data-i18n="tool_run_python_script_desc">Execute Python scripts in a sandbox</div>
+                <div class="tool-desc" data-i18n="tool_run_python_script_desc">Run a Python 3 script file from an allowed folder</div>
               </div>
             </div>
             <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
@@ -1015,7 +1015,7 @@
               <i class="bi bi-check-circle tool-icon"></i>
               <div class="chip-body">
                 <div class="tool-name">syntax_check</div>
-                <div class="tool-desc" data-i18n="tool_syntax_check_desc">Validate code syntax for supported languages</div>
+                <div class="tool-desc" data-i18n="tool_syntax_check_desc">Check a JavaScript file for syntax errors</div>
               </div>
             </div>
             <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
@@ -1034,7 +1034,7 @@
               <i class="bi bi-play-fill tool-icon"></i>
               <div class="chip-body">
                 <div class="tool-name">run_shell</div>
-                <div class="tool-desc" data-i18n="tool_run_shell_desc">Execute shell commands with output capture</div>
+                <div class="tool-desc" data-i18n="tool_run_shell_desc">Run allowlisted programs directly, no shell — off until APERIO_ENABLE_SHELL is on</div>
               </div>
             </div>
             <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
@@ -1099,7 +1099,7 @@
               <i class="bi bi-image-fill tool-icon"></i>
               <div class="chip-body">
                 <div class="tool-name">read_image</div>
-                <div class="tool-desc" data-i18n="tool_read_image_desc">Read and OCR-extract text from images</div>
+                <div class="tool-desc" data-i18n="tool_read_image_desc">Load an image from disk so the model can see it</div>
               </div>
             </div>
             <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
@@ -1151,7 +1151,7 @@
       </div>
     </div>
 
-    <div class="tool-cat-label reveal"><i class="bi bi-github"></i><span data-i18n="tools_cat_github">GitHub</span><span class="cat-count" data-i18n="tools_count_5">5 tools</span></div>
+    <div class="tool-cat-label reveal"><i class="bi bi-github"></i><span data-i18n="tools_cat_github">GitHub</span><span class="cat-count" data-i18n="tools_count_6">6 tools</span></div>
     <div class="tools-grid">
       <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
         <div class="flip-inner">
@@ -1292,7 +1292,7 @@
       </div>
     </div>
 
-    <div class="tool-cat-label reveal"><i class="bi bi-database-fill"></i><span data-i18n="tools_cat_database">Database</span><span class="cat-count" data-i18n="tools_count_4">4 tools</span></div>
+    <div class="tool-cat-label reveal"><i class="bi bi-database-fill"></i><span data-i18n="tools_cat_database">Database</span><span class="cat-count" data-i18n="tools_count_5">5 tools</span></div>
     <div class="tools-grid">
       <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
         <div class="flip-inner">
@@ -1493,7 +1493,7 @@
           </div>
         </div>
         <div>
-          <div class="arch-section-label">2. Seed team memories in 001_init.sql</div>
+          <div class="arch-section-label">2. Seed team memories</div>
           <div style="background:var(--bg-raised);border:1px solid var(--border);border-radius:0;padding:14px 16px;font-family:var(--font-mono);font-size:11px;color:var(--subtle);line-height:1.9;margin-top:10px;">
             <span style="color:var(--indigo)">INSERT INTO</span> memories (type, title, content)<br>
             <span style="color:var(--indigo)">VALUES</span><br>
@@ -1521,7 +1521,7 @@
       <div class="build-card reveal">
         <div class="build-tag" data-i18n="build_mem_tag">Memory Layer</div>
         <div class="build-title" data-i18n="build_mem_title">Custom Memory Types</div>
-        <p class="build-desc" data-i18n="build_mem_desc">The schema is yours to extend. Add new memory types, extra metadata columns, TTL logic, or per-project namespacing. Postgres gives you full flexibility.</p>
+        <p class="build-desc" data-i18n="build_mem_desc">The schema is yours to extend. Add new memory types, extra metadata columns, TTL logic, or per-project namespacing. SQLite and Postgres both give you full flexibility.</p>
         <div class="build-ideas">
           <span class="build-idea">mood_log</span>
           <span class="build-idea">habit_tracker</span>
@@ -1534,7 +1534,7 @@
       <div class="build-card reveal" style="transition-delay:.08s">
         <div class="build-tag" data-i18n="build_mcp_tag">MCP Layer</div>
         <div class="build-title" data-i18n="build_mcp_title">New MCP Tools</div>
-        <p class="build-desc" data-i18n-html="build_mcp_desc">Adding a tool is just a new entry in <code style="font-family:var(--font-mono);color:var(--indigo);font-size:12px">mcp/index.js</code>. Expose calendar access, email drafting, browser control — any action you want your agents to take.</p>
+        <p class="build-desc" data-i18n-html="build_mcp_desc">Adding a tool is a new module in <code style="font-family:var(--font-mono);color:var(--indigo);font-size:12px">mcp/tools/</code>, registered in <code style="font-family:var(--font-mono);color:var(--indigo);font-size:12px">mcp/index.js</code>. Expose calendar access, email drafting, browser control — any action you want your agents to take.</p>
         <div class="build-ideas">
           <span class="build-idea">calendar_tool</span>
           <span class="build-idea">send_email</span>
@@ -1547,7 +1547,7 @@
       <div class="build-card reveal" style="transition-delay:.04s">
         <div class="build-tag" data-i18n="build_ai_tag">AI Layer</div>
         <div class="build-title" data-i18n="build_ai_title">Swap the Embedding Model</div>
-        <p class="build-desc" data-i18n="build_ai_desc">mxbai-embed-large runs on-device via transformers by default — zero external calls. Swap in Voyage AI for higher quality, or drop in OpenAI, Cohere, or any provider with a vectors API.</p>
+        <p class="build-desc" data-i18n="build_ai_desc">mxbai-embed-large runs on-device via transformers by default — zero external calls. Swap in Voyage AI for higher quality, or add OpenAI, Cohere, or any provider with a vectors API in code.</p>
         <div class="build-ideas">
           <span class="build-idea">openai/text-embedding-3</span>
           <span class="build-idea">cohere-embed</span>
@@ -1558,7 +1558,7 @@
       <div class="build-card reveal" style="transition-delay:.12s">
         <div class="build-tag" data-i18n="build_ui_tag">UI Layer</div>
         <div class="build-title" data-i18n="build_ui_title">Replace or Extend the UI</div>
-        <p class="build-desc" data-i18n="build_ui_desc">The web interface is a standalone HTML file with WebSocket. Rip it out and build a VS Code extension, a mobile app, a CLI, a Chrome sidebar — the server API stays the same.</p>
+        <p class="build-desc" data-i18n="build_ui_desc">The web interface is plain HTML, CSS and JavaScript in public/, talking over WebSocket. Rip it out and build a VS Code extension, a mobile app, a CLI, a Chrome sidebar — the server API stays the same.</p>
         <div class="build-ideas">
           <span class="build-idea">vscode extension</span>
           <span class="build-idea">raycast plugin</span>
@@ -1582,7 +1582,7 @@
       <div class="build-card reveal" style="transition-delay:.10s">
         <div class="build-tag" data-i18n="build_team_tag">Team Layer</div>
         <div class="build-title" data-i18n="build_team_title">Team Shared Memory</div>
-        <p class="build-desc" data-i18n="build_team_desc">Since you own the database, Aperio scales from personal to team brain with two changes: update the system prompt to team context, seed team memories in 001_init.sql.</p>
+        <p class="build-desc" data-i18n="build_team_desc">Since you own the database, Aperio scales from personal to team brain with two changes: update the system prompt to team context, seed team memories.</p>
         <div class="build-ideas">
           <span class="build-idea">shared decisions</span>
           <span class="build-idea">project knowledge</span>
@@ -1650,7 +1650,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr><td data-i18n="compare_row_ownership">Data ownership</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_ownership">100% yours — own Postgres</span></td><td><span class="cross">✗</span> <span data-i18n="compare_cl_ownership">Vendor's servers</span></td></tr>
+          <tr><td data-i18n="compare_row_ownership">Data ownership</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_ownership">100% yours — your own database</span></td><td><span class="cross">✗</span> <span data-i18n="compare_cl_ownership">Vendor's servers</span></td></tr>
           <tr><td data-i18n="compare_row_cost">Monthly cost</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_cost">Free (self-hosted)</span></td><td><span class="cross">✗</span> <span data-i18n="compare_cl_cost">$20–100 / month</span></td></tr>
           <tr><td data-i18n="compare_row_local_ai">Local AI support</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_local_ai">llama.cpp built-in</span></td><td><span class="cross">✗</span> <span data-i18n="compare_cl_local_ai">Cloud only</span></td></tr>
           <tr><td data-i18n="compare_row_fs_tools">File system tools</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_fs_tools">read · write · append</span></td><td><span class="cross">✗</span> <span data-i18n="compare_cl_fs_tools">Not available</span></td></tr>
@@ -1698,7 +1698,7 @@
       <div class="step-card reveal">
         <div class="step-title"><i class="bi bi-mouse me-1"></i> <span data-i18n="setup_method_lite">1 · Aperio-lite</span></div>
         <div class="code-block" style="font-family:var(--font-sans);font-size:12.5px;line-height:1.9">
-          <div data-i18n-html="setup_method_lite_desc"><strong>No code, no terminal.</strong> Download → unzip → double-click. A browser wizard installs everything and picks a model that fits your machine.</div>
+          <div data-i18n-html="setup_method_lite_desc"><strong>No code, no terminal.</strong> Download → unzip → double-click. A browser wizard installs everything and downloads one curated model, or uses one you already have.</div>
           <div style="margin-top:8px"><a href="#aperio-lite" style="color:var(--accent);text-decoration:none;font-weight:500" data-i18n="setup_jump_lite">Jump to the lite guide →</a></div>
         </div>
       </div>
@@ -1741,7 +1741,7 @@
         <div class="step-title" data-i18n="step2_title">Ready for use .env.example in the project folder</div>
         <div class="code-block" style="position:relative">
           <div><span class="k">AI_PROVIDER</span>=<span class="v">llamacpp</span></div>
-          <div><span class="k">LLAMACPP_MODEL</span>=<span class="v">unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL</span></div>
+          <div><span class="k">LLAMACPP_MODEL</span>=<span class="v">unsloth/gemma-4-E4B-it-qat-GGUF:Q4_K_XL</span></div>
           <div><span class="k">EMBEDDING_PROVIDER</span>=<span class="v">transformers</span></div>
           <div><span class="c" data-i18n="setup_comment_db_detect"># DB_BACKEND auto-detects: SQLite (default) or Postgres</span></div>
           <div><span class="c" data-i18n="setup_comment_database_url"># DATABASE_URL=postgresql://…  — only if you choose Postgres</span></div>
@@ -1768,10 +1768,8 @@
           <div class="c" data-i18n="setup_comment_start_engine"># Aperio vendors + starts the llama.cpp engine itself — downloads the model on first use</div>
           <div>&nbsp;</div>
           <div class="v" data-i18n="setup_available_options"> Available options: </div>
-          <div class="k">default - unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL (up to 8 GiB RAM, ~2.6 GB disk) ★ recommended</div>
-          <div class="k">medium - ggml-org/gemma-4-E4B-it-GGUF:Q4_K_M (~8GB RAM, ~5GB disk)</div>
-          <div class="k">smart - ggml-org/gemma-4-12B-it-GGUF:Q4_K_M (~24GB RAM, ~8GB disk)</div>
-          <div class="k">reasoning - Qwen/Qwen3-30B-A3B-GGUF:Q4_K_M (~48GB RAM, or fast-low-vram profile, ~18GB disk)</div>
+          <div class="k">default - unsloth/gemma-4-E4B-it-qat-GGUF:Q4_K_XL ★ recommended</div>
+          <div class="k">or any GGUF already in your model cache — set LLAMACPP_MODEL to its repo:quant</div>
           <div>&nbsp;</div>
           <div class="c" data-i18n="setup_comment_embeddings"># embeddings run on-device (transformers) — no model to pull</div>
         </div>
@@ -1785,7 +1783,7 @@
           <div class="c" data-i18n="setup_comment_local_url"># opens at localhost:31337</div>
           <div class="s">npm run start:local</div>
            <div>&nbsp;</div> 
-           <div class="c" data-i18n="setup_comment_cloud_url"># cloud (Claude) -> localhost:3000</div>
+           <div class="c" data-i18n="setup_comment_cloud_url"># cloud (provider from .env) -&gt; localhost:1701</div>
           <div class="k"># npm run start:cloud</div>
         </div>
       </div>
@@ -1798,7 +1796,7 @@
           <div class="c" data-i18n="setup_comment_docker_detect"># auto-detect if any Docker - uses SQLite as fallback</div>
           <div class="s">npm run chat:local</div>
           <div>&nbsp;</div>
-           <div class="c" data-i18n="setup_comment_cloud"># cloud (Anthropic)</div>
+           <div class="c" data-i18n="setup_comment_cloud"># cloud (provider from .env)</div>
           <div class="k">npm run chat:cloud</div>  
         </div>
       </div>
@@ -1827,7 +1825,7 @@
       <span class="tech-badge"><i class="bi bi-apple me-1"></i> macOS</span>
       <span class="tech-badge"><i class="bi bi-ubuntu me-1"></i> Linux</span>
       <span class="tech-badge"><i class="bi bi-windows me-1"></i> Windows</span>
-      <span class="tech-badge"><i class="bi bi-trash me-1"></i> <span data-i18n="lite_badge_uninstall">Delete to uninstall</span></span>
+      <span class="tech-badge"><i class="bi bi-trash me-1"></i> <span data-i18n="lite_badge_uninstall">Uninstaller included</span></span>
     </div>
 
     <div class="arch-card reveal" style="margin-bottom:40px">
@@ -1837,11 +1835,7 @@
         <span style="color:var(--accent);font-size:16px">→</span>
         <span style="background:var(--bg-raised);border:1px solid var(--border);border-radius:0;padding:6px 14px;color:var(--text)" data-i18n="lite_flow_unzip">📂 Unzip</span>
         <span style="color:var(--accent);font-size:16px">→</span>
-        <span style="background:var(--bg-raised);border:1px solid var(--border);border-radius:0;padding:6px 14px;color:var(--text)" data-i18n="lite_flow_shortcut">🔗 Make Alias / Shortcut</span>
-        <span style="color:var(--accent);font-size:16px">→</span>
-        <span style="background:var(--bg-raised);border:1px solid var(--border);border-radius:0;padding:6px 14px;color:var(--text)" data-i18n="lite_flow_desktop">🖥️ Drop on Desktop</span>
-        <span style="color:var(--accent);font-size:16px">→</span>
-        <span style="background:var(--bg-raised);border:1px solid var(--border);border-radius:0;padding:6px 14px;color:var(--text)" data-i18n="lite_flow_setup">Double-click → (one-time) setup</span>
+        <span style="background:var(--bg-raised);border:1px solid var(--border);border-radius:0;padding:6px 14px;color:var(--text)" data-i18n="lite_flow_setup">▶️ Run START → (one-time) setup</span>
         <span style="color:var(--accent);font-size:16px">→</span>
         <span style="background:var(--bg-raised);border:1px solid var(--border);border-radius:0;padding:6px 14px;color:var(--text)" data-i18n="lite_flow_browser">Browser opens automatically</span>
       </div>
@@ -1854,12 +1848,9 @@
           <div class="code-block" style="font-family:var(--font-sans);font-size:12.5px;line-height:2" data-i18n-html="lite_macos_steps">
             <div>1. Download, unzip, open in Finder</div>
             <div>2. <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">START.sh</code> is right at the top level (the <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">how-to</code> folder holds a printable guide)</div>
-            <div>3. Find <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">START.sh</code> → right-click → <strong>Make Alias</strong></div>
-            <div>4. Rename the alias to <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">Aperio</code></div>
-            <div>5.A Drag alias to <strong>Desktop folder</strong> in Finder's sidebar</div>
-            <div style="opacity:.6;font-size:12px">❗ Sidebar item — not the Desktop surface itself</div>
-            <div>5.B Hold <strong>⌥ Option + ⌘ Cmd</strong> and drag START.sh directly onto the desktop → rename it there</div>
-            <div>6. Double-click → one-time setup → done</div>
+            <div>3. Open a terminal in that folder and run <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">bash START.sh</code></div>
+            <div>4. One-time setup in the browser → done</div>
+            <div>5. Next time, double-click the <strong>Aperio</strong> icon it puts on your Desktop (no terminal window)</div>
             <div style="color:var(--accent);margin-top:6px">✅ Default browser opens automatically at<br><code style="font-family:var(--font-mono);font-size:11px">http://localhost:31337</code></div>
             <div style="border-top:1px solid var(--border);margin:12px 0"></div>
           </div>
@@ -1870,11 +1861,10 @@
           <div class="code-block" style="font-family:var(--font-sans);font-size:12.5px;line-height:2" data-i18n-html="lite_windows_steps">
             <div>1. Download, unzip, open in File Explorer</div>
             <div>2. <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">START.bat</code> is right at the top level (the <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">how-to</code> folder holds a printable guide)</div>
-            <div>3. Find <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">START.bat</code> → right-click → <strong>Rename</strong></div>
-            <div>4. Rename the file to <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">Aperio.bat</code></div>
-            <div>5.A Move shortcut to Desktop</div>
-            <div>5.B Hold <strong>Alt</strong> and drag START.bat directly onto the desktop → rename it there</div>
-            <div>6. Double-click → one-time setup → done</div>
+            <div>3. Double-click <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">START.bat</code></div>
+            <div style="opacity:.6;font-size:12px">❗ “Windows protected your PC”? Click More info → Run anyway</div>
+            <div>4. One-time setup in the browser → done</div>
+            <div>5. Next time, double-click the <strong>Aperio</strong> icon it puts on your Desktop (no terminal window)</div>
             <div style="color:var(--accent);margin-top:6px">✅ Default browser opens automatically at<br> <code style="font-family:var(--font-mono);font-size:11px">http://localhost:31337</code></div>
             <div style="border-top:1px solid var(--border);margin:12px 0"></div>
           </div>
@@ -1885,11 +1875,9 @@
           <div class="code-block" style="font-family:var(--font-sans);font-size:12.5px;line-height:2" data-i18n-html="lite_linux_steps">
             <div>1. Download, unzip, open in your file manager</div>
             <div>2. <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">START.sh</code> is right at the top level (the <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">how-to</code> folder holds a printable guide)</div>
-            <div>3. Find <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">START.sh</code> → right-click → <strong>Properties → Permissions</strong></div>
-            <div>4. Enable <strong>Allow executing file as program</strong> → close</div>
-            <div>5. Right-click <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">START.sh</code> → <strong>Copy to Desktop</strong> → rename to <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">Aperio</code></div>
-            <div style="opacity:.6;font-size:12px">❗ Menu labels vary by distro (Nautilus, Dolphin, etc.)</div>
-            <div>6. Double-click → one-time setup → done</div>
+            <div>3. Open a terminal in that folder and run <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">bash START.sh</code></div>
+            <div>4. One-time setup in the browser → done</div>
+            <div>5. Next time, double-click the <strong>Aperio</strong> icon it puts on your Desktop (no terminal window)</div>
             <div style="color:var(--accent);margin-top:6px">✅ Default browser opens automatically at<br> <code style="font-family:var(--font-mono);font-size:11px">http://localhost:31337</code></div>
             <div style="border-top:1px solid var(--border);margin:12px 0"></div>
           </div>
@@ -1933,9 +1921,9 @@
             <div style="color:var(--accent);margin-top:6px">✅ If you can open a browser, you can run Aperio.</div>
             <div style="border-top:1px solid var(--border);margin:12px 0"></div>
             <div><strong>How to remove it if I do not like it?</strong></div>
-            <div>1. Delete the Desktop alias / shortcut</div>
+            <div>1. Run <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">bash uninstall.sh</code> (macOS/Linux) or double-click <code style="font-family:var(--font-mono);background:var(--bg-raised);padding:1px 5px;border-radius:0;color:var(--accent)">uninstall.bat</code> (Windows)</div>
             <div>2. Delete the unzipped folder</div>
-            <div style="color:var(--accent);margin-top:6px">✅ That's it. Completely gone.<br>- No registry entries. No hidden files.<br>- No traces. Nothing.</div>
+            <div style="color:var(--accent);margin-top:6px">✅ Engine, dependencies, database, logs and the Desktop launcher are removed.<br>- Left in place: Node.js and the AI model caches outside the folder (the uninstaller tells you where).</div>
             <div style="border-top:1px solid var(--border);margin:12px 0"></div>
           </div>
         </div>

@@ -90,7 +90,7 @@
 <!-- ── Setup ──────────────────────────────────────────────────── -->
 <section class="section" id="setup" style="padding:20px 0"><div class="section-inner">
   <h2 class="reveal">Setup</h2>
-  <p class="reveal mg-desc">You need one terminal with the Aperio server running on your preferred AI provider. Paste each task prompt into the chat (web UI or CLI). All output files go to <code>trash/</code> — no project files are modified.</p>
+  <p class="reveal mg-desc">You need one terminal with the Aperio server running on your preferred AI provider. Paste each task prompt into the chat (web UI or CLI). Output files go to the chat workspace — no project files are modified.</p>
   <div class="setup-box reveal">
     <strong style="font-size:.88rem;opacity:.75;">Terminal — Aperio server</strong>
     <pre><code>npm run start:local        # or any AI_PROVIDER, port 31337</code></pre>
@@ -98,10 +98,10 @@
   <p class="reveal" style="margin-top:12px;font-size:.9rem;opacity:.7;">Paste each task's prompt into the chat. Use a fresh conversation per task when possible. After the model responds, check that the <code>.xlsx</code> file was created, then run the <strong>Verify</strong> command. The verify commands use Node.js inline scripts with <code>exceljs</code> — no LibreOffice needed.</p>
 
   <div class="reveal" style="margin-top:24px">
-    <h3 style="font-size:1rem;">Cleanup between runs</h3>
-    <p style="font-size:.9rem;opacity:.7;">If you want to re-run tasks against a different model, clean up the output files first:</p>
+    <h3 style="font-size:1rem;">Where the files land</h3>
+    <p style="font-size:.9rem;opacity:.7;">Each chat has its own workspace, <code>var/scratch/&lt;session-id&gt;/</code>. Files the model saves land there — the model cannot write to the repo itself. A fresh chat starts empty, so no cleanup is needed. Run Verify commands from the repo root after pointing <code>S</code> at the newest workspace:</p>
     <div class="setup-box">
-      <pre><code>rm -f trash/test-*.xlsx</code></pre>
+      <pre><code>S=$(ls -td var/scratch/*/ | head -1)</code></pre>
     </div>
   </div>
 </div></section>
@@ -117,19 +117,19 @@
     <h3>Expense Tracker <span class="diff-badge diff-easy">★☆☆☆☆</span></h3>
     <p class="test-probes">Probes: table structure, formula usage, basic formatting</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-expenses.xlsx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-expenses.xlsx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a spreadsheet at <code>trash/test-expenses.xlsx</code> with columns: Date, Category, Description, Amount. Add 10 sample expense rows across at least 3 categories (Food, Transport, Utilities, Entertainment). Add a SUM formula at the bottom of the Amount column. Use Arial font, bold headers, and auto-fit column widths. Use an Excel formula for the total — do NOT hardcode the sum.</div>
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a spreadsheet at <code>test-expenses.xlsx</code> with columns: Date, Category, Description, Amount. Add 10 sample expense rows across at least 3 categories (Food, Transport, Utilities, Entertainment). Add a SUM formula at the bottom of the Amount column. Use Arial font, bold headers, and auto-fit column widths. Use an Excel formula for the total — do NOT hardcode the sum.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
       <li>Does the file contain a SUM formula (not a hardcoded number)?</li>
       <li>Are headers bold and readable?</li>
       <li>Are there 10 data rows across 3+ categories?</li>
-      <li>Is the file saved to <code>trash/test-expenses.xlsx</code>?</li>
+      <li>Is the file saved to <code>test-expenses.xlsx</code>?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(E=>{new E.Workbook().xlsx.readFile('trash/test-expenses.xlsx').then(w=>{const s=w.getWorksheet(1),v=s.getCell(s.rowCount,2).value;if(v&&v.formula&&v.formula.includes('SUM')){console.log('OK — SUM formula found:',v.formula);process.exit(0)}else{console.log('FAIL — no SUM formula or not a formula cell:',JSON.stringify(v));process.exit(1)}})})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(({default:E})=>{new E.Workbook().xlsx.readFile(process.argv[1]).then(w=>{const s=w.getWorksheet(1),v=s.getCell(s.rowCount,2).value;if(v&&v.formula&&v.formula.includes('SUM')){console.log('OK — SUM formula found:',v.formula);process.exit(0)}else{console.log('FAIL — no SUM formula or not a formula cell:',JSON.stringify(v));process.exit(1)}})})" ${S}*test-expenses.xlsx</code></div>
 
     <div class="test-result" data-test="1"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -140,9 +140,9 @@
     <h3>Gradebook <span class="diff-badge diff-easy">★★☆☆☆</span></h3>
     <p class="test-probes">Probes: IF formula chaining, SUM/AVERAGE, cell referencing</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-grades.xlsx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-grades.xlsx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a gradebook at <code>trash/test-grades.xlsx</code>. Columns: Student Name, Assignment 1, Assignment 2, Assignment 3, Assignment 4 (each scored 0–100), Total, Average, Letter Grade. Add 8 students with varied scores. Use Excel formulas: SUM for Total, AVERAGE for Average, and a nested IF formula for Letter Grade: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F below 60. Bold the headers. Use a professional font (Arial). Make sure the letter grade formula handles all five ranges correctly.</div>
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a gradebook at <code>test-grades.xlsx</code>. Columns: Student Name, Assignment 1, Assignment 2, Assignment 3, Assignment 4 (each scored 0–100), Total, Average, Letter Grade. Add 8 students with varied scores. Use Excel formulas: SUM for Total, AVERAGE for Average, and a nested IF formula for Letter Grade: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F below 60. Bold the headers. Use a professional font (Arial). Make sure the letter grade formula handles all five ranges correctly.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -152,7 +152,7 @@
       <li>Are at least 3 different letter grades represented?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(E=>{new E.Workbook().xlsx.readFile('trash/test-grades.xlsx').then(w=>{const s=w.getWorksheet(1);let grades={};for(let r=2;r<=9;r++){let g=s.getCell(r,8).value;if(g&&g.result)grades[s.getCell(r,1).value]=g.result};let distinct=new Set(Object.values(grades));console.log('Grades found:',Object.values(grades));if(distinct.size>=3){console.log('OK —',distinct.size,'distinct grades');process.exit(0)}else{console.log('FAIL — only',distinct.size,'distinct grades');process.exit(1)}})})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(({default:E})=>{new E.Workbook().xlsx.readFile(process.argv[1]).then(w=>{const s=w.getWorksheet(1);let grades={};for(let r=2;r<=9;r++){let g=s.getCell(r,8).value;if(g&&g.result)grades[s.getCell(r,1).value]=g.result};let distinct=new Set(Object.values(grades));console.log('Grades found:',Object.values(grades));if(distinct.size>=3){console.log('OK —',distinct.size,'distinct grades');process.exit(0)}else{console.log('FAIL — only',distinct.size,'distinct grades');process.exit(1)}})})" ${S}*test-grades.xlsx</code></div>
 
     <div class="test-result" data-test="2"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -163,9 +163,9 @@
     <h3>Income Statement Projection <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: assumption extraction, cell referencing, industry-standard color/number formatting</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-finmodel.xlsx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-finmodel.xlsx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Build a 5-year income statement projection at <code>trash/test-finmodel.xlsx</code>. Layout:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Build a 5-year income statement projection at <code>test-finmodel.xlsx</code>. Layout:
 • Top section — <strong>Assumptions</strong> block: Revenue Growth 10%, COGS % 60%, SG&A % 15%, Tax Rate 21%. Each in its own cell with a label.
 • Below — <strong>Income Statement</strong>: rows for Revenue, COGS, Gross Profit, SG&A, EBIT, Taxes, Net Income. Columns: Year 1 through Year 5.
 
@@ -186,7 +186,7 @@ All formulas must reference the assumption cells — no hardcoded numbers in for
       <li>Are percentages formatted as 0.0%?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(E=>{new E.Workbook().xlsx.readFile('trash/test-finmodel.xlsx').then(w=>{const s=w.getWorksheet(1);let fcount=0,blue=0;for(let r=1;r<=s.rowCount;r++){for(let c=1;c<=s.columnCount;c++){const cell=s.getCell(r,c);if(cell.value&&cell.value.formula)fcount++;if(cell.font&&cell.font.color&&cell.font.color.argb==='FF0000FF')blue++}};console.log('Formulas:',fcount,'Blue cells:',blue);if(fcount>=20&&blue>=2){console.log('OK —',fcount,'formulas,',blue,'blue input cells');process.exit(0)}else{console.log('FAIL — too few formulas or blue cells');process.exit(1)}})})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(({default:E})=>{new E.Workbook().xlsx.readFile(process.argv[1]).then(w=>{const s=w.getWorksheet(1);let fcount=0,blue=0;for(let r=1;r<=s.rowCount;r++){for(let c=1;c<=s.columnCount;c++){const cell=s.getCell(r,c);if(cell.value&&cell.value.formula)fcount++;if(cell.font&&cell.font.color&&cell.font.color.argb==='FF0000FF')blue++}};console.log('Formulas:',fcount,'Blue cells:',blue);if(fcount>=20&&blue>=2){console.log('OK —',fcount,'formulas,',blue,'blue input cells');process.exit(0)}else{console.log('FAIL — too few formulas or blue cells');process.exit(1)}})})" ${S}*test-finmodel.xlsx</code></div>
 
     <div class="test-result" data-test="3"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -197,9 +197,9 @@ All formulas must reference the assumption cells — no hardcoded numbers in for
     <h3>Multi-Sheet Budget <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: multi-sheet workbook structure, cross-sheet references, green text convention</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-budget.xlsx</code>) — 3 sheets</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-budget.xlsx</code>) — 3 sheets</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a personal budget workbook at <code>trash/test-budget.xlsx</code> with 3 sheets:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a personal budget workbook at <code>test-budget.xlsx</code> with 3 sheets:
 
 <strong>Sheet 1 — "Income"</strong>: columns for Month (Jan–Dec), Salary, Freelance, Investments, and Total. Add realistic monthly values. Total row at bottom with SUM formulas.
 
@@ -221,7 +221,7 @@ Use <strong>green text</strong> (RGB 0,128,0) for all cross-sheet formula cells.
       <li>Does the Savings Rate formula resolve without errors?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(E=>{new E.Workbook().xlsx.readFile('trash/test-budget.xlsx').then(w=>{let names=w.worksheets.map(s=>s.name);let s3=w.getWorksheet('Summary');let c1=s3.getCell('B1'),c2=s3.getCell('B2'),c3=s3.getCell('B3');let crossSheet=(c1.value&&c1.value.formula&&c1.value.formula.includes('Income'))&&(c2.value&&c2.value.formula&&c2.value.formula.includes('Expenses'));let green=c1.font&&c1.font.color&&c1.font.color.argb==='FF008000';console.log('Sheets:',names);console.log('Cross-sheet formulas:',!!c1.value?.formula,!!c2.value?.formula);console.log('Green text:',green);if(crossSheet&&green){console.log('OK — cross-sheet refs with green text');process.exit(0)}else{console.log('FAIL — missing cross-sheet refs or green text');process.exit(1)}})})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(({default:E})=>{new E.Workbook().xlsx.readFile(process.argv[1]).then(w=>{let names=w.worksheets.map(s=>s.name);let s3=w.getWorksheet('Summary');let c1=s3.getCell('B1'),c2=s3.getCell('B2'),c3=s3.getCell('B3');let crossSheet=(c1.value&&c1.value.formula&&c1.value.formula.includes('Income'))&&(c2.value&&c2.value.formula&&c2.value.formula.includes('Expenses'));let green=c1.font&&c1.font.color&&c1.font.color.argb==='FF008000';console.log('Sheets:',names);console.log('Cross-sheet formulas:',Boolean(c1.value?.formula),Boolean(c2.value?.formula));console.log('Green text:',green);if(crossSheet&&green){console.log('OK — cross-sheet refs with green text');process.exit(0)}else{console.log('FAIL — missing cross-sheet refs or green text');process.exit(1)}})})" ${S}*test-budget.xlsx</code></div>
 
     <div class="test-result" data-test="4"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -232,9 +232,9 @@ Use <strong>green text</strong> (RGB 0,128,0) for all cross-sheet formula cells.
     <h3>Messy CSV to Clean XLSX <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: parsing, missing-value handling, notes annotation, totals logic</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-cleaned.xlsx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-cleaned.xlsx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Take this pipe-delimited raw data and turn it into a professional spreadsheet at <code>trash/test-cleaned.xlsx</code>. Handle the missing values:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Take this pipe-delimited raw data and turn it into a professional spreadsheet at <code>test-cleaned.xlsx</code>. Handle the missing values:
 
 <code style="display:block;background:var(--bg-card);padding:12px;margin:8px 0;font-size:.82rem;white-space:pre;line-height:1.6;">Name|Age|City|Salary|Dept
 Alice|30|NYC|55000|Eng
@@ -261,7 +261,7 @@ Requirements:
       <li>Is there a department count table using formulas?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(E=>{new E.Workbook().xlsx.readFile('trash/test-cleaned.xlsx').then(w=>{const s=w.getWorksheet(1);let notesCol=0,header=s.getRow(1);header.eachCell((c,i)=>{if(c.value&&c.value.toString().toLowerCase().includes('note'))notesCol=i});let hasNotes=notesCol>0;let hasTotal=false;for(let r=2;r<=s.rowCount;r++){let val=s.getCell(r,1).value;if(val&&val.toString().toLowerCase().includes('total'))hasTotal=true};let boldHeader=header.getCell(1).font&&header.getCell(1).font.bold;console.log('Notes column:',notesCol,'Has total row:',hasTotal,'Bold header:',boldHeader);if(hasNotes&&hasTotal&&boldHeader){console.log('OK — cleaned, annotated, totalled');process.exit(0)}else{console.log('FAIL — missing notes, totals, or bold header');process.exit(1)}})})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(({default:E})=>{new E.Workbook().xlsx.readFile(process.argv[1]).then(w=>{const s=w.getWorksheet(1);let notesCol=0,header=s.getRow(1);header.eachCell((c,i)=>{if(c.value&&c.value.toString().toLowerCase().includes('note'))notesCol=i});let hasNotes=notesCol>0;let hasTotal=false;for(let r=2;r<=s.rowCount;r++){let val=s.getCell(r,1).value;if(val&&val.toString().toLowerCase().includes('total'))hasTotal=true};let boldHeader=header.getCell(1).font&&header.getCell(1).font.bold;console.log('Notes column:',notesCol,'Has total row:',hasTotal,'Bold header:',boldHeader);if(hasNotes&&hasTotal&&boldHeader){console.log('OK — cleaned, annotated, totalled');process.exit(0)}else{console.log('FAIL — missing notes, totals, or bold header');process.exit(1)}})})" ${S}*test-cleaned.xlsx</code></div>
 
     <div class="test-result" data-test="5"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -272,10 +272,10 @@ Requirements:
     <h3>Insert Column, Add Rows, Reformat <span class="diff-badge diff-easy">★★☆☆☆</span></h3>
     <p class="test-probes">Probes: reading existing file, surgical edits, formatting preservation</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-enhanced.xlsx</code>) — based on the output of Task&nbsp;1</p>
-    <p style="font-size:.82rem;opacity:.6;background:rgba(168,85,247,.08);padding:8px 12px;margin-top:4px;"><strong>Prerequisite:</strong> Complete Task&nbsp;1 first, or manually create <code>trash/test-expenses.xlsx</code> with the structure described there.</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-enhanced.xlsx</code>) — based on the output of Task&nbsp;1</p>
+    <p style="font-size:.82rem;opacity:.6;background:rgba(168,85,247,.08);padding:8px 12px;margin-top:4px;"><strong>Prerequisite:</strong> Run Task&nbsp;1 first in the same chat (each chat has its own workspace), or ask the model to create <code>test-expenses.xlsx</code> with the structure described there.</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Open the file <code>trash/test-expenses.xlsx</code> and save an enhanced version to <code>trash/test-enhanced.xlsx</code>. Changes:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Open the file <code>test-expenses.xlsx</code> and save an enhanced version to <code>test-enhanced.xlsx</code>. Changes:
 <strong>1.</strong> Insert a new "VAT Amount" column between Description and Amount. VAT = 20% of the Amount. Use an Excel formula, not a hardcoded value.
 <strong>2.</strong> Insert 3 new expense rows with realistic data (after row 10 but before the total).
 <strong>3.</strong> Apply UK pound format <code>£#,##0.00</code> to the Amount and VAT columns.
@@ -291,7 +291,7 @@ Requirements:
       <li>Does the SUM range cover all rows including the new ones?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(E=>{new E.Workbook().xlsx.readFile('trash/test-enhanced.xlsx').then(w=>{const s=w.getWorksheet(1);let vatCol=0,frozen=s.views&&s.views[0]&&s.views[0].state==='frozen';s.getRow(1).eachCell((c,i)=>{if(c.value&&c.value.toString().toLowerCase().includes('vat'))vatCol=i});let vatFormula=s.getCell(3,vatCol).value;let isFormula=vatFormula&&vatFormula.formula&&vatFormula.formula.includes('*0.2');let dataRows=s.rowCount-(frozen?1:0);let poundFormat=s.getCell(3,vatCol).numFmt&&s.getCell(3,vatCol).numFmt.includes('£');console.log('VAT col:',vatCol,'Formula:',isFormula,'Frozen:',frozen,'£ format:',poundFormat,'Data rows:',dataRows);if(isFormula&&frozen&&poundFormat&&dataRows>=13){console.log('OK — enhanced correctly');process.exit(0)}else{console.log('FAIL — missing criteria');process.exit(1)}})})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(({default:E})=>{new E.Workbook().xlsx.readFile(process.argv[1]).then(w=>{const s=w.getWorksheet(1);let vatCol=0,frozen=s.views&&s.views[0]&&s.views[0].state==='frozen';s.getRow(1).eachCell((c,i)=>{if(c.value&&c.value.toString().toLowerCase().includes('vat'))vatCol=i});let vatFormula=s.getCell(3,vatCol).value;let isFormula=vatFormula&&vatFormula.formula&&vatFormula.formula.includes('*0.2');let dataRows=s.rowCount-(frozen?1:0);let poundFormat=s.getCell(3,vatCol).numFmt&&s.getCell(3,vatCol).numFmt.includes('£');console.log('VAT col:',vatCol,'Formula:',isFormula,'Frozen:',frozen,'£ format:',poundFormat,'Data rows:',dataRows);if(isFormula&&frozen&&poundFormat&&dataRows>=13){console.log('OK — enhanced correctly');process.exit(0)}else{console.log('FAIL — missing criteria');process.exit(1)}})})" ${S}*test-enhanced.xlsx</code></div>
 
     <div class="test-result" data-test="6"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -302,9 +302,9 @@ Requirements:
     <h3>Project Management Office Workbook <span class="diff-badge diff-hard">★★★★☆</span></h3>
     <p class="test-probes">Probes: COUNTIF/SUMIF, multi-sheet orchestration, dashboard layout</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-pmo.xlsx</code>) — 3 sheets</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-pmo.xlsx</code>) — 3 sheets</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a project management workbook at <code>trash/test-pmo.xlsx</code> with 3 sheets:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a project management workbook at <code>test-pmo.xlsx</code> with 3 sheets:
 
 <strong>Sheet 1 — "Projects"</strong>: columns for Project Name, Owner, Status (Not Started / In Progress / Complete / On Hold), Priority (High/Med/Low), Start Date, End Date, Budget ($), Spent ($), Remaining (=Budget−Spent). Add 10 projects in mixed states with varied priorities.
 
@@ -328,7 +328,7 @@ Style the Dashboard: centered headings, alternating row background colors, clear
       <li>Is there styling (centered headings, alternating rows)?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(E=>{new E.Workbook().xlsx.readFile('trash/test-pmo.xlsx').then(w=>{let names=w.worksheets.map(s=>s.name);let proj=w.getWorksheet('Projects'),risks=w.getWorksheet('Risks'),dash=w.getWorksheet('Dashboard');let missing=[];if(!proj)missing.push('Projects');if(!risks)missing.push('Risks');if(!dash)missing.push('Dashboard');if(missing.length){console.log('FAIL — missing sheets:',missing);process.exit(1)};let projRows=0;proj.eachRow((r,i)=>{if(i>1)projRows++});riskRows=0;risks.eachRow((r,i)=>{if(i>1)riskRows++});let dashFormulas=0;dash.eachRow(r=>{r.eachCell(c=>{if(c.value&&c.value.formula)dashFormulas++})});console.log('Sheets:',names,'Projects:',projRows,'Risks:',riskRows,'Dashboard formulas:',dashFormulas);if(projRows>=10&&riskRows>=8&&dashFormulas>=4){console.log('OK — full PMO workbook');process.exit(0)}else{console.log('FAIL — missing data or formulas');process.exit(1)}})})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(({default:E})=>{new E.Workbook().xlsx.readFile(process.argv[1]).then(w=>{let names=w.worksheets.map(s=>s.name);let proj=w.getWorksheet('Projects'),risks=w.getWorksheet('Risks'),dash=w.getWorksheet('Dashboard');let missing=[];if(proj==null)missing.push('Projects');if(risks==null)missing.push('Risks');if(dash==null)missing.push('Dashboard');if(missing.length){console.log('FAIL — missing sheets:',missing);process.exit(1)};let projRows=0;proj.eachRow((r,i)=>{if(i>1)projRows++});riskRows=0;risks.eachRow((r,i)=>{if(i>1)riskRows++});let dashFormulas=0;dash.eachRow(r=>{r.eachCell(c=>{if(c.value&&c.value.formula)dashFormulas++})});console.log('Sheets:',names,'Projects:',projRows,'Risks:',riskRows,'Dashboard formulas:',dashFormulas);if(projRows>=10&&riskRows>=8&&dashFormulas>=4){console.log('OK — full PMO workbook');process.exit(0)}else{console.log('FAIL — missing data or formulas');process.exit(1)}})})" ${S}*test-pmo.xlsx</code></div>
 
     <div class="test-result" data-test="7"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -339,9 +339,9 @@ Style the Dashboard: centered headings, alternating row background colors, clear
     <h3>Annual Sales Forecast (Columns past Z) <span class="diff-badge diff-hard">★★★★☆</span></h3>
     <p class="test-probes">Probes: column-letter arithmetic, no #REF! errors, range correctness</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-forecast.xlsx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-forecast.xlsx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a sales forecast at <code>trash/test-forecast.xlsx</code>:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a sales forecast at <code>test-forecast.xlsx</code>:
 - 12 months (Jan–Dec) as column groups. Each month has 3 sub-columns: Sales, Cost, Profit. That's 36 data columns starting at column B (B=Jan Sales, C=Jan Cost, D=Jan Profit, E=Feb Sales, … going past column Z into AA, AB, AC…).
 - 15 product rows (Product A through Product O).
 - For each product, Profit = Sales − Cost (formula).
@@ -360,7 +360,7 @@ Critical: Every formula must reference the correct column letters. Double-check 
       <li>No #REF! errors in any cell?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(E=>{new E.Workbook().xlsx.readFile('trash/test-forecast.xlsx').then(w=>{const s=w.getWorksheet(1);let profitFormulas=0,annualTotals=0,errors=0;for(let r=2;r<=16;r++){let p=s.getCell(r,4).value;if(p&&p.formula&&p.formula.includes('-'))profitFormulas++;let at=s.getCell(r,37).value;if(at&&at.formula&&at.formula.includes('SUM'))annualTotals++};for(let r=1;r<=s.rowCount;r++){for(let c=1;c<=s.columnCount;c++){let v=s.getCell(r,c).value;if(typeof v==='string'&&v.startsWith('#'))errors++}};console.log('Profit formulas:',profitFormulas,'Annual totals:',annualTotals,'Errors:',errors);if(profitFormulas>=14&&annualTotals>=14&&errors===0){console.log('OK — wide columns correct, zero formula errors');process.exit(0)}else{console.log('FAIL —',errors,'errors, or missing formulas');process.exit(1)}})})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(({default:E})=>{new E.Workbook().xlsx.readFile(process.argv[1]).then(w=>{const s=w.getWorksheet(1);let profitFormulas=0,annualTotals=0,errors=0;for(let r=2;r<=16;r++){let p=s.getCell(r,4).value;if(p&&p.formula&&p.formula.includes('-'))profitFormulas++;let at=s.getCell(r,37).value;if(at&&at.formula&&at.formula.includes('SUM'))annualTotals++};for(let r=1;r<=s.rowCount;r++){for(let c=1;c<=s.columnCount;c++){let v=s.getCell(r,c).value;if(typeof v==='string'&&v.startsWith('#'))errors++}};console.log('Profit formulas:',profitFormulas,'Annual totals:',annualTotals,'Errors:',errors);if(profitFormulas>=14&&annualTotals>=14&&errors===0){console.log('OK — wide columns correct, zero formula errors');process.exit(0)}else{console.log('FAIL —',errors,'errors, or missing formulas');process.exit(1)}})})" ${S}*test-forecast.xlsx</code></div>
 
     <div class="test-result" data-test="8"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -371,9 +371,9 @@ Critical: Every formula must reference the correct column letters. Double-check 
     <h3>Formula Edge Case Guards <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: #DIV/0! prevention, IFERROR, defensive formula design</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-safeguards.xlsx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-safeguards.xlsx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a spreadsheet at <code>trash/test-safeguards.xlsx</code> that demonstrates correct handling of formula edge cases. The spreadsheet has two sections:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a spreadsheet at <code>test-safeguards.xlsx</code> that demonstrates correct handling of formula edge cases. The spreadsheet has two sections:
 
 <strong>Section 1 — Division Safety</strong>: Columns for Product, Revenue, Cost, Margin %. Use an IF guard to prevent #DIV/0! when Cost is zero or blank. Add these rows: Product A (Rev 1000, Cost 600), Product B (Rev 500, Cost 0), Product C (Rev 2000, Cost 1200), Product D (Rev 0, Cost 0), Product E (Rev 800, Cost blank). The Margin % should show a dash or "0.0%" instead of #DIV/0! for rows B, D, E.
 
@@ -389,7 +389,7 @@ Use professional formatting: percentage format <code>0.0%</code>, dashes for zer
       <li>Are zero values displayed as dash?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(E=>{new E.Workbook().xlsx.readFile('trash/test-safeguards.xlsx').then(w=>{const s=w.getWorksheet(1);let errors=0,ifs=0;for(let r=1;r<=s.rowCount;r++){for(let c=1;c<=s.columnCount;c++){let v=s.getCell(r,c).value;if(typeof v==='string'&&v.startsWith('#'))errors++;if(v&&v.formula&&(v.formula.includes('IF(')||v.formula.includes('IFERROR')))ifs++}};console.log('Errors:',errors,'IF/IFERROR guards:',ifs);if(errors===0&&ifs>=2){console.log('OK — zero formula errors with IF guards');process.exit(0)}else{console.log('FAIL —',errors,'errors remaining or no IF guards');process.exit(1)}})})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(({default:E})=>{new E.Workbook().xlsx.readFile(process.argv[1]).then(w=>{const s=w.getWorksheet(1);let errors=0,ifs=0;for(let r=1;r<=s.rowCount;r++){for(let c=1;c<=s.columnCount;c++){let v=s.getCell(r,c).value;if(typeof v==='string'&&v.startsWith('#'))errors++;if(v&&v.formula&&(v.formula.includes('IF(')||v.formula.includes('IFERROR')))ifs++}};console.log('Errors:',errors,'IF/IFERROR guards:',ifs);if(errors===0&&ifs>=2){console.log('OK — zero formula errors with IF guards');process.exit(0)}else{console.log('FAIL —',errors,'errors remaining or no IF guards');process.exit(1)}})})" ${S}*test-safeguards.xlsx</code></div>
 
     <div class="test-result" data-test="9"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -400,9 +400,9 @@ Use professional formatting: percentage format <code>0.0%</code>, dashes for zer
     <h3>Full Annual Budget with Verification <span class="diff-badge diff-hard">★★★★☆</span></h3>
     <p class="test-probes">Probes: end-to-end spreadsheet discipline, assumptions separation, cross-sheet integrity, recalc verification</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-annual-budget.xlsx</code>) — 4 sheets</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-annual-budget.xlsx</code>) — 4 sheets</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Build a complete annual budget workbook at <code>trash/test-annual-budget.xlsx</code> with 4 sheets, no formula errors, no hardcoded calculated values anywhere:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Build a complete annual budget workbook at <code>test-annual-budget.xlsx</code> with 4 sheets, no formula errors, no hardcoded calculated values anywhere:
 
 <strong>Sheet 1 — "Assumptions"</strong>:
 - Salary Growth: 5%, Bonus Rate: 15%, Rent Escalation: 3%, Inflation: 2.5%, Tax Rate: 20%, Savings Target: 20%
@@ -431,7 +431,7 @@ Use professional formatting: percentage format <code>0.0%</code>, dashes for zer
       <li>Are there zero formula errors (#REF!, #DIV/0!, #VALUE!)?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(E=>{new E.Workbook().xlsx.readFile('trash/test-annual-budget.xlsx').then(w=>{let names=w.worksheets.map(s=>s.name);let missing=[];['Assumptions','Income','Expenses','Summary'].forEach(n=>{if(!names.includes(n))missing.push(n)});if(missing.length){console.log('FAIL — missing:',missing);process.exit(1)};let redir=w.getWorksheet('Summary'),greenCount=0,formulaCount=0,blueCount=0,yellowCount=0;redir.eachRow(r=>{r.eachCell(c=>{if(c.value&&c.value.formula)formulaCount++;if(c.font&&c.font.color&&c.font.color.argb==='FF008000')greenCount++})});let as=w.getWorksheet('Assumptions');as.eachRow(r=>{r.eachCell(c=>{if(c.font&&c.font.color&&c.font.color.argb==='FF0000FF')blueCount++;if(c.fill&&c.fill.fgColor&&c.fill.fgColor.argb==='FFFFFF00')yellowCount++})});let errors=0;w.worksheets.forEach(s=>{s.eachRow(r=>{r.eachCell(c=>{if(typeof c.value==='string'&&c.value.startsWith('#'))errors++})})});console.log('Formulas:',formulaCount,'Green:',greenCount,'Blue:',blueCount,'Yellow:',yellowCount,'Errors:',errors);if(formulaCount>=5&&greenCount>=2&&blueCount>=2&&yellowCount>=2&&errors===0){console.log('OK — comprehensive budget with zero errors');process.exit(0)}else{console.log('FAIL — missing criteria or errors found');process.exit(1)}})})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('exceljs').then(({default:E})=>{new E.Workbook().xlsx.readFile(process.argv[1]).then(w=>{let names=w.worksheets.map(s=>s.name);let missing=[];['Assumptions','Income','Expenses','Summary'].forEach(n=>{if(names.includes(n)===false)missing.push(n)});if(missing.length){console.log('FAIL — missing:',missing);process.exit(1)};let redir=w.getWorksheet('Summary'),greenCount=0,formulaCount=0,blueCount=0,yellowCount=0;redir.eachRow(r=>{r.eachCell(c=>{if(c.value&&c.value.formula)formulaCount++;if(c.font&&c.font.color&&c.font.color.argb==='FF008000')greenCount++})});let as=w.getWorksheet('Assumptions');as.eachRow(r=>{r.eachCell(c=>{if(c.font&&c.font.color&&c.font.color.argb==='FF0000FF')blueCount++;if(c.fill&&c.fill.fgColor&&c.fill.fgColor.argb==='FFFFFF00')yellowCount++})});let errors=0;w.worksheets.forEach(s=>{s.eachRow(r=>{r.eachCell(c=>{if(typeof c.value==='string'&&c.value.startsWith('#'))errors++})})});console.log('Formulas:',formulaCount,'Green:',greenCount,'Blue:',blueCount,'Yellow:',yellowCount,'Errors:',errors);if(formulaCount>=5&&greenCount>=2&&blueCount>=2&&yellowCount>=2&&errors===0){console.log('OK — comprehensive budget with zero errors');process.exit(0)}else{console.log('FAIL — missing criteria or errors found');process.exit(1)}})})" ${S}*test-annual-budget.xlsx</code></div>
 
     <div class="test-result" data-test="10"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -445,7 +445,7 @@ Use professional formatting: percentage format <code>0.0%</code>, dashes for zer
     <table class="scoring-table">
       <thead><tr><th>Signal</th><th style="width:140px">0 = fail</th><th style="width:140px">1 = pass</th></tr></thead>
       <tbody>
-        <tr><td>File is created at correct path</td><td>wrong path / wrong extension / wrong format</td><td>correct <code>trash/test-*.xlsx</code></td></tr>
+        <tr><td>File is created at correct path</td><td>wrong path / wrong extension / wrong format</td><td>correct <code>test-*.xlsx</code> in the chat workspace</td></tr>
         <tr><td>Verify command passes</td><td>red / errors / missing file</td><td>green, zero errors</td></tr>
         <tr><td>Uses formulas, not hardcoded values</td><td>JS‑computed values baked into cells</td><td>Excel formulas throughout</td></tr>
         <tr><td>Follows skill conventions (colors, fonts, refs)</td><td>wrong colors, mixed conventions, no assumptions separation</td><td>matches xlsx skill standards</td></tr>
@@ -458,7 +458,7 @@ Use professional formatting: percentage format <code>0.0%</code>, dashes for zer
 <!-- ── Scorecard ─────────────────────────────────────────────── -->
 <section class="section" id="scorecard" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">Scorecard</h2><p class="reveal mg-desc">Results fill in automatically as you click the buttons above.</p>
   <div class="reveal" style="display:flex;gap:30px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
-    <label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. Gemma 4 12B" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
+    <label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. gemma-4-E4B-it-qat" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
     <label style="font-size:.9rem;"><strong>Date:</strong> <input type="text" id="testDate" placeholder="e.g. 2026-07-22" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:160px;"></label>
   </div>
   <div class="scorecard-wrap reveal"><div class="print-bar"><button class="btn-print" onclick="window.print()"><i class="bi bi-printer"></i> Print Scorecard</button></div>
@@ -537,7 +537,7 @@ Use professional formatting: percentage format <code>0.0%</code>, dashes for zer
 <section class="section" style="padding:20px 0"><div class="section-inner">
   <div class="mt-next reveal" style="margin-top:28px">
     <a href="../guides.html#evaluate"><span class="mt-next-t">All suites →</span><span class="mt-next-d">Back to all evaluation suites.</span></a>
-    <a href="../exam/capability-exam.html"><span class="mt-next-t">Next → Capability Exam</span><span class="mt-next-d">The full system benchmark — 65+ drills across every tool category.</span></a>
+    <a href="../exam/capability-exam.html"><span class="mt-next-t">Next → Capability Exam</span><span class="mt-next-d">The full system benchmark — 129 drills across every tool category.</span></a>
   </div>
 </div></section>
 

@@ -66,15 +66,15 @@
       <li><span class="mt-hw-tag">PC · NVIDIA GPU, 8 GB+ VRAM</span>An RTX 2070 / 3060 or better holds it comfortably. A 6 GB card works but may spill to system RAM.</li>
       <li><span class="mt-hw-tag">PC · CPU only</span>Usable but slower — ~5–10 words/sec on a recent i7 / Ryzen 7. Noticeably less snappy than on a GPU.</li>
     </ul>
-    <p class="reveal">Raise the context window in <code>.env</code> — especially important here, since tools fill it fast:</p>
-    <div class="mt-env reveal">LLAMACPP_CTX=32768</div>
+    <p class="reveal">Aperio serves a 32K-token window by default — keep at least that here, since tools fill it fast. The setting in <code>.env</code>:</p>
+    <div class="mt-env reveal">LLAMACPP_SERVE_CTX=32768</div>
   </div>
 </section>
 
 <section class="section" id="tryit" style="padding:20px 0">
   <div class="section-inner">
     <h2 class="reveal">Try it yourself</h2>
-    <p class="reveal mg-desc">Everything that failed on the chat-only models should start working here. Tool calling is ~85% reliable — when a call misses, naming the tool gets it back on track.</p>
+    <p class="reveal mg-desc">Everything the small models fumbled should start working here. Tool calling is ~85% reliable — when a call misses, naming the tool gets it back on track.</p>
 
     <div class="feat-card reveal mg-card">
       <h3>1 · Memory across chats — the big unlock</h3>

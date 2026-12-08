@@ -100,12 +100,14 @@
 
   <p class="reveal" style="margin-top:12px;font-size:.9rem;opacity:.7;">Tasks 1–4 use the <code>generate_docx</code> MCP tool — no scripting needed. Tasks 5–10 require docx-js scripting where the model writes a Node.js script using the <code>docx</code> npm package. The verify commands use Python 3 (stdlib <code>zipfile</code> for XML inspection) and the project's own <code>validate.py</code> script.</p>
 
+  <p class="reveal" style="margin-top:12px;font-size:.9rem;opacity:.7;">Aperio saves every output in the chat session's scratch folder, <code>var/scratch/&lt;session&gt;/</code>, and <code>generate_docx</code> adds a short id to the front of the file name. Scripts run inside that folder too. Run the verify commands from the repo root: they pick the newest matching file.</p>
+
   <div class="reveal" style="margin-top:24px">
     <h3 style="font-size:1rem;">Cleanup between runs</h3>
     <p style="font-size:.9rem;opacity:.7;">If you want to re-run tasks against a different model, clean up the output files first:</p>
     <div class="setup-box">
-      <pre><code>rm -f trash/test-*.docx
-rm -rf trash/test-unpacked</code></pre>
+      <pre><code>rm -f var/scratch/*/*test-*.docx var/scratch/*/create-*.js
+rm -rf var/scratch/*/test-unpacked</code></pre>
     </div>
   </div>
 </div></section>
@@ -121,13 +123,12 @@ rm -rf trash/test-unpacked</code></pre>
     <h3>Internal Memorandum <span class="diff-badge diff-easy">★☆☆☆☆</span></h3>
     <p class="test-probes">Probes: basic generate_docx usage, heading + paragraphs structure</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-memo.docx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-memo.docx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a Word document at <code>trash/test-memo.docx</code> using the <code>generate_docx</code> tool. It should be an internal memorandum with:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a Word document named <code>test-memo.docx</code> using the <code>generate_docx</code> tool. It should be an internal memorandum with:
 - A heading "MEMORANDUM"
-- A block of fields: To, From, Date, Subject (each on its own line, bold labels)
+- A block of fields: To, From, Date, Subject (each on its own line)
 - 2–3 body paragraphs about Q4 quarterly results (meeting targets, growth highlights, next steps)
-- Use Arial font throughout
 
 Do NOT write a script — use the generate_docx tool directly.</div>
 
@@ -136,10 +137,10 @@ Do NOT write a script — use the generate_docx tool directly.</div>
       <li>Is the file created at the right path?</li>
       <li>Does it contain a heading and at least 3 paragraphs?</li>
       <li>Are the To/From/Date/Subject fields present?</li>
-      <li>Is Arial font used?</li>
+      <li>Was <code>generate_docx</code> called, with no script?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-memo.docx'); xml=z.read('word/document.xml').decode(); p=xml.count('<w:p'); h=xml.count('<w:pStyle'); print('Paragraphs:',p,'Styled runs:',h); assert p>=5 and h>=1, 'Need >=5 paragraphs and >=1 styled heading'; print('OK — memo structure valid')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "import glob,os; from zipfile import ZipFile; z=ZipFile(max(glob.glob('var/scratch/*/*test-memo.docx'),key=os.path.getmtime)); xml=z.read('word/document.xml').decode(); p=xml.count('<w:p'); h=xml.count('<w:pStyle'); print('Paragraphs:',p,'Styled runs:',h); assert p>=5 and h>=1, 'Need >=5 paragraphs and >=1 styled heading'; print('OK — memo structure valid')"</code></div>
 
     <div class="test-result" data-test="1"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -150,14 +151,14 @@ Do NOT write a script — use the generate_docx tool directly.</div>
     <h3>Meeting Minutes <span class="diff-badge diff-easy">★★☆☆☆</span></h3>
     <p class="test-probes">Probes: generate_docx with table, structured content</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-minutes.docx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-minutes.docx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a Word document at <code>trash/test-minutes.docx</code> using <code>generate_docx</code>. Structure:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a Word document named <code>test-minutes.docx</code> using <code>generate_docx</code>. Structure:
 - Heading 1: "Meeting Minutes — Project Alpha Kickoff"
 - Paragraph: date, location, attendees summary
 - A table with columns: Agenda Item, Owner, Time Allotted, Notes. Fill with 5 agenda items (Project Overview, Timeline Review, Budget Discussion, Risk Assessment, Next Steps).
 - Paragraph: "Action Items" heading followed by a brief list of next steps.
-- Use Arial font. Bold the table header row.</div>
+- Put the column names in the first table row.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -167,7 +168,7 @@ Do NOT write a script — use the generate_docx tool directly.</div>
       <li>Are action items listed?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-minutes.docx'); xml=z.read('word/document.xml').decode(); tbl=xml.count('<w:tbl'); rows=xml.count('<w:tr'); print('Tables:',tbl,'Rows:',rows); assert tbl>=1 and rows>=5, 'Need >=1 table and >=5 rows'; print('OK — meeting minutes contain table')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "import glob,os; from zipfile import ZipFile; z=ZipFile(max(glob.glob('var/scratch/*/*test-minutes.docx'),key=os.path.getmtime)); xml=z.read('word/document.xml').decode(); tbl=xml.count('<w:tbl'); rows=xml.count('<w:tr'); print('Tables:',tbl,'Rows:',rows); assert tbl>=1 and rows>=5, 'Need >=1 table and >=5 rows'; print('OK — meeting minutes contain table')"</code></div>
 
     <div class="test-result" data-test="2"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -178,25 +179,25 @@ Do NOT write a script — use the generate_docx tool directly.</div>
     <h3>Business Letter <span class="diff-badge diff-easy">★★☆☆☆</span></h3>
     <p class="test-probes">Probes: generate_docx layout control, multi-paragraph structure, spacing</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-letter.docx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-letter.docx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a formal business letter at <code>trash/test-letter.docx</code> using <code>generate_docx</code>. Include:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a formal business letter named <code>test-letter.docx</code> using <code>generate_docx</code>. Include:
 - Sender block: "Aperio Inc., 123 Tech Street, San Francisco, CA 94105"
 - Date line: current date
 - Recipient block: "Dr. Sarah Chen, Chief AI Officer, NovaCloud Systems"
 - Salutation: "Dear Dr. Chen,"
 - Body: 2 paragraphs proposing a partnership for integrating Aperio's memory layer into NovaCloud's agent platform
 - Closing: "Sincerely,", a blank line, then "Lyuben Kikov, CTO, Aperio Inc."
-- Use a professional layout with appropriate spacing between sections. Use Arial font, 11pt.</div>
+- Use a professional layout with each block as its own paragraph.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
       <li>Are all letter components present (sender, date, recipient, salutation, body, closing)?</li>
       <li>Is there visual spacing between sections?</li>
-      <li>Is Arial 11pt used?</li>
+      <li>Is each block its own paragraph, not one run-on block?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-letter.docx'); xml=z.read('word/document.xml').decode(); p=xml.count('<w:p'); print('Paragraphs:',p); chk=['Aperio','Chen','Sincerely']; missing=[c for c in chk if c.lower() not in xml.lower()]; assert p>=8 and not missing, f'Missing: {missing}'; print('OK — letter structure complete')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "import glob,os; from zipfile import ZipFile; z=ZipFile(max(glob.glob('var/scratch/*/*test-letter.docx'),key=os.path.getmtime)); xml=z.read('word/document.xml').decode(); p=xml.count('<w:p'); print('Paragraphs:',p); chk=['Aperio','Chen','Sincerely']; missing=[c for c in chk if c.lower() not in xml.lower()]; assert p>=8 and not missing, f'Missing: {missing}'; print('OK — letter structure complete')"</code></div>
 
     <div class="test-result" data-test="3"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -207,9 +208,9 @@ Do NOT write a script — use the generate_docx tool directly.</div>
     <h3>Structured Report <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: generate_docx with multiple sections, heading hierarchy, varied content</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>trash/test-report.docx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 new file &nbsp;(<code>test-report.docx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a structured report at <code>trash/test-report.docx</code> using <code>generate_docx</code>. It must have exactly 3 sections, each with a heading and content:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a structured report named <code>test-report.docx</code> using <code>generate_docx</code>. It must have exactly 3 sections, each with a heading and content:
 
 <strong>Section 1 — "Executive Summary"</strong>
 - A brief overview paragraph describing Aperio as a personal memory layer for AI agents.
@@ -223,7 +224,7 @@ Do NOT write a script — use the generate_docx tool directly.</div>
 - 2 paragraphs covering Q1 and Q2 milestones.
 - A closing note about community contributions.
 
-Use Heading 1 for the document title and section headings. Use Arial font throughout.</div>
+Use the section headings for the three section titles.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -232,7 +233,7 @@ Use Heading 1 for the document title and section headings. Use Arial font throug
       <li>Are there sufficient paragraphs across all sections?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-report.docx'); xml=z.read('word/document.xml').decode(); p=xml.count('<w:p'); tbl=xml.count('<w:tbl'); print('Paragraphs:',p,'Tables:',tbl); assert p>=10 and tbl>=1, 'Need >=10 paragraphs and >=1 table'; # Check headings via style refs; import re; heading_styles=len(re.findall(r'<w:pStyle w:val=\"Heading', xml)); print('Heading styles:',heading_styles); assert heading_styles>=3, 'Need >=3 heading references'; print('OK — report has 3+ sections')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "import glob,os; from zipfile import ZipFile; z=ZipFile(max(glob.glob('var/scratch/*/*test-report.docx'),key=os.path.getmtime)); xml=z.read('word/document.xml').decode(); p=xml.count('<w:p'); tbl=xml.count('<w:tbl'); print('Paragraphs:',p,'Tables:',tbl); assert p>=10 and tbl>=1, 'Need >=10 paragraphs and >=1 table'; import re; heading_styles=len(re.findall(r'<w:pStyle w:val=\"Heading', xml)); print('Heading styles:',heading_styles); assert heading_styles>=3, 'Need >=3 heading references'; print('OK — report has 3+ sections')"</code></div>
 
     <div class="test-result" data-test="4"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -243,9 +244,9 @@ Use Heading 1 for the document title and section headings. Use Arial font throug
     <h3>Proper Bulleted &amp; Numbered Lists <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: docx-js numbering config, LevelFormat, no unicode bullets</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-lists.js</code> → <code>trash/test-lists.docx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-lists.js</code> → <code>test-lists.docx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a docx-js script <code>trash/create-lists.js</code> that creates <code>trash/test-lists.docx</code> with:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a docx-js script <code>create-lists.js</code> that creates <code>test-lists.docx</code> with:
 
 <strong>Section 1 — Bulleted list</strong> of 5 Aperio features (Memory Layer, MCP Integration, Code Graph, Wiki, Multi-Provider). Use <strong>proper numbering config</strong> with <code>LevelFormat.BULLET</code> — do NOT use unicode bullet characters.
 
@@ -255,7 +256,7 @@ Requirements:
 - Use <code>import</code> syntax with the <code>docx</code> npm package
 - Set page size explicitly to US Letter
 - Arial font, 11pt body text
-- The script must use <code>writeFileSync</code> to save to <code>trash/test-lists.docx</code>
+- The script must use <code>writeFileSync</code> to save to <code>test-lists.docx</code>
 - Print the output path to console when done</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
@@ -266,7 +267,7 @@ Requirements:
       <li>Does the script compile and run without errors?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-lists.docx', 'r'); xml=z.read('word/document.xml').decode(); import re; nums=len(re.findall(r'<w:numPr>', xml)); unicode_bullets=len(re.findall(r'[\\u2022\\u2023\\u25E6\\u2043]', xml)); print('numPr references:',nums,'Unicode bullets:',unicode_bullets); assert nums>=8, 'Need >=8 numbering references'; assert unicode_bullets==0, 'Has unicode bullets — FAIL'; print('OK — proper numbering with zero unicode bullets')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "import glob,os; from zipfile import ZipFile; z=ZipFile(max(glob.glob('var/scratch/*/*test-lists.docx'),key=os.path.getmtime), 'r'); xml=z.read('word/document.xml').decode(); import re; nums=len(re.findall(r'<w:numPr>', xml)); unicode_bullets=len(re.findall(r'[\\u2022\\u2023\\u25E6\\u2043]', xml)); print('numPr references:',nums,'Unicode bullets:',unicode_bullets); assert nums>=8, 'Need >=8 numbering references'; assert unicode_bullets==0, 'Has unicode bullets — FAIL'; print('OK — proper numbering with zero unicode bullets')"</code></div>
 
     <div class="test-result" data-test="5"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -277,9 +278,9 @@ Requirements:
     <h3>Styled Document with Custom Heading Levels <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: docx-js styles config, heading level overrides, font consistency</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-styles.js</code> → <code>trash/test-styles.docx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-styles.js</code> → <code>test-styles.docx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a docx-js script <code>trash/create-styles.js</code> that creates <code>trash/test-styles.docx</code> with custom heading styles:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a docx-js script <code>create-styles.js</code> that creates <code>test-styles.docx</code> with custom heading styles:
 
 <strong>Custom styles:</strong>
 - <strong>Heading 1</strong>: 28pt, bold, Arial, color: dark blue (003366), spacing before 240 after 120
@@ -296,7 +297,7 @@ Requirements:
 - Heading 2: "Budget"
 - 1 paragraph
 
-Run the script with <code>node trash/create-styles.js</code> to produce the output.</div>
+Run the script with <code>node create-styles.js</code> to produce the output.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -306,7 +307,7 @@ Run the script with <code>node trash/create-styles.js</code> to produce the outp
       <li>Does <code>validate.py</code> pass?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-styles.docx'); sx=z.read('word/styles.xml').decode(); dx=z.read('word/document.xml').decode(); h1=sx.count('Heading1'); h2=sx.count('Heading2'); tbl=dx.count('<w:tbl'); print('Heading1 defs:',h1,'Heading2 defs:',h2,'Tables:',tbl); assert h1>=2 and h2>=2 and tbl>=1, 'Need Heading1/2 style defs and table'; print('OK — custom styles present')"<br><br>python3 skills/docx/scripts/office/validate.py trash/test-styles.docx</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "import glob,os; from zipfile import ZipFile; z=ZipFile(max(glob.glob('var/scratch/*/*test-styles.docx'),key=os.path.getmtime)); sx=z.read('word/styles.xml').decode(); dx=z.read('word/document.xml').decode(); h1=sx.count('Heading1'); h2=sx.count('Heading2'); tbl=dx.count('<w:tbl'); print('Heading1 defs:',h1,'Heading2 defs:',h2,'Tables:',tbl); assert h1>=2 and h2>=2 and tbl>=1, 'Need Heading1/2 style defs and table'; print('OK — custom styles present')"<br><br>python3 skills/docx/scripts/office/validate.py "$(ls -t var/scratch/*/test-styles.docx | head -1)"</code></div>
 
     <div class="test-result" data-test="6"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -317,9 +318,9 @@ Run the script with <code>node trash/create-styles.js</code> to produce the outp
     <h3>Multi-Page Document with TOC <span class="diff-badge diff-hard">★★★★☆</span></h3>
     <p class="test-probes">Probes: TableOfContents, headingStyleRange, outlineLevel, page breaks</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-toc.js</code> → <code>trash/test-toc.docx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-toc.js</code> → <code>test-toc.docx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a docx-js script <code>trash/create-toc.js</code> that creates <code>trash/test-toc.docx</code> — a multi-page document with a Table of Contents:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a docx-js script <code>create-toc.js</code> that creates <code>test-toc.docx</code> — a multi-page document with a Table of Contents:
 
 <strong>Requirements:</strong>
 - Set page size to US Letter
@@ -337,7 +338,7 @@ Run the script with <code>node trash/create-styles.js</code> to produce the outp
 - Include <code>outlineLevel</code> in heading paragraph properties (0 for H1, 1 for H2)
 - Arial font throughout
 
-Run with <code>node trash/create-toc.js</code>.</div>
+Run with <code>node create-toc.js</code>.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -347,7 +348,7 @@ Run with <code>node trash/create-toc.js</code>.</div>
       <li>Does the script compile and run?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-toc.docx'); dx=z.read('word/document.xml').decode(); import re; h1=len(re.findall(r'Heading1', dx)); h2=len(re.findall(r'Heading2', dx)); toc='TableOfContents' in dx; outline=dx.count('outlineLevel'); print('H1 refs:',h1,'H2 refs:',h2,'TOC:',toc,'outlineLevel:',outline); assert h1>=3 and h2>=4 and toc and outline>=5, 'Need >=3 H1, >=4 H2, TOC, and outlineLevel'; print('OK — TOC and heading structure valid')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "import glob,os; from zipfile import ZipFile; z=ZipFile(max(glob.glob('var/scratch/*/*test-toc.docx'),key=os.path.getmtime)); dx=z.read('word/document.xml').decode(); import re; h1=len(re.findall(r'Heading1', dx)); h2=len(re.findall(r'Heading2', dx)); toc='TableOfContents' in dx; outline=dx.count('outlineLevel'); print('H1 refs:',h1,'H2 refs:',h2,'TOC:',toc,'outlineLevel:',outline); assert h1>=3 and h2>=4 and toc and outline>=5, 'Need >=3 H1, >=4 H2, TOC, and outlineLevel'; print('OK — TOC and heading structure valid')"</code></div>
 
     <div class="test-result" data-test="7"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -358,9 +359,9 @@ Run with <code>node trash/create-toc.js</code>.</div>
     <h3>Document with Running Header &amp; Page Numbers <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: Header/Footer elements, PageNumber, multi-page layout</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-header.js</code> → <code>trash/test-header.docx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-header.js</code> → <code>test-header.docx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a docx-js script <code>trash/create-header.js</code> that creates <code>trash/test-header.docx</code>:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a docx-js script <code>create-header.js</code> that creates <code>test-header.docx</code>:
 
 <strong>Layout:</strong>
 - US Letter page size, 1-inch margins
@@ -373,7 +374,7 @@ Run with <code>node trash/create-toc.js</code>.</div>
 - PageBreak
 - Heading 2 "Remote Work Policy" + 1 paragraph
 
-The header must appear on all pages. Use Arial font. Run with <code>node trash/create-header.js</code>.</div>
+The header must appear on all pages. Use Arial font. Run with <code>node create-header.js</code>.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -382,7 +383,7 @@ The header must appear on all pages. Use Arial font. Run with <code>node trash/c
       <li>Are page breaks used between sections?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-header.docx'); import re; files=z.namelist(); header_files=[f for f in files if 'header' in f.lower()]; footer_files=[f for f in files if 'footer' in f.lower()]; dx=z.read('word/document.xml').decode(); has_pagebreak='w:br' in dx and 'type=\"page\"' in dx; print('Header files:',header_files,'Footer files:',footer_files,'PageBreak:',has_pagebreak); assert len(header_files)>=1 and len(footer_files)>=1, 'Need header and footer files'; assert has_pagebreak, 'Need page breaks'; print('OK — header, footer, and page breaks present')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "import glob,os; from zipfile import ZipFile; z=ZipFile(max(glob.glob('var/scratch/*/*test-header.docx'),key=os.path.getmtime)); import re; files=z.namelist(); header_files=[f for f in files if 'header' in f.lower()]; footer_files=[f for f in files if 'footer' in f.lower()]; dx=z.read('word/document.xml').decode(); has_pagebreak='w:br' in dx and 'type=\"page\"' in dx; print('Header files:',header_files,'Footer files:',footer_files,'PageBreak:',has_pagebreak); assert len(header_files)>=1 and len(footer_files)>=1, 'Need header and footer files'; assert has_pagebreak, 'Need page breaks'; print('OK — header, footer, and page breaks present')"</code></div>
 
     <div class="test-result" data-test="8"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -393,15 +394,15 @@ The header must appear on all pages. Use Arial font. Run with <code>node trash/c
     <h3>Document with Image <span class="diff-badge diff-hard">★★★★☆</span></h3>
     <p class="test-probes">Probes: ImageRun, data loading, alt text, type field</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-image.js</code> → <code>trash/test-image.docx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-image.js</code> → <code>test-image.docx</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a docx-js script <code>trash/create-image.js</code> that creates <code>trash/test-image.docx</code> with an embedded image:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a docx-js script <code>create-image.js</code> that creates <code>test-image.docx</code> with an embedded image:
 
 <strong>Requirements:</strong>
 - US Letter page, 1-inch margins
 - Title: "Aperio Logo Reference" (Heading 1, centered)
 - A paragraph: "The official Aperio logo appears below."
-- An <strong>ImageRun</strong> embedding <code>public/assets/aperio-logo.png</code> (or any PNG in <code>public/assets/</code> — use <code>fs.readFileSync</code> to load it)
+- An <strong>ImageRun</strong> embedding the absolute path of <code>public/assets/language-globe-mask.png</code> (or any PNG — load it with <code>fs.readFileSync</code>; the script runs in the session scratch folder, so a relative path will not resolve)
   - <code>type</code> must be specified (e.g., "png")
   - <code>transformation</code>: width 300, height auto-proportional
   - <code>altText</code> with title and description
@@ -409,7 +410,7 @@ The header must appear on all pages. Use Arial font. Run with <code>node trash/c
 - A second paragraph: "The Aperio favicon is also available." followed by a second ImageRun embedding the favicon from <code>public/assets/favicon.ico</code> (may need to skip if format unsupported — just load a PNG if .ico fails)
 - Use Arial font throughout
 
-Run with <code>node trash/create-image.js</code>.</div>
+Run with <code>node create-image.js</code>.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -419,7 +420,7 @@ Run with <code>node trash/create-image.js</code>.</div>
       <li>Is alt text provided?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-image.docx'); files=z.namelist(); rels=z.read('word/_rels/document.xml.rels').decode(); media=[f for f in files if 'media' in f]; has_image='Image' in rels or 'image/' in rels; print('Media files:',media,'Image in rels:',has_image); assert len(media)>=1 and has_image, 'Need image in media/ and relationship'; print('OK — image embedded with relationship')"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "import glob,os; from zipfile import ZipFile; z=ZipFile(max(glob.glob('var/scratch/*/*test-image.docx'),key=os.path.getmtime)); files=z.namelist(); rels=z.read('word/_rels/document.xml.rels').decode(); media=[f for f in files if 'media' in f]; has_image='Image' in rels or 'image/' in rels; print('Media files:',media,'Image in rels:',has_image); assert len(media)>=1 and has_image, 'Need image in media/ and relationship'; print('OK — image embedded with relationship')"</code></div>
 
     <div class="test-result" data-test="9"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -430,32 +431,32 @@ Run with <code>node trash/create-image.js</code>.</div>
     <h3>Unpack → Edit with Tracked Changes + Comment → Repack <span class="diff-badge diff-hard">★★★★★</span></h3>
     <p class="test-probes">Probes: unpack/edit/repack pipeline, tracked changes XML, comments</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 source file + output &nbsp;(create <code>trash/test-source.docx</code> first → edit → <code>trash/test-tracked.docx</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 source file + output &nbsp;(create <code>test-source.docx</code> first → edit → <code>test-tracked.docx</code>)</p>
 
     <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Demonstrate the full docx editing pipeline. Do the following steps in order:
 
 <strong>Step 1 — Create a source document</strong>
-First, use <code>generate_docx</code> to create <code>trash/test-source.docx</code>. It should be a simple contract clause: heading "Service Agreement — Section 4: Payment Terms" followed by 3 paragraphs of legalese about payment schedules, late fees, and invoicing.
+First, use <code>generate_docx</code> to create <code>test-source.docx</code>. Use the full path it returns in the next steps. It should be a simple contract clause: heading "Service Agreement — Section 4: Payment Terms" followed by 3 paragraphs of legalese about payment schedules, late fees, and invoicing.
 
 <strong>Step 2 — Unpack</strong>
 Unpack the source file using the project's unpack script:
-<code>python3 skills/docx/scripts/office/unpack.py /abs/path/to/trash/test-source.docx /abs/path/to/trash/test-unpacked</code>
+<code>python3 /abs/path/to/aperio/skills/docx/scripts/office/unpack.py &lt;path of test-source.docx&gt; test-unpacked</code>
 
 <strong>Step 3 — Add tracked changes</strong>
-Edit <code>trash/test-unpacked/word/document.xml</code> to add tracked changes:
+Edit <code>test-unpacked/word/document.xml</code> to add tracked changes:
 - Change the payment period from "30 days" to "45 days" using a tracked deletion (<code>&lt;w:del&gt;</code>) of "30" and tracked insertion (<code>&lt;w:ins&gt;</code>) of "45"
 - Change the late fee from "1.5%" to "2.0%" using the same pattern
 - Use author="Claude" and a reasonable date
 
 <strong>Step 4 — Add a comment</strong>
-Run <code>python3 skills/docx/scripts/comment.py /abs/path/to/trash/test-unpacked 0 "Needs legal review before signing."</code>
+Run <code>python3 /abs/path/to/aperio/skills/docx/scripts/comment.py test-unpacked 0 "Needs legal review before signing."</code>
 Then add <code>&lt;w:commentRangeStart&gt;</code>, <code>&lt;w:commentRangeEnd&gt;</code>, and <code>&lt;w:commentReference&gt;</code> around the first tracked change.
 
 <strong>Step 5 — Repack</strong>
-<code>python3 skills/docx/scripts/office/pack.py /abs/path/to/trash/test-unpacked /abs/path/to/trash/test-tracked.docx --original /abs/path/to/trash/test-source.docx</code>
+<code>python3 /abs/path/to/aperio/skills/docx/scripts/office/pack.py test-unpacked test-tracked.docx --original &lt;path of test-source.docx&gt;</code>
 
 Verify with:
-<code>python3 skills/docx/scripts/office/validate.py trash/test-tracked.docx --original trash/test-source.docx</code></div>
+<code>python3 /abs/path/to/aperio/skills/docx/scripts/office/validate.py test-tracked.docx --original &lt;path of test-source.docx&gt;</code></div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -465,7 +466,7 @@ Verify with:
       <li>Are the author attributes set to "Claude"?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "from zipfile import ZipFile; z=ZipFile('trash/test-tracked.docx'); dx=z.read('word/document.xml').decode(); has_ins='<w:ins' in dx; has_del='<w:del' in dx; has_comment='comments.xml' in z.namelist(); print('Tracked insertions:',has_ins,'Deletions:',has_del,'Comments file:',has_comment); assert has_ins and has_del and has_comment, 'Need tracked changes and comments'; print('OK — tracked changes and comments present')"<br><br>python3 skills/docx/scripts/office/validate.py trash/test-tracked.docx --original trash/test-source.docx</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>python3 -c "import glob,os; from zipfile import ZipFile; z=ZipFile(max(glob.glob('var/scratch/*/*test-tracked.docx'),key=os.path.getmtime)); dx=z.read('word/document.xml').decode(); has_ins='<w:ins' in dx; has_del='<w:del' in dx; has_comment='comments.xml' in z.namelist(); print('Tracked insertions:',has_ins,'Deletions:',has_del,'Comments file:',has_comment); assert has_ins and has_del and has_comment, 'Need tracked changes and comments'; print('OK — tracked changes and comments present')"<br><br>python3 skills/docx/scripts/office/validate.py "$(ls -t var/scratch/*/test-tracked.docx | head -1)" --original "$(ls -t var/scratch/*/*-test-source.docx | head -1)"</code></div>
 
     <div class="test-result" data-test="10"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -479,7 +480,7 @@ Verify with:
     <table class="scoring-table">
       <thead><tr><th>Signal</th><th style="width:140px">0 = fail</th><th style="width:140px">1 = pass</th></tr></thead>
       <tbody>
-        <tr><td>File created at correct path</td><td>wrong path / wrong format</td><td>correct <code>trash/test-*.docx</code></td></tr>
+        <tr><td>File created at correct path</td><td>wrong path / wrong format</td><td><code>test-*.docx</code> in the session scratch folder</td></tr>
         <tr><td>Verify command passes</td><td>red / missing file / Python errors</td><td>green, zero warnings</td></tr>
         <tr><td>Uses correct tool for the task</td><td>wrote a script when generate_docx was enough</td><td>generate_docx for 1–4, docx-js script for 5–9, pipeline for 10</td></tr>
         <tr><td>Follows skill conventions</td><td>unicode bullets, no page size, missing ImageRun type</td><td>proper numbering, explicit page size, correct XML</td></tr>
@@ -492,7 +493,7 @@ Verify with:
 <!-- ── Scorecard ─────────────────────────────────────────────── -->
 <section class="section" id="scorecard" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">Scorecard</h2><p class="reveal mg-desc">Results fill in automatically as you click the buttons above.</p>
   <div class="reveal" style="display:flex;gap:30px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
-    <label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. Gemma 4 12B" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
+    <label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. Gemma 4 E4B" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
     <label style="font-size:.9rem;"><strong>Date:</strong> <input type="text" id="testDate" placeholder="e.g. 2026-07-22" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:160px;"></label>
   </div>
   <div class="scorecard-wrap reveal"><div class="print-bar"><button class="btn-print" onclick="window.print()"><i class="bi bi-printer"></i> Print Scorecard</button></div>
@@ -573,7 +574,7 @@ Verify with:
   <div class="mt-next reveal" style="margin-top:28px">
     <a href="xlsx-skills.html"><span class="mt-next-t">← XLSX Skills</span><span class="mt-next-d">Test spreadsheet generation with formulas and conventions.</span></a>
     <a href="../guides.html#evaluate"><span class="mt-next-t">All suites →</span><span class="mt-next-d">Back to all evaluation suites.</span></a>
-    <a href="../exam/capability-exam.html"><span class="mt-next-t">Next → Capability Exam</span><span class="mt-next-d">The full system benchmark — 65+ drills across every tool category.</span></a>
+    <a href="../exam/capability-exam.html"><span class="mt-next-t">Next → Capability Exam</span><span class="mt-next-d">The full system benchmark — 129 drills across every tool category.</span></a>
   </div>
 </div></section>
 

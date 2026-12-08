@@ -774,6 +774,12 @@ recoverable via `git log -- trash/plans/document-intelligence-epic/document-inte
   others), while the value check accepts `1/true/on/yes`. A key set to `1` or `true` passes the check and stays off.
   `isOn()` in `lib/config-sync.js` is the shared reader; `APERIO_ENABLE_SHELL` uses it, the rest do not yet.
 
+## Lite installer and skills — gaps found by the 2026-12-08 site sync
+
+- 2026-12-08 `.github/lite/assets/uninstall.ps1` offers to delete the model only when it is in `var\models`; models now go to the Hugging Face cache, so it never asks and, unlike `uninstall.sh`, prints no delete command.
+- 2026-12-08 `.github/lite/install.txt` still says everything lives in the folder, that uninstall offers to delete the model, names a "Port 31337 already in use" error that no longer appears, and "Settings -> Configuration".
+- 2026-12-08 `skills/pdf/SKILL.md` tells the model to run `qpdf` directly, but `qpdf` is not in `ALLOWED_CMDS` (`mcp/tools/shell/command.js:7`) and `run_shell` is off by default. Add it to the allowlist or have the skill use a Node script.
+
 ## Standalone MCP — the SQLite path follows the client's working folder
 
 - 2026-12-08 `SQLITE_PATH` defaults to `./.sqlite/aperio.db` and resolves against the process working folder

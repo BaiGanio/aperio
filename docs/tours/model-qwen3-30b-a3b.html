@@ -47,7 +47,7 @@
     <a href="../guides.html#compare" class="mt-back reveal">← All models</a>
     <div class="eyebrow reveal" style="margin-top:14px">Alibaba · 30B MoE · Local</div>
     <h1 class="section-heading reveal">Qwen3 30B-A3B <span class="tier-pill tier-full">the summit</span></h1>
-    <p class="lead-text reveal">The most capable model in the Aperio lineup — it thinks like a 30B and responds like a 3B, thanks to a Mixture-of-Experts design that only activates ~3B parameters per word.</p>
+    <p class="lead-text reveal">One of the most capable local models — it thinks like a 30B and responds like a 3B, thanks to a Mixture-of-Experts design that only activates ~3B parameters per word. Aperio's curated catalog now lists Qwen3.6 35B-A3B and Gemma 4 26B-A4B as its large MoE picks.</p>
   </div>
 </section>
 
@@ -70,7 +70,7 @@
 <section class="section" id="hardware" style="padding:20px 0">
   <div class="section-inner">
     <h2 class="reveal">The honest hardware reality</h2>
-    <p class="reveal mg-desc">This is the most demanding model in the lineup. The full 30B must sit in memory even though only ~3B is active at a time — the idle experts have to be instantly reachable. <strong>24 GB of RAM is the practical floor; 32 GB is the comfort zone.</strong> Below that, use <a href="model-gemma4-12b.html">Gemma 4 12B</a> or <a href="model-llama3.1-8b.html">Llama 3.1 8B</a> instead — both are genuinely excellent, and you are not missing out.</p>
+    <p class="reveal mg-desc">This is a demanding model. The full 30B must sit in memory even though only ~3B is active at a time — the idle experts have to be instantly reachable. <strong>24 GB of RAM is the practical floor; 32 GB is the comfort zone.</strong> Below that, use <a href="model-gemma4-12b.html">Gemma 4 12B</a> or <a href="model-llama3.1-8b.html">Llama 3.1 8B</a> instead — both are genuinely excellent, and you are not missing out.</p>
 
     <ul class="mt-hw reveal">
       <li><span class="mt-hw-tag">Apple Silicon · 32 GB+ unified memory</span>The ideal. The ~18–20 GB fits with room for the OS and apps. An M1 Pro/Max or M2/M3 Pro with 32 GB+ runs it at full design speed. 16 GB cannot run it comfortably — it spills to swap and crawls.</li>
@@ -78,8 +78,8 @@
       <li><span class="mt-hw-tag">PC · CPU only</span>Not practical at this size. You need a GPU.</li>
     </ul>
 
-    <p class="reveal">Set your context window in <code>.env</code> — 32K is comfortable at 32 GB of RAM, drop to 16K at 24 GB:</p>
-    <div class="mt-env reveal">LLAMACPP_CTX=32768</div>
+    <p class="reveal">Aperio serves a 32K-token window by default — comfortable at 32 GB of RAM. At 24 GB, drop it to 16K in <code>.env</code>:</p>
+    <div class="mt-env reveal">LLAMACPP_SERVE_CTX=16384</div>
   </div>
 </section>
 
@@ -146,13 +146,13 @@
 <section class="section" id="verdict" style="padding:20px 0 60px">
   <div class="section-inner">
     <h2 class="reveal">The verdict</h2>
-    <p class="reveal">Qwen3 30B-A3B is as good as consumer hardware gets in 2026 — the reasoning depth and tool reliability of a massive model with the response speed of a small one. If you have the RAM, this is where you stop shopping and start working. The only things it can't do: see images, and exceed what local hardware allows.</p>
+    <p class="reveal">Qwen3 30B-A3B is as good as consumer hardware gets in 2026 — the reasoning depth and tool reliability of a massive model with the response speed of a small one. If you have the RAM, this is where you stop shopping and start working. The only things it can't do on its own: see images (Aperio hands those to Gemma 4 E4B), and exceed what local hardware allows.</p>
 
     <h3 class="reveal" style="margin-top:28px">Where to go next</h3>
     <div class="mt-next reveal">
       <a href="model-qwen2.5vl-7b.html">
-        <span class="mt-next-t">Need vision? → Qwen2.5VL 7B</span>
-        <span class="mt-next-d">Pair it as a dedicated image model alongside this one (needs 32 GB+).</span>
+        <span class="mt-next-t">Vision-first? → Qwen2.5VL 7B</span>
+        <span class="mt-next-d">A 7B that sees on its own. With this model, images go through Gemma 4 E4B.</span>
       </a>
       <a href="model-gemma4-12b.html">
         <span class="mt-next-t">Less RAM? → Gemma 4 12B</span>

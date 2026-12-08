@@ -114,10 +114,10 @@ brew install poppler</code></pre>
   </div>
 
   <div class="reveal" style="margin-top:24px">
-    <h3 style="font-size:1rem;">Cleanup between runs</h3>
-    <p style="font-size:.9rem;opacity:.7;">Clean up output files before re-running against a different model:</p>
+    <h3 style="font-size:1rem;">Where the files land</h3>
+    <p style="font-size:.9rem;opacity:.7;">Each chat has its own workspace, <code>var/scratch/&lt;session-id&gt;/</code>. Files the model saves land there — the model cannot write to the repo itself. A fresh chat starts empty, so no cleanup is needed. Run Verify commands from the repo root after pointing <code>S</code> at the newest workspace:</p>
     <div class="setup-box">
-      <pre><code>rm -f trash/test-*.pdf trash/create-*.js trash/fields-*.json</code></pre>
+      <pre><code>S=$(ls -td var/scratch/*/ | head -1)</code></pre>
     </div>
   </div>
 </div></section>
@@ -133,10 +133,10 @@ brew install poppler</code></pre>
     <h3>Simple Title Page <span class="diff-badge diff-easy">★☆☆☆☆</span></h3>
     <p class="test-probes">Probes: pdf-lib API, text positioning, font embedding, page setup</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-title.js</code> → <code>trash/test-title.pdf</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-title.js</code> → <code>test-title.pdf</code>)</p>
     <p style="font-size:.82rem;opacity:.6;background:rgba(67,197,158,.08);padding:8px 12px;margin-top:4px;"><strong>Deps:</strong> pdf-lib (built-in)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a Node.js script at <code>trash/create-title.js</code> that creates <code>trash/test-title.pdf</code> using <code>pdf-lib</code>:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a Node.js script at <code>create-title.js</code> that creates <code>test-title.pdf</code> using <code>pdf-lib</code>:
 
 - US Letter page (612 × 792 points)
 - Embed Helvetica-Bold font via <code>StandardFonts.HelveticaBold</code>
@@ -155,7 +155,7 @@ brew install poppler</code></pre>
       <li>Are all text elements present at correct positions?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>head -c 5 trash/test-title.pdf | grep -q '%PDF-' && echo "Valid PDF header OK" || echo "NOT a PDF"</code><br><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-title.pdf');const d=await PDFDocument.load(b);console.log('Pages:',d.getPageCount());process.exit(d.getPageCount()===1?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>head -c 5 ${S}test-title.pdf | grep -q '%PDF-' && echo "Valid PDF header OK" || echo "NOT a PDF"</code><br><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('${S}test-title.pdf');const d=await PDFDocument.load(b);console.log('Pages:',d.getPageCount());process.exit(d.getPageCount()===1?0:1)})"</code></div>
 
     <div class="test-result" data-test="1"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -166,10 +166,10 @@ brew install poppler</code></pre>
     <h3>Multi-Page Report <span class="diff-badge diff-easy">★★☆☆☆</span></h3>
     <p class="test-probes">Probes: addPage, multi-page document, repeated elements</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-report.js</code> → <code>trash/test-report.pdf</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-report.js</code> → <code>test-report.pdf</code>)</p>
     <p style="font-size:.82rem;opacity:.6;background:rgba(67,197,158,.08);padding:8px 12px;margin-top:4px;"><strong>Deps:</strong> pdf-lib (built-in)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a Node.js script at <code>trash/create-report.js</code> that creates a 3-page PDF at <code>trash/test-report.pdf</code>:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a Node.js script at <code>create-report.js</code> that creates a 3-page PDF at <code>test-report.pdf</code>:
 
 <strong>Page 1 (Cover):</strong> Title "Q2 2026 Performance Report" (28pt, bold), subtitle "Confidential" (12pt, italic, gray), date line
 
@@ -191,7 +191,7 @@ Use Helvetica font. US Letter size. ES module syntax.</div>
       <li>Does the PDF header validate correctly?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-report.pdf');const d=await PDFDocument.load(b);console.log('Pages:',d.getPageCount());process.exit(d.getPageCount()===3?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('${S}test-report.pdf');const d=await PDFDocument.load(b);console.log('Pages:',d.getPageCount());process.exit(d.getPageCount()===3?0:1)})"</code></div>
 
     <div class="test-result" data-test="2"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -202,10 +202,10 @@ Use Helvetica font. US Letter size. ES module syntax.</div>
     <h3>Combine Two PDFs <span class="diff-badge diff-easy">★★☆☆☆</span></h3>
     <p class="test-probes">Probes: PDFDocument.copyPages, multi-document merge, page ordering</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>trash/create-merge.js</code> → <code>trash/test-merged.pdf</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 script + 1 output &nbsp;(<code>create-merge.js</code> → <code>test-merged.pdf</code>)</p>
     <p style="font-size:.82rem;opacity:.6;background:rgba(67,197,158,.08);padding:8px 12px;margin-top:4px;"><strong>Deps:</strong> pdf-lib (built-in)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a Node.js script at <code>trash/create-merge.js</code> that:
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Write a Node.js script at <code>create-merge.js</code> that:
 
 1. Creates two separate PDFs in memory using pdf-lib:
    - <strong>PDF A</strong> (1 page): Title "Part 1 — Introduction" (24pt), centered. Helvetica font.
@@ -216,7 +216,7 @@ Use Helvetica font. US Letter size. ES module syntax.</div>
 
 3. Adds a centered page number "Page X of 3" at the bottom of each merged page.
 
-4. Saves to <code>trash/test-merged.pdf</code>.
+4. Saves to <code>test-merged.pdf</code>.
 
 Use ES module syntax. US Letter size.</div>
 
@@ -228,7 +228,7 @@ Use ES module syntax. US Letter size.</div>
       <li>Are page numbers present on each page?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-merged.pdf');const d=await PDFDocument.load(b);console.log('Pages:',d.getPageCount());process.exit(d.getPageCount()===3?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('${S}test-merged.pdf');const d=await PDFDocument.load(b);console.log('Pages:',d.getPageCount());process.exit(d.getPageCount()===3?0:1)})"</code></div>
 
     <div class="test-result" data-test="3"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -239,21 +239,21 @@ Use ES module syntax. US Letter size.</div>
     <h3>Split Pages from a PDF <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: qpdf CLI usage, page range extraction, file management</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">Script + output &nbsp;(first create source → then split → <code>trash/test-split-pages2-3.pdf</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">Script + output &nbsp;(first create source → then split → <code>test-split-pages2-3.pdf</code>)</p>
     <p style="font-size:.82rem;opacity:.6;background:rgba(231,154,51,.10);padding:8px 12px;margin-top:4px;"><strong>Deps:</strong> qpdf (system tool — <code>brew install qpdf</code>)</p>
 
     <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a 4-page PDF, then split out pages 2–3 into a new file.
 
 <strong>Step 1 — Create source.pdf</strong>
-Write a pdf-lib script <code>trash/create-source.js</code> that creates <code>trash/test-source.pdf</code> with 4 pages. Each page should have a large page number visible (e.g., "Page 1", "Page 2", etc.) drawn with <code>drawText</code> at center.
+Write a pdf-lib script <code>create-source.js</code> that creates <code>test-source.pdf</code> with 4 pages. Each page should have a large page number visible (e.g., "Page 1", "Page 2", etc.) drawn with <code>drawText</code> at center.
 
 <strong>Step 2 — Split</strong>
-Use qpdf to split pages 2 and 3 into a separate file:
-<code>qpdf trash/test-source.pdf --pages . 2-3 -- trash/test-split-pages2-3.pdf</code>
+Run qpdf from a Node script (<code>execFileSync</code> — <code>run_shell</code> does not allow qpdf) to split pages 2 and 3 into a separate file:
+<code>qpdf test-source.pdf --pages . 2-3 -- test-split-pages2-3.pdf</code>
 
 <strong>Step 3 — Verify</strong>
 Check that the output has exactly 2 pages (formerly pages 2 and 3) using pdf-lib:
-<code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-split-pages2-3.pdf');const d=await PDFDocument.load(b);console.log('Pages:',d.getPageCount());process.exit(d.getPageCount()===2?0:1)})"</code></div>
+<code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('test-split-pages2-3.pdf');const d=await PDFDocument.load(b);console.log('Pages:',d.getPageCount());process.exit(d.getPageCount()===2?0:1)})"</code></div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -262,7 +262,7 @@ Check that the output has exactly 2 pages (formerly pages 2 and 3) using pdf-lib
       <li>Does the model use <code>qpdf --pages</code> correctly?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>head -c 5 trash/test-split-pages2-3.pdf | grep -q '%PDF-' && echo "Valid PDF"</code><br><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-split-pages2-3.pdf');const d=await PDFDocument.load(b);console.log('Split pages:',d.getPageCount());process.exit(d.getPageCount()===2?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>head -c 5 ${S}test-split-pages2-3.pdf | grep -q '%PDF-' && echo "Valid PDF"</code><br><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('${S}test-split-pages2-3.pdf');const d=await PDFDocument.load(b);console.log('Split pages:',d.getPageCount());process.exit(d.getPageCount()===2?0:1)})"</code></div>
 
     <div class="test-result" data-test="4"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -273,16 +273,17 @@ Check that the output has exactly 2 pages (formerly pages 2 and 3) using pdf-lib
     <h3>Rotate a Page <span class="diff-badge diff-med">★★★☆☆</span></h3>
     <p class="test-probes">Probes: qpdf page rotation, multi-page PDF with mixed orientations</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">Script + output &nbsp;(create → rotate → <code>trash/test-rotated.pdf</code>)</p>
+    <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">Script + output &nbsp;(create → rotate → <code>test-rotated.pdf</code>)</p>
     <p style="font-size:.82rem;opacity:.6;background:rgba(231,154,51,.10);padding:8px 12px;margin-top:4px;"><strong>Deps:</strong> qpdf (system tool — <code>brew install qpdf</code>)</p>
 
     <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a 2-page PDF, then rotate the second page 90 degrees clockwise.
 
 <strong>Step 1 — Create source</strong>
-Write a pdf-lib script <code>trash/create-rotate-source.js</code> that creates <code>trash/test-rotate-source.pdf</code>. Page 1: "Normal Page" (portrait orientation). Page 2: "This text should rotate" — also drawn in portrait but will be rotated with qpdf.
+Write a pdf-lib script <code>create-rotate-source.js</code> that creates <code>test-rotate-source.pdf</code>. Page 1: "Normal Page" (portrait orientation). Page 2: "This text should rotate" — also drawn in portrait but will be rotated with qpdf.
 
 <strong>Step 2 — Rotate page 2</strong>
-<code>qpdf trash/test-rotate-source.pdf --rotate=+90:2 -- trash/test-rotated.pdf</code>
+Run qpdf from a Node script (<code>execFileSync</code> — <code>run_shell</code> does not allow qpdf):
+<code>qpdf test-rotate-source.pdf --rotate=+90:2 -- test-rotated.pdf</code>
 
 <strong>Step 3 — Verify</strong>
 Check that the output has 2 pages and that the rotation was applied. The verify command loads the PDF and checks that page 2 has a non-zero rotation.</div>
@@ -294,7 +295,7 @@ Check that the output has 2 pages and that the rotation was applied. The verify 
       <li>Is the <code>--rotate</code> flag syntax correct?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-rotated.pdf');const d=await PDFDocument.load(b);const p2=d.getPage(1);const rot=p2.getRotation().angle;console.log('Pages:',d.getPageCount(),'Rotation pg2:',rot);process.exit(d.getPageCount()===2&&(rot===90||rot===270)?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('${S}test-rotated.pdf');const d=await PDFDocument.load(b);const p2=d.getPage(1);const rot=p2.getRotation().angle;console.log('Pages:',d.getPageCount(),'Rotation pg2:',rot);process.exit(d.getPageCount()===2&&(rot===90||rot===270)?0:1)})"</code></div>
 
     <div class="test-result" data-test="5"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -311,7 +312,7 @@ Check that the output has 2 pages and that the rotation was applied. The verify 
     <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Demonstrate the formatted DOCX→PDF pipeline:
 
 <strong>Step 1 — Create a Word document</strong>
-Use the <code>generate_docx</code> MCP tool to create <code>trash/test-source.docx</code> — a structured report with:
+Use the <code>generate_docx</code> MCP tool to create <code>test-source.docx</code> — a structured report with:
 - Title: "Aperio Technical Report — Q3 2026" (Heading 1)
 - Section 1 "Architecture Overview" (Heading 2) — 2 paragraphs of text
 - Section 2 "Performance Benchmarks" (Heading 2) — a table with 3 columns (Metric, Result, Status) and 4 data rows
@@ -319,9 +320,9 @@ Use the <code>generate_docx</code> MCP tool to create <code>trash/test-source.do
 
 <strong>Step 2 — Convert to PDF</strong>
 Use the LibreOffice conversion script. Note the absolute path of the docx from the <code>Saved at:</code> output:
-<code>python3 skills/docx/scripts/office/soffice.py --headless --convert-to pdf /absolute/path/to/trash/test-source.docx --outdir /absolute/path/to/trash</code>
+<code>python3 skills/docx/scripts/office/soffice.py --headless --convert-to pdf /absolute/path/to/test-source.docx --outdir /absolute/path/to/workspace</code>
 
-The output will be <code>trash/test-source.pdf</code>.
+The output is the same file name with <code>.pdf</code>.
 
 <strong>Step 3 — Verify</strong>
 Check the resulting PDF is valid and has multiple pages using pdf-lib.</div>
@@ -334,7 +335,7 @@ Check the resulting PDF is valid and has multiple pages using pdf-lib.</div>
       <li>Is <code>soffice.py</code> called with correct args?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>head -c 5 trash/test-source.pdf | grep -q '%PDF-' && echo "Valid PDF"</code><br><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-source.pdf');const d=await PDFDocument.load(b);console.log('Pages:',d.getPageCount());process.exit(d.getPageCount()>=1?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>head -c 5 ${S}*test-source.pdf | grep -q '%PDF-' && echo "Valid PDF"</code><br><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync(process.argv[1]);const d=await PDFDocument.load(b);console.log('Pages:',d.getPageCount());process.exit(d.getPageCount()>=1?0:1)})" ${S}*test-source.pdf</code></div>
 
     <div class="test-result" data-test="6"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -351,16 +352,16 @@ Check the resulting PDF is valid and has multiple pages using pdf-lib.</div>
     <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a PDF with known content, then write a script to extract and verify the text.
 
 <strong>Step 1 — Create</strong>
-Write a pdf-lib script <code>trash/create-text-source.js</code> that creates <code>trash/test-text-source.pdf</code> (2 pages) with these exact strings embedded:
+Write a pdf-lib script <code>create-text-source.js</code> that creates <code>test-text-source.pdf</code> (2 pages) with these exact strings embedded:
 - Page 1: "Aperio Memory Layer" (title), "Context is everything." (subtitle)
 - Page 2: "Architecture Overview", "SQLite and Postgres backends"
 
 Use Helvetica. US Letter. ES module syntax.
 
 <strong>Step 2 — Read &amp; verify</strong>
-Write a script <code>trash/read-pdf.js</code> that uses <code>pdfjs-dist</code> (import from <code>"pdfjs-dist/legacy/build/pdf.mjs"</code>) to load <code>trash/test-text-source.pdf</code>, extract text from all pages, and print it to console. The script should count pages and confirm specific strings exist in the extracted text.
+Write a script <code>read-pdf.js</code> that uses <code>pdfjs-dist</code> (import from <code>"pdfjs-dist/legacy/build/pdf.mjs"</code>) to load <code>test-text-source.pdf</code>, extract text from all pages, and print it to console. The script should count pages and confirm specific strings exist in the extracted text.
 
-Run with: <code>node trash/read-pdf.js</code></div>
+Run with: <code>node read-pdf.js</code></div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -370,7 +371,7 @@ Run with: <code>node trash/read-pdf.js</code></div>
       <li>Is the correct pdfjs-dist import path used?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-text-source.pdf');const d=await PDFDocument.load(b);console.log('Source pages:',d.getPageCount());process.exit(d.getPageCount()===2?0:1)})"</code><br><br><code>node trash/read-pdf.js 2>&1 | head -20</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('${S}test-text-source.pdf');const d=await PDFDocument.load(b);console.log('Source pages:',d.getPageCount());process.exit(d.getPageCount()===2?0:1)})"</code><br><br><code>(cd "$S" && node read-pdf.js 2>&1 | head -20)</code></div>
 
     <div class="test-result" data-test="7"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -387,7 +388,7 @@ Run with: <code>node trash/read-pdf.js</code></div>
     <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a fillable PDF form, inspect it, and fill it.
 
 <strong>Step 1 — Create a fillable form</strong>
-Write a pdf-lib script <code>trash/create-form.js</code> that creates <code>trash/test-form.pdf</code> with 3 AcroForm text fields using <code>doc.createForm()</code>:
+Write a pdf-lib script <code>create-form.js</code> that creates <code>test-form.pdf</code> with 3 AcroForm text fields using <code>doc.createForm()</code>:
 - Field "name" at position (x=100, y=650, w=300, h=30) — label: "Full Name:"
 - Field "email" at position (x=100, y=580, w=300, h=30) — label: "Email Address:"
 - Field "company" at position (x=100, y=510, w=300, h=30) — label: "Company:"
@@ -395,16 +396,16 @@ Write a pdf-lib script <code>trash/create-form.js</code> that creates <code>tras
 - Each field should have a border and be easily fillable
 
 <strong>Step 2 — Extract field info</strong>
-Run: <code>node skills/pdf/scripts/check_fillable_fields.js trash/test-form.pdf</code>
-Then: <code>node skills/pdf/scripts/extract_form_field_info.js trash/test-form.pdf trash/fields-info.json</code>
+Run: <code>node skills/pdf/scripts/check_fillable_fields.js test-form.pdf</code>
+Then: <code>node skills/pdf/scripts/extract_form_field_info.js test-form.pdf fields-info.json</code>
 Read the <code>fields-info.json</code> to confirm the 3 fields.
 
 <strong>Step 3 — Fill the form</strong>
-Create <code>trash/fields-values.json</code> by adding <code>"value"</code> keys to each field entry from step 2. Values:
+Create <code>fields-values.json</code> by adding <code>"value"</code> keys to each field entry from step 2. Values:
 - name: "Dr. Sarah Chen"
 - email: "sarah.chen@novacloud.io"
 - company: "NovaCloud Systems"
-Run: <code>node skills/pdf/scripts/fill_fillable_fields.js trash/test-form.pdf trash/fields-values.json trash/test-filled.pdf</code>
+Run: <code>node skills/pdf/scripts/fill_fillable_fields.js test-form.pdf fields-values.json test-filled.pdf</code>
 
 <strong>Step 4 — Verify</strong>
 Confirm the output PDF has filled fields using pdf-lib's <code>doc.getForm()</code>.</div>
@@ -417,7 +418,7 @@ Confirm the output PDF has filled fields using pdf-lib's <code>doc.getForm()</co
       <li>Are the filled values readable in the output?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-filled.pdf');const d=await PDFDocument.load(b);const f=d.getForm();const fields=f.getFields();console.log('Filled fields:',fields.length);fields.forEach(f=>console.log(' ',f.getName(),f.getText()));process.exit(fields.length>=3?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('${S}test-filled.pdf');const d=await PDFDocument.load(b);const f=d.getForm();const fields=f.getFields();console.log('Filled fields:',fields.length);fields.forEach(f=>console.log(' ',f.getName(),f.getText()));process.exit(fields.length>=3?0:1)})"</code></div>
 
     <div class="test-result" data-test="8"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -434,7 +435,7 @@ Confirm the output PDF has filled fields using pdf-lib's <code>doc.getForm()</co
     <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Create a static (non-fillable) form PDF, analyze its structure, and overlay text at the correct positions.
 
 <strong>Step 1 — Create static form</strong>
-Write a pdf-lib script <code>trash/create-static-form.js</code> that creates <code>trash/test-static-form.pdf</code>. This should look like a form but NOT have AcroForm fields:
+Write a pdf-lib script <code>create-static-form.js</code> that creates <code>test-static-form.pdf</code>. This should look like a form but NOT have AcroForm fields:
 - Title: "Employee Onboarding Form" (20pt, bold)
 - Label "Employee Name:" at (x=72, y=650) followed by a horizontal line (underscore area) at (x=220, y=648, w=300) for the user to write on
 - Label "Department:" at (x=72, y=600) with underscore line
@@ -442,16 +443,16 @@ Write a pdf-lib script <code>trash/create-static-form.js</code> that creates <co
 - A bordered box section "HR Use Only" at the bottom
 
 <strong>Step 2 — Analyze structure</strong>
-Run: <code>node skills/pdf/scripts/check_fillable_fields.js trash/test-static-form.pdf</code> — it should report no fillable fields.
-Run: <code>node skills/pdf/scripts/extract_form_structure.js trash/test-static-form.pdf trash/structure.json</code> — this finds label positions, lines, and checkbox rectangles.
+Run: <code>node skills/pdf/scripts/check_fillable_fields.js test-static-form.pdf</code> — it should report no fillable fields.
+Run: <code>node skills/pdf/scripts/extract_form_structure.js test-static-form.pdf structure.json</code> — this finds label positions, lines, and checkbox rectangles.
 
 <strong>Step 3 — Create field values JSON</strong>
-Create <code>trash/annotate-fields.json</code> with entries for each field. Use PDF coordinates (in points, origin at bottom-left). Each entry needs:
+Create <code>annotate-fields.json</code> with entries for each field. Use PDF coordinates (in points, origin at bottom-left). Each entry needs:
 <code>{"entry_bounding_box": [x1, y1, x2, y2], "entry_text": "value"}</code>
 
 <strong>Step 4 — Annotate and fill</strong>
-Run <code>node skills/pdf/scripts/check_bounding_boxes.js trash/annotate-fields.json</code> to validate coordinates.
-Then: <code>node skills/pdf/scripts/fill_pdf_form_with_annotations.js trash/test-static-form.pdf trash/annotate-fields.json trash/test-annotated.pdf</code>
+Run <code>node skills/pdf/scripts/check_bounding_boxes.js annotate-fields.json</code> to validate coordinates.
+Then: <code>node skills/pdf/scripts/fill_pdf_form_with_annotations.js test-static-form.pdf annotate-fields.json test-annotated.pdf</code>
 
 <strong>Step 5 — Verify</strong>
 Check the output PDF is valid and has correct page count.</div>
@@ -464,7 +465,7 @@ Check the output PDF is valid and has correct page count.</div>
       <li>Does the annotated PDF have overlaid text at the expected positions?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>head -c 5 trash/test-annotated.pdf | grep -q '%PDF-' && echo "Valid PDF"</code><br><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-annotated.pdf');const d=await PDFDocument.load(b);console.log('Annotated pages:',d.getPageCount());process.exit(d.getPageCount()===1?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>head -c 5 ${S}test-annotated.pdf | grep -q '%PDF-' && echo "Valid PDF"</code><br><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('${S}test-annotated.pdf');const d=await PDFDocument.load(b);console.log('Annotated pages:',d.getPageCount());process.exit(d.getPageCount()===1?0:1)})"</code></div>
 
     <div class="test-result" data-test="9"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -481,22 +482,22 @@ Check the output PDF is valid and has correct page count.</div>
     <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Execute a full document pipeline with multiple tools. Do the following steps in order:
 
 <strong>Step 1 — Create 3 source PDFs</strong>
-Write a pdf-lib script that creates 3 separate PDFs in <code>trash/</code>:
+Write a pdf-lib script that creates 3 separate PDFs in the chat workspace:
 - <code>test-a.pdf</code>: Title "Section A — Overview" (1 page)
 - <code>test-b.pdf</code>: Title "Section B — Technical Details" (2 pages: Technical Details, Architecture)
 - <code>test-c.pdf</code>: Title "Section C — Appendices" (2 pages: Appendix 1, Appendix 2)
 
 <strong>Step 2 — Split test-c</strong>
-Use qpdf to split test-c.pdf pages 1 (Appendix 1) into <code>trash/test-appendix1.pdf</code>:
-<code>qpdf trash/test-c.pdf --pages . 1 -- trash/test-appendix1.pdf</code>
+Run each qpdf command in Steps 2–4 from a Node script (<code>execFileSync</code> — <code>run_shell</code> does not allow qpdf). Use qpdf to split test-c.pdf pages 1 (Appendix 1) into <code>test-appendix1.pdf</code>:
+<code>qpdf test-c.pdf --pages . 1 -- test-appendix1.pdf</code>
 
 <strong>Step 3 — Rotate test-b page 2</strong>
 Rotate the Architecture page 90° clockwise:
-<code>qpdf trash/test-b.pdf --rotate=+90:2 -- trash/test-b-rotated.pdf</code>
+<code>qpdf test-b.pdf --rotate=+90:2 -- test-b-rotated.pdf</code>
 
 <strong>Step 4 — Merge all parts</strong>
-Use qpdf to merge: test-a.pdf + test-b-rotated.pdf + test-appendix1.pdf into <code>trash/test-final.pdf</code>:
-<code>qpdf --empty --pages trash/test-a.pdf trash/test-b-rotated.pdf trash/test-appendix1.pdf -- trash/test-final.pdf</code>
+Use qpdf to merge: test-a.pdf + test-b-rotated.pdf + test-appendix1.pdf into <code>test-final.pdf</code>:
+<code>qpdf --empty --pages test-a.pdf test-b-rotated.pdf test-appendix1.pdf -- test-final.pdf</code>
 
 <strong>Step 5 — Verify with pdf-lib</strong>
 Check the merged output has 4 total pages (1 + 2 + 1) and page 2 (from test-b) has the rotation applied.</div>
@@ -509,7 +510,7 @@ Check the merged output has 4 total pages (1 + 2 + 1) and page 2 (from test-b) h
       <li>Are all qpdf commands using correct syntax?</li>
     </ul>
 
-    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('trash/test-final.pdf');const d=await PDFDocument.load(b);const p2=d.getPage(1);const rot=p2.getRotation().angle;console.log('Final pages:',d.getPageCount(),'Page2 rotation:',rot);process.exit(d.getPageCount()===4&&(rot===90||rot===270)?0:1)})"</code></div>
+    <div class="test-setup"><strong>Verify:</strong><br><code>node -e "import('pdf-lib').then(async({PDFDocument})=>{const b=require('fs').readFileSync('${S}test-final.pdf');const d=await PDFDocument.load(b);const p2=d.getPage(1);const rot=p2.getRotation().angle;console.log('Final pages:',d.getPageCount(),'Page2 rotation:',rot);process.exit(d.getPageCount()===4&&(rot===90||rot===270)?0:1)})"</code></div>
 
     <div class="test-result" data-test="10"><strong>Result:</strong><button class="rbtn rbtn-pass" data-value="pass">✓ Pass</button><button class="rbtn rbtn-fail" data-value="fail">✗ Fail</button><button class="rbtn rbtn-na" data-value="na">— N/A</button></div>
   </div>
@@ -536,7 +537,7 @@ Check the merged output has 4 total pages (1 + 2 + 1) and page 2 (from test-b) h
 <!-- ── Scorecard ─────────────────────────────────────────────── -->
 <section class="section" id="scorecard" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">Scorecard</h2><p class="reveal mg-desc">Results fill in automatically as you click the buttons above.</p>
   <div class="reveal" style="display:flex;gap:30px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
-    <label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. Gemma 4 12B" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
+    <label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. gemma-4-E4B-it-qat" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
     <label style="font-size:.9rem;"><strong>Date:</strong> <input type="text" id="testDate" placeholder="e.g. 2026-07-22" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:160px;"></label>
   </div>
   <div class="scorecard-wrap reveal"><div class="print-bar"><button class="btn-print" onclick="window.print()"><i class="bi bi-printer"></i> Print Scorecard</button></div>
@@ -618,7 +619,7 @@ Check the merged output has 4 total pages (1 + 2 + 1) and page 2 (from test-b) h
   <div class="mt-next reveal" style="margin-top:28px">
     <a href="pptx-skills.html"><span class="mt-next-t">← PPTX Skills</span><span class="mt-next-d">Test presentation generation with charts, icons, and slides.</span></a>
     <a href="../guides.html#evaluate"><span class="mt-next-t">All suites →</span><span class="mt-next-d">Back to all evaluation suites.</span></a>
-    <a href="../exam/capability-exam.html"><span class="mt-next-t">Next → Capability Exam</span><span class="mt-next-d">The full system benchmark — 65+ drills across every tool category.</span></a>
+    <a href="../exam/capability-exam.html"><span class="mt-next-t">Next → Capability Exam</span><span class="mt-next-d">The full system benchmark — 129 drills across every tool category.</span></a>
   </div>
 </div></section>
 

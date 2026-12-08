@@ -64,7 +64,7 @@
 <section class="section" id="db-top" style="padding:120px 0 30px">
   <div class="section-inner">
     <a href="../guides.html#tours" class="mt-back reveal">← All tours</a>
-    <div class="eyebrow reveal" style="margin-top:14px">SQLite · Postgres · MySQL · Your data stays local</div>
+    <div class="eyebrow reveal" style="margin-top:14px">SQLite · Postgres · MySQL · SQL Server · Your data stays local</div>
     <h1 class="section-heading reveal">Talk to your database <span class="tier-pill tier-special">feature</span></h1>
     <p class="lead-text reveal">Point Aperio at a database and just ask. "How many customers signed up last month?" — and you get the answer, not a SQL lesson. Aperio looks at the structure, writes the query, and shows you the rows. Reads happen instantly; anything that would <em>change</em> your data asks you first.</p>
   </div>
@@ -74,7 +74,7 @@
 <section class="section" style="padding:10px 0">
   <div class="section-inner">
     <p class="reveal">A database is just where an app keeps its records — customers, orders, bookings, inventory. Normally you need to write <strong>SQL</strong> (a query language) to get answers out of one. This feature removes that step: you connect a database once, then ask questions in plain English and Aperio handles the SQL for you.</p>
-    <p class="reveal" style="opacity:.8">It works with the three most common databases — <strong>SQLite</strong>, <strong>Postgres</strong>, and <strong>MySQL</strong> — and it can also look inside Aperio's own data. Your connection details are encrypted and never sent to the model; only the friendly <em>name</em> you give a connection is. New here? The <a href="../guides.html#concepts">two-minute concepts primer</a> explains the rest of the jargon.</p>
+    <p class="reveal" style="opacity:.8">It works with <strong>SQLite</strong>, <strong>Postgres</strong>, <strong>MySQL</strong> and <strong>SQL Server</strong> — and it can also look inside Aperio's own data. Your connection details are encrypted and never sent to the model; only the friendly <em>name</em> you give a connection is. New here? The <a href="../guides.html#concepts">two-minute concepts primer</a> explains the rest of the jargon.</p>
   </div>
 </section>
 
@@ -106,18 +106,18 @@
 <section class="section" id="connect" style="padding:20px 0">
   <div class="section-inner">
     <h2 class="reveal">Connect in 30 seconds</h2>
-    <p class="reveal mg-desc">Open the sidebar's <strong>Configuration</strong> panel and find the <strong>Databases</strong> section. Three steps, once.</p>
+    <p class="reveal mg-desc">Click <strong>Config</strong> in the sidebar and open the <strong>Database connections</strong> section. Three steps, once.</p>
 
     <div class="steps-grid">
       <div class="step-card reveal">
         <div class="step-num">01</div>
         <div class="step-title">Pick the engine</div>
-        <p class="step-desc">Choose <strong>SQLite</strong>, <strong>Postgres</strong>, or <strong>MySQL</strong> from the dropdown. Not sure? If your data is a single <code>.db</code> file on your computer, it's SQLite. If an app or a colleague gave you a "connection string", it's usually Postgres or MySQL.</p>
+        <p class="step-desc">Choose <strong>SQLite</strong>, <strong>Postgres</strong>, <strong>MySQL</strong> or <strong>SQL Server</strong> from the dropdown. Not sure? If your data is a single <code>.db</code> file on your computer, it's SQLite. If an app or a colleague gave you a "connection string", it's usually Postgres, MySQL or SQL Server.</p>
       </div>
       <div class="step-card reveal" style="transition-delay:.08s">
         <div class="step-num">02</div>
         <div class="step-title">Point at the data</div>
-        <p class="step-desc">For SQLite, pick the file. For Postgres or MySQL, fill in the host, database name, and login — or paste the connection string. Give it a short, friendly <strong>name</strong> like <code>sales</code> — that's all the AI ever sees.</p>
+        <p class="step-desc">For SQLite, pick the file. For the others, fill in the host, port, database name, and login. Give it a short, friendly <strong>name</strong> like <code>sales</code> — that's all the AI ever sees.</p>
       </div>
       <div class="step-card reveal" style="transition-delay:.16s">
         <div class="step-num">03</div>
@@ -130,7 +130,7 @@
     <div class="db-safe-card reads reveal" style="margin-top:24px">
       <span class="badge-line"><i class="bi bi-database-add"></i> No database yet? Start here</span>
       <h4>Create a sample shop in one click</h4>
-      <p>In the same <strong>Databases</strong> panel there's a <strong>Create sample database</strong> button. It builds a little practice shop — customers, products, and orders — so you can try every question below for real without touching anything that matters. It adds two connections: <code>sample</code> (read-only) and <code>sample-rw</code> (writable, for practising changes). Done experimenting? <strong>Delete sample database</strong> wipes it clean — it's your workbench.</p>
+      <p>In the same <strong>Database connections</strong> section there's a <strong>Create sample database</strong> button. It builds a little practice shop — customers, products, and orders — so you can try every question below for real without touching anything that matters. It adds two connections: <code>sample</code> (read-only) and <code>sample-rw</code> (writable, for practising changes). Done experimenting? <strong>Delete sample database</strong> wipes it clean — it's your workbench.</p>
     </div>
   </div>
 </section>
@@ -197,7 +197,7 @@
       <div class="db-safe-card reads">
         <span class="badge-line"><i class="bi bi-lightning-charge-fill"></i> Reads — instant</span>
         <h4>Questions just run</h4>
-        <p>Anything that only <em>reads</em> — counts, lists, breakdowns, "show me…" — happens straight away. These queries can't alter your data, and Aperio opens the database in look-only mode for them as a second layer of safety.</p>
+        <p>Anything that only <em>reads</em> — counts, lists, breakdowns, "show me…" — happens straight away. These queries can't alter your data. On Postgres, MySQL and any read-only connection, Aperio also runs them in look-only mode as a second layer of safety.</p>
       </div>
       <div class="db-safe-card writes">
         <span class="badge-line"><i class="bi bi-shield-lock-fill"></i> Writes — ask first</span>
@@ -235,14 +235,14 @@
         <thead><tr><th>Engine</th><th>Best for</th><th>What you'll need</th></tr></thead>
         <tbody>
           <tr><td>SQLite</td><td>A single-file database on your computer — personal projects, exports, small apps.</td><td>Just the <code>.db</code> file. Nothing to install.</td></tr>
-          <tr><td>Postgres</td><td>Serious apps and shared/work databases. The most common "real" database.</td><td>Host, database name, and a login (or a connection string).</td></tr>
-          <tr><td>MySQL</td><td>Websites, WordPress, and many older apps.</td><td>Host, database name, and a login (or a connection string).</td></tr>
-          <tr><td>SQL Server <span style="opacity:.6">(Microsoft)</span></td><td>Corporate and Windows-centric systems.</td><td>Host, database name, and a login (or a connection string).</td></tr>
+          <tr><td>Postgres</td><td>Serious apps and shared/work databases. The most common "real" database.</td><td>Host, port, database name, and a login.</td></tr>
+          <tr><td>MySQL</td><td>Websites, WordPress, and many older apps.</td><td>Host, port, database name, and a login.</td></tr>
+          <tr><td>SQL Server <span style="opacity:.6">(Microsoft)</span></td><td>Corporate and Windows-centric systems.</td><td>Host, port, database name, and a login.</td></tr>
           <tr><td>Aperio's own data</td><td>Peeking inside what Aperio remembers — memories and wiki notes.</td><td>Always available, read-only. No setup.</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="reveal" style="opacity:.7;font-size:.86rem;margin-top:16px">Don't know which one you have? If someone handed you a single file, it's SQLite. If they handed you a username, password, and an address, it's Postgres or MySQL — and the <strong>Test connection</strong> button will tell you if you picked right.</p>
+    <p class="reveal" style="opacity:.7;font-size:.86rem;margin-top:16px">Don't know which one you have? If someone handed you a single file, it's SQLite. If they handed you a username, password, and an address, it's Postgres, MySQL or SQL Server — and the <strong>Test connection</strong> button will tell you if you picked right.</p>
   </div>
 </section>
 
@@ -252,7 +252,7 @@
     <div class="setup-cta-box reveal">
       <div>
         <h3 style="margin:0 0 6px">Ready to ask your data a question?</h3>
-        <p style="margin:0;opacity:.82">Open the <strong>Configuration → Databases</strong> panel, add a connection, and type your first question.</p>
+        <p style="margin:0;opacity:.82">Open <strong>Config → Database connections</strong>, add a connection, and type your first question.</p>
       </div>
       <a href="../guides.html#tours" class="mt-back" style="white-space:nowrap">← Back to all tours</a>
     </div>

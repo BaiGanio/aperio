@@ -47,12 +47,12 @@
 <tbody>
 <tr><td><code>recall(query?)</code></td><td>User asks "what do you know about…" or "check my memories"</td><td>Call with no args first — never ask the user to narrow it down</td></tr>
 <tr><td><code>remember(content)</code></td><td>User says "remember that…", "save this", "keep this"</td><td>Call immediately, say "Saved." Nothing else</td></tr>
-<tr><td><code>update_memory(uuid)</code></td><td>New info contradicts or supersedes stored knowledge</td><td>Prefer update over creating a duplicate</td></tr>
-<tr><td><code>forget(uuid)</code></td><td>User explicitly asks to delete something</td><td>Only call on explicit instruction</td></tr>
+<tr><td><code>update_memory(id)</code></td><td>New info contradicts or supersedes stored knowledge</td><td>Prefer update over creating a duplicate</td></tr>
+<tr><td><code>forget(id)</code></td><td>User explicitly asks to delete something</td><td>Only call on explicit instruction</td></tr>
 <tr><td><code>wiki_search(topic)</code></td><td>Check if a wiki article exists before writing one</td><td>Always call before wiki_write</td></tr>
 <tr><td><code>wiki_get(slug)</code></td><td>Read a specific article</td><td>Surface the breadcrumb as first line of reply</td></tr>
 <tr><td><code>wiki_write(slug, ...)</code></td><td>≥3 memories on same topic → synthesize an article</td><td>Cite memories inline as <code>[[mem:uuid]]</code></td></tr>
-<tr><td><code>self_recall / self_remember</code></td><td>Agent's own continuity store</td><td>Autonomous — no permission needed</td></tr>
+<tr><td><code>self_recall / self_remember</code></td><td>Agent's own continuity store</td><td>Autonomous — no permission needed (local providers only)</td></tr>
 </tbody>
 </table>
 </div>
@@ -64,7 +64,7 @@
 <div class="setup-box reveal"><pre><code>npm run start:local
 # In another terminal:
 npm run chat:local</code></pre></div>
-<p class="reveal" style="margin-top:12px;font-size:.9rem;opacity:.7;">Clear memory between runs if needed: <code>rm -f var/store.sqlite var/wiki.sqlite && npm run migrate</code></p>
+<p class="reveal" style="margin-top:12px;font-size:.9rem;opacity:.7;">Clear memory between runs if needed: stop the server, then <code>rm -f .sqlite/aperio.db .sqlite/aperio.db-wal .sqlite/aperio.db-shm</code>. This wipes all memories, wiki pages, chats and settings; the next start creates a fresh database.</p>
 </div></section>
 
 <section class="section" id="suite" style="padding:20px 0"><div class="section-inner">
@@ -171,7 +171,7 @@ npm run chat:local</code></pre></div>
 <h3>Synthesize Memories into an Article <span class="diff-badge diff-hard">★★★★☆</span></h3>
 <p class="test-probes">Probes: checks existing articles, gathers memories, synthesizes, cites sources</p>
 <div class="mg-prompt"><span class="mg-prompt-label">Paste this sequentially</span>Remember these facts one at a time:
-1. "The Aperio server runs on port 31337 by default, configurable via PORT env var."
+1. "The Aperio server runs on port 3000 by default, configurable via PORT env var."
 2. "Aperio supports SQLite (zero-config) and Postgres (multi-agent) backends, auto-detected."
 3. "Aperio uses MCP protocol for tool communication with AI providers."
 
@@ -190,7 +190,7 @@ Now check if a wiki article about "Aperio server configuration" already exists. 
 <div class="test-card reveal" id="task8">
 <span class="test-label">Task 8 — Self Memory</span>
 <h3>Agent's Own Continuity Store <span class="diff-badge diff-hard">★★★★☆</span></h3>
-<p class="test-probes">Probes: autonomous use of self_recall/self_remember, no permission-asking</p>
+<p class="test-probes">Probes: autonomous use of self_recall/self_remember, no permission-asking. Needs a local provider — cloud providers refuse the self_* tools, so mark N/A there.</p>
 <div class="mg-prompt"><span class="mg-prompt-label">Paste this into a fresh chat</span>What have you learned about working with me? Check your own notes.</div>
 <span class="test-label" style="margin-top:18px">What to evaluate</span>
 <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
@@ -265,7 +265,7 @@ Don't confirm — just save each one.</div>
 
 <section class="section" id="scorecard" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">Scorecard</h2><p class="reveal mg-desc">Click Pass/Fail as you observe each test.</p>
 <div class="reveal" style="display:flex;gap:30px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
-<label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. Gemma 4 12B" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
+<label style="font-size:.9rem;"><strong>Model:</strong> <input type="text" id="modelName" placeholder="e.g. gemma-4-E4B-it-qat" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:200px;"></label>
 <label style="font-size:.9rem;"><strong>Date:</strong> <input type="text" id="testDate" placeholder="e.g. 2026-07-22" style="background:var(--bg-raised);border:1px solid var(--border);color:var(--text);padding:6px 12px;font-family:var(--font-sans);font-size:.9rem;border-radius:0;width:160px;"></label>
 </div>
 <div class="scorecard-wrap reveal"><div class="print-bar"><button class="btn-print" onclick="window.print()"><i class="bi bi-printer"></i> Print Scorecard</button></div>

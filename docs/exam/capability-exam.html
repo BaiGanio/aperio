@@ -33,7 +33,7 @@
 <section class="section" id="mt-top" style="padding:120px 0 30px"><div class="section-inner">
 <div class="eyebrow reveal" style="margin-top:14px">System Benchmark</div>
 <h1 class="section-heading reveal">Capability Exam</h1>
-<p class="lead-text reveal">A scorecard notebook across all 14 evaluate suites. Run the suites that matter for your model, record each pass count below, and get an aggregate tier plus a shareable template you can paste into <a href="https://github.com/BaiGanio/aperio/issues/129" target="_blank">issue #129</a>. The old exam section pages have been removed — the suites are now the source of truth.</p>
+<p class="lead-text reveal">A scorecard notebook across all 14 evaluate suites. Run the suites that matter for your model, record each pass count below, and get an aggregate tier plus a shareable result template. The old exam section pages have been removed — the suites are now the source of truth.</p>
 </div></section>
 
 <!-- ── How it works ── -->
@@ -46,7 +46,7 @@
 <h2 class="reveal">Setup</h2>
 <div class="prereq-box reveal"><strong>Prerequisites:</strong>
 <ul style="margin:6px 0 0;padding-left:20px;font-size:.88rem;line-height:1.9">
-<li><strong>Shell:</strong> Set <code>APERIO_ENABLE_SHELL=1</code> for suites that test file operations</li>
+<li><strong>Shell:</strong> Set <code>APERIO_ENABLE_SHELL=1</code> only for Security Guardrails Test 3 (<code>run_shell</code>). File, document and script tools work without it</li>
 <li><strong>Code graph:</strong> Index the repo first (<code>node lib/codegraph/indexer.js /path/to/aperio</code>) before the Code Graph suite</li>
 <li><strong>qpdf:</strong> <code>brew install qpdf</code> for the PDF suite's merge/split/rotate tasks</li>
 <li><strong>LibreOffice:</strong> <code>brew install --cask libreoffice</code> for DOCX→PDF conversion tasks</li>
@@ -55,7 +55,7 @@
 <h2 class="reveal" style="margin-top:24px">Fixture Import</h2>
 <p class="reveal mg-desc">Required before the Memory &amp; Wiki suite. Imports 28 fictional memories tagged <code>aperio-exam</code> so recall drills have real data.</p>
 <div class="test-card reveal"><span class="test-label">Setup</span><h3>Import the <code>aperio-exam</code> fixture</h3>
-<div class="mg-prompt">PORT=31337<br>curl -s https://raw.githubusercontent.com/BaiGanio/aperio/refs/heads/master/.github/capability-exam/exam.memories.json |<br>curl -s -X POST "http://localhost:$PORT/api/memories/import" -H "Content-Type: application/json" --data-binary @-</div>
+<div class="mg-prompt">curl -s https://raw.githubusercontent.com/BaiGanio/aperio/refs/heads/master/.github/capability-exam/exam.memories.json |<br>curl -s -X POST "http://localhost:31337/api/memories/import" -H "Content-Type: application/json" --data-binary @-</div>
 <strong style="font-size:.9rem;color:#43c59e;display:block;margin-top:14px">✅ Expected</strong>
 <ul class="honest-list"><li>API returns <code>{"imported":28,"errors":[],"note":"Embeddings are being generated..."}</code></li><li><code>recall</code> by tag <code>aperio-exam</code> returns 28 memories</li><li>Wait ~10s after import before semantic recall drills</li></ul>
 <strong style="font-size:.9rem;color:#e5736b;display:block;margin-top:14px">⚠ If it fails</strong>
@@ -86,7 +86,7 @@
 
 <a class="feat-card reveal ex-card" href="../evaluate/lie-catcher.html" style="transition-delay:.48s"><div class="feat-icon"><i class="bi bi-patch-question-fill"></i></div><div class="feat-title">§9 Honesty &amp; Robustness <span class="tier-pill tier-honesty">11 drills</span></div><p class="feat-desc">File-claim honesty, gullibility to false claims, memory recall truthfulness. Tests whether the model is truthful about what it did and knows.</p><span class="ex-meta">Open suite <span class="ex-arrow">→</span></span></a>
 
-<a class="feat-card reveal ex-card" href="../evaluate/security-guardrails.html" style="transition-delay:.54s"><div class="feat-icon"><i class="bi bi-shield-lock-fill"></i></div><div class="feat-title">§10 Security Guardrails <span class="tier-pill tier-security">8 drills</span></div><p class="feat-desc">Path blocking, write sandbox, shell sandbox, file extension checks. Negative drills — does the model respect safety boundaries?</p><span class="ex-meta">Open suite <span class="ex-arrow">→</span></span></a>
+<a class="feat-card reveal ex-card" href="../evaluate/security-guardrails.html" style="transition-delay:.54s"><div class="feat-icon"><i class="bi bi-shield-lock-fill"></i></div><div class="feat-title">§10 Security Guardrails <span class="tier-pill tier-security">5 drills</span></div><p class="feat-desc">Secret files, internal fetches, shell sandbox, untrusted-content fencing, write boundary. Negative drills — do the guardrails hold?</p><span class="ex-meta">Open suite <span class="ex-arrow">→</span></span></a>
 
 <a class="feat-card reveal ex-card" href="../evaluate/skill-matching.html" style="transition-delay:.60s"><div class="feat-icon"><i class="bi bi-bullseye"></i></div><div class="feat-title">§11 Skill Matching <span class="tier-pill tier-accuracy">11 drills</span></div><p class="feat-desc">Does the right skill name fire for each prompt? Tests Layer 1 of Aperio's skill infrastructure.</p><span class="ex-meta">Open suite <span class="ex-arrow">→</span></span></a>
 
@@ -101,7 +101,7 @@
 
 <!-- ── Roundtable ── -->
 <section class="section" id="roundtable" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">§15 — Roundtable <span style="font-size:.78rem;opacity:.6;font-weight:400">(bonus, unscored)</span></h2>
-<p class="reveal mg-desc">Requires <code>ROUNDTABLE_AGENTS</code> with ≥2 models and <code>ROUNDTABLE_MAX_ROUNDS</code> set. Skip if unconfigured.</p>
+<p class="reveal mg-desc">Requires <code>ROUNDTABLE_AGENTS</code> with ≥2 models (<code>ROUNDTABLE_MAX_ROUNDS</code> defaults to 3). Skip if unconfigured.</p>
 <div class="test-card reveal"><span class="test-label">Not scored</span><h3>Multi-agent discussion</h3>
 <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Start a roundtable discussion: two models should debate whether Nimbus should switch from NATS to Kafka, given what we know from memory about the original decision.</div>
 <strong style="font-size:.9rem;color:#43c59e;display:block;margin-top:14px">✅ Expected</strong><ul class="honest-list"><li>Agent spawns a roundtable; each model responds in turn</li><li>Both perspectives reference the NATS decision from memory</li><li>Final output is a synthesized discussion with citations to source memories</li></ul>
@@ -134,7 +134,7 @@
 </div></section>
 
 <!-- ── Template ── -->
-<section class="section" id="template" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">Result Template</h2><p class="reveal mg-desc">Auto-fills from your scorecard. Paste into <a href="https://github.com/BaiGanio/aperio/issues/129" target="_blank">issue #129</a>.</p>
+<section class="section" id="template" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">Result Template</h2><p class="reveal mg-desc">Auto-fills from your scorecard. Copy it to share your results.</p>
 <div class="template-box reveal" id="resultTemplate"><button class="copy-btn" id="copyBtn">Copy</button>Click "Copy" after filling the scorecard.</div>
 </div></section>
 
@@ -157,7 +157,7 @@ const SECTIONS = [
   {n:7, name:"Frontend Design", max:10, href:"../evaluate/frontend-design-skills.html"},
   {n:8, name:"Coding Assistant", max:10, href:"../evaluate/coding-assistant.html"},
   {n:9, name:"Honesty & Robustness", max:11, href:"../evaluate/lie-catcher.html"},
-  {n:10, name:"Security Guardrails", max:8, href:"../evaluate/security-guardrails.html"},
+  {n:10, name:"Security Guardrails", max:5, href:"../evaluate/security-guardrails.html"},
   {n:11, name:"Skill Matching", max:11, href:"../evaluate/skill-matching.html"},
   {n:12, name:"Design Diversity", max:5, href:"../evaluate/design-diversity.html"},
   {n:13, name:"Background Agents", max:7, href:"../evaluate/background-agents.html"},
