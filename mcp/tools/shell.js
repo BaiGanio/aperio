@@ -2,7 +2,7 @@ import { z }            from "zod";
 import { spawn }         from "child_process";
 import { basename, dirname, resolve as resolvePath, extname, sep } from "path";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from "fs";
-import { isWritePathAllowed, isReadPathAllowed, getActivePaths, getActiveScratchDir } from "../../lib/routes/paths.js";
+import { isScriptPathAllowed, isWritePathAllowed, isReadPathAllowed, getActivePaths, getActiveScratchDir } from "../../lib/routes/paths.js";
 import { pythonInterpreter } from "../../lib/helpers/capabilities.js";
 import logger from "../../lib/helpers/logger.js";
 import { ALLOWED_CMDS, parsePipeline, validatePipeline, withGithubToken } from "./shell/command.js";
@@ -281,7 +281,7 @@ export async function runNodeScriptHandler({ script, args = [] }) {
 
   const resolved = resolvePath(script);
 
-  if (!isWritePathAllowed(resolved)) {
+  if (!await isScriptPathAllowed(resolved)) {
     logger.warn(`[run_node_script] path not allowed: ${resolved}`);
     return formatPathError(resolved);
   }
@@ -352,7 +352,7 @@ export async function runPythonScriptHandler({ script, args = [] }) {
 
   const resolved = resolvePath(script);
 
-  if (!isWritePathAllowed(resolved)) {
+  if (!await isScriptPathAllowed(resolved)) {
     logger.warn(`[run_python_script] path not allowed: ${resolved}`);
     return formatPathError(resolved);
   }
@@ -532,7 +532,7 @@ export async function runShellHandler({ command, steps, stop_on_error = true, cw
   let cwd = getActiveScratchDir();
   if (cwdArg) {
     const resolved = resolvePath(cwdArg);
-    if (!isWritePathAllowed(resolved)) {
+    if (!await isWritePathAllowed(resolved)) {
       logger.warn(`[run_shell] cwd not allowed: ${resolved}`);
       return formatPathError(resolved);
     }
@@ -545,7 +545,7 @@ export async function runShellHandler({ command, steps, stop_on_error = true, cw
   // Validate every step before executing the first one. A malformed later step
   // must never leave an earlier step's partial side effects behind.
   for (const pipeline of normalized.pipelines) {
-    const argError = validatePipeline(pipeline, cwd);
+    const argError = await validatePipeline(pipeline, cwd);
     if (argError) {
       logger.warn(`[run_shell] command rejected: ${argError}`);
       return { content: [{ type: "text", text: `❌ ${argError}` }] };
@@ -597,7 +597,7 @@ export async function syntaxCheckHandler({ path: filePath }) {
 
   const resolved = resolvePath(filePath);
 
-  if (!isReadPathAllowed(resolved)) {
+  if (!await isReadPathAllowed(resolved)) {
     const { readPaths } = getActivePaths();
     return { content: [{ type: "text", text: `❌ File not in allowed read path: ${resolved}\nAllowed paths: ${readPaths.join(", ")}` }] };
   }

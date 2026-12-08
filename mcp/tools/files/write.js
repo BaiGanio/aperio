@@ -4,7 +4,7 @@
 
 import fs from "fs/promises";
 import { basename, extname } from "path";
-import { isWritePathAllowed, pathExists } from "../../../lib/routes/paths.js";
+import { expandTilde, isWritePathAllowed, pathExists } from "../../../lib/routes/paths.js";
 import { ALLOWED_EXTENSIONS, isSecretFile, formatPathError, statOrNull } from "./helpers.js";
 import { performWrite, performAppend, performEdit } from "./perform.js";
 import {
@@ -26,8 +26,8 @@ export async function writeFileHandler(ctx, args) {
   if (token) return commitFileInterrupt(ctx, token, "❌ Confirmation token invalid or expired. Nothing was written.");
 
   const { path: filePath, content, create_dirs = true } = args;
-  const resolved = filePath.replace(/^~/, process.cwd());
-  if (!isWritePathAllowed(resolved))
+  const resolved = expandTilde(filePath);
+  if (!await isWritePathAllowed(resolved))
     return formatPathError("Write", resolved);
 
   const existing = await statOrNull(resolved);
@@ -62,8 +62,8 @@ export async function appendFileHandler(ctx, args) {
   if (token) return commitFileInterrupt(ctx, token, "❌ Confirmation token invalid or expired. Nothing was written.");
 
   const { path: filePath, content } = args;
-  const resolved = filePath.replace(/^~/, process.cwd());
-  if (!isWritePathAllowed(resolved))
+  const resolved = expandTilde(filePath);
+  if (!await isWritePathAllowed(resolved))
     return formatPathError("Write", resolved);
 
   if (!await pathExists(resolved))
@@ -105,7 +105,7 @@ export async function editFileHandler(ctx, args) {
   if (typeof old_string !== "string" || typeof new_string !== "string")
     return { content: [{ type: "text", text: `❌ edit_file needs "old_string" (text to find) and "new_string" (replacement). Received keys: ${Object.keys(args).filter(k => k !== "path").join(", ") || "none"}.` }] };
 
-  if (!isWritePathAllowed(filePath))
+  if (!await isWritePathAllowed(filePath))
     return formatPathError("Write", filePath);
 
   if (isSecretFile(filePath))

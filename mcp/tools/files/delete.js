@@ -20,7 +20,7 @@ export async function deleteFileHandler(args, ctx = {}) {
   }
 
   const filePath = args.path;
-  if (!isWritePathAllowed(filePath))
+  if (!await isWritePathAllowed(filePath))
     return formatPathError("Write", filePath);
   if (!await pathExists(filePath))
     return { content: [{ type: "text", text: `❌ File not found: ${filePath}` }] };

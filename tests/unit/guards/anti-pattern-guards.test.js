@@ -9,7 +9,6 @@ const FIXTURES = path.join(import.meta.dirname, "fixtures");
 
 const AP4_REQUEST_PATH = ["lib/routes/paths.js", "mcp/tools/files"];
 const AP4_EXCEPTIONS = [
-  { file: "lib/routes/paths.js", call: "realpathSync", reason: "file gate; #611 replaces it with open-then-prove" },
 ];
 const AP6_SCOPE = ["db", "mcp/tools/files", "lib/routes/paths.js"];
 

@@ -157,7 +157,7 @@ function interruptStore(ctx) {
 
 async function revalidateFileInterrupt({ canonicalArguments }) {
   const args = canonicalArguments ?? {};
-  if (!isWritePathAllowed(args.path)) throw new Error(`Write not allowed: ${args.path}`);
+  if (!await isWritePathAllowed(args.path)) throw new Error(`Write not allowed: ${args.path}`);
   if (args.path && isSecretFile(args.path)) throw new Error(`Secret/credential files cannot be modified: ${basename(args.path)}`);
   if (args.ext && !ALLOWED_EXTENSIONS.has(args.ext)) throw new Error(`File type not allowed: ${args.ext}`);
   // edit_file has no targetDigest — it revalidates by reapplying old_string/new_string

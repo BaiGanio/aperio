@@ -1,5 +1,5 @@
 import { isAbsolute, resolve as resolvePath } from "path";
-import { isReadPathAllowed, isWritePathAllowed } from "../../../lib/routes/paths.js";
+import { isReadPathAllowed, isScriptPathAllowed, isWritePathAllowed } from "../../../lib/routes/paths.js";
 
 // Keep command grammar deliberately smaller than POSIX shell grammar. The
 // executor consumes argv arrays directly (shell:false); this parser exists only
@@ -145,10 +145,10 @@ function resolveArg(value, cwd) {
   return resolvePath(cwd, value);
 }
 
-function pathError(program, value, capability, cwd) {
-  const allowed = capability === "write"
-    ? isWritePathAllowed(resolveArg(value, cwd))
-    : isReadPathAllowed(resolveArg(value, cwd));
+const CAPABILITY_GATES = { read: isReadPathAllowed, write: isWritePathAllowed, script: isScriptPathAllowed };
+
+async function pathError(program, value, capability, cwd) {
+  const allowed = await CAPABILITY_GATES[capability](resolveArg(value, cwd));
   if (allowed) return null;
   return capability === "read"
     ? `${program}: file is not in an allowed read path: ${value}`
@@ -163,7 +163,7 @@ function isPyEvalFlag(value) {
   return value === "-c" || /^-c=/.test(value) || value === "-";
 }
 
-export function validateCommand(program, args, cwd) {
+export async function validateCommand(program, args, cwd) {
   if (!ALLOWED_CMDS.has(program)) {
     return `Command not allowed: "${program}". Allowed: ${[...ALLOWED_CMDS].join(", ")}`;
   }
@@ -176,7 +176,7 @@ export function validateCommand(program, args, cwd) {
     for (const value of args) {
       if (isEval(value)) return `${program} inline-code flag "${value}" is not allowed — create the script with write_file, then run it by path.`;
       if (!value.startsWith("-") && looksLikePath(value)) {
-        const error = pathError(program, value, "write", cwd);
+        const error = await pathError(program, value, "script", cwd);
         if (error) return error;
       }
     }
@@ -193,7 +193,7 @@ export function validateCommand(program, args, cwd) {
     if (subcommand === GIT_INIT) {
       const target = args.find(value => value !== GIT_INIT && !value.startsWith("-"));
       if (target) {
-        const error = pathError(program, target, "write", cwd);
+        const error = await pathError(program, target, "write", cwd);
         if (error) return error;
       }
       return null;
@@ -202,7 +202,7 @@ export function validateCommand(program, args, cwd) {
     if (GIT_CWD_WRITE.has(subcommand)) {
       for (const [i, value] of args.entries()) {
         if (i === subcommandIndex || value.startsWith("-") || !looksLikePath(value)) continue;
-        const error = pathError(program, value, "write", cwd);
+        const error = await pathError(program, value, "write", cwd);
         if (error) return error;
       }
       return null;
@@ -218,7 +218,7 @@ export function validateCommand(program, args, cwd) {
       const target = positionals[0];
       if (isLocalGitPath(target)) {
         const remoteCapability = subcommand === "push" ? "write" : "read";
-        const error = pathError(program, target, remoteCapability, cwd);
+        const error = await pathError(program, target, remoteCapability, cwd);
         if (error) return error;
       } else if (githubRemoteEnabled() && isGithubRemoteUrl(target)) {
         // allowed — token presence already confirmed by githubRemoteEnabled()
@@ -231,7 +231,7 @@ export function validateCommand(program, args, cwd) {
       }
 
       if (subcommand === "clone" && positionals[1]) {
-        const error = pathError(program, positionals[1], "write", cwd);
+        const error = await pathError(program, positionals[1], "write", cwd);
         if (error) return error;
       }
       return null;
@@ -246,7 +246,7 @@ export function validateCommand(program, args, cwd) {
   if (program === "mkdir") {
     for (const value of args) {
       if (value.startsWith("-")) continue;
-      const error = pathError(program, value, "write", cwd);
+      const error = await pathError(program, value, "write", cwd);
       if (error) return error;
     }
     return null;
@@ -256,7 +256,7 @@ export function validateCommand(program, args, cwd) {
     for (const value of args) {
       if (FIND_ACTIONS.has(value)) return `find "${value}" is not allowed — it runs arbitrary programs or mutates files.`;
       if (!value.startsWith("-") && looksLikePath(value)) {
-        const error = pathError(program, value, "read", cwd);
+        const error = await pathError(program, value, "read", cwd);
         if (error) return error;
       }
     }
@@ -266,7 +266,7 @@ export function validateCommand(program, args, cwd) {
   if (READ_UTILS.has(program)) {
     for (const value of args) {
       if (value.startsWith("-") || !looksLikePath(value)) continue;
-      const error = pathError(program, value, "read", cwd);
+      const error = await pathError(program, value, "read", cwd);
       if (error) return error;
     }
     return null;
@@ -275,10 +275,10 @@ export function validateCommand(program, args, cwd) {
   if (program === "soffice") {
     for (let i = 0; i < args.length; i++) {
       if (args[i] === "--outdir" && args[i + 1]) {
-        const error = pathError(program, args[++i], "write", cwd);
+        const error = await pathError(program, args[++i], "write", cwd);
         if (error) return error;
       } else if (!args[i].startsWith("-") && looksLikePath(args[i])) {
-        const error = pathError(program, args[i], "read", cwd);
+        const error = await pathError(program, args[i], "read", cwd);
         if (error) return error;
       }
     }
@@ -287,11 +287,11 @@ export function validateCommand(program, args, cwd) {
   if (program === "pdftoppm" && args.length) {
     const positional = args.filter(value => !value.startsWith("-"));
     if (positional[0] && looksLikePath(positional[0])) {
-      const error = pathError(program, positional[0], "read", cwd);
+      const error = await pathError(program, positional[0], "read", cwd);
       if (error) return error;
     }
     if (positional[1] && looksLikePath(positional[1])) {
-      const error = pathError(program, positional[1], "write", cwd);
+      const error = await pathError(program, positional[1], "write", cwd);
       if (error) return error;
     }
   }
@@ -323,10 +323,10 @@ export function withGithubToken(argv, token) {
   return next;
 }
 
-export function validatePipeline(pipeline, cwd) {
+export async function validatePipeline(pipeline, cwd) {
   for (const argv of pipeline) {
     if (!Array.isArray(argv) || !argv.length) return "Empty command segment — check your pipes";
-    const error = validateCommand(argv[0], argv.slice(1), cwd);
+    const error = await validateCommand(argv[0], argv.slice(1), cwd);
     if (error) return error;
   }
   return null;

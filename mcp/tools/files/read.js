@@ -11,7 +11,7 @@ import {
 } from "./helpers.js";
 
 export async function readFileHandler({ path: filePath, max_lines, offset = 0 }) {
-  if (!isReadPathAllowed(filePath))
+  if (!await isReadPathAllowed(filePath))
     return formatPathError("Read", filePath);
 
   if (isSecretFile(filePath))
@@ -43,7 +43,7 @@ export async function readFileHandler({ path: filePath, max_lines, offset = 0 })
 }
 
 export async function scanProjectHandler({ path: projectPath, read_key_files = true }) {
-  if (!isReadPathAllowed(projectPath))
+  if (!await isReadPathAllowed(projectPath))
     return formatPathError("Read", projectPath);
 
   const root = await statOrNull(projectPath);
@@ -100,7 +100,7 @@ export async function grepFilesHandler({
 }) {
   if (typeof pattern !== "string" || !pattern.length)
     return { content: [{ type: "text", text: "❌ grep_files needs a non-empty pattern." }] };
-  if (!isReadPathAllowed(searchPath)) return formatPathError("Read", searchPath);
+  if (!await isReadPathAllowed(searchPath)) return formatPathError("Read", searchPath);
   const root = await statOrNull(searchPath);
   if (!root)
     return { content: [{ type: "text", text: `❌ Path not found: ${searchPath}` }] };
@@ -153,7 +153,7 @@ export async function grepFilesHandler({
 }
 
 export async function readDocxHandler({ path: filePath }) {
-  if (!isReadPathAllowed(filePath))
+  if (!await isReadPathAllowed(filePath))
     return formatPathError("Read", filePath);
   if (!await pathExists(filePath))
     return { content: [{ type: "text", text: `❌ File not found: ${filePath}` }] };

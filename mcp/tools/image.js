@@ -163,9 +163,9 @@ function expandImagePath(filePath) {
 }
 
 /** Resolves and allowlist-checks a file path; returns an error content block on rejection. */
-function resolveAllowedImagePath(filePath) {
+async function resolveAllowedImagePath(filePath) {
   const resolved = expandImagePath(filePath);
-  if (!isReadPathAllowed(resolved)) {
+  if (!await isReadPathAllowed(resolved)) {
     const { readPaths } = getActivePaths();
     return { error: { content: [{ type: "text", text: `❌ File not in allowed read path: ${resolved}\nAllowed paths: ${readPaths.join(", ")}` }] } };
   }
@@ -191,7 +191,7 @@ export async function readImageHandler({ path: filePath, data: rawData, mime_typ
   let base64, mimeType;
 
   if (filePath) {
-    const { resolved, error } = resolveAllowedImagePath(filePath);
+    const { resolved, error } = await resolveAllowedImagePath(filePath);
     if (error) return error;
 
     if (!existsSync(resolved))
@@ -251,7 +251,7 @@ export async function preprocessImageHandler({
 
     if (filePath) {
       // ── File path input ──────────────────────────────────────────────────────
-      const { resolved, error } = resolveAllowedImagePath(filePath);
+      const { resolved, error } = await resolveAllowedImagePath(filePath);
       if (error) return error;
 
       if (!existsSync(resolved))
@@ -322,7 +322,7 @@ export async function describeImageHandler({
 
   try {
     if (filePath) {
-      const { resolved, error } = resolveAllowedImagePath(filePath);
+      const { resolved, error } = await resolveAllowedImagePath(filePath);
       if (error) return error;
 
       if (!existsSync(resolved))
