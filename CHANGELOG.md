@@ -38,6 +38,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - the 20-message history cap is removed.
   - Settings: `CONTEXT_TRIM_AT_PCT`, `CONTEXT_TRIM_TO_PCT`, `CONTEXT_OUTPUT_RESERVE`, `CONTEXT_TOOL_RESULT_PCT`.
 - summarize and handoff (web and terminal) no longer lose the turns before the summary from the saved transcript.
+- `APERIO_ENABLE_SHELL=on` now enables `run_shell`. Only `1` worked before, so `on` (the value AGENTS.md and the
+  troubleshooting guide give) left the shell off. `1`, `true`, `on` and `yes` all count as on.
+- lite uninstall on macOS now removes the `Aperio.app` Desktop launcher that `START.sh` creates.
+- the `dev` branch now carries `bootstrap.js`, `id/` and `scripts/`, so a `git clone -b dev` can start the app
+  and run `npm test`. The stale `prompts` entry is gone.
+- the k3s deploy workflow drops its `skip_build` input; no step read it.
+- the `APERIO_AGENT_JOBS` help text no longer names `var/agents/jobs.json` and a missing doc; jobs live in the database.
 - prompt cache / KV reuse (#608): the system prompt and the tool list keep the same bytes for the whole turn, so
   llama.cpp and DeepSeek reuse the cached prompt start:
   - retry hints (empty answer, tool call written as text, echoed instructions, repeat breaker, step cap, tool-loop

@@ -770,9 +770,18 @@ recoverable via `git log -- trash/plans/document-intelligence-epic/document-inte
   `TypeError: Cannot read properties of undefined (reading 'toLowerCase')` in `resolveReasoningAdapter`
   (`lib/workers/reasoning.js:488`, called from `lib/agent/index.js:140`). The registry has no default for
   `DEEPSEEK_MODEL`. A missing model should be a named config error, not a TypeError.
-- 2026-12-07 `APERIO_ENABLE_SHELL` is a registry boolean and AGENTS.md says "set `on`", but `mcp/tools/shell.js:76` and
-  `lib/agent/tool-profiles.js:317` enable the shell only for exactly `"1"`. `on` passes the new value check and
-  leaves the shell off. Harmless (fails closed), but the docs and the code disagree.
+- 2026-12-08 Boolean keys are read with one literal each (`=== "on"` for `APERIO_AGENT_JOBS`, `APERIO_LITE` and
+  others), while the value check accepts `1/true/on/yes`. A key set to `1` or `true` passes the check and stays off.
+  `isOn()` in `lib/config-sync.js` is the shared reader; `APERIO_ENABLE_SHELL` uses it, the rest do not yet.
+
+## Standalone MCP — the SQLite path follows the client's working folder
+
+- 2026-12-08 `SQLITE_PATH` defaults to `./.sqlite/aperio.db` and resolves against the process working folder
+  (`db/sqlite/store.js:79,127`). `mcp/index.js` loads the repo `.env` but does not change folder, so Claude Desktop or
+  `claude mcp add … node /path/to/aperio/mcp/index.js` started from another folder opens a new, empty database there.
+  Anchoring the path to the code root is wrong too: the e2e harness and a separate writable runtime root depend on
+  the cwd rule (`tests/e2e/helpers/real-app-helper.js:149`). The manual's Connecting steps must set an absolute
+  `SQLITE_PATH` (or `cwd`) until the MCP entry knows the runtime root.
 
 ## llama.cpp — header KV math still drives two readouts (#609)
 

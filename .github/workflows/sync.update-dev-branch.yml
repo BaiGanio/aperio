@@ -31,12 +31,14 @@ jobs:
             package.json
             package-lock.json
             server.js
+            bootstrap.js
             db
             docker
             lib
+            id
             mcp
-            prompts
             public
+            scripts
             skills
             tests
           )

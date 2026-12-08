@@ -298,7 +298,7 @@ None active. The gamification program is retired — see *Parked workflows*.
   run on `master`, refreshes the `dev` branch's files. It copies an explicit
   file allowlist into a fresh `git init` repo and force-pushes it as
   `HEAD:dev`, so `dev` shares no history with `master` and anything outside the
-  allowlist (`bootstrap.js`, `scripts/`, `id/`, `.github/`, `docs/`) is absent
+  allowlist (`.github/`, `docs/`, `audit/`, `manual/`, `k8s/`, `vms/`) is absent
   from it. **Grepping for `refs/heads/dev` will not find this** — the push
   target is written `HEAD:dev`.
 

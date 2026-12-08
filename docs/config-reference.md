@@ -585,7 +585,7 @@ Master switch for the background-agent scheduler and how long run history is kep
 
 boolean · tier 1 (Settings UI, restart to apply) · default: `off` · advanced
 
-Master switch for the background-agent scheduler. 'on' runs enabled jobs in var/agents/jobs.json on their interval. Off by default — nothing fires. See docs/background-agents.md.
+Master switch for the background-agent scheduler. 'on' runs the enabled jobs (stored in the database, managed in the Agents panel) on their interval. Off by default — nothing fires.
 
 #### `AGENT_RUN_RETENTION_DAYS`
 

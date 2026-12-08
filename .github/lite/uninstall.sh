@@ -53,7 +53,7 @@ if pkill -f "$DIR/vendor/llamacpp/llama-server" 2>/dev/null; then ok "Stopped th
 
 # 4. Desktop launcher.
 if [ "$OS" = "Darwin" ]; then
-    rm -f "$HOME/Desktop/Aperio.command" 2>/dev/null && ok "Removed the Desktop launcher." || true
+    rm -rf "$HOME/Desktop/Aperio.app" "$HOME/Desktop/Aperio.command" 2>/dev/null && ok "Removed the Desktop launcher." || true
 elif [ "$OS" = "Linux" ]; then
     rm -f "$HOME/Desktop/Aperio.desktop" 2>/dev/null && ok "Removed the Desktop launcher." || true
 fi

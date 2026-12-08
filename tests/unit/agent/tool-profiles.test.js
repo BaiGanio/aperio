@@ -10,7 +10,7 @@
 import { describe, test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, SMALL_WINDOW_TOKENS, SMALL_WINDOW_MAX_TOOLS, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, parsePinTurns, filterPreExecutedTools } from "../../../lib/agent/tool-profiles.js";
+import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, SMALL_WINDOW_TOKENS, SMALL_WINDOW_MAX_TOOLS, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, parsePinTurns, filterPreExecutedTools, isShellAllowedFor } from "../../../lib/agent/tool-profiles.js";
 import { CONFIRMABLE_TOOLS } from "../../../lib/helpers/confirmableTools.js";
 import { applyConfigToEnv, configSettingKey } from "../../../lib/config-resolver.js";
 
@@ -763,5 +763,27 @@ describe("filterPreExecutedTools", () => {
     const gemini = [{ functionDeclarations: [{ name: "doc_batch" }, { name: "db_query" }] }];
     const result = filterPreExecutedTools(gemini, "gemini", preExecuted);
     assert.deepStrictEqual(result[0].functionDeclarations.map(t => t.name), ["db_query"]);
+  });
+});
+
+describe("isShellAllowedFor", () => {
+  let saved;
+  beforeEach(() => { saved = process.env.APERIO_ENABLE_SHELL; });
+  afterEach(() => { if (saved === undefined) delete process.env.APERIO_ENABLE_SHELL; else process.env.APERIO_ENABLE_SHELL = saved; });
+
+  test("the documented value on enables the shell, like 1", () => {
+    for (const v of ["on", "1", "true"]) {
+      process.env.APERIO_ENABLE_SHELL = v;
+      assert.equal(isShellAllowedFor(), true, v);
+    }
+  });
+
+  test("off, 0 and unset keep the shell off", () => {
+    for (const v of ["off", "0"]) {
+      process.env.APERIO_ENABLE_SHELL = v;
+      assert.equal(isShellAllowedFor(), false, v);
+    }
+    delete process.env.APERIO_ENABLE_SHELL;
+    assert.equal(isShellAllowedFor(), false);
   });
 });

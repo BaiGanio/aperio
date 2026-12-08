@@ -6,6 +6,7 @@ import { isScriptPathAllowed, isWritePathAllowed, isReadPathAllowed, getActivePa
 import { pythonInterpreter } from "../../lib/helpers/capabilities.js";
 import logger from "../../lib/helpers/logger.js";
 import { ALLOWED_CMDS, parsePipeline, validatePipeline, withGithubToken } from "./shell/command.js";
+import { isOn } from "../../lib/config-sync.js";
 
 // Hard cap on captured stdout/stderr, applied per stream. Small-context local
 // models drown in long logs (a 4B model can't use 24K tokens of build output),
@@ -71,9 +72,7 @@ function sessionMeta(p) {
   return m ? { sessionId: m[1] } : {};
 }
 
-// run_shell is off unless explicitly enabled. It widens the model's reach from
-// node-only (.js files) to a fixed set of real binaries, so it is opt-in.
-const SHELL_ENABLED = process.env.APERIO_ENABLE_SHELL === "1";
+const SHELL_ENABLED = isOn(process.env.APERIO_ENABLE_SHELL);
 
 // Allowlist of programs in command position. These are the binaries the
 // pptx/xlsx/code-fix workflows actually call for: generation/QA (node, python3),

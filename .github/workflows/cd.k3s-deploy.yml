@@ -44,11 +44,6 @@ on:
         description: "Branch to deploy"
         required: false
         default: "master"
-      skip_build:
-        description: "Skip image build, just notify Pi"
-        type: boolean
-        default: false
-
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
