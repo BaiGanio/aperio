@@ -183,12 +183,6 @@ logic in the code you touch, merge them into one in the same change. A second
 copy "to get the work done" is a defect, not a shortcut. Name the shared
 function you reused, or the copies you merged, in the handoff.
 
-## v2 → v1 Back-port (temporary — remove when #604 is closed)
-
-Every back-port PR (#605–#617) adds the v2 parts it does not port to #630: what
-was skipped, why, and a short plan for how to port it later. No future session
-should have to redo that research.
-
 ## Refactoring and Resource Stewardship
 
 Refactoring is a core engineering value. Every change should leave the affected code at
