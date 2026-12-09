@@ -1,0 +1,19 @@
+{
+  "path": [
+    "lib",
+    "db",
+    "mcp",
+    "scripts",
+    "server.js"
+  ],
+  "ignore": [
+    "**/node_modules/**",
+    "**/migrations/**",
+    "**/migrations-sqlite/**",
+    "**/vendor/**"
+  ],
+  "reporters": [
+    "console"
+  ],
+  "baseline": ".jscpd-baseline.json"
+}
