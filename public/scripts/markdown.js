@@ -242,17 +242,34 @@ function scanFences(text) {
   return parts;
 }
 
-// `depth` guards the markdown-in-markdown recursion below; callers pass nothing.
+function linkTag(href, label) {
+  return `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+}
+
+function trimUrlTail(url) {
+  let end = url.length;
+  for (;;) {
+    const rest = url.slice(0, end);
+    const entity = rest.match(/&(?:gt|lt);$/);
+    if (entity) { end -= entity[0].length; continue; }
+    const ch = rest[end - 1];
+    if (/[.,;:!?'*]/.test(ch)) { end--; continue; }
+    if (ch === ")" && rest.split("(").length < rest.split(")").length) { end--; continue; }
+    return rest;
+  }
+}
+
+function autolinkBareUrl(match) {
+  const url = trimUrlTail(match);
+  if (!/^https?:\/\/[^/]/.test(url)) return match;
+  return linkTag(url, url) + match.slice(url.length);
+}
+
 function renderMarkdown(text, depth = 0) {
   const blocks = [];
 
   function pushBlock(lang, code, closed) {
     const safeLang = /^[a-zA-Z0-9_+-]+$/.test(lang) ? lang : "";
-    // A ```markdown fence is a DOCUMENT, not source code. Models wrap a plan or
-    // a report in one out of habit, and showing it as a code box meant the
-    // headings stayed as `#`, the lists as `*`, and — the part that kept being
-    // reported — the ```mermaid diagram inside it never got drawn. Render it,
-    // so the diagram inside becomes a real diagram.
     if ((safeLang.toLowerCase() === "markdown" || safeLang.toLowerCase() === "md") && depth < 2) {
       blocks.push('<div class="md-doc">' + renderMarkdown(code, depth + 1) + '</div>');
       return "\x00" + (blocks.length - 1) + "\x00";
@@ -260,21 +277,12 @@ function renderMarkdown(text, depth = 0) {
     if (safeLang.toLowerCase() === "mermaid") {
       const diagram = normalizeMermaidSource(code.trim());
       if (closed === false) {
-        // Half a diagram cannot parse. Drawing it anyway throws, paints an
-        // error, and the next frame replaces that with another error — so hold
-        // the source as plain text until its closing fence lands, then draw
-        // once. This is the other half of the streaming flicker.
         blocks.push(
           '<div class="mermaid-block mermaid-block--pending">' +
           '<pre class="mermaid-pending">' + escapeHtml(diagram) + '</pre></div>'
         );
         return "\x00" + (blocks.length - 1) + "\x00";
       }
-      // A diagram already drawn is emitted as its finished SVG, so it is present
-      // in the very first paint of this frame. Waiting for the scheduler to
-      // swap it in meant every frame briefly held the raw source in a
-      // differently-sized box, and the diagram re-derived itself all the way
-      // down the answer.
       const drawn = _mermaidSvgCache.get(diagram);
       blocks.push(
         '<div class="mermaid-block"><div class="mermaid" data-mermaid-source="' +
@@ -308,25 +316,13 @@ function renderMarkdown(text, depth = 0) {
   text = text
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-    // Allow single `*` (nested italics) inside bold; restrict to one line so a
-    // stray `**` can't span the whole message.
     .replace(/\*\*([^\n]+?)\*\*/g, "<strong>$1</strong>")
     .replace(/(?<!\*)\*([^\n*]+?)\*(?!\*)/g, "<em>$1</em>")
-    // Inline images: ![alt](src). src is allowlisted to local generated-file
-    // routes and https to keep the innerHTML injection safe (no javascript:/data:).
-    // `&`, `<` and `>` were already escaped at the top of this chain, so — same
-    // as the anchor href below — only the `"` needs escaping here; a full
-    // escapeHtml() pass would double-encode the `&` in a query string.
     .replace(/!\[([^\]]*)\]\((\/(?:scratch|uploads)\/[^)\s]+|https:\/\/[^)\s]+)\)/g,
       (_, alt, src) => `<img class="chat-image" src="${src.replace(/"/g, "&quot;")}" alt="${escapeHtml(alt)}" loading="lazy">`)
-    // A `"` inside the URL would otherwise close the href attribute and let the
-    // rest of the match inject arbitrary HTML attributes (an inline event
-    // handler, say) into the anchor this innerHTML builds. Only the quote needs
-    // escaping here — `&`, `<` and `>` were already escaped at the top of this
-    // chain, so a full escapeHtml() pass would double-encode the `&` in a query
-    // string and break the link.
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
-      (_, label, href) => `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (_, label, href) => linkTag(href, label))
+    .replace(/(<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*>|<code>[^<]*<\/code>)|https?:\/\/[^\s<>"\x00]+/g,
+      (match, skip) => skip ?? autolinkBareUrl(match));
 
   const lines = text.split("\n");
   const output = [];
@@ -366,10 +362,6 @@ function renderMarkdown(text, depth = 0) {
   }
   flushList();
 
-  // ── Table parsing ──
-  // Converts markdown pipe tables to HTML <table>.
-  // Detects: header row (starts with |), separator row (| --- |), data rows.
-  // Inline formatting (bold, code, links) is already applied at this point.
   const tableOutput = [];
   let i = 0;
   while (i < output.length) {
@@ -380,7 +372,6 @@ function renderMarkdown(text, depth = 0) {
       const isSep = typeof sepLine === 'string' && /^\|[\s\-:|]+\|$/.test(sepLine.trim());
 
       if (isSep) {
-        // Gather all table rows (header + sep + data)
         const rows = [];
         let j = i;
         while (j < output.length && typeof output[j] === 'string' && output[j].trim().startsWith('|')) {
@@ -389,10 +380,6 @@ function renderMarkdown(text, depth = 0) {
         }
 
         if (rows.length >= 3) {
-          // Split row into cells, discarding the empty first/last entries from split.
-          // Models commonly emit a literal <br> to break lines within a cell; by now
-          // it's been HTML-escaped to &lt;br&gt;, so fold the safe variants back to a
-          // real <br> (nothing else is un-escaped, keeping the injection surface closed).
           const parseCells = (row) => row.split('|').slice(1, -1)
             .map(c => c.trim().replace(/&lt;br\s*\/?&gt;/gi, '<br>'));
 

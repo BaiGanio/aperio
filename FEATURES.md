@@ -115,6 +115,7 @@ Last reconciled: 2026-07-17 · Version: 0.67.4
 
 ## Web & Image
 - Fetch URL, strip HTML, with offset paging for long pages (`fetch_url`)
+- Web search returning title, URL and snippet (`web_search`) — Tavily API when `TAVILY_API_KEY` is set, else DuckDuckGo with no key; a DuckDuckGo bot-check block is reported, not shown as "no results"
 - Load image from path or base64 for analysis (`read_image`)
 - Normalize image to RGB PNG, letterbox 896×896 (`preprocess_image`)
 - Describe image via the local llama.cpp vision model (`describe_image`) — whichever model measurably has vision (a cached mmproj file wins), always gemma-4-E4B when the main model doesn't

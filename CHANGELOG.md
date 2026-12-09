@@ -139,6 +139,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `npm run prefix:bench` (#616): a fixed 3-turn chat through the llama.cpp provider loop, N times
   (default 5). Reports the mean, spread and max of each turn's time and KV-cache reuse, and how many
   runs kept the same system + tools bytes. A CI test now checks that prefix over a 3-turn mock chat.
+- web search with Tavily: set `TAVILY_API_KEY` (Settings → Features → Web search, or `.env`) and
+  `web_search` asks the Tavily API (free plan: 1,000 searches a month, no card). Only the search words leave
+  the machine. With no key, `web_search` reads DuckDuckGo as before.
 
 ### Removed
 - `APERIO_TOOLS` (the chat-only mode added in 0.71.0). The Pi now runs cloud agents,
@@ -149,6 +152,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - the answer's stats line (tokens, time, ⚡P/💨G tok/s) was dropped when the answer
   arrived whole in `stream_end` instead of as streamed tokens — the path toolless
   thinking models take. It now renders through the same finalizer as a streamed answer.
+- `web_search` said "no results" when DuckDuckGo answered with its bot check (HTTP 202, a CAPTCHA page). Now
+  the tool card shows "DuckDuckGo blocked this search (bot check)" as a failure, and the model is told not to
+  guess the answer. The DuckDuckGo request now goes through `curl` (Node's `fetch` was blocked); it falls back
+  to `fetch` when `curl` is not installed. DuckDuckGo can still block a busy address.
+- bare links in chat answers (`https://…` not written as `[text](url)`) are now clickable. Trailing
+  punctuation and an unmatched `)` stay outside the link; links in code and images stay as they are.
 
 
 ## [0.71.0] — 2026-12-04
