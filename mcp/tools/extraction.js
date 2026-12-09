@@ -21,14 +21,9 @@ import { extractFromTemplate, getLogByHash, recordExtraction, matchOrPropose } f
 import { EXTRACTION_CONNECTION } from "../../lib/db-connect/extraction.js";
 import { classify } from "../../lib/db-connect/classify.js";
 import { complete } from "../../lib/helpers/completion.js";
+import { asText, errText } from "../../lib/handlers/toolText.js";
 import { registerTools } from "./shared/register.js";
 
-function asText(payload) {
-  return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }] };
-}
-function errText(msg) {
-  return { content: [{ type: "text", text: `❌ ${msg}` }], isError: true };
-}
 // fn is already bound to ctx by createBoundHandlers below — (args) => _x(ctx, args) —
 // so this wrapper takes exactly the one argument the MCP SDK's ToolCallback passes
 // as its tool arguments (args: ShapeOutput<Args>, extra: Extra); it never needs or
