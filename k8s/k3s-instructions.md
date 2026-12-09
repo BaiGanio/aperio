@@ -1,7 +1,7 @@
 # Aperio on k3s (Raspberry Pi 5) — Deployment Guide
 
 > Deploy Aperio to your local k3s cluster running on a Raspberry Pi 5.
-> Part of the [k3s-pi5](https://github.com/BaiGanio/aperio) infrastructure.
+> Part of the [k3s-pi5](https://github.com/BaiGanio/k3s-pi5) infrastructure.
 
 ---
 
