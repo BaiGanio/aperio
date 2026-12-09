@@ -188,12 +188,12 @@ export class SqliteWiki {
     if (useVector) {
       const rows = this.db.prepare(`
         SELECT a.id, a.slug, a.title, a.summary, a.tags, a.status, a.revision, a.generated_at,
-               (1.0 - v.distance) * CASE WHEN a.status='stale' THEN 0.7 ELSE 1.0 END AS score
+               (1.0 - vec_distance_cosine(v.embedding, @vec)) * CASE WHEN a.status='stale' THEN 0.7 ELSE 1.0 END AS score
           FROM ${vec} v
           JOIN ${articles} a ON a.rowid = v.rowid
-         WHERE v.embedding MATCH ? AND k = ?
+         WHERE v.embedding MATCH @vec AND k = @cap
          ORDER BY score DESC
-      `).all(vecBuf(queryEmbedding), cap);
+      `).all({ vec: vecBuf(queryEmbedding), cap });
       return rows.map(r => ({ ...rowToArticle(r), score: Number(r.score) }));
     }
 

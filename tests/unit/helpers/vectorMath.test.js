@@ -1,9 +1,28 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { cosineSimilarity } from "../../../lib/helpers/vectorMath.js";
+import { cosineSimilarity, unitVector } from "../../../lib/helpers/vectorMath.js";
 
 const close = (actual, expected, tolerance = 1e-9) => assert.ok(Math.abs(actual - expected) < tolerance, `${actual} != ${expected}`);
+
+describe("unitVector", () => {
+  test("scales a vector to length 1", () => {
+    const v = unitVector([3, 4]);
+    assert.ok(v instanceof Float32Array);
+    close(v[0], 0.6, 1e-6);
+    close(v[1], 0.8, 1e-6);
+  });
+
+  test("keeps a zero vector as zeros", () => {
+    assert.deepEqual([...unitVector([0, 0, 0])], [0, 0, 0]);
+  });
+
+  test("keeps a unit vector unchanged", () => {
+    const v = unitVector([0.6, 0.8]);
+    close(v[0], 0.6, 1e-6);
+    close(v[1], 0.8, 1e-6);
+  });
+});
 
 describe("cosineSimilarity", () => {
   test("identical direction scores 1", () => {

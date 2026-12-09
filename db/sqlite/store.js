@@ -17,9 +17,6 @@
 //   • mode='auto'      — Reciprocal Rank Fusion of both
 //
 // Notes on dialect mapping:
-//   • Postgres pgvector returns cosine *distance* (0=same); sqlite-vec returns
-//     the same. We expose `similarity = 1 - distance` so callers see the same
-//     range as before.
 //   • FTS5 BM25 returns *negative* scores (smaller = better). We negate so
 //     "higher = better" matches Postgres' ts_rank.
 

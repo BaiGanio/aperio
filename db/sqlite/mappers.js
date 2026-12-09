@@ -2,6 +2,7 @@
 // Pure row-shaping and query-text helpers shared across the SQLite store, its
 // wiki sub-store, and the recall/search functions. No `this`, no db handle.
 
+import { unitVector } from '../../lib/helpers/vectorMath.js';
 import { deserialiseRow } from '../types.js';
 
 export function nowIso() {
@@ -33,8 +34,7 @@ export function parseJsonColumn(value) {
 }
 
 export function vecBuf(embedding) {
-  // sqlite-vec accepts a Float32Array as the vector payload.
-  return Float32Array.from(embedding);
+  return unitVector(embedding);
 }
 
 export function ftsMatchQuery(raw) {
