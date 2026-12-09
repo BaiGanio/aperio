@@ -23,6 +23,7 @@
 //   • FTS5 BM25 returns *negative* scores (smaller = better). We negate so
 //     "higher = better" matches Postgres' ts_rank.
 
+import { isLite } from '../../lib/config.js';
 import Database from 'better-sqlite3';
 import { loadVectorExtension, fallbackVecTableSql, reconcileVecSidecars } from './vecSupport.js';
 import { randomUUID } from 'node:crypto';
@@ -182,7 +183,7 @@ export class SqliteStore extends SqliteStoreBase {
     store._encryptTempPath  = tempDbPath;
     store._encryptSourcePath = dbPath;
 
-    const memorySeed = process.env.APERIO_LITE === 'on' ? MEMORY_SEED_LITE : MEMORY_SEED;
+    const memorySeed = isLite() ? MEMORY_SEED_LITE : MEMORY_SEED;
     const memoryCount = db.prepare(`SELECT COUNT(*) AS n FROM memories`).get().n;
     if (memoryCount === 0) {
       const insMem = db.prepare(`

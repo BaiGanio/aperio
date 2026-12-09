@@ -73,14 +73,20 @@ describe("bootGraphWatcher", () => {
 
   describe("env flag is not 'on'", () => {
     test('returns { bootPromise: null } when env var is undefined', async () => {
-      const result = await bootGraphWatcher({
-        kind: "codegraph",
-        envFlag: "APERIO_CODEGRAPH_UNDEFINED",
-        store: {},
-        roots: ["/some/path"],
-        ...defaultDeps,
-      });
-      assert.deepStrictEqual(result, { bootPromise: null });
+      const saved = process.env.APERIO_CODEGRAPH;
+      delete process.env.APERIO_CODEGRAPH;
+      try {
+        const result = await bootGraphWatcher({
+          kind: "codegraph",
+          envFlag: "APERIO_CODEGRAPH",
+          store: {},
+          roots: ["/some/path"],
+          ...defaultDeps,
+        });
+        assert.deepStrictEqual(result, { bootPromise: null });
+      } finally {
+        if (saved !== undefined) process.env.APERIO_CODEGRAPH = saved;
+      }
     });
 
     test('returns { bootPromise: null } when env var is "off"', async () => {

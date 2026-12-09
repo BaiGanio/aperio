@@ -2,6 +2,7 @@
 // Power-user backend — requires Docker + pgvector.
 // Matches migrations 001_init.sql + 002_pgvector.sql + 003_fts_lang.sql exactly.
 
+import { isLite, configOn } from '../../lib/config.js';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { runMigrations } from '../migrate.js';
@@ -44,8 +45,8 @@ const PostgresStoreBase = composeStore(
 // known-public credential. APERIO_ALLOW_DEFAULT_DB_PASSWORD=1 opts out for
 // throwaway local dev.
 const DEFAULT_DB_PASSWORD = 'aperio_secret';
-export function assertNonDefaultDbUrl(url, allow = process.env.APERIO_ALLOW_DEFAULT_DB_PASSWORD) {
-  if (allow === '1') return;
+export function assertNonDefaultDbUrl(url, allow = configOn("APERIO_ALLOW_DEFAULT_DB_PASSWORD")) {
+  if (allow) return;
   if (typeof url === 'string' && url.includes(`:${DEFAULT_DB_PASSWORD}@`)) {
     throw new Error(
       'DATABASE_URL uses the example default Postgres password (aperio_secret). ' +
@@ -79,7 +80,7 @@ export class PostgresStore extends PostgresStoreBase {
 
       if (await count('memories') === 0) {
         // The lite profile (APERIO_LITE=on) gets the non-coder starter set.
-        const memorySeed = process.env.APERIO_LITE === 'on' ? MEMORY_SEED_LITE : MEMORY_SEED;
+        const memorySeed = isLite() ? MEMORY_SEED_LITE : MEMORY_SEED;
         for (const m of memorySeed) {
           await this.pool.query(
             `INSERT INTO memories (id, type, title, content, tags, importance, source, pinned, lang, confidence, valid_from)

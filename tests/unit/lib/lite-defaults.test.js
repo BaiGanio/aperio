@@ -14,8 +14,8 @@ describe("lite defaults", () => {
   beforeEach(() => { saved = { ...process.env }; });
   afterEach(() => { process.env = saved; });
 
-  test("isLite is true only for exactly 'on'", () => {
-    for (const [v, want] of [["on", true], [" ON ", true], ["1", false], ["true", false], ["", false]]) {
+  test("isLite accepts every on-word the boolean check accepts", () => {
+    for (const [v, want] of [["on", true], [" ON ", true], ["1", true], ["true", true], ["yes", true], ["off", false], ["0", false], ["", false]]) {
       process.env.APERIO_LITE = v;
       assert.equal(isLite(), want, `APERIO_LITE=${JSON.stringify(v)}`);
     }

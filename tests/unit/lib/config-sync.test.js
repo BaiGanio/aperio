@@ -4,15 +4,10 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
-  inferType, unmanagedKeys, unmanagedFields, classify, OS_EXCLUDED, isOn,
+  inferType, unmanagedKeys, unmanagedFields, classify, OS_EXCLUDED,
 } from "../../../lib/config-sync.js";
 
 describe("config-sync", () => {
-  test("isOn: every on-word the boolean check accepts turns a flag on", () => {
-    for (const v of ["1", "true", "on", "yes", " ON ", "True"]) assert.equal(isOn(v), true, v);
-    for (const v of ["0", "false", "off", "no", "", undefined, null, "enabled"]) assert.equal(isOn(v), false, String(v));
-  });
-
   test("inferType: secret by name regardless of value", () => {
     assert.equal(inferType("ACME_API_KEY", "x"), "secret");
     assert.equal(inferType("MY_TOKEN", ""), "secret");

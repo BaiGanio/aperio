@@ -19,6 +19,7 @@
 // Crash recovery: if a temp file from a previous run exists and is newer
 // than the encrypted file, it's restored (it has more recent committed data).
 
+import { configOn } from '../lib/config.js';
 import { randomBytes, createHash, createCipheriv, createDecipheriv } from 'node:crypto';
 import { readFileSync, writeFileSync, unlinkSync, existsSync, mkdirSync, statSync, renameSync } from 'node:fs';
 import { execSync, execFileSync } from 'node:child_process';
@@ -354,7 +355,7 @@ function removeTempFiles(tempPath) {
  * Whether database encryption is enabled.
  */
 export function isEncryptionEnabled() {
-  return process.env.APERIO_DB_ENCRYPT === '1';
+  return configOn("APERIO_DB_ENCRYPT");
 }
 
 /**
