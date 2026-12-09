@@ -112,32 +112,16 @@ Draws red (entry) and blue (label) bounding boxes on a rendered page image for v
 node skills/pdf/scripts/create_validation_image.js 1 fields.json page_1.png validation.png
 ```
 
-## Command-Line Tools (system)
+### pdf_pages.js — merge / split / rotate
+Uses `pdf-lib`, so it needs no system tools. Page ranges are 1-based, like `1-5,8`.
 
-### qpdf — merge / split / rotate / decrypt
 ```bash
-# Merge PDFs
-qpdf --empty --pages file1.pdf file2.pdf -- merged.pdf
-
-# Split pages 1-5
-qpdf input.pdf --pages . 1-5 -- pages1-5.pdf
-
-# Rotate page 1 by 90 degrees
-qpdf input.pdf output.pdf --rotate=+90:1
-
-# Remove password
-qpdf --password=mypassword --decrypt encrypted.pdf decrypted.pdf
+node skills/pdf/scripts/pdf_pages.js merge merged.pdf file1.pdf file2.pdf
+node skills/pdf/scripts/pdf_pages.js split input.pdf pages1-5.pdf 1-5
+node skills/pdf/scripts/pdf_pages.js rotate input.pdf rotated.pdf 90 1
 ```
 
-### pdftotext — extract text
-```bash
-pdftotext -layout input.pdf output.txt
-```
-
-### pdfimages — extract embedded images
-```bash
-pdfimages -j input.pdf output_prefix
-```
+Password-protected PDFs cannot be opened by these scripts. Ask the user for an unlocked copy.
 
 ## Quick Reference
 
@@ -153,7 +137,7 @@ pdfimages -j input.pdf output_prefix
 | Generate a new PDF (simple/programmatic) | `pdf-lib` via `write_file` + `run_node_script` |
 | Render PDF pages to PNG | `convert_pdf_to_images.js` |
 | Visualize bounding boxes on a page image | `create_validation_image.js` |
-| Merge / split / rotate | `qpdf` CLI |
+| Merge / split / rotate | `pdf_pages.js` |
 | OCR scanned PDFs | Aperio auto-preprocesses uploads; for scanned result type, use vision model |
 | Fill PDF forms (full workflow) | See FORMS.md |
 | Convert a Word doc → PDF | Use the **docx** skill (LibreOffice via `soffice.py` + `run_python_script`) — the pdf libraries here do not render `.docx` |

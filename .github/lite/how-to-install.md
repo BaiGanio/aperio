@@ -25,7 +25,8 @@ cloud AI provider yourself during setup).
 - 💬 **Questions & support:** [GitHub Discussions](https://github.com/BaiGanio/aperio/discussions/14)
 
 Unzip `aperio-lite.zip` anywhere (your Desktop or Documents folder is fine). The
-folder that comes out is *the app* — everything Aperio installs lives inside it.
+folder that comes out is *the app* — everything Aperio installs lives inside it,
+except Node.js and the AI model (kept in the shared Hugging Face cache).
 
 ---
 
@@ -110,7 +111,7 @@ The server stops automatically.
 
 ## What Gets Installed — and How to Remove It
 
-Everything Aperio installs is **contained in its own folder**, except Node.js:
+Everything Aperio installs is **contained in its own folder**, except Node.js and the AI model:
 
 | Thing | Where | Removed by uninstaller? |
 |-------|-------|--------------------------|
@@ -126,8 +127,9 @@ Everything Aperio installs is **contained in its own folder**, except Node.js:
 - **macOS / Linux:** run **`bash uninstall.sh`** in the Aperio folder.
 
 The uninstaller stops the server, removes Aperio's vendored engine,
-dependencies, database and logs, deletes the Desktop launcher, and *offers* to
-delete the downloaded AI model. It never touches software you already had.
+dependencies, database and logs, deletes the Desktop launcher, and tells you
+where the AI model is so you can delete it yourself. It never touches software
+you already had.
 Finally, delete the Aperio folder itself.
 
 ---
@@ -139,12 +141,13 @@ Finally, delete the Aperio folder itself.
 > and start Aperio with `START.bat` / `bash START.sh` instead — Aperio needs its
 > engine running. The correct address is `http://localhost:31337`.
 
-**"Port 31337 is already in use"**
+**"The browser does not open, or the page does not load"**
 > Aperio may already be running — open `http://localhost:31337`. Otherwise use
 > the app's **restart** option, or close the old launcher window and start again.
+> Technical logs are in `var/install/server.log`.
 
 **"AI responses are very slow"**
-> The chosen model may be large for your RAM. In **Settings → Configuration** you
+> The chosen model may be large for your RAM. In **Settings → Provider & Models** you
 > can switch to a smaller local model.
 
 **Still stuck?**

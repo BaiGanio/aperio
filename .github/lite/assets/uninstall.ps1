@@ -3,8 +3,7 @@
 #
 # Mirrors uninstall.sh. Removes: the vendored llama.cpp engine, node_modules, the
 # local database + logs, and the Desktop launcher (Aperio.lnk + launch-hidden.vbs).
-# Optionally keeps the AI model Aperio downloaded. Leaves Node.js alone (you may
-# use it elsewhere).
+# Leaves the AI model in the shared Hugging Face cache and Node.js alone.
 # ==============================================================
 
 $ErrorActionPreference = "SilentlyContinue"
@@ -80,20 +79,16 @@ if (Test-Path $lnk) { Remove-Item -Force $lnk; Ok "Removed the Desktop launcher.
 $vbs = Join-Path $AppRoot 'launch-hidden.vbs'
 if (Test-Path $vbs) { Remove-Item -Force $vbs }
 
-# 5. Offer to keep the downloaded AI model. It lives under var\models
-# (LLAMA_CACHE) by default -- no separate per-model removal command like
-# Ollama had, so "keep" means moving it out before var\ is wiped below.
-$modelsDir = Join-Path $AppRoot 'var\models'
-$keepModelDir = $null
-if ($model -and (Test-Path $modelsDir)) {
+# 5. The AI model lives in the shared Hugging Face cache, outside the app folder,
+# and other tools may use it. Leave it and say where it is.
+if ($model) {
+    $hfDir = $env:HF_HUB_CACHE
+    if (-not $hfDir -and $env:HF_HOME) { $hfDir = Join-Path $env:HF_HOME 'hub' }
+    if (-not $hfDir) { $hfDir = Join-Path $env:USERPROFILE '.cache\huggingface\hub' }
+    $modelCache = Join-Path $hfDir ('models--' + (($model -split ':')[0] -replace '/', '--'))
     Write-Host ""
-    $rm = Read-Host "  Also delete the downloaded AI model '$model' (frees several GB)? (y/n)"
-    if ($rm -notmatch '^[Yy]') {
-        $keepModelDir = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName())
-        New-Item -ItemType Directory -Force -Path $keepModelDir | Out-Null
-        Move-Item $modelsDir (Join-Path $keepModelDir 'models')
-        Info "Kept the downloaded model - will restore it after cleanup."
-    }
+    Info "The AI model '$model' stays in the shared Hugging Face cache and was left in place."
+    Info "To reclaim that space (only if no other tool uses it): Remove-Item -Recurse -Force `"$modelCache`""
 }
 
 # 6. App data (logs, database, bootstrap lock, sessions). Do this last.
@@ -102,12 +97,6 @@ if (Test-Path (Join-Path $AppRoot 'var')) {
 }
 if (Test-Path (Join-Path $AppRoot '.sqlite')) {
     Remove-Item -Recurse -Force (Join-Path $AppRoot '.sqlite'); Ok "Removed .sqlite/ (memory database)"
-}
-if ($keepModelDir) {
-    New-Item -ItemType Directory -Force -Path (Join-Path $AppRoot 'var') | Out-Null
-    Move-Item (Join-Path $keepModelDir 'models') $modelsDir
-    Remove-Item -Recurse -Force $keepModelDir -ErrorAction SilentlyContinue
-    Ok "Restored the kept model to var/models/"
 }
 
 # 7. What we deliberately left behind.

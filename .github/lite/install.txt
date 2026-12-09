@@ -33,7 +33,8 @@ in-app Help page after setup.
     https://github.com/BaiGanio/aperio/discussions/14
 
   Unzip aperio-lite.zip anywhere. The folder that comes out IS the
-  app - everything Aperio installs lives inside it.
+  app. Everything Aperio installs lives inside it, except Node.js
+  and the AI model (kept in the shared Hugging Face cache).
 
 ------------------------------------------------------------------
   HOW TO RUN - FIRST TIME
@@ -89,15 +90,15 @@ in-app Help page after setup.
 ------------------------------------------------------------------
 
   Everything is contained in the Aperio folder, except Node.js
-  (kept in case you use it elsewhere).
+  and the AI model. Both are left in place: other tools may use them.
 
   Windows      : double-click uninstall.bat
   macOS/Linux  : run  bash uninstall.sh
 
   The uninstaller stops the server, removes Aperio's engine,
   dependencies, database and logs, deletes the Desktop launcher,
-  and offers to delete the downloaded model. Then delete the
-  Aperio folder itself.
+  and tells you where the AI model is (in ~/.cache/huggingface/hub)
+  so you can delete it yourself. Then delete the Aperio folder itself.
 
 ------------------------------------------------------------------
   TROUBLESHOOTING
@@ -108,13 +109,14 @@ in-app Help page after setup.
        Aperio with START.bat / bash START.sh instead. Correct
        address: http://localhost:31337
 
-  Port 31337 already in use
+  The browser does not open, or the page does not load
     -> Aperio may already be running - open http://localhost:31337.
        Otherwise close the old launcher window and start again.
+       Technical logs: var/install/server.log
 
   AI responses are very slow
     -> The model may be large for your RAM. Switch to a smaller
-       local model in Settings -> Configuration.
+       local model in Settings -> Provider & Models.
 
 ==================================================================
   Aperio-lite - built for people, not pipelines.
