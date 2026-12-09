@@ -805,7 +805,6 @@ recoverable via `git log -- trash/plans/document-intelligence-epic/document-inte
 
 ## CI — failing checks found by the 2026-12-09 workflow audit
 
-- 2026-12-09 `tests/integration/docs/capability-exam.test.js` fails on master: it expects section max 8 at index 9 of `docs/exam/capability-exam.html`, the page says 5 (changed in 803c0c4a). A red Codecov run on a push blocks `(cd) Release` and `(cd) GitHub Pages`. Fix the page or the test, whichever is right.
 - 2026-12-09 `(ci) install matrix` full suite fails on `macos-latest` in the path tests (`tests/integration/routes/paths.test.js` and peers: `/private/var/folders/...` temp paths, "Write not allowed", AP4 probe). The same suite is green on a local Mac. The run is now weekly (Sunday 03:17 UTC), not nightly.
 
 ## Tests — flaky under full-suite load

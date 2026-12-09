@@ -13,6 +13,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - CI (workflow audit): `(ci) install matrix` runs weekly (Sunday 03:17 UTC), not nightly. `ci.lite-smoke.yml`,
   `ci.pr-guard.yml`, `ci.pr-lint-feedback.yml` and `sync.update-dev-branch.yml` are parked in
   `.github/workflows/dropped/` (renamed from `obsolete/`); nothing was deleted. `dev` no longer follows releases.
+- CI: `(cd) K3s Deploy` waits for a green `(ci) Codecov` run, so a push with failing tests no longer publishes
+  `ghcr.io/baiganio/aperio:latest`. It still builds only when app files changed since the last successful deploy run.
 - config precedence (#632): no global switch any more. Per key, the newest change wins. An env value (`.env`,
   shell, Docker or k8s) that changed since the last boot wins over the Settings value, and the stale Settings value
   is removed; a later Settings save wins until that env value changes again. The boot log names each key where a

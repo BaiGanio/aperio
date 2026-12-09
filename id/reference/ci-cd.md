@@ -102,9 +102,12 @@ and one-time VM setup are documented in [`vms/README.md`](../../vms/README.md).
 - `cd.k3s-deploy.yml` — builds the ARM64 image natively on GitHub's
   `ubuntu-24.04-arm` runner (no QEMU) and pushes it to `ghcr.io`. Its webhook
   step, which tells the Raspberry Pi k3s cluster to pull and roll out, is
-  commented out for now; deploy with `k8s/deploy.sh`. Fires on pushes to `master`
-  touching the boot path, `public/**`, `docker/**`, or `k8s/**`, or by dispatch
-  (with `branch` and `skip_build` inputs). Requires the `APERIO_PI_WEBHOOK_URL`
+  commented out for now; deploy with `k8s/deploy.sh`. Runs after a green
+  `(ci) Codecov` run for a push to `master`, like the release gate, so a red test
+  run never publishes `:latest`. Its `changes` job diffs the pushed commit against
+  the last successful deploy run and builds only when the boot path, `public/**`,
+  `docker/**`, `k8s/**` or the manifests changed. Dispatch (with a `branch` input)
+  skips both checks. Requires the `APERIO_PI_WEBHOOK_URL`
   and `APERIO_PI_WEBHOOK_SECRET` repository secrets; Pi-side setup is documented
   in the workflow header and `k8s/aperio-webhook.service`.
 

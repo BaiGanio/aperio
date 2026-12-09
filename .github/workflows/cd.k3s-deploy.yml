@@ -1,6 +1,8 @@
 # (cd) K3s Deploy — build Docker image, notify Pi to redeploy.
 #
-# Triggered on pushes to the `master` branch (or dispatch). Builds the Aperio
+# Runs after a green `(ci) Codecov` run for a push to `master` (or dispatch),
+# and only when deploy-relevant files changed since the last successful deploy
+# run, so a red test run never publishes `:latest`. Builds the Aperio
 # Docker image natively on GitHub's ARM64 runner (ubuntu-24.04-arm — no QEMU
 # emulation, the same runner the install-matrix test job uses), pushes it to
 # ghcr.io, then (once the webhook step below is re-enabled) sends a webhook to
@@ -24,42 +26,81 @@
 name: (cd) K3s Deploy
 
 on:
-  push:
-    branches: [master]
-    paths:
-      - server.js
-      - bootstrap.js
-      - lib/**
-      - db/**
-      - mcp/**
-      - public/**
-      - docker/**
-      - k8s/**
-      - package.json
-      - package-lock.json
-      - .github/workflows/cd.k3s-deploy.yml
+  workflow_run:
+    workflows: ["(ci) Codecov Run tests and upload coverage"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       branch:
         description: "Branch to deploy"
         required: false
         default: "master"
+concurrency:
+  group: k3s-deploy
+  cancel-in-progress: true
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  DEPLOY_REF: ${{ github.event.workflow_run.head_sha || github.event.inputs.branch || github.ref_name }}
+  IMAGE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
+  changes:
+    name: Deploy-relevant changes since the last deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'master' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       !contains(github.event.workflow_run.head_commit.message, 'skip ci'))
+    outputs:
+      deploy: ${{ steps.diff.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.DEPLOY_REF }}
+          fetch-depth: 0
+
+      - name: Compare with the last successful deploy run
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base=$(gh run list -R "$GITHUB_REPOSITORY" -w cd.k3s-deploy.yml -s success -L 1 --json headSha --jq '.[0].headSha // ""')
+          paths=(server.js bootstrap.js lib db mcp public docker k8s package.json package-lock.json .github/workflows/cd.k3s-deploy.yml)
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            deploy=true
+          elif git diff --quiet "$base" HEAD -- "${paths[@]}"; then
+            deploy=false
+          else
+            deploy=true
+          fi
+          echo "base=${base:-none} deploy=$deploy"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
   build-and-deploy:
     name: Build Image & Notify Pi
+    needs: changes
+    if: needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
       packages: write
-    if: "!contains(github.event.head_commit.message, 'skip ci')"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.inputs.branch || github.ref_name }}
+          ref: ${{ env.DEPLOY_REF }}
 
       # ── Build on GitHub, push to ghcr.io, Pi pulls ──────────────
       - name: Lowercase registry owner
@@ -84,7 +125,7 @@ jobs:
           push: true
           tags: |
             ghcr.io/${{ env.REGISTRY_OWNER }}/aperio:latest
-            ghcr.io/${{ env.REGISTRY_OWNER }}/aperio:${{ github.sha }}
+            ghcr.io/${{ env.REGISTRY_OWNER }}/aperio:${{ env.IMAGE_SHA }}
 
       # ── Notify Pi to pull new image and roll out ────────────────
       # - name: Notify Pi — trigger deploy webhook

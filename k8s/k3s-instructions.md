@@ -489,7 +489,7 @@ LAN IP there if you open it by IP.
 The workflow `.github/workflows/cd.k3s-deploy.yml` was already added to the
 aperio repo. It triggers on:
 
-- **Push to `master`** — automatically
+- **Push to `master`** — automatically, after the `(ci) Codecov` tests pass, and only when app files changed
 - **Manual dispatch** — from the Actions tab in GitHub UI
 
 What it does:
