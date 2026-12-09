@@ -94,8 +94,9 @@ and one-time VM setup are documented in [`vms/README.md`](../../vms/README.md).
 
 - `cd.release.yml` — release automation in three jobs: `version` (analyze, bump,
   changelog, tag), `package-source` (build and publish the zip), and
-  `sync-release-branch` (force-push the released commit onto `release`, the
-  branch the one-liner installer clones). **Gated on tests** (see below) — it
+  `sync-release-branch` (drop `k8s/`, `tests/` and `vms/` except the three smoke
+  scripts, then force-push onto `release`, the branch the one-liner installer
+  clones). **Gated on tests** (see below) — it
   does not run on `push`. A `workflow_dispatch` with a `tag` input packages an
   **existing** tag instead of cutting a new one.
 - `cd.gh-pages.yml` — docs site deployment
@@ -309,9 +310,8 @@ for reference, not deleted — the work behind them stays recoverable and review
 - `sync.leaderboard-to-wiki.yml` — mirrored `.github/LEADERBOARD.md` to the wiki
 
 **Parked 2026-12-09 (workflow audit) — idle or switched off.** `ci.lite-smoke.yml`,
-`ci.pr-guard.yml` and `ci.pr-lint-feedback.yml` were `disabled_manually` on GitHub;
-`sync.update-dev-branch.yml` skipped 34 of its last 36 runs. Their `on:` blocks are unchanged,
-so moving a file back up turns it on again at once.
+`ci.pr-guard.yml` and `ci.pr-lint-feedback.yml` were `disabled_manually` on GitHub. Their
+`on:` blocks are unchanged, so moving a file back up turns it on again at once.
 
 - `ci.lite-smoke.yml` — lite install-path boot gate. On push/PR touching the boot path
   (`server.js`, `bootstrap.js`, `lib/**`, `db/**`, `mcp/**`) or `.github/lite/**`, it
@@ -321,10 +321,10 @@ so moving a file back up turns it on again at once.
 - `ci.pr-guard.yml` / `ci.pr-lint-feedback.yml` — PR validation for outside contributors.
   `ci.pr-guard.yml` was the only reader of `.github/scripts/nuke.cjs` and
   `.github/data/blocklist.json` besides the dispatch-only `bot.nuke.yml`.
-- `sync.update-dev-branch.yml` — after a successful `(cd) Release & Versioning` run on
-  `master`, copied a file allowlist into a fresh `git init` repo and force-pushed it as
-  `HEAD:dev`, so `dev` shared no history with `master`. Without it, `dev` no longer
-  follows releases.
+
+**Retired 2026-12-09 (#639) — the `dev` branch.** `sync.update-dev-branch.yml` copied a
+file allowlist of `master` to `dev` after each release; it was parked, so `dev` went stale
+and could not start. Both are deleted. Developers clone `master`; installs use `release`.
 
 **Parked 2026-10-22 (Aperio Reset S1.3) — Codacy and SonarQube.** Both were already
 `disabled_manually` on GitHub and neither had run since 2026-07-05; Codacy had not passed
