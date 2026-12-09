@@ -9,6 +9,39 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.72.0] — 2026-12-09
+
+### Added
+- make bare URLs in answers clickable; document web search changes
+- add Tavily search backend, fetch DuckDuckGo via curl, report bot-check blocks
+- shell flag accepts on, lite uninstall removes Aperio.app, dev branch can start
+- show env-locked keys and document the newest-change rule (#632)
+- per key, the newest change wins; env lock is opt-in (#632)
+- check every client message once, at the edge (#612)
+- read and write the file tools through the gate (#611)
+- open-then-prove file gate, aperio/ read-only for the model (#611)
+- drop the SQLite memory cache and sync fs on the file path (#615)
+- trim the stored history by whole turns, with hysteresis (#610)
+- keep the prompt prefix byte-identical; code recall in the user turn (#608) signed by claude-opus-5-5
+- served n_ctx is the budget, context without KV math, stop checks the port (#609)
+- bad config values fail loudly; allowed-paths env key is a seed only (#613) signed by claude-opus-5-5
+- refuse secrets, stop duplicate saves, name the bad field (#607) signed by claude-opus-5-5
+- reject bad tool JSON and count tokens with one shared estimate (#614)
+- keep vectors and dates intact on approve, update and import (#606)
+- rank Postgres full-text by title-weighted relevance, not importance (#605)
+- match any query word and weight titles in full-text recall (#605)
+- stop Open WebUI sending ~5K tokens of built-in tool schemas with every Pi chat message
+- cut Open WebUI's per-message prompt so qwen3:1.7b answers fast on the Pi
+- add an Open WebUI + Ollama manifest to test small local models on the Pi
+- show the stats line for whole-at-once answers; APERIO_TOOLS=off also skips the self-notes preload
+- add APERIO_TOOLS=off chat-only mode; the Pi runs it and tests Qwen3-1.7B
+- seed a compact ~600-token identity on the Pi so cold turns stop reading 5.4K tokens of developer instructions
+- give Qwen3.5-2B a 32K window on the Pi — the ~8.2K startup prompt left no room at 8K
+- serve Qwen3.5-2B on the Pi as the low-footprint model; Gemma 4 E2B stays as a commented switch
+
+---
+
 ### Changed
 - CI (workflow audit): `(ci) install matrix` runs weekly (Sunday 03:17 UTC), not nightly. `ci.lite-smoke.yml`,
   `ci.pr-guard.yml`, `ci.pr-lint-feedback.yml` and `sync.update-dev-branch.yml` are parked in
