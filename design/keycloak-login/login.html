@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · Aperio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Electrolize&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#140d29;--ground:#09061a;--face:#5b5ff5;--signal:#e23a6e;--violet:#9b5cff;--cream:#f2e8dc;--muted:#8f86b8;--line:#2e2754}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:"DM Sans",system-ui,sans-serif;color:var(--cream);background:var(--ground);display:flex;flex-direction:column;min-height:100vh;overflow-x:hidden}
+.top,.bottom{position:absolute;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:22px 32px}
+.top{top:0}
+.mark{display:flex;align-items:center;gap:10px;font-family:Electrolize,sans-serif;font-size:19px;letter-spacing:.04em;color:var(--cream);text-decoration:none}
+.lang{all:unset;cursor:pointer;font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.lang:hover,.lang:focus-visible{color:var(--cream)}
+.bottom{bottom:0;font-size:13px;color:#6f6797}
+.stage{flex:1;display:flex;flex-direction:column;overflow:clip}
+.sky{position:relative;z-index:1;flex:1;display:flex;align-items:flex-end;justify-content:center;padding:96px 32px 0;
+  background:radial-gradient(70% 90% at 30% 100%,#2a1756 0%,transparent 65%),radial-gradient(50% 60% at 95% 0%,#33122f 0%,transparent 70%),var(--sky)}
+.scene{position:relative;display:flex;align-items:flex-end;gap:clamp(48px,9vw,128px)}
+.floor{position:relative;z-index:0;height:max(150px,25vh);background:linear-gradient(var(--ground),#06040f)}
+.floor::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,#5b5ff5 30%,#e23a6e 50%,transparent 85%);opacity:.55}
+
+
+.bot{position:relative;width:clamp(300px,22vw,400px);margin-bottom:-14px}
+.bot::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-70px;height:110px;background:radial-gradient(50% 50% at 50% 40%,#5b5ff52e,transparent 70%);z-index:0}
+.bot img.me{width:100%;display:block;position:relative;z-index:1}
+.bot .mirror{position:absolute;left:0;top:calc(100% - 2px);width:100%;transform:scaleY(-1);opacity:.22;filter:blur(1.5px) saturate(1.2);
+  -webkit-mask-image:linear-gradient(to top,#000 0%,transparent 45%);mask-image:linear-gradient(to top,#000 0%,transparent 45%)}
+.eye{position:absolute;z-index:2;width:30%;aspect-ratio:1;top:23%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:0;
+  background:radial-gradient(circle,#ffd1e4 0%,#ff5c9a 18%,#e23a6e55 38%,transparent 66%);transition:opacity .4s,transform .4s}
+.eye.l{left:16%}.eye.r{left:55%}
+body.attend .eye{opacity:.75}
+
+.signal{position:absolute;z-index:2;left:calc(67% - 50px);top:calc(5% - 23px);width:46px;height:46px;overflow:visible;transform:scaleX(-1)}
+.signal path{fill:none;stroke:var(--signal);stroke-width:2;stroke-linecap:round;opacity:0}
+.live .signal path{animation:wave 1.4s ease-out infinite}
+.live .signal path:nth-child(2){animation-delay:.2s}.live .signal path:nth-child(3){animation-delay:.4s}
+@keyframes wave{0%{opacity:0}30%{opacity:.9}100%{opacity:0}}
+.recall{position:absolute;z-index:2;right:calc(33% + 62px);top:calc(5% - 64px);width:290px;text-align:right}
+.recall q{display:block;font-family:Electrolize,sans-serif;font-size:21px;line-height:1.4;color:var(--cream);quotes:"“" "”";min-height:2.8em}
+.recall q.typing::after{content:"";display:inline-block;width:2px;height:1em;margin-left:3px;vertical-align:-2px;background:var(--signal);animation:blink 1s steps(1) infinite}
+.recall cite{display:block;margin-top:8px;font-style:normal;font-size:13px;color:var(--muted);opacity:0;transition:opacity .6s}
+.recall cite.on{opacity:1}
+@keyframes blink{50%{opacity:0}}
+
+.panel{position:relative;width:380px;padding:30px 32px 34px;background:linear-gradient(#1a1336,#130e28);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;
+  box-shadow:inset 0 1px 0 #ffffff14,0 -20px 60px #00000055}
+.panel::after{content:"";position:absolute;left:-1px;right:-1px;top:100%;height:90px;background:linear-gradient(#1a133640,transparent);border-left:1px solid #2e275433;border-right:1px solid #2e275433}
+.grille{display:grid;gap:3px;width:52px;margin-bottom:22px}
+.grille i{height:2px;border-radius:2px;background:var(--signal);opacity:.85}
+.grille i:nth-child(2){opacity:.6}.grille i:nth-child(3){opacity:.35}
+h1{font-family:Electrolize,sans-serif;font-weight:400;font-size:30px;line-height:1.15;letter-spacing:.01em}
+.sub{margin-top:8px;font-size:15px;line-height:1.5;color:var(--muted)}
+form{margin-top:26px}
+label{display:block;font-size:14px;font-weight:500;margin:0 0 7px;color:#cbc3e8}
+.field+.field{margin-top:16px}
+input[type=text],input[type=password]{width:100%;height:46px;padding:0 14px;border-radius:7px;border:1px solid var(--line);background:#0d0920;color:var(--cream);font:inherit;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus,input[type=password]:focus{border-color:var(--face);box-shadow:0 0 0 3px #5b5ff533}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;color:var(--muted)}
+.row label{display:flex;align-items:center;gap:8px;margin:0;font-weight:400;color:var(--muted);cursor:pointer}
+input[type=checkbox]{accent-color:var(--face);width:16px;height:16px}
+.row a{color:#b9b4ff;text-decoration:none}.row a:hover{text-decoration:underline}
+button.go{margin-top:24px;width:100%;height:48px;border:0;border-radius:7px;background:var(--face);color:#fff;font:inherit;font-weight:600;font-size:15px;cursor:pointer;
+  box-shadow:inset 0 1px 0 #ffffff40,0 8px 24px #5b5ff540;transition:background .2s,transform .1s}
+button.go:hover{background:#6c70ff}button.go:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid #b9b4ff;outline-offset:2px}
+
+@media (max-width:1100px){.bot{display:none}.sky{align-items:center;padding:76px 16px 64px}.floor{display:none}.panel{border-bottom:1px solid var(--line);border-radius:12px}.panel::after{display:none}.scene{gap:0}.floor::after{display:none}.panel{width:min(400px,calc(100vw - 32px))}.bottom{justify-content:center;gap:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<header class="top"><a class="mark" href="#">Aperio</a>
+  <button class="lang" type="button">English <svg width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></button></header>
+<div class="stage"><main class="sky"><div class="scene">
+  <div class="bot" id="bot">
+    <svg class="signal" viewBox="0 0 46 46"><path d="M8 14a10 10 0 0 1 0 14"/><path d="M16 8a18 18 0 0 1 0 26"/><path d="M24 2a26 26 0 0 1 0 38"/></svg>
+    <div class="recall"><q id="rq"></q><cite id="rc">Plato, Meno 81d</cite></div>
+    <img class="me" src="../../docs/assets/mascot/robot-aurora-512.png" alt="Aperio's robot">
+    <i class="eye l"></i><i class="eye r"></i>
+    <img class="mirror" src="../../docs/assets/mascot/robot-aurora-512.png" alt="">
+  </div>
+  <section class="panel">
+    <div class="grille" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h1>Hi, it's me again.</h1>
+    <p class="sub">I kept everything. Sign in to remember.</p>
+    <form onsubmit="return false">
+      <div class="field"><label for="u">Username or email</label><input id="u" type="text" autocomplete="username"></div>
+      <div class="field"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password"></div>
+      <div class="row"><label><input type="checkbox"> Remember me</label><a href="#">Forgot password?</a></div>
+      <button class="go">Sign in</button>
+    </form>
+  </section>
+</div></main>
+<div class="floor"></div></div>
+<footer class="bottom"><span>Secured by BaiGanio Account</span><span>auth.baiganio.io</span></footer>
+<script>
+const u=document.getElementById('u');u.onfocus=()=>document.body.classList.add('attend');u.onblur=()=>document.body.classList.remove('attend');
+const text='All inquiry and all learning is but recollection.',bot=document.getElementById('bot'),rq=document.getElementById('rq'),rc=document.getElementById('rc');
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){rq.textContent=text;rc.classList.add('on')}
+else setTimeout(()=>{bot.classList.add('live');rq.classList.add('typing');let i=0;const t=setInterval(()=>{rq.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(t);setTimeout(()=>{bot.classList.remove('live');rq.classList.remove('typing');rc.classList.add('on')},600)}},45)},600);
+</script></body></html>
