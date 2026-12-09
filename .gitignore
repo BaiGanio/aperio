@@ -22,7 +22,6 @@ trash/plans/**/.DS_Store
 # Harness diagnostic artifact: rewritten from scratch on every run, never source truth.
 tests/docint/harness/document-intelligence-run-answers.json
 tests/docint/harness/server-log-latest.log
-A2D.md
 
 
 
