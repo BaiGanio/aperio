@@ -390,3 +390,25 @@ describe("runDeepSeekLoop — per-turn tool-step cap", () => {
     assert.equal(emitter.send.mock.calls.map(c => c.arguments[0]).filter(m => m.type === "tool_step_limit").length, 0);
   });
 });
+
+describe("runDeepSeekLoop — reports the real input count", () => {
+  afterEach(() => { reset(); });
+
+  test("calls observeInputTokens once with usage.prompt_tokens", async () => {
+    mockFetchSSE([
+      'data: {"id":"ds-1","choices":[{"index":0,"delta":{"content":"Hi"},"finish_reason":null}],"usage":null}\n\n',
+      'data: {"id":"ds-1","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":42,"completion_tokens":2}}\n\n',
+      'data: [DONE]\n\n',
+    ]);
+    const observeInputTokens = mock.fn();
+    await runDeepSeekLoop([{ role: "user", content: "Hi" }], { send: mock.fn() }, {}, undefined, () => {}, baseCtx({ observeInputTokens }));
+    assert.deepEqual(observeInputTokens.mock.calls.map(c => c.arguments[0]), [42]);
+  });
+
+  test("a request sent without tools is not used as a sample", async () => {
+    mockFetchSSE(textSSEChunks("Hello"));
+    const observeInputTokens = mock.fn();
+    await runDeepSeekLoop([{ role: "user", content: "Hi" }], { send: mock.fn() }, { noTools: true }, undefined, () => {}, baseCtx({ observeInputTokens }));
+    assert.equal(observeInputTokens.mock.callCount(), 0);
+  });
+});

@@ -9,6 +9,7 @@ import { TURN_CONTEXT, RECALLED_IDS } from "../../../lib/agent/user-turn.js";
 import { SYNTHETIC_USER } from "../../../lib/agent/tool-profiles.js";
 import {
   BudgetError, planBudget, capToolResult, capStoredToolResults, fitHistory, estimateMsgTokens, estimateTotalTokens,
+  hasImageContent,
 } from "../../../lib/context/trim.js";
 import { applyTurnBudget } from "../../../lib/agent/turn-budget.js";
 
@@ -366,5 +367,42 @@ describe("30-turn fake chat on a small window (llama.cpp loop)", () => {
       if (JSON.stringify(bodies[i].messages).startsWith(prev)) extendsLast++;
     }
     assert.equal(extendsLast, bodies.length - 1 - trims.length, "every call extends the last one, except the calls right after a trim");
+  });
+});
+
+describe("scaled token guess", () => {
+  test("capToolResult keeps more text at a lower scale and stays inside the scaled budget", () => {
+    const body = "HEAD " + "n".repeat(30000) + " TAIL";
+    const plain = capToolResult(body, 2000);
+    const scaled = capToolResult(body, 2000, 0.7);
+    assert.ok(scaled.length > plain.length);
+    assert.ok(estimateTokens(scaled, 0.7) <= 2000);
+    assert.match(scaled, /HEAD/);
+    assert.match(scaled, /TAIL/);
+  });
+
+  test("a result that fits at the real scale is not cut", () => {
+    const body = "x".repeat(6600);
+    assert.notEqual(capToolResult(body, 2000), body);
+    assert.equal(capToolResult(body, 2000, 0.8), body);
+  });
+
+  test("fitHistory trims less when the real count is lower than the guess", () => {
+    const history = [user("a".repeat(3000)), answer("b".repeat(3000)), user("c".repeat(3000)), answer("d".repeat(3000)), user("now")];
+    const usable = 4000;
+    assert.equal(fitHistory(history, { usable, ...MARKS }).trimmed, true);
+    assert.equal(fitHistory(history, { usable, ...MARKS, scale: 0.75 }).trimmed, false);
+  });
+
+  test("estimateTotalTokens scales every message", () => {
+    const history = [user("a".repeat(300)), answer("b".repeat(300))];
+    assert.equal(estimateTotalTokens(history, 0.5), 100);
+    assert.equal(estimateTotalTokens(history), 200);
+  });
+
+  test("hasImageContent finds images in user content and in tool results", () => {
+    assert.equal(hasImageContent([user("text only")]), false);
+    assert.equal(hasImageContent([user([{ type: "image", source: { data: "x" } }])]), true);
+    assert.equal(hasImageContent([userResult("t1", [{ type: "image", source: { data: "x" } }])]), true);
   });
 });

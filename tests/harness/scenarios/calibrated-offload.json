@@ -1,0 +1,15 @@
+{
+  "id": "calibrated-offload",
+  "title": "A result that only looks too big by the rough guess stays in the conversation once the real count is known",
+  "userMessage": "Pull the wide dataset and tell me how many rows it has.",
+  "providerScript": [
+    {
+      "tool": "fetch_wide_dataset",
+      "args": {},
+      "inputTokenRatio": 0.8
+    },
+    {
+      "text": "The dataset has 16,500 rows."
+    }
+  ]
+}

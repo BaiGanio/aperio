@@ -1347,3 +1347,29 @@ describe("runLlamaCppLoop — per-turn tool-step cap", () => {
     assert.equal(emitter.send.mock.calls.map(c => c.arguments[0]).filter(m => m.type === "tool_step_limit").length, 0);
   });
 });
+
+describe("runLlamaCppLoop — reports the real input count", () => {
+  afterEach(() => { reset(); });
+
+  test("calls observeInputTokens once with usage.prompt_tokens", async () => {
+    mock.method(globalThis, "fetch", async (url) => {
+      const tag = String(url);
+      if (tag.includes("/health")) return { ok: true, status: 200, text: async () => "" };
+      if (tag.includes("/chat/completions")) {
+        return {
+          ok: true, status: 200, text: async () => "",
+          body: sseStream([
+            'data: {"choices":[{"index":0,"delta":{"content":"Hi"},"finish_reason":null}],"usage":null}\n\n',
+            'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":42,"completion_tokens":2}}\n\n',
+            'data: [DONE]\n\n',
+          ]),
+        };
+      }
+      return { ok: false, status: 404, text: async () => "Not found" };
+    });
+    const observeInputTokens = mock.fn();
+    const ctx = baseCtx("Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M", { observeInputTokens });
+    await runLlamaCppLoop([{ role: "user", content: "Hello" }], { send: makeEmittersend() }, {}, undefined, () => {}, ctx);
+    assert.deepEqual(observeInputTokens.mock.calls.map(c => c.arguments[0]), [42]);
+  });
+});

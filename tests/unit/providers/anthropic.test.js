@@ -902,3 +902,14 @@ describe("runAnthropicLoop — per-turn tool-step cap", () => {
     assert.equal(emitter.send.mock.calls.map(c => c.arguments[0]).filter(e => e.type === "tool_step_limit").length, 0);
   });
 });
+
+describe("runAnthropicLoop — reports the real input count", () => {
+  afterEach(() => { reset(); });
+
+  test("calls observeInputTokens once with the total input tokens", async () => {
+    const observeInputTokens = mock.fn();
+    const ctx = baseCtx({ provider: testProvider(textStream), observeInputTokens });
+    await runAnthropicLoop([{ role: "user", content: "Hello" }], { send: mock.fn() }, {}, undefined, undefined, ctx);
+    assert.deepEqual(observeInputTokens.mock.calls.map(c => c.arguments[0]), [10]);
+  });
+});

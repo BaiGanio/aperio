@@ -30,6 +30,13 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 - 2026-10-22 `lib/docgraph/indexer.js` imports all five document parsers at startup, but only the in-process fallback needs them. Use a dynamic import there. Measure startup before and after.
 - 2026-08-02 Any context trim clears the whole `doc_batch` dedup cache. If re-reads show up in profiling, clear only the entries that left the window.
 
+## Token guess (#631)
+
+- 2026-12-09 Run one live DeepSeek conversation (English, Bulgarian, code) and check the `[tokens]` log: `off=` within ±10 % after the first request. Only llama.cpp was measured live. (`lib/agent/index.js` `logInputTokenSample`)
+- 2026-12-09 The browser has its own `chars / 4` guess for the "↑ ~N tokens" chip. It could use the server ratio from `stream_end`. (`public/scripts/streaming/handler.js`, `public/scripts/rendering.js`)
+- 2026-12-09 The first request of each conversation still uses the plain guess (+30–37 % live). A per-model start ratio from the last conversation would fix it. (`lib/memory/tokenCount.js`)
+- 2026-12-09 `tests/harness/README.md` section 5 counts (28 tests, 12 scenarios) are stale; add `calibrated-offload` / `uncalibrated-offload` to its table.
+
 ## Code duplication
 
 - 2026-12-07 `lib/docgraph/chunk.js` has its own `chars / 4` token guess. Moving it to `lib/memory/tokenCount.js` changes chunk size and needs a re-index decision. Related: #631.

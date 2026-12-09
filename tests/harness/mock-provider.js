@@ -59,9 +59,6 @@ export async function runMockLoop(messages, emitter, opts = {}, getAbort = () =>
       emitter.send({ type: "stream_end", text: "", usage: zeroUsage() });
       return "";
     }
-    // Exercise the real beforeModel/selectTools middleware chain like every
-    // other provider loop, even though the mock ignores the returned prompt —
-    // this is what makes the harness a regression net for that chain.
     if (prepareModelContext) {
       const prepared = await prepareModelContext({
         messages,
@@ -71,6 +68,7 @@ export async function runMockLoop(messages, emitter, opts = {}, getAbort = () =>
         providerLabel: "mock",
       });
       script.prepared?.push(prepared);
+      if (turn.inputTokenRatio > 0) ctx.observeInputTokens?.(Math.round(prepared.inputTokenGuess * turn.inputTokenRatio));
     }
 
     if (turn.plan !== undefined) {
@@ -103,9 +101,6 @@ export async function runMockLoop(messages, emitter, opts = {}, getAbort = () =>
     }
   }
 
-  // Script exhausted without a final `{ text }` turn (including an empty
-  // script) — end the turn cleanly with no answer, same as a real model
-  // that stopped issuing tool calls without ever answering.
   emitter.send({ type: "stream_start" });
   emitter.send({ type: "stream_end", text: "", usage: zeroUsage() });
   return "";

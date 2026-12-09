@@ -21,6 +21,8 @@ import { fileURLToPath } from "node:url";
 import { resolveProvider } from "../../lib/providers/index.js";
 import { evaluateBenchmarkCase } from "../../lib/helpers/modelTierBench.js";
 import { runScenario } from "./run-scenario.js";
+import { makeSinkEmitter } from "../../lib/emitters/sinkEmitter.js";
+import { runWithPaths } from "../../lib/routes/paths.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SCENARIOS_DIR = path.join(__dirname, "scenarios");
@@ -243,5 +245,36 @@ describe("Envelope checks — does the tool result card carry a structured artif
     // it has an artifact pointer — that would leak un-redacted content the
     // offload step exists specifically to keep out of the socket.
     assert.equal(Object.hasOwn(toolResult, "detail"), false, "an offloaded result must not also carry a raw detail blob");
+  });
+});
+
+describe("Token guess — the rough count corrects itself from the real count the model reports", () => {
+  test("a result that only looks too big by the rough guess stays in the conversation once the real count is known", async (t) => {
+    const { events } = await runScenario(t, loadScenario("calibrated-offload"));
+    assert.equal(events.some(e => e.type === "tool_result_offloaded"), false);
+    const toolResult = events.find(e => e.type === "tool_result" && e.name === "fetch_wide_dataset");
+    assert.equal(toolResult.ok, true);
+    assert.equal(Object.hasOwn(toolResult, "artifact"), false);
+  });
+
+  test("without a real token count the same result is judged by the rough guess and offloaded", async (t) => {
+    const { events } = await runScenario(t, loadScenario("uncalibrated-offload"));
+    const offloaded = events.find(e => e.type === "tool_result_offloaded");
+    assert.ok(offloaded, "expected a tool_result_offloaded event");
+    assert.equal(offloaded.tokenCount, 22_000);
+  });
+
+  test("two conversations on one assistant each keep their own token correction", async (t) => {
+    const first = await runScenario(t, loadScenario("calibrated-offload"));
+    first.agent.provider.script = loadScenario("uncalibrated-offload").providerScript;
+    const runAgain = async (messages) => {
+      const sink = makeSinkEmitter();
+      messages.push({ role: "user", content: "Pull it again." });
+      await runWithPaths([first.root], [first.root], first.scratchDir, () =>
+        first.agent.runAgentLoop(messages, sink.emitter, {}, () => null, () => {}));
+      return sink.events.some(e => e.type === "tool_result_offloaded");
+    };
+    assert.equal(await runAgain(first.messages), false, "the first conversation keeps its learned ratio");
+    assert.equal(await runAgain([]), true, "a new conversation starts from the rough guess");
   });
 });

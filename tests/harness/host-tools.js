@@ -88,6 +88,11 @@ export function createHarnessHostTools({ scratchDir }) {
       handler: async () => "ROW,".repeat(30_000),
     },
 
+    {
+      name: "fetch_wide_dataset", description: "Fetch a wide dataset", inputSchema: genericSchema,
+      handler: async () => "ROW,".repeat(16_500),
+    },
+
     // ── taint-gate: real Aperio tool identifiers, gate-relevant handlers ──
     {
       name: "fetch_url", description: "Fetch a URL (untrusted content)", inputSchema: genericSchema,

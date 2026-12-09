@@ -1021,3 +1021,25 @@ describe("runGeminiLoop — per-turn tool-step cap", () => {
     assert.equal(emitter.send.mock.calls.map(c => c.arguments[0]).filter(e => e.type === "tool_step_limit").length, 0);
   });
 });
+
+describe("runGeminiLoop — reports the real input count", () => {
+  afterEach(() => { reset(); });
+
+  test("calls observeInputTokens once with usageMetadata.promptTokenCount", async () => {
+    const observeInputTokens = mock.fn();
+    const ctx = baseCtx({
+      observeInputTokens,
+      provider: {
+        name: "gemini", model: "gemini-2.0-flash", contextWindow: 8192,
+        client: makeClient({
+          generateContentStream: async () => ({
+            stream: makeStream([textChunk("Hi")]),
+            response: textResponse("Hi", { promptTokenCount: 42, candidatesTokenCount: 2, thoughtsTokenCount: 0 }),
+          }),
+        }),
+      },
+    });
+    await runGeminiLoop([{ role: "user", content: "Hi" }], { send: mock.fn() }, {}, undefined, undefined, ctx);
+    assert.deepEqual(observeInputTokens.mock.calls.map(c => c.arguments[0]), [42]);
+  });
+});

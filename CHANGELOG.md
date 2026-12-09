@@ -10,6 +10,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Changed
+- Token guess (#631): the `chars / 3` guess now corrects itself. After each reply, llama.cpp, DeepSeek, Anthropic
+  and Gemini send the real input token count. Each conversation keeps one ratio (real ÷ guess, moving average,
+  0.5–1.5) and later guesses use it: tool-result caps, offload, history trim and the token numbers on tool cards and
+  skill chips. No new network calls. The first request of a conversation still uses the plain guess. Live on
+  gemma-4-E4B: +30–37 % on the first request, within 2 % after it, for English, Bulgarian and code.
 - CI (workflow audit): `(ci) install matrix` runs weekly (Sunday 03:17 UTC), not nightly. `ci.lite-smoke.yml`,
   `ci.pr-guard.yml`, `ci.pr-lint-feedback.yml` and `sync.update-dev-branch.yml` are parked in
   `.github/workflows/dropped/` (renamed from `obsolete/`); nothing was deleted. `dev` no longer follows releases.

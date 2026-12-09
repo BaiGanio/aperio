@@ -166,3 +166,24 @@ describe("tool-result offloading", () => {
     assert.doesNotMatch(blocks[0].text, /Artifact:/);
   });
 });
+
+describe("tool-result offloading with a corrected token guess", () => {
+  const text = "y".repeat(800);
+
+  test("a result over the limit by the rough guess stays when the real scale is lower", () => {
+    const { offload } = fixture();
+    assert.equal(offload(text, context).artifacts.length, 1);
+    assert.equal(offload(text, { ...context, tokenScale: 0.7 }).artifacts.length, 0);
+  });
+
+  test("the reported token count uses the scale", () => {
+    const { offload } = fixture();
+    const out = offload(text, { ...context, tokenScale: 1.2 });
+    assert.equal(out.artifacts[0].originalTokenCount, 320);
+  });
+
+  test("the byte limit still applies at any scale", () => {
+    const { offload } = fixture({ tokenLimit: 0, byteLimit: 100 });
+    assert.equal(offload(text, { ...context, tokenScale: 0.5 }).artifacts.length, 1);
+  });
+});
