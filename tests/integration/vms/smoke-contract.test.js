@@ -55,7 +55,7 @@ test("one-liner installer exposes a documented automation mode without changing 
 });
 
 test("lite smoke workflow delegates to the shared contract", async () => {
-  const workflow = await readFile(resolve(ROOT, ".github/workflows/ci.lite-smoke.yml"), "utf8");
+  const workflow = await readFile(resolve(ROOT, ".github/workflows/dropped/ci.lite-smoke.yml"), "utf8");
   assert.match(workflow, /bash vms\/smoke\.sh \./);
   assert.match(workflow, /vms\\smoke\.ps1/);
   assert.doesNotMatch(workflow, /ci.lite-smoke.yml.*ci.lite-smoke\.yml/);

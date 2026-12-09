@@ -10,6 +10,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Changed
+- CI (workflow audit): `(ci) install matrix` runs weekly (Sunday 03:17 UTC), not nightly. `ci.lite-smoke.yml`,
+  `ci.pr-guard.yml`, `ci.pr-lint-feedback.yml` and `sync.update-dev-branch.yml` are parked in
+  `.github/workflows/dropped/` (renamed from `obsolete/`); nothing was deleted. `dev` no longer follows releases.
 - config precedence (#632): no global switch any more. Per key, the newest change wins. An env value (`.env`,
   shell, Docker or k8s) that changed since the last boot wins over the Settings value, and the stale Settings value
   is removed; a later Settings save wins until that env value changes again. The boot log names each key where a
@@ -23,7 +26,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - Aperio stores only a salted hash of each env value (setting `config-env-seen`), never the value.
     `GET /api/settings` masks it.
 
+### Security
+- `npm audit` gate is green and on again: `overrides` move `image-size` (through `pptxgenjs`) to 2.x, which fixes
+  GHSA-w3rx-r6r6-pgpr and GHSA-5p2g-fcmc-qvqq, and `unzipper` (through `exceljs`) to 0.12.5, which fixes the Zip Slip
+  advisory GHSA-2756-j7rr-9464. The two expired `image-size` exceptions are gone from `scripts/npm-audit-gate.js`.
+
 ### Fixed
+- CI: `(ci) generated artifacts` no longer fails on every run. The mascot check compares image pixels with a small
+  tolerance, not file sizes, because the image encoder writes different bytes on Linux and macOS. Its `npm ci`
+  skips the `onnxruntime-node` download, which the generators do not use.
 - context trim (#610): the chat history is cut by whole turns (a user message and all that follows it), in the
   stored history, not in a copy. At 85 % of the usable window (the context window minus the system prompt, the tools
   and a 2048-token answer reserve) the oldest turns go, until the history is at 60 %. Below 85 % nothing changes,

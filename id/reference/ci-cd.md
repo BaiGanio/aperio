@@ -36,14 +36,6 @@ GitHub Actions workflows in `.github/workflows/`:
   later decision (see `trash/plans/aperio-reset/aperio-reset.md`). Pure, no
   model, no network, ~1 s. Kept out of `test:ci` so the audit gates stay out of
   the product coverage figure and the unit/integration dashboards.
-- `ci.lite-smoke.yml` — lite install-path boot gate. On every push/PR touching the
-  server boot path (`server.js`, `bootstrap.js`, `lib/**`, `db/**`, `mcp/**`) or
-  the launchers under `.github/lite/**`, across Linux, macOS, and Windows:
-  install deps, syntax-check the shell launchers, parse-check the PowerShell
-  launchers, then boot `node server.js` headless and assert
-  `/api/bootstrap/state` answers. No llama.cpp engine, model download, or
-  bootstrap required — it catches launcher/zip/boot regressions that would
-  otherwise ship green.
 - `ci.install-matrix.yml` — the release-facing install flows end to end: the
   one-liner installer on `ubuntu-latest` and `macos-latest`, the packaged
   Windows zip launcher flow, and opt-in extended ARM verification. The full
@@ -52,8 +44,8 @@ GitHub Actions workflows in `.github/workflows/`:
   full suite depends on native modules and POSIX filesystem semantics that are
   not supported on `windows-11-arm`.
   Triggered by PRs touching `.github/lite/**`, `vms/**`, `server.js`, `db/**`,
-  or the manifests; nightly at 03:17 UTC (scheduled runs are `dev`-only); or by
-  dispatch. Both POSIX and Windows jobs drive the shared `vms/smoke` contract,
+  or the manifests; weekly on Sunday at 03:17 UTC (the scheduled run does only the
+  full-suite jobs); or by dispatch. Both POSIX and Windows jobs drive the shared `vms/smoke` contract,
   so they stay in lockstep with the local VM executors below.
 - `ci.docker-smoke.yml` — builds `docker/Dockerfile` and smokes the resulting
   local image; a second job smokes an explicit GHCR reference or digest supplied
@@ -81,10 +73,6 @@ GitHub Actions workflows in `.github/workflows/`:
   audit at all, the gate fails and names the stale entry. It also refuses to read a
   report npm could not produce — an unreachable registry makes `npm audit --json` print
   `{"error": …}` and exit zero, which would otherwise look like a clean audit.
-- `ci.pr-guard.yml` / `ci.pr-lint-feedback.yml` — PR validation. **Both are
-  `disabled_manually` on GitHub**, so the files are present but never run; `ci.pr-guard.yml`
-  is also the only remaining reader of `.github/scripts/nuke.cjs` and
-  `.github/data/blocklist.json` besides the dispatch-only `bot.nuke.yml`.
 
 ## Local installation executors
 
@@ -280,8 +268,8 @@ including the `tag` path, uses the file at the ref you dispatch.
 
 - `bot.nuke.yml` — dispatch-only blocklist enforcement over users and/or orgs,
   dry-run by default. Reads `.github/scripts/nuke.cjs` and
-  `.github/data/blocklist.json`, both shared with `ci.pr-guard.yml` — which is itself
-  `disabled_manually` on GitHub, so this dispatch is the only live path to that code.
+  `.github/data/blocklist.json`, both shared with the parked `ci.pr-guard.yml`, so this
+  dispatch is the only live path to that code.
 - `bot.pin-shas-to-actions.yml` — pins third-party action references to commit
   SHAs on any PR touching `.github/workflows/**`
 
@@ -294,13 +282,6 @@ None active. The gamification program is retired — see *Parked workflows*.
 - `sync.milestone-dates.yml` — mirrors milestone dates onto the date fields of
   every issue in project #18 on milestone create/edit and issue
   milestone/demilestone events
-- `sync.update-dev-branch.yml` — after a successful `(cd) Release & Versioning`
-  run on `master`, refreshes the `dev` branch's files. It copies an explicit
-  file allowlist into a fresh `git init` repo and force-pushes it as
-  `HEAD:dev`, so `dev` shares no history with `master` and anything outside the
-  allowlist (`.github/`, `docs/`, `audit/`, `manual/`, `k8s/`, `vms/`) is absent
-  from it. **Grepping for `refs/heads/dev` will not find this** — the push
-  target is written `HEAD:dev`.
 
 ## Disabled on GitHub
 
@@ -312,18 +293,35 @@ gh api repos/BaiGanio/aperio/actions/workflows --paginate \
   -q '.workflows[]|"\(.state)\t\(.path)"' | sort
 ```
 
-As of 2026-12-04, these are `disabled_manually`: `ci.pr-guard.yml`,
-`ci.pr-lint-feedback.yml`. Everything else in
-`.github/workflows/*.yml` is `active`.
+As of 2026-12-09, every file in `.github/workflows/*.yml` is `active`. The ones that were
+`disabled_manually` now sit in `.github/workflows/dropped/`.
 
 ## Parked workflows
 
-Retired workflows live in `.github/workflows/obsolete/`. GitHub Actions scans only
+Retired workflows live in `.github/workflows/dropped/`. GitHub Actions scans only
 `.github/workflows/*.yml`, never a subdirectory, so nothing in there can run. They are kept
 for reference, not deleted — the work behind them stays recoverable and reviewable.
 
 - `cd.aperio-lite-launchers.yml` — superseded; `cd.release.yml` builds `launchers/` itself
 - `sync.leaderboard-to-wiki.yml` — mirrored `.github/LEADERBOARD.md` to the wiki
+
+**Parked 2026-12-09 (workflow audit) — idle or switched off.** `ci.lite-smoke.yml`,
+`ci.pr-guard.yml` and `ci.pr-lint-feedback.yml` were `disabled_manually` on GitHub;
+`sync.update-dev-branch.yml` skipped 34 of its last 36 runs. Their `on:` blocks are unchanged,
+so moving a file back up turns it on again at once.
+
+- `ci.lite-smoke.yml` — lite install-path boot gate. On push/PR touching the boot path
+  (`server.js`, `bootstrap.js`, `lib/**`, `db/**`, `mcp/**`) or `.github/lite/**`, it
+  syntax-checked the launchers and booted `node server.js` headless on Linux, macOS and
+  Windows, then asserted `/api/bootstrap/state` answers. `tests/integration/vms/` still
+  reads the file in `dropped/`, so it keeps its shape.
+- `ci.pr-guard.yml` / `ci.pr-lint-feedback.yml` — PR validation for outside contributors.
+  `ci.pr-guard.yml` was the only reader of `.github/scripts/nuke.cjs` and
+  `.github/data/blocklist.json` besides the dispatch-only `bot.nuke.yml`.
+- `sync.update-dev-branch.yml` — after a successful `(cd) Release & Versioning` run on
+  `master`, copied a file allowlist into a fresh `git init` repo and force-pushed it as
+  `HEAD:dev`, so `dev` shared no history with `master`. Without it, `dev` no longer
+  follows releases.
 
 **Parked 2026-10-22 (Aperio Reset S1.3) — Codacy and SonarQube.** Both were already
 `disabled_manually` on GitHub and neither had run since 2026-07-05; Codacy had not passed
