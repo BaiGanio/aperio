@@ -32,6 +32,20 @@ const check = process.argv.includes('--check');
 
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 
+const MAX_MEAN_CHANNEL_DELTA = 2;
+
+async function rgba(buf) {
+  return sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+}
+
+async function samePixels(a, b) {
+  const [x, y] = await Promise.all([rgba(a), rgba(b)]);
+  if (x.info.width !== y.info.width || x.info.height !== y.info.height) return false;
+  let delta = 0;
+  for (let i = 0; i < x.data.length; i++) delta += Math.abs(x.data[i] - y.data[i]);
+  return delta / x.data.length <= MAX_MEAN_CHANNEL_DELTA;
+}
+
 /**
  * The whole robot, trimmed to its own edges and centred in a square canvas —
  * the mascot has a body, and at avatar sizes the silhouette still reads.
@@ -183,7 +197,7 @@ async function main() {
         if (!current) {
           console.error(`✗ missing ${path.relative(ROOT, target)}`);
           failed = true;
-        } else if (current.length !== buf.length) {
+        } else if (!(await samePixels(current, buf))) {
           console.error(`✗ stale ${path.relative(ROOT, target)} — re-run npm run gen:mascot`);
           failed = true;
         }

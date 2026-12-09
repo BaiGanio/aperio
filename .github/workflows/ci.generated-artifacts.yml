@@ -64,6 +64,8 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
 
       # No generator needs a database, a model, or the network — they read a
       # source file and render text or images, so this stays a sub-minute job.

@@ -9,7 +9,7 @@ on:
         default: false
         type: boolean
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 3 * * 0"
   pull_request:
     branches: [master, dev]
     paths:

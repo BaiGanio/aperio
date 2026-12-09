@@ -16,30 +16,7 @@
 
 import { execFileSync } from "node:child_process";
 
-// Advisories accepted for now, with the reason and the date the acceptance
-// expires. Keep this list short and each entry justified — anything with a
-// real upstream fix belongs in a dependency bump, not here.
-const ALLOWLIST = [
-  {
-    id: "GHSA-w3rx-r6r6-pgpr",
-    package: "image-size",
-    reviewBy: "2026-11-25",
-    reason:
-      "ICNS parser infinite loop. Every published image-size version is affected "
-      + "(last release 2.0.2, 2025-04-02) and it reaches us only through pptxgenjs, "
-      + "which the pptx skill needs. npm's only 'fix' is pptxgenjs@1.1.5, three "
-      + "majors back. Denial of service on a crafted image in a single-user "
-      + "self-hosted deck build.",
-  },
-  {
-    id: "GHSA-5p2g-fcmc-qvqq",
-    package: "image-size",
-    reviewBy: "2026-11-25",
-    reason:
-      "JXL/HEIF parser infinite loops in image-size. Same package, same absent "
-      + "upstream fix, same pptxgenjs-only reach as GHSA-w3rx-r6r6-pgpr.",
-  },
-];
+const ALLOWLIST = [];
 
 const BLOCKING = new Set(["high", "critical"]);
 

@@ -146,6 +146,12 @@
     },
     "onnxruntime-node": {
       "adm-zip": "$adm-zip"
+    },
+    "pptxgenjs": {
+      "image-size": "^2.0.3"
+    },
+    "exceljs": {
+      "unzipper": "^0.12.5"
     }
   }
 }

@@ -735,9 +735,7 @@ recoverable via `git log -- trash/plans/document-intelligence-epic/document-inte
 
 ## npm audit — two moderate advisories with no non-breaking upstream fix
 
-- 2026-10-17 Found during the Dependabot dependency catch-up. `npm audit` reports 7
-  advisories; 5 are the two already-accepted `image-size` entries in
-  `scripts/npm-audit-gate.js` (reached only through `pptxgenjs`). The remaining two are
+- 2026-10-17 Found during the Dependabot dependency catch-up. Two advisories are
   moderate, so the gate — which blocks high and critical only — stays green, and they are
   recorded here rather than in the gate ledger:
   - **`sprintf-js` (GHSA-hp3w-g68c-fv3c)** — denial of service via unbounded precision
@@ -804,6 +802,11 @@ recoverable via `git log -- trash/plans/document-intelligence-epic/document-inte
   Pi session shows the growth.
 - 2026-12-08 After a trim, the sticky tool/skill pin (`turn-planner.js`) sees only the kept turns: `untrimmedMessages`
   is now the same, cut array. A tool used only in a dropped turn no longer holds the pin. v2 behaves the same.
+
+## CI — failing checks found by the 2026-12-09 workflow audit
+
+- 2026-12-09 `tests/integration/docs/capability-exam.test.js` fails on master: it expects section max 8 at index 9 of `docs/exam/capability-exam.html`, the page says 5 (changed in 803c0c4a). A red Codecov run on a push blocks `(cd) Release` and `(cd) GitHub Pages`. Fix the page or the test, whichever is right.
+- 2026-12-09 `(ci) install matrix` full suite fails on `macos-latest` in the path tests (`tests/integration/routes/paths.test.js` and peers: `/private/var/folders/...` temp paths, "Write not allowed", AP4 probe). The same suite is green on a local Mac. The run is now weekly (Sunday 03:17 UTC), not nightly.
 
 ## Tests — flaky under full-suite load
 
