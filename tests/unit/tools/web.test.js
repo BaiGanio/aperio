@@ -4,7 +4,7 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { fetchUrlHandler, webSearchHandler, parseDdgResults } from "../../../mcp/tools/web.js";
+import { fetchUrlHandler, webSearchHandler, parseDdgResults, curlGet, searchTavily } from "../../../mcp/tools/web.js";
 
 // ─── fetch mock ───────────────────────────────────────────────────────────────
 // Node 18+ has global fetch. We replace it per-test and restore after.
@@ -147,14 +147,8 @@ const DDG_HTML = `
   <a class="result__snippet">The home of the World Cup &amp; more.</a>
 </div>`;
 
-function makeHtmlResponse({ status = 200, body = DDG_HTML } = {}) {
-  return async () => ({
-    ok: status >= 200 && status < 300,
-    status,
-    statusText: status === 200 ? "OK" : "Error",
-    headers: { get: () => "text/html" },
-    text: async () => body,
-  });
+function ddgPage({ status = 200, html = DDG_HTML } = {}) {
+  return { getPage: async () => ({ status, html }), tavilyKey: "" };
 }
 
 describe("parseDdgResults", () => {
@@ -178,52 +172,125 @@ describe("parseDdgResults", () => {
 });
 
 describe("webSearchHandler", () => {
-  test("returns formatted results with title, url and snippet", () =>
-    withMockFetch(makeHtmlResponse(), async () => {
-      const result = await webSearchHandler({ query: "world cup winner" });
-      const text = result.content[0].text;
-      assert.ok(text.includes("1. 2022 FIFA World Cup"));
-      assert.ok(text.includes("https://en.wikipedia.org/wiki/2022_FIFA_World_Cup"));
-      assert.ok(text.includes("Argentina won"));
-      assert.ok(text.includes("2. FIFA.com"));
-    })
-  );
+  test("returns formatted results with title, url and snippet", async () => {
+    const text = (await webSearchHandler({ query: "world cup winner" }, ddgPage())).content[0].text;
+    assert.ok(text.includes("1. 2022 FIFA World Cup"));
+    assert.ok(text.includes("https://en.wikipedia.org/wiki/2022_FIFA_World_Cup"));
+    assert.ok(text.includes("Argentina won"));
+    assert.ok(text.includes("2. FIFA.com"));
+  });
 
-  test("caps results at max_results", () =>
-    withMockFetch(makeHtmlResponse(), async () => {
-      const result = await webSearchHandler({ query: "q", max_results: 1 });
-      const text = result.content[0].text;
-      assert.ok(text.includes("1. 2022 FIFA World Cup"));
-      assert.ok(!text.includes("2. "));
-    })
-  );
+  test("asks DuckDuckGo's html endpoint with the encoded query", async () => {
+    let seen;
+    await webSearchHandler({ query: "a b&c" }, { getPage: async (url) => { seen = url; return { status: 200, html: DDG_HTML }; }, tavilyKey: "" });
+    assert.equal(seen, "https://html.duckduckgo.com/html/?q=a%20b%26c");
+  });
 
-  test("rejects an empty query without fetching", () =>
-    withMockFetch(async () => { throw new Error("fetch should not be called"); }, async () => {
-      const result = await webSearchHandler({ query: "   " });
-      assert.ok(result.content[0].text.includes("empty query"));
-    })
-  );
+  test("caps results at max_results", async () => {
+    const text = (await webSearchHandler({ query: "q", max_results: 1 }, ddgPage())).content[0].text;
+    assert.ok(text.includes("1. 2022 FIFA World Cup"));
+    assert.ok(!text.includes("2. "));
+  });
 
-  test("reports a rate-limit/no-results page", () =>
-    withMockFetch(makeHtmlResponse({ body: "<html>captcha</html>" }), async () => {
-      const result = await webSearchHandler({ query: "anything" });
-      assert.ok(result.content[0].text.includes("No results"));
-    })
-  );
+  test("rejects an empty query without fetching", async () => {
+    const getPage = async () => { throw new Error("getPage should not be called"); };
+    const text = (await webSearchHandler({ query: "   " }, { getPage, tavilyKey: "" })).content[0].text;
+    assert.ok(text.includes("empty query"));
+  });
 
-  test("reports HTTP errors from DuckDuckGo", () =>
-    withMockFetch(makeHtmlResponse({ status: 503 }), async () => {
-      const result = await webSearchHandler({ query: "q" });
-      assert.ok(result.content[0].text.includes("HTTP 503"));
-    })
-  );
+  test("reports a rate-limit/no-results page", async () => {
+    const text = (await webSearchHandler({ query: "anything" }, ddgPage({ html: "<html>captcha</html>" }))).content[0].text;
+    assert.ok(text.includes("No results"));
+  });
 
-  test("returns error message on network failure", () =>
-    withMockFetch(async () => { throw new Error("ECONNREFUSED"); }, async () => {
-      const result = await webSearchHandler({ query: "q" });
-      assert.ok(result.content[0].text.includes("❌ web_search failed"));
-      assert.ok(result.content[0].text.includes("ECONNREFUSED"));
-    })
-  );
+  test("reports a DuckDuckGo bot-check page as blocked, not as no results", async () => {
+    const html = '<form id="img-form" action="//duckduckgo.com/anomaly.js?sv=html&cc=botnet"></form>';
+    const text = (await webSearchHandler({ query: "anything" }, ddgPage({ status: 202, html }))).content[0].text;
+    assert.ok(text.startsWith("❌"));
+    assert.ok(text.includes("blocked"));
+    assert.ok(!text.includes("No results for"));
+  });
+
+  test("reports an anomaly page served with 200 as blocked", async () => {
+    const html = '<div class="anomaly-modal__title">Unfortunately, bots use DuckDuckGo too.</div>';
+    const text = (await webSearchHandler({ query: "anything" }, ddgPage({ html }))).content[0].text;
+    assert.ok(text.includes("blocked"));
+  });
+
+  test("reports HTTP errors from DuckDuckGo", async () => {
+    const text = (await webSearchHandler({ query: "q" }, ddgPage({ status: 503, html: "" }))).content[0].text;
+    assert.ok(text.includes("HTTP 503"));
+  });
+
+  test("returns error message on network failure", async () => {
+    const getPage = async () => { throw new Error("ECONNREFUSED"); };
+    const text = (await webSearchHandler({ query: "q" }, { getPage, tavilyKey: "" })).content[0].text;
+    assert.ok(text.includes("❌ web_search failed"));
+    assert.ok(text.includes("ECONNREFUSED"));
+  });
+});
+
+describe("curlGet", () => {
+  test("passes headers and url as separate curl arguments and splits off the status", async () => {
+    let call;
+    const exec = async (cmd, args) => { call = { cmd, args }; return { stdout: "<html>ok</html>__APERIO_HTTP_STATUS__:202" }; };
+    const page = await curlGet("https://html.duckduckgo.com/html/?q=x", { "User-Agent": "UA", Accept: "text/html" }, exec);
+    assert.deepEqual(page, { status: 202, html: "<html>ok</html>" });
+    assert.equal(call.cmd, "curl");
+    assert.deepEqual(call.args.slice(-5), ["-H", "User-Agent: UA", "-H", "Accept: text/html", "https://html.duckduckgo.com/html/?q=x"]);
+  });
+});
+
+function tavilyFetch({ status = 200, body = {} } = {}, calls = []) {
+  return async (url, init) => {
+    calls.push({ url, init });
+    return { ok: status >= 200 && status < 300, status, json: async () => body };
+  };
+}
+
+const TAVILY_BODY = {
+  results: [
+    { title: "2026 FIFA World Cup final - Wikipedia", url: "https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_final", content: "Spain won,\n beating Argentina 1-0." },
+    { title: "Not a web link", url: "javascript:alert(1)", content: "x" },
+    { title: "", url: "https://example.com/untitled", content: "" },
+  ],
+};
+
+describe("web_search with Tavily", () => {
+  test("uses Tavily when a key is set and never touches DuckDuckGo", async () => {
+    const calls = [];
+    const getPage = async () => { throw new Error("DuckDuckGo should not be called"); };
+    const text = (await webSearchHandler({ query: "who won", max_results: 3 }, { getPage, tavilyKey: "tvly-test", fetchImpl: tavilyFetch({ body: TAVILY_BODY }, calls) })).content[0].text;
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, "https://api.tavily.com/search");
+    assert.equal(calls[0].init.method, "POST");
+    assert.equal(calls[0].init.headers.Authorization, "Bearer tvly-test");
+    assert.deepEqual(JSON.parse(calls[0].init.body), { query: "who won", max_results: 3 });
+    assert.ok(text.includes("1. 2026 FIFA World Cup final - Wikipedia\n   https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_final\n   Spain won, beating Argentina 1-0."));
+    assert.ok(!text.includes("javascript:"));
+    assert.ok(text.includes("2. https://example.com/untitled"));
+  });
+
+  test("a blank key falls back to DuckDuckGo", async () => {
+    const fetchImpl = async () => { throw new Error("Tavily should not be called"); };
+    const text = (await webSearchHandler({ query: "q" }, { ...ddgPage(), tavilyKey: "   ", fetchImpl })).content[0].text;
+    assert.ok(text.includes("1. 2022 FIFA World Cup"));
+  });
+
+  test("reports a rejected key as a failure", async () => {
+    const text = (await webSearchHandler({ query: "q" }, { tavilyKey: "bad", fetchImpl: tavilyFetch({ status: 401 }) })).content[0].text;
+    assert.ok(text.startsWith("❌"));
+    assert.ok(text.includes("HTTP 401 from Tavily"));
+  });
+
+  test("reports an empty Tavily answer as no results", async () => {
+    const text = (await webSearchHandler({ query: "zzz" }, { tavilyKey: "k", fetchImpl: tavilyFetch({ body: { results: [] } }) })).content[0].text;
+    assert.equal(text, '🔎 No results for "zzz".');
+  });
+
+  test("searchTavily caps results at max", async () => {
+    const many = { results: Array.from({ length: 8 }, (_, i) => ({ title: `T${i}`, url: `https://e.com/${i}`, content: "" })) };
+    const { results } = await searchTavily("q", 2, "k", tavilyFetch({ body: many }));
+    assert.equal(results.length, 2);
+  });
 });

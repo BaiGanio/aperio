@@ -5,6 +5,10 @@ import { z } from "zod";
 import sanitizeHtml from "sanitize-html";
 import { safeFetch }     from "../../lib/helpers/ssrfGuard.js";
 import { logEgress }       from "../../lib/helpers/egressLog.js";
+import { execFile }        from "node:child_process";
+import { promisify }       from "node:util";
+
+const execFileP = promisify(execFile);
 
 // ─── Pure handler ─────────────────────────────────────────────────────────────
 
@@ -43,13 +47,6 @@ export async function fetchUrlHandler({ url, max_chars: _max, offset: _offset })
     return { content: [{ type: "text", text: `❌ Fetch failed: ${err.message}` }] };
   }
 }
-
-// ─── web_search (DuckDuckGo) ────────────────────────────────────────────────────
-// Self-contained: fetches DuckDuckGo's no-JS HTML results page and parses the
-// hits itself, returning {title, url, snippet}. No server to run and no API key —
-// it works out of the box. The model picks a result and follows up with fetch_url
-// to read the page and cite it. Caveat: this scrapes HTML, so a markup change on
-// DDG's side or a rate-limit/CAPTCHA on a busy IP can yield zero results.
 
 const DDG_ENDPOINT = "https://html.duckduckgo.com/html/";
 // A browser-like UA — DDG serves a CAPTCHA stub to obvious bots.
@@ -97,31 +94,88 @@ export function parseDdgResults(html, max) {
   return results;
 }
 
-export async function webSearchHandler({ query, max_results: _max }) {
+const DDG_BLOCKED_TEXT = "❌ DuckDuckGo blocked this search (bot check)\nNo results came back. Tell the user that web search is blocked right now. Do not guess the answer.";
+
+function isDdgBlockPage(status, html) {
+  return status === 202 || /anomaly(?:-modal|\.js)/.test(html);
+}
+
+const DDG_HEADERS = { "User-Agent": BROWSER_UA, "Accept": "text/html" };
+const CURL_STATUS_MARK = "__APERIO_HTTP_STATUS__:";
+
+export async function curlGet(url, headers, exec = execFileP) {
+  const args = ["-sS", "--max-time", "10", "-w", `${CURL_STATUS_MARK}%{http_code}`];
+  for (const [key, value] of Object.entries(headers)) args.push("-H", `${key}: ${value}`);
+  args.push(url);
+  const { stdout } = await exec("curl", args, { maxBuffer: 5 * 1024 * 1024, timeout: 12_000 });
+  const at = stdout.lastIndexOf(CURL_STATUS_MARK);
+  return { status: Number(stdout.slice(at + CURL_STATUS_MARK.length)), html: stdout.slice(0, at) };
+}
+
+async function getDdgPage(url) {
+  try {
+    return await curlGet(url, DDG_HEADERS);
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
+  const response = await fetch(url, { headers: DDG_HEADERS, signal: AbortSignal.timeout(10_000) });
+  return { status: response.status, html: await response.text() };
+}
+
+async function searchDuckDuckGo(q, max, getPage) {
+  logEgress({ tool: "web_search", host: "html.duckduckgo.com" });
+  const { status, html } = await getPage(`${DDG_ENDPOINT}?q=${encodeURIComponent(q)}`);
+  if (isDdgBlockPage(status, html)) return { error: DDG_BLOCKED_TEXT };
+  if (status < 200 || status >= 300) return { error: `❌ web_search: HTTP ${status} from DuckDuckGo.` };
+  return {
+    results: parseDdgResults(html, max),
+    emptyText: `🔎 No results for "${q}" (DuckDuckGo may have rate-limited this request — try again shortly).`,
+  };
+}
+
+const TAVILY_ENDPOINT = "https://api.tavily.com/search";
+
+const oneLine = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+
+export async function searchTavily(q, max, key, fetchImpl = fetch) {
+  logEgress({ tool: "web_search", host: "api.tavily.com" });
+  const response = await fetchImpl(TAVILY_ENDPOINT, {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ query: q, max_results: max }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok)
+    return { error: `❌ web_search: HTTP ${response.status} from Tavily. Check TAVILY_API_KEY and your Tavily plan.` };
+  const data = await response.json();
+  const results = (Array.isArray(data?.results) ? data.results : [])
+    .filter(r => /^https?:\/\//.test(String(r?.url ?? "")))
+    .slice(0, max)
+    .map(r => ({ title: oneLine(r.title) || r.url, url: r.url, snippet: oneLine(r.content) }));
+  return { results, emptyText: `🔎 No results for "${q}".` };
+}
+
+const searchText = (text) => ({ content: [{ type: "text", text }] });
+
+export async function webSearchHandler(
+  { query, max_results: _max },
+  { getPage = getDdgPage, fetchImpl = fetch, tavilyKey = process.env.TAVILY_API_KEY } = {},
+) {
   const max_results = _max !== undefined ? Math.min(Math.max(1, Number.parseInt(_max, 10) || 5), 10) : 5;
   const q = String(query ?? "").trim();
-  if (!q)
-    return { content: [{ type: "text", text: "❌ web_search: empty query." }] };
+  if (!q) return searchText("❌ web_search: empty query.");
 
-  const endpoint = `${DDG_ENDPOINT}?q=${encodeURIComponent(q)}`;
   try {
-    logEgress({ tool: "web_search", host: "html.duckduckgo.com" });
-    const response = await fetch(endpoint, {
-      headers: { "User-Agent": BROWSER_UA, "Accept": "text/html" },
-      signal:  AbortSignal.timeout(10_000),
-    });
-    if (!response.ok)
-      return { content: [{ type: "text", text: `❌ web_search: HTTP ${response.status} from DuckDuckGo.` }] };
+    const key = String(tavilyKey ?? "").trim();
+    const found = key ? await searchTavily(q, max_results, key, fetchImpl) : await searchDuckDuckGo(q, max_results, getPage);
+    if (found.error) return searchText(found.error);
+    if (found.results.length === 0) return searchText(found.emptyText);
 
-    const results = parseDdgResults(await response.text(), max_results);
-    if (results.length === 0)
-      return { content: [{ type: "text", text: `🔎 No results for "${q}" (DuckDuckGo may have rate-limited this request — try again shortly).` }] };
-
-    const body = results.map((r, i) =>
+    const body = found.results.map((r, i) =>
       `${i + 1}. ${r.title}\n   ${r.url}${r.snippet ? `\n   ${r.snippet}` : ""}`).join("\n\n");
-    return { content: [{ type: "text", text: `🔎 Results for "${q}"\n\n${body}\n\nPick the most relevant result and call fetch_url on its URL to read the page. When you answer, cite the source by quoting its full URL — not just the site name.` }] };
+    return searchText(`🔎 Results for "${q}"\n\n${body}\n\nPick the most relevant result and call fetch_url on its URL to read the page. When you answer, cite the source by quoting its full URL — not just the site name.`);
   } catch (err) {
-    return { content: [{ type: "text", text: `❌ web_search failed: ${err.message}` }] };
+    return searchText(`❌ web_search failed: ${err.message}`);
   }
 }
 
@@ -150,6 +204,6 @@ export function register(server, _ctx) {
         max_results: z.number().min(1).max(10).optional().describe("Number of results to return, default 5"),
       }),
     },
-    webSearchHandler
+    (args) => webSearchHandler(args)
   );
 }

@@ -717,6 +717,16 @@ secret · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanc
 
 Shared secret for the issue-triage webhook (POST /api/github/webhook). When set, deliveries are HMAC-verified; unset, the route refuses all requests (503). The daily triage job also polls, so the webhook is optional.
 
+### Web search
+
+Key for the web_search tool. Without a key, web_search reads DuckDuckGo's results page, which DuckDuckGo can block with a bot check.
+
+#### `TAVILY_API_KEY`
+
+secret · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
+
+Tavily key for the web_search tool — tavily.com (free plan: 1,000 searches a month, no card). When set, web_search asks Tavily and only the search words leave the machine. Unset, web_search reads DuckDuckGo instead.
+
 ### Database tool (SQL connections)
 
 Named connections the db_* tools can query (SQLite/Postgres/MySQL/SQL Server + the built-in 'aperio' store). Normally added in Settings → Database connections; the env var below is a headless seed.

@@ -343,6 +343,12 @@ describe("summarizeResult() — web_search", () => {
     assert.equal(result.details.length, 1);
   });
 
+  test("a blocked search shows as a failure, not as no results", () => {
+    const result = ta.summarizeResult("web_search", "❌ DuckDuckGo blocked this search (bot check)\nNo results came back.");
+    assert.equal(result.ok, false);
+    assert.ok(result.summary.includes("blocked"));
+  });
+
   test("no-results page yields empty details", () => {
     const result = ta.summarizeResult("web_search", `🔎 No results for "zzz".`);
     assert.equal(result.summary, "no results");
