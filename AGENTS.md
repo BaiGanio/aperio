@@ -182,6 +182,9 @@ right, change it so both callers share it. If you find two copies of the same
 logic in the code you touch, merge them into one in the same change. A second
 copy "to get the work done" is a defect, not a shortcut. Name the shared
 function you reused, or the copies you merged, in the handoff.
+`npm run dup:check` (CI gate) fails on any copy not in `.jscpd-baseline.json`.
+After you merge a copy, run `npm run dup:baseline` and commit the shorter
+baseline. Never run it to accept a new copy.
 
 ## Refactoring and Resource Stewardship
 
