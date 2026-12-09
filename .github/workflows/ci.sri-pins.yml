@@ -32,14 +32,14 @@ on:
     # Mondays 06:20 UTC — off the hour, so it does not pile onto the rush.
     - cron: "20 6 * * 1"
   push:
-    branches: [master, dev]
+    branches: [master]
     paths:
       - public/**.html
       - scripts/check-sri.js
       - tests/unit/security/sri-check.test.js
       - .github/workflows/ci.sri-pins.yml
   pull_request:
-    branches: [master, dev]
+    branches: [master]
     paths:
       - public/**.html
       - scripts/check-sri.js

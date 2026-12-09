@@ -11,7 +11,7 @@ name: (ci) agent loop regression harness
 on:
   workflow_dispatch:
   push:
-    branches: [master, dev]
+    branches: [master]
     paths:
       - lib/agent/**
       - lib/tools/**
@@ -20,7 +20,7 @@ on:
       - tests/harness/**
       - .github/workflows/ci.agent-harness.yml
   pull_request:
-    branches: [master, dev]
+    branches: [master]
     paths:
       - lib/agent/**
       - lib/tools/**

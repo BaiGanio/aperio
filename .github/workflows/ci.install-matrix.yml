@@ -11,7 +11,7 @@ on:
   schedule:
     - cron: "17 3 * * 0"
   pull_request:
-    branches: [master, dev]
+    branches: [master]
     paths:
       - .github/lite/**
       - vms/**
@@ -30,7 +30,7 @@ env:
 jobs:
   install-posix:
     name: installer & smoke (${{ matrix.os }})
-    if: (github.event_name != 'schedule' || github.ref_name == 'dev') && github.actor != 'dependabot[bot]'
+    if: github.event_name != 'schedule' && github.actor != 'dependabot[bot]'
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +78,7 @@ jobs:
 
   install-windows:
     name: zip launcher & smoke (windows)
-    if: (github.event_name != 'schedule' || github.ref_name == 'dev') && github.actor != 'dependabot[bot]'
+    if: github.event_name != 'schedule' && github.actor != 'dependabot[bot]'
     runs-on: windows-latest
     timeout-minutes: 35
     steps:

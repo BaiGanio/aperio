@@ -15,7 +15,7 @@ name: (ci) generated artifacts
 on:
   workflow_dispatch:
   push:
-    branches: [master, dev]
+    branches: [master]
     paths:
       - lib/config.js
       - id/agent-rules/**
@@ -29,7 +29,7 @@ on:
       - public/assets/mascot/**
       - .github/workflows/ci.generated-artifacts.yml
   pull_request:
-    branches: [master, dev]
+    branches: [master]
     paths:
       - lib/config.js
       - id/agent-rules/**

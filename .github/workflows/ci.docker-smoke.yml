@@ -9,7 +9,7 @@ on:
         default: ""
         type: string
   pull_request:
-    branches: [master, dev]
+    branches: [master]
     paths:
       - docker/**
       - vms/docker/**
