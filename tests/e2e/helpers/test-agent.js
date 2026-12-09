@@ -24,6 +24,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..", "..");
 
 const SENTINEL_RE = /^__e2e_call_tool__:([^:]+):([\s\S]*)$/;
+const HOLD_RE = /__e2e_hold__:(\w+)/;
+const HOLD_LIMIT_MS = 15_000;
 
 /**
  * Spawn a scoped MCP client, call one tool, and close it. Mirrors
@@ -186,6 +188,17 @@ export function createTestAgent(opts = {}) {
         const resultText = await callMcpToolForReal(toolName, args);
         emitter.send({ type: "token", text: resultText });
         emitter.send({ type: "stream_end", text: resultText });
+        return;
+      }
+
+      const holdMatch = userText.match(HOLD_RE);
+      if (holdMatch) {
+        emitter.send({ type: "token", text: holdMatch[1] });
+        const deadline = Date.now() + HOLD_LIMIT_MS;
+        while (!abortSignal() && Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 10));
+        }
+        emitter.send({ type: "stream_end", text: abortSignal() ? "" : holdMatch[1] });
         return;
       }
 

@@ -306,6 +306,12 @@ path · tier 0 (bootstrap — .env only) · default: `vendor/llamacpp`
 
 Private directory containing Aperio's pinned llama-server binary. Docker points this into its persistent runtime volume; normal installs keep it inside the app folder.
 
+#### `APERIO_RUNTIME_ROOT`
+
+path · tier 0 (bootstrap — .env only) · default: *(unset)*
+
+Folder that holds Aperio's runtime var/ data (sessions, logs, handoffs, roundtables, artifacts, redaction maps). Empty = the folder Aperio starts in. The test runner points it at a temp folder so tests never write to the real var/. Read at module-load time.
+
 #### `APERIO_LLAMACPP_RUNTIME_DIR`
 
 path · tier 0 (bootstrap — .env only) · default: `./var/llamacpp`

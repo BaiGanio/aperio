@@ -60,7 +60,7 @@ test("CHAR-2: lib/server.js and lib/server/setupRoutes.js hold hardcoded mutable
   const setupRoutePaths = [
     'resolve(process.cwd(), "var/uploads")',
     'resolve(process.cwd(), "var/scratch")',
-    'resolve(process.cwd(), "var/roundtables")',
+    'varDir("roundtables")',
   ];
   for (const p of setupRoutePaths) {
     assert.ok(setupRoutesSrc.includes(p), `Path is in lib/server/setupRoutes.js: ${p}`);

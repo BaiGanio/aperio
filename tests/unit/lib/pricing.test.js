@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import {
   existsSync, writeFileSync, mkdirSync, unlinkSync,
 } from "fs";
-import { resolve } from "path";
+import { dirname } from "path";
+import { varDir } from "../../../lib/helpers/runtimeRoot.js";
 
 // The cache file path is the same one pricing.js uses internally.
 // We must create it before ensurePricingCache() runs so the first
 // call loads test data instead of fetching from OpenRouter.
-const CACHE_FILE = resolve(process.cwd(), "var", "pricing-cache.json");
+const CACHE_FILE = varDir("pricing-cache.json");
 const TEST_MODELS = {
   "deepseek-v4-pro":   { in: 0.5,   out: 1.5,   cacheRead: 0.135, cacheWrite: null, contextWindow: 200000 },
   "deepseek-v4-flash": { in: 0.075, out: 0.3,   contextWindow: 128000 },
@@ -21,7 +22,7 @@ const TEST_MODELS = {
 };
 
 // Clean cache before suite
-mkdirSync(resolve(process.cwd(), "var"), { recursive: true });
+mkdirSync(dirname(CACHE_FILE), { recursive: true });
 try { unlinkSync(CACHE_FILE); } catch { /* never existed */ }
 
 // Write test cache with a fresh timestamp

@@ -377,29 +377,12 @@ test("WebSocket tests", async (t) => {
     const t2 = `race-${randomUUID().slice(0, 8)}`;
     const t3 = `race-${randomUUID().slice(0, 8)}`;
 
-    // Two barriers keep this a race test rather than a coin flip, without a
-    // single fixed sleep:
-    //
-    //   • Each turn_complete listener is attached BEFORE its chat is sent.
-    //     Attaching them after all three sends loses any turn that finished in
-    //     the meantime — under load the first turn's turn_complete arrives
-    //     while the test is still waiting for the second turn's first token.
-    //   • Tokens carry no turnId, so each turn echoes a distinct marker word
-    //     and the test waits for that turn's OWN marker. Waiting for "a token"
-    //     can match one the previous turn had already queued, which sends the
-    //     next chat before the intended turn is even generating.
-    //
-    // The markers repeat so a turn always has many tokens left to stream when
-    // the next chat lands — the supersession must interrupt live generation.
-    const wordsA = Array(60).fill("alpha").join(" ");
-    const wordsB = Array(60).fill("bravo").join(" ");
-
     const done1 = waitForMessage(ws, (m) => m.type === "turn_complete" && m.turnId === t1, 10_000, "turn_complete for the first turn");
-    ws.send(JSON.stringify({ type: "chat", text: wordsA, turnId: t1 }));
+    ws.send(JSON.stringify({ type: "chat", text: "__e2e_hold__:alpha", turnId: t1 }));
     await waitForMessage(ws, (m) => m.type === "token" && m.text?.includes("alpha"), 5_000, "a token from the first turn");
 
     const done2 = waitForMessage(ws, (m) => m.type === "turn_complete" && m.turnId === t2, 10_000, "turn_complete for the second turn");
-    ws.send(JSON.stringify({ type: "chat", text: wordsB, turnId: t2 }));
+    ws.send(JSON.stringify({ type: "chat", text: "__e2e_hold__:bravo", turnId: t2 }));
     await waitForMessage(ws, (m) => m.type === "token" && m.text?.includes("bravo"), 5_000, "a token from the second turn");
 
     const done3 = waitForMessage(ws, (m) => m.type === "turn_complete" && m.turnId === t3, 10_000, "turn_complete for the third turn");
@@ -411,7 +394,6 @@ test("WebSocket tests", async (t) => {
     assert.equal(tc2.status, "interrupted", "Second turn was superseded");
     assert.equal(tc3.status, "completed", "Third turn completed normally");
 
-    // The connection survives a three-deep supersession — no lock corruption.
     const turn4 = `after-race-${randomUUID().slice(0, 8)}`;
     ws.send(JSON.stringify({ type: "chat", text: "ping", turnId: turn4 }));
     const tc4 = await waitForMessage(ws, (m) => m.type === "turn_complete" && m.turnId === turn4, 10_000, "turn_complete for the fourth turn");

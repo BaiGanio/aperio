@@ -287,6 +287,7 @@ let sessions;
 
 before(async () => {
   setupTest();
+  process.env.APERIO_LLAMACPP_RUNTIME_DIR = join(mockCwd, "var/llamacpp");
   sessions = await import("../../../lib/helpers/sessions.js");
   // Reset the paths to use our mockCwd (init is called by each test anyway)
   sessions.init(mockCwd);

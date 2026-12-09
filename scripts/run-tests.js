@@ -12,7 +12,8 @@
 // JS instead, so the behavior is identical on every platform, and it
 // refuses to report success when no test files were found.
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 function findTestFiles(dir) {
@@ -95,10 +96,17 @@ if (agentQuiet && process.env.APERIO_AGENT_RUN) {
 }
 nodeArgs.push(...reporterArgs, ...files);
 
+const testRuntimeRoot = mkdtempSync(path.join(os.tmpdir(), "aperio-test-runtime-"));
 const result = spawnSync(process.execPath, nodeArgs, {
   stdio: "inherit",
-  env: { ...process.env, NODE_ENV: "test" },
+  env: {
+    ...process.env,
+    NODE_ENV: "test",
+    APERIO_RUNTIME_ROOT: testRuntimeRoot,
+    APERIO_LLAMACPP_RUNTIME_DIR: path.join(testRuntimeRoot, "var", "llamacpp"),
+  },
 });
+rmSync(testRuntimeRoot, { recursive: true, force: true });
 
 if (result.error) {
   console.error(`run-tests.js: failed to spawn node: ${result.error.message}`);

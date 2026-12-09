@@ -47,6 +47,7 @@ function snapshotEnv() {
     _envSnapshot[k] = process.env[k];
     delete process.env[k];
   }
+  process.env.WIKI_REFRESH_AUTOSTART_LLAMACPP = "off";
 }
 
 function restoreEnv() {
