@@ -23,9 +23,9 @@ function watcherDeps({ knownRoot }) {
     enqueued,
     deps: {
       isReadPathAllowed: () => true,
-      isDocgraphAvailable: () => true,
+      isAvailable: () => true,
       listRepoRoots: async () => knownRoot ? ["/repo"] : [],
-      createChunkEmbeddingQueue: () => ({
+      createEmbeddingQueue: () => ({
         enqueueMany: (rows) => enqueued.push(rows),
         shutdown: () => {},
       }),
@@ -93,6 +93,14 @@ describe("docgraph watcher startup", () => {
 
     assert.deepEqual(enqueued, []);
     await handle.stop();
+  });
+
+  test("refuses a root outside the allowed folders", async () => {
+    const { deps } = watcherDeps({ knownRoot: false });
+    await assert.rejects(
+      startWatcher({}, "/repo", undefined, { ...deps, isReadPathAllowed: () => false }),
+      /^Error: docgraph watcher refused: \/repo not in the allowed-folders list$/,
+    );
   });
 
   test("embeds a new root even while a reindex is active", async () => {

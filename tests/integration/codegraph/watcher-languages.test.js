@@ -122,7 +122,7 @@ before(async () => {
   handle = await startWatcher(store, root, events, {
     isReadPathAllowed: () => true,
     generateEmbedding: async () => [0.1],
-    createSymbolEmbeddingQueue: () => ({ enqueueMany() {}, shutdown() {} }),
+    createEmbeddingQueue: () => ({ enqueueMany() {}, shutdown() {} }),
     // Real indexRepo / indexFile / removeFile / sweepMissing on purpose.
     // The watcher has a polling fallback (used when native fs events are
     // denied), and a pass that only works under native events is not a pass.

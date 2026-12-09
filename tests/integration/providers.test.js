@@ -7,7 +7,6 @@ import { tmpdir } from "node:os";
 import {
   llamacppContextWindow,
   llamacppCtxStatus,
-  estimateKvBytesPerToken,
   resolveProvider,
   factsForHf,
   resolveModelFacts,
@@ -48,49 +47,6 @@ function minimalGgufHeader() {
   ];
   return Buffer.concat([Buffer.from("GGUF"), u32(3), u64(0), u64(entries.length), ...entries]);
 }
-
-// Per-model context sizing: pick the largest num_ctx that fits RAM with headroom,
-// so it can be passed as options.num_ctx on the native /api/chat call.
-describe("estimateKvBytesPerToken", () => {
-  test("computes layers × kv_heads × (k+v) × 2 from GGUF fields", () => {
-    // qwen3-vl:8b — 36 × 8 × (128+128) × 2 = 147456
-    assert.equal(estimateKvBytesPerToken({
-      "general.architecture": "qwen3vl",
-      "qwen3vl.block_count": 36,
-      "qwen3vl.attention.head_count": 32,
-      "qwen3vl.attention.head_count_kv": 8,
-      "qwen3vl.attention.key_length": 128,
-      "qwen3vl.attention.value_length": 128,
-    }), 147456);
-  });
-
-  test("falls back to full head count when head_count_kv is missing", () => {
-    // gemma4:12b — head_kv absent → 16 heads; 48 × 16 × (512+512) × 2
-    assert.equal(estimateKvBytesPerToken({
-      "general.architecture": "gemma4",
-      "gemma4.block_count": 48,
-      "gemma4.attention.head_count": 16,
-      "gemma4.attention.key_length": 512,
-      "gemma4.attention.value_length": 512,
-    }), 48 * 16 * 1024 * 2);
-  });
-
-  test("derives head dim from embedding/head_count when key_length is missing", () => {
-    // qwen2.5:3b — head_dim = 2048/16 = 128; 36 × 2 × (128+128) × 2 = 36864
-    assert.equal(estimateKvBytesPerToken({
-      "general.architecture": "qwen2",
-      "qwen2.block_count": 36,
-      "qwen2.attention.head_count": 16,
-      "qwen2.attention.head_count_kv": 2,
-      "qwen2.embedding_length": 2048,
-    }), 36864);
-  });
-
-  test("returns null when there is not enough to estimate", () => {
-    assert.equal(estimateKvBytesPerToken({}), null);
-    assert.equal(estimateKvBytesPerToken({ "general.architecture": "x" }), null);
-  });
-});
 
 describe("residentFootprintGB", () => {
   test("adds weights, KV cache, fixed KV, and overhead", () => {

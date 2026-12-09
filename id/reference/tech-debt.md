@@ -37,6 +37,10 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2026-08-15 T7 (journeys) and T9 (closeout, deltas) of `trash/plans/aperio-continuous-audit/aperio-continuous-audit-tests.md` are not built. T1–T6 and T8 are in `audit/scripts/`.
 
+## Tests
+
+- 2026-12-09 `npm run test:integration` still touches the real `var/` (#635 did not catch all): it makes an empty `var/scratch/mcp-<uuid>/` and writes in `var/extraction/` (`lib/db-connect/extraction.js` joins `ROOT/var`), `var/memory-compaction/` (`scripts/memory-compact-baseline.js`) and `var/benchmarks/model-tiers/8gb/uncached-exact-model/` (`tests/integration/scripts/model-tier-bench.test.js` uses `REPO_ROOT`). These paths ignore `APERIO_RUNTIME_ROOT`.
+
 ## Dependencies
 
 - 2026-12-09 `npm audit` shows 10 moderate advisories (incl. `uuid` via `exceljs`). The gate blocks high and critical only. Re-check when `exceljs` moves its `uuid` pin.

@@ -32,6 +32,7 @@ import { dirname, resolve } from 'path';
 import { runSqliteMigrations } from '../migrate-sqlite.js';
 import logger, { logError } from '../../lib/helpers/logger.js';
 import { recordRebuiltVectorStores } from '../../lib/helpers/vecMeta.js';
+import { cosineSimilarity } from '../../lib/helpers/vectorMath.js';
 import { getOrCreateKey, prepareDatabase, finalizeDatabase, isEncryptionEnabled, isPlaintextSqlite } from '../encrypt.js';
 import { WIKI_SEED } from '../wiki-seed.js';
 import { MEMORY_SEED } from '../memory-seed.js';
@@ -593,14 +594,12 @@ export class SqliteStore extends SqliteStoreBase {
 
   // ── Duplicates ────────────────────────────────────────────────────────────
   async findDuplicates(threshold) {
-    // Brute-force pairwise cosine over the current rows.
     const rows = this.db.prepare(`
       SELECT m.id, m.title, m.type, v.embedding
         FROM memories m
         JOIN vec_memories v ON v.rowid = m.rowid
        WHERE m.valid_until IS NULL
     `).all();
-    // Decode embeddings (sqlite-vec returns BLOB → Buffer; reinterpret as Float32).
     const decoded = rows.map(r => ({
       id: r.id, title: r.title, type: r.type,
       vec: new Float32Array(r.embedding.buffer, r.embedding.byteOffset, r.embedding.byteLength / 4),
@@ -609,15 +608,8 @@ export class SqliteStore extends SqliteStoreBase {
     for (let i = 0; i < decoded.length; i++) {
       for (let j = i + 1; j < decoded.length; j++) {
         const a = decoded[i], b = decoded[j];
-        if (a.vec.length !== b.vec.length) continue;
-        let dot = 0, na = 0, nb = 0;
-        for (let k = 0; k < a.vec.length; k++) {
-          dot += a.vec[k] * b.vec[k];
-          na  += a.vec[k] * a.vec[k];
-          nb  += b.vec[k] * b.vec[k];
-        }
-        const sim = dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
-        if (sim >= threshold) {
+        const sim = cosineSimilarity(a.vec, b.vec);
+        if (sim !== null && sim >= threshold) {
           out.push({
             id_a: a.id, title_a: a.title, type_a: a.type,
             id_b: b.id, title_b: b.title, type_b: b.type,

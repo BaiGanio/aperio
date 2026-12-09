@@ -24,9 +24,9 @@ function watcherDeps({ knownRoot }) {
     enqueued,
     deps: {
       isReadPathAllowed: () => true,
-      isCodegraphAvailable: () => true,
+      isAvailable: () => true,
       listRepoRoots: async () => knownRoot ? ["/repo"] : [],
-      createSymbolEmbeddingQueue: () => ({
+      createEmbeddingQueue: () => ({
         enqueueMany: (rows) => enqueued.push(rows),
         shutdown: () => {},
       }),
@@ -87,6 +87,14 @@ describe("codegraph watcher startup", () => {
 
     assert.deepEqual(enqueued, []);
     await handle.stop();
+  });
+
+  test("refuses a root outside the allowed folders", async () => {
+    const { deps } = watcherDeps({ knownRoot: false });
+    await assert.rejects(
+      startWatcher({}, "/repo", undefined, { ...deps, isReadPathAllowed: () => false }),
+      /^Error: codegraph watcher refused: \/repo not in the allowed-folders list$/,
+    );
   });
 
   test("embeds a new root even while a reindex is active", async () => {
