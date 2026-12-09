@@ -196,6 +196,23 @@ describe("runStandalone commands", () => {
     await type("/pending", "nothing is awaiting a decision");
   });
 
+  test("/stats toggles through the shared view commands", async () => {
+    await type("/stats", "stats: on");
+    await type("/stats", "stats: off");
+  });
+
+  test("/model with no model name prints the usage", async () => {
+    await type("/model llamacpp", "usage: /model <provider> <name>");
+  });
+
+  test("/discuss explains that round table needs the server", async () => {
+    await type("/discuss", "needs the Aperio server running");
+  });
+
+  test("an unknown slash command names itself", async () => {
+    await type("/nope", "unknown command: /nope");
+  });
+
   test("/attach queues the file", async () => {
     const seen = await type(`/attach ${attachPath}`, /queued/);
     assert.match(seen, /note\.md/);

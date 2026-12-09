@@ -5,6 +5,10 @@ import {
   isSummarizeIntent,
   buildHistoryText,
   tagLastAssistant,
+  buildSummaryPrompt,
+  rememberSummary,
+  buildHandoffPrompt,
+  handoffRotationNote,
 } from "../../../../lib/emitters/handlers/ws/helpers.js";
 
 // =============================================================================
@@ -187,6 +191,62 @@ describe("isSummarizeIntent", () => {
   test("does not match 'summary' alone without a conversation reference", () => {
     // 'summary' appears in the regex only when paired with conversation/chat/etc
     assert.equal(isSummarizeIntent("I need a summary of the report"), false);
+  });
+
+  test("matches 'what we have discussed / talked about / covered' phrasings", () => {
+    for (const text of [
+      "summarize what we have discussed",
+      "summarize what we've talked about",
+      "recap what we have covered",
+      "summarization of the conversation",
+    ]) assert.ok(isSummarizeIntent(text), text);
+  });
+
+  test("does not match a document summary or a bare 'recap'", () => {
+    assert.equal(isSummarizeIntent("the summary of the document is..."), false);
+    assert.equal(isSummarizeIntent("recap"), false);
+  });
+});
+
+describe("buildSummaryPrompt", () => {
+  test("asks for 3-5 bullets and appends the transcript", () => {
+    const prompt = buildSummaryPrompt("User: hi");
+    assert.match(prompt, /3-5 concise bullet points/);
+    assert.ok(prompt.endsWith("Conversation:\nUser: hi"));
+  });
+});
+
+describe("rememberSummary", () => {
+  test("saves the summary as a project memory tagged conversation-summary", async () => {
+    const calls = [];
+    await rememberSummary(async (name, args) => { calls.push({ name, args }); }, "- point");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].name, "remember");
+    assert.equal(calls[0].args.content, "- point");
+    assert.deepEqual(calls[0].args.tags, ["conversation-summary"]);
+    assert.equal(calls[0].args.type, "project");
+    assert.match(calls[0].args.title, /^Conversation — /);
+  });
+});
+
+describe("buildHandoffPrompt", () => {
+  test("uses the given focus and ends with the transcript", () => {
+    const { focusLine, prompt } = buildHandoffPrompt("  ship the fix  ", "User: hi");
+    assert.equal(focusLine, "ship the fix");
+    assert.match(prompt, /Next session focus: ship the fix/);
+    assert.ok(prompt.endsWith("Conversation transcript:\nUser: hi"));
+  });
+
+  test("falls back to a default focus for an empty or non-string focus", () => {
+    for (const focus of [undefined, "   ", 42]) {
+      assert.equal(buildHandoffPrompt(focus, "").focusLine, "Continue the current task from where this session left off.");
+    }
+  });
+});
+
+describe("handoffRotationNote", () => {
+  test("wraps the document in the rotation markers", () => {
+    assert.equal(handoffRotationNote("doc"), "[Handoff brief — rotated from prior context]\n\ndoc\n\n[End handoff]");
   });
 });
 
