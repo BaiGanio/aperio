@@ -14,7 +14,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Storage
 
-- 2026-12-07 `vec0` tables have no `distance_metric`, so SQLite picks KNN candidates by L2. Same order as cosine only for unit-length vectors. Fix: `distance_metric=cosine` in a lockstep migration plus `db/sqlite/vecSupport.js` and `db/sqlite/vectorMeta.js`. The `db/sqlite/store.js` header comment says cosine, which is wrong.
 - 2026-12-08 `SQLITE_PATH` defaults to `./.sqlite/aperio.db` against the working folder (`db/sqlite/store.js:79`). A standalone MCP client started from another folder opens a new empty DB. Until fixed, the manual must set an absolute `SQLITE_PATH` or `cwd`.
 - 2026-08-04 `splitStatements()` (`lib/db-connect/classify.js`) uses one comment grammar for all SQL dialects. No reachable effect: drivers run with multi-statement off.
 
@@ -56,6 +55,7 @@ Do not "fix" these without discussion.
 | `run_node_script` / `run_python_script` run without a confirm click and without `APERIO_ENABLE_SHELL` | Accepted (2026-10-30), documented in `SECURITY.md`. Do not implement #456: commit `1d1b4ccb` overruled it. Skills write and run scripts to build documents | Nothing |
 | `ensureLlamaCpp` adopts any llama-server on `LLAMACPP_PORT` | Kept on purpose (2026-12-07, #609): lets several tools share one server | Nothing; give each session its own port |
 | A v1 `extraction` row whose connection string changed before first touch stays orphaned (`lib/db-connect/extraction.js`) | Permanent: the hash cannot be inverted. Fails closed; the error names the file | Nothing |
+| SQLite `vec0` tables have no `distance_metric`, so KNN uses L2 | Accepted (2026-12-09): `vecBuf` (`db/sqlite/mappers.js`) makes every stored and query vector unit length, so L2 order equals cosine order. Scores use `vec_distance_cosine`. Checked on a real DB: 15,796 vectors, all unit length | Nothing; a `distance_metric=cosine` migration would only matter if `vecBuf` is bypassed |
 
 ## Investigated and rejected
 
