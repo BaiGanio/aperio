@@ -2,6 +2,7 @@
 // Data portability tools — export and import the Aperio database.
 import { z } from 'zod';
 import { exportDataHandler, importDataHandler } from '../../lib/handlers/data/dataHandlers.js';
+import { registerTools } from "./shared/register.js";
 
 const createBoundHandlers = (ctx) => ({
   exportAll: (args) => exportDataHandler(ctx, args),
@@ -37,17 +38,6 @@ const TOOLS = [
   },
 ];
 
-function buildInputSchema(tool) {
-  return z.object(tool.schema);
-}
-
 export function register(server, ctx) {
-  const handlers = createBoundHandlers(ctx);
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      { description: tool.description, inputSchema: buildInputSchema(tool) },
-      tool.getHandler(handlers)
-    );
-  }
+  registerTools(server, TOOLS, createBoundHandlers(ctx));
 }

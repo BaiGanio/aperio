@@ -9,6 +9,7 @@ import {
   contextHandler,
   refsHandler,
 } from "../../lib/handlers/docgraph/docgraphHandlers.js";
+import { registerTools } from "./shared/register.js";
 
 const createBoundHandlers = (ctx) => ({
   search:  (args) => searchHandler(ctx, args),
@@ -111,29 +112,6 @@ const TOOLS = [
   },
 ];
 
-// A doc_batch dedup-cache invalidation control channel used to live here as
-// a "docgraph_clear_session_cache" tool. It was moved to a custom (non-tool)
-// JSON-RPC method in mcp/index.js's startServer(): every MCP tool registered
-// via server.registerTool() is visible through tools/list() to ANY connected
-// client, including a subscription provider's own MCP client (Codex spawns
-// and talks to its own separate instance of this mcp/index.js directly;
-// runClaudeCodeLoop builds its tool list from the full mcpTools catalog, not
-// the per-turn profile-filtered subset) — so it was a real, model-callable
-// tool on both regardless of lib/agent/tool-profiles.js (llamacpp-multiturn-
-// latency.md Step 3 review, round 5, P2). See lib/agent/index.js's
-// clearDocSessionCache() for the only caller.
-
-function buildInputSchema(tool) {
-  return z.object(tool.schema);
-}
-
 export function register(server, ctx) {
-  const handlers = createBoundHandlers(ctx);
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      { description: tool.description, inputSchema: buildInputSchema(tool) },
-      tool.getHandler(handlers)
-    );
-  }
+  registerTools(server, TOOLS, createBoundHandlers(ctx));
 }

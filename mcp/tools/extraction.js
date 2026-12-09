@@ -21,6 +21,7 @@ import { extractFromTemplate, getLogByHash, recordExtraction, matchOrPropose } f
 import { EXTRACTION_CONNECTION } from "../../lib/db-connect/extraction.js";
 import { classify } from "../../lib/db-connect/classify.js";
 import { complete } from "../../lib/helpers/completion.js";
+import { registerTools } from "./shared/register.js";
 
 function asText(payload) {
   return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }] };
@@ -376,12 +377,5 @@ const TOOLS = [
 ];
 
 export function register(server, ctx, opts) {
-  const handlers = createBoundHandlers(ctx, opts);
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      { description: tool.description, inputSchema: z.object(tool.schema).passthrough() },
-      tool.getHandler(handlers)
-    );
-  }
+  registerTools(server, TOOLS, createBoundHandlers(ctx, opts), { passthrough: true });
 }

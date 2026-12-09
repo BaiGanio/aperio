@@ -13,6 +13,7 @@ import {
   executeHandler,
   normalizeAmount,
 } from "../../lib/handlers/database/databaseHandlers.js";
+import { registerTools } from "./shared/register.js";
 
 const createBoundHandlers = (ctx) => ({
   connections: (args) => connectionsHandler(ctx, args),
@@ -109,14 +110,5 @@ const TOOLS = [
 ];
 
 export function register(server, ctx) {
-  const handlers = createBoundHandlers(ctx);
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      // .passthrough() keeps near-miss arg keys (e.g. `query` for `sql`) so the
-      // handler can normalize them instead of zod rejecting the call with -32602.
-      { description: tool.description, inputSchema: z.object(tool.schema).passthrough() },
-      tool.getHandler(handlers)
-    );
-  }
+  registerTools(server, TOOLS, createBoundHandlers(ctx), { passthrough: true });
 }

@@ -14,6 +14,7 @@ import { extname, resolve as resolvePath }      from "path";
 import { homedir }                              from "os";
 import { isReadPathAllowed, getActivePaths }    from "../../lib/routes/paths.js";
 import logger                                   from "../../lib/helpers/logger.js";
+import { textOut }                              from "./files/helpers.js";
 import { preprocessImage, preprocessBase64 }   from "../../lib/handlers/attachments/workers/preprocessImage.js";
 import { LLAMACPP_MAIN_ALIAS, LLAMACPP_VLM_ALIAS } from "../../lib/helpers/llamacppAliases.js";
 import { modelCapabilitiesSync }               from "../../lib/providers/model-capabilities.js";
@@ -180,31 +181,43 @@ export function detectMime(buffer, ext) {
   return MIME[ext] ?? "image/jpeg";
 }
 
-// ─── Tool handlers ────────────────────────────────────────────────────────────
+const tooLargeOut = (bytes, approx = false) =>
+  textOut(`❌ Image too large (${approx ? "~" : ""}${Math.round(bytes / 1024 / 1024)}MB). Max 20MB.`);
 
-/**
- * read_image — unchanged from original.
- * Loads a raw image (file or base64) so the agent can see it.
- * No preprocessing — use preprocess_image first if the model misbehaves.
- */
+const approxBase64Bytes = (rawData) => Math.ceil(rawData.replace(/^data:[^;]+;base64,/i, "").length * 0.75);
+
+async function checkImageFile(filePath) {
+  const { resolved, error } = await resolveAllowedImagePath(filePath);
+  if (error) return { error };
+  if (!existsSync(resolved)) return { error: textOut(`❌ File not found: ${resolved}`) };
+  const stat = statSync(resolved);
+  if (stat.size > MAX_BYTES) return { error: tooLargeOut(stat.size) };
+  const ext = extname(resolved).toLowerCase();
+  if (!MIME[ext]) return { error: textOut(`❌ Unsupported image format: ${ext}. Supported: jpg, png, gif, webp.`) };
+  return { resolved, stat, ext };
+}
+
+async function preprocessToPng({ filePath, rawData, size, background }) {
+  if (filePath) {
+    const file = await checkImageFile(filePath);
+    if (file.error) return file;
+    const buffer = await preprocessImage(file.resolved, { size, background });
+    return { base64: buffer.toString("base64"), source: file.resolved };
+  }
+  if (rawData) {
+    const approxBytes = approxBase64Bytes(rawData);
+    if (approxBytes > MAX_BYTES) return { error: tooLargeOut(approxBytes, true) };
+    return { base64: await preprocessBase64(rawData, { size, background }), source: "base64 input" };
+  }
+  return { error: textOut("❌ Provide either 'path' or 'data'.") };
+}
+
 export async function readImageHandler({ path: filePath, data: rawData, mime_type, prompt }) {
   let base64, mimeType;
 
   if (filePath) {
-    const { resolved, error } = await resolveAllowedImagePath(filePath);
+    const { resolved, stat, ext, error } = await checkImageFile(filePath);
     if (error) return error;
-
-    if (!existsSync(resolved))
-      return { content: [{ type: "text", text: `❌ File not found: ${resolved}` }] };
-
-    const stat = statSync(resolved);
-    if (stat.size > MAX_BYTES)
-      return { content: [{ type: "text", text: `❌ Image too large (${Math.round(stat.size / 1024 / 1024)}MB). Max 20MB.` }] };
-
-    const ext = extname(resolved).toLowerCase();
-    if (!MIME[ext])
-      return { content: [{ type: "text", text: `❌ Unsupported image format: ${ext}. Supported: jpg, png, gif, webp.` }] };
-
     const buffer = readFileSync(resolved);
     mimeType     = mime_type ?? detectMime(buffer, ext);
     base64       = buffer.toString("base64");
@@ -217,14 +230,13 @@ export async function readImageHandler({ path: filePath, data: rawData, mime_typ
       base64   = headerMatch[2];
     } else {
       if (!/^[A-Za-z0-9+/=\r\n]+$/.test(rawData.slice(0, 64)))
-        return { content: [{ type: "text", text: "❌ 'data' does not look like valid base64." }] };
+        return textOut("❌ 'data' does not look like valid base64.");
       base64   = rawData.replace(/[\r\n]/g, "");
       mimeType = mime_type ?? "image/jpeg";
     }
 
     const approxBytes = Math.ceil(base64.length * 0.75);
-    if (approxBytes > MAX_BYTES)
-      return { content: [{ type: "text", text: `❌ Image too large (~${Math.round(approxBytes / 1024 / 1024)}MB). Max 20MB.` }] };
+    if (approxBytes > MAX_BYTES) return tooLargeOut(approxBytes, true);
 
     logger.warn(`🖼️  read_image: base64 data (${Math.round(approxBytes / 1024)}KB, ${mimeType})`);
   }
@@ -235,11 +247,6 @@ export async function readImageHandler({ path: filePath, data: rawData, mime_typ
   return { content };
 }
 
-/**
- * preprocess_image — normalises an image before vision analysis.
- * Strips alpha, converts to sRGB, resizes with letterboxing.
- * Returns a normalised base64 PNG ready for the model to analyse.
- */
 export async function preprocessImageHandler({
   path: filePath,
   data: rawData,
@@ -247,43 +254,9 @@ export async function preprocessImageHandler({
   size       = 896,
 }) {
   try {
-    let base64;
-
-    if (filePath) {
-      // ── File path input ──────────────────────────────────────────────────────
-      const { resolved, error } = await resolveAllowedImagePath(filePath);
-      if (error) return error;
-
-      if (!existsSync(resolved))
-        return { content: [{ type: "text", text: `❌ File not found: ${resolved}` }] };
-
-      const stat = statSync(resolved);
-      if (stat.size > MAX_BYTES)
-        return { content: [{ type: "text", text: `❌ Image too large (${Math.round(stat.size / 1024 / 1024)}MB). Max 20MB.` }] };
-
-      const ext = extname(resolved).toLowerCase();
-      if (!MIME[ext])
-        return { content: [{ type: "text", text: `❌ Unsupported format: ${ext}. Supported: jpg, png, gif, webp.` }] };
-
-      const buffer = await preprocessImage(resolved, { size, background });
-      base64 = buffer.toString("base64");
-      logger.warn(`🔧 preprocess_image: ${resolved} → RGB ${size}×${size} PNG`);
-
-    } else if (rawData) {
-      // ── Base64 input ─────────────────────────────────────────────────────────
-      const approxBytes = Math.ceil(rawData.replace(/^data:[^;]+;base64,/i, "").length * 0.75);
-      if (approxBytes > MAX_BYTES)
-        return { content: [{ type: "text", text: `❌ Image too large (~${Math.round(approxBytes / 1024 / 1024)}MB). Max 20MB.` }] };
-
-      base64 = await preprocessBase64(rawData, { size, background });
-      logger.warn(`🔧 preprocess_image: base64 input → RGB ${size}×${size} PNG`);
-
-    } else {
-      return { content: [{ type: "text", text: "❌ Provide either 'path' or 'data'." }] };
-    }
-
-    // Return the normalised image in the same shape as read_image so the agent
-    // can pass it straight to a vision model without any further wrangling.
+    const { base64, source, error } = await preprocessToPng({ filePath, rawData, size, background });
+    if (error) return error;
+    logger.warn(`🔧 preprocess_image: ${source} → RGB ${size}×${size} PNG`);
     return {
       content: [
         {
@@ -297,69 +270,29 @@ export async function preprocessImageHandler({
         },
       ],
     };
-
   } catch (err) {
     logger.error("❌ preprocess_image error:", err);
-    return { content: [{ type: "text", text: `❌ preprocess_image failed: ${err.message}` }] };
+    return textOut(`❌ preprocess_image failed: ${err.message}`);
   }
 }
 
-// ─── describe_image handler ────────────────────────────────────────────────────
-
-/**
- * describe_image — sends a (preprocessed) image to the local llama.cpp VLM
- * and returns its text description. No per-call start/stop lifecycle — the
- * engine is already managed (spawned/stopped) by Aperio's own boot/shutdown.
- */
 export async function describeImageHandler({
   path: filePath,
   data: rawData,
   prompt,
   model,
 }) {
-  // ── 1. Resolve image to base64 PNG ─────────────────────────────────────────
   let base64;
-
   try {
-    if (filePath) {
-      const { resolved, error } = await resolveAllowedImagePath(filePath);
-      if (error) return error;
-
-      if (!existsSync(resolved))
-        return { content: [{ type: "text", text: `❌ File not found: ${resolved}` }] };
-
-      const stat = statSync(resolved);
-      if (stat.size > MAX_BYTES)
-        return { content: [{ type: "text", text: `❌ Image too large (${Math.round(stat.size / 1024 / 1024)}MB). Max 20MB.` }] };
-
-      const ext = extname(resolved).toLowerCase();
-      if (!MIME[ext])
-        return { content: [{ type: "text", text: `❌ Unsupported format: ${ext}. Supported: jpg, png, gif, webp.` }] };
-
-      const buffer = await preprocessImage(resolved, { size: 896, background: "white" });
-      base64 = buffer.toString("base64");
-      logger.info(`🖼️  describe_image: ${resolved} → RGB 896×896 PNG`);
-
-    } else if (rawData) {
-      const approxBytes = Math.ceil(rawData.replace(/^data:[^;]+;base64,/i, "").length * 0.75);
-      if (approxBytes > MAX_BYTES)
-        return { content: [{ type: "text", text: `❌ Image too large (~${Math.round(approxBytes / 1024 / 1024)}MB). Max 20MB.` }] };
-
-      base64 = await preprocessBase64(rawData, { size: 896, background: "white" });
-      logger.info("🖼️  describe_image: base64 input → RGB 896×896 PNG");
-
-    } else {
-      return { content: [{ type: "text", text: "❌ Provide either 'path' or 'data'." }] };
-    }
+    const prepared = await preprocessToPng({ filePath, rawData, size: 896, background: "white" });
+    if (prepared.error) return prepared.error;
+    base64 = prepared.base64;
+    logger.info(`🖼️  describe_image: ${prepared.source} → RGB 896×896 PNG`);
   } catch (err) {
     logger.error("❌ describe_image preprocessing error:", err);
-    return { content: [{ type: "text", text: `❌ Image preprocessing failed: ${err.message}` }] };
+    return textOut(`❌ Image preprocessing failed: ${err.message}`);
   }
 
-  // ── 2. llama.cpp — no start/stop lifecycle; the engine is already managed
-  // (spawned/stopped) by Aperio's own boot/shutdown, not per call. Ask the
-  // running server directly rather than trusting AI_PROVIDER — see
-  // livePresetVisionState's header comment. ──────────────────────────────────
   const { servesVlmAlias, mainAliasEligible } = await livePresetVisionState();
   if (!servesVlmAlias && !mainAliasEligible) {
     return { content: [{ type: "text", text: `❌ describe_image: the local vision engine (${LLAMACPP_BASE_URL}) is not currently serving a vision-capable model.` }] };

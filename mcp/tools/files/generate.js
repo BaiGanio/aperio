@@ -10,22 +10,35 @@ import {
 } from "docx";
 import { getArtifactWorkspace } from "../../../lib/helpers/artifactWorkspace.js";
 
+async function artifactTarget(filename, ext) {
+  const { dir: outDir, urlBase } = await getArtifactWorkspace();
+  await fs.mkdir(outDir, { recursive: true });
+  const safeName = basename(filename).replace(/[^a-zA-Z0-9._-]/g, "_");
+  const finalName = safeName.endsWith(ext) ? safeName : safeName + ext;
+  const outName = `${uuidv4().slice(0, 8)}-${finalName}`;
+  return { finalName, outPath: join(outDir, outName), publicUrl: `${urlBase}/${outName}` };
+}
+
+async function artifactResult({ finalName, outPath, publicUrl }) {
+  const stat = await fs.stat(outPath);
+  const sizeKb = (stat.size / 1024).toFixed(1);
+  return {
+    content: [{
+      type: "text",
+      text: `APERIO_FILE:${JSON.stringify({ filename: finalName, url: publicUrl, sizeKb, path: outPath })}`,
+    }],
+  };
+}
+
 export async function generateXlsxHandler({ filename, sheets }) {
   try {
-    const { dir: outDir, urlBase } = await getArtifactWorkspace();
-    await fs.mkdir(outDir, { recursive: true });
-
-    const safeName  = basename(filename).replace(/[^a-zA-Z0-9._-]/g, "_");
-    const outName   = `${uuidv4().slice(0, 8)}-${safeName.endsWith(".xlsx") ? safeName : safeName + ".xlsx"}`;
-    const outPath   = join(outDir, outName);
-    const publicUrl = `${urlBase}/${outName}`;
+    const artifact = await artifactTarget(filename, ".xlsx");
 
     const wb = new ExcelJS.Workbook();
 
     for (const sheet of sheets) {
       const ws = wb.addWorksheet(sheet.name || "Sheet1");
 
-      // Write headers with bold formatting
       if (sheet.headers?.length) {
         const headerRow = ws.addRow(sheet.headers);
         headerRow.eachCell(cell => {
@@ -34,7 +47,6 @@ export async function generateXlsxHandler({ filename, sheets }) {
         });
       }
 
-      // Write data rows; strings starting with "=" become formulas
       for (const row of (sheet.rows ?? [])) {
         const rowValues = row.map(v => {
           if (typeof v === "string" && v.startsWith("=")) return { formula: v.slice(1) };
@@ -43,7 +55,6 @@ export async function generateXlsxHandler({ filename, sheets }) {
         ws.addRow(rowValues);
       }
 
-      // Auto-width columns (cap at 40)
       ws.columns.forEach(col => {
         let max = 10;
         col.eachCell?.({ includeEmpty: false }, cell => {
@@ -54,16 +65,8 @@ export async function generateXlsxHandler({ filename, sheets }) {
       });
     }
 
-    await wb.xlsx.writeFile(outPath);
-    const stat   = await fs.stat(outPath);
-    const sizeKb = (stat.size / 1024).toFixed(1);
-
-    return {
-      content: [{
-        type: "text",
-        text: `APERIO_FILE:${JSON.stringify({ filename: safeName.endsWith(".xlsx") ? safeName : safeName + ".xlsx", url: publicUrl, sizeKb, path: outPath })}`,
-      }],
-    };
+    await wb.xlsx.writeFile(artifact.outPath);
+    return artifactResult(artifact);
   } catch (err) {
     return { content: [{ type: "text", text: `❌ generate_xlsx failed: ${err.message}` }] };
   }
@@ -71,13 +74,7 @@ export async function generateXlsxHandler({ filename, sheets }) {
 
 export async function generateDocxHandler({ filename, sections }) {
   try {
-    const { dir: outDir, urlBase } = await getArtifactWorkspace();
-    await fs.mkdir(outDir, { recursive: true });
-
-    const safeName = basename(filename).replace(/[^a-zA-Z0-9._-]/g, "_");
-    const outName  = `${uuidv4().slice(0, 8)}-${safeName.endsWith(".docx") ? safeName : safeName + ".docx"}`;
-    const outPath  = join(outDir, outName);
-    const publicUrl = `${urlBase}/${outName}`;
+    const artifact = await artifactTarget(filename, ".docx");
 
     const children = [];
 
@@ -108,18 +105,9 @@ export async function generateDocxHandler({ filename, sections }) {
       }
     }
 
-    const doc  = new Document({ sections: [{ children }] });
-    const buf  = await Packer.toBuffer(doc);
-    await fs.writeFile(outPath, buf);
-    const stat   = await fs.stat(outPath);
-    const sizeKb = (stat.size / 1024).toFixed(1);
-
-    return {
-      content: [{
-        type: "text",
-        text: `APERIO_FILE:${JSON.stringify({ filename: safeName.endsWith(".docx") ? safeName : safeName + ".docx", url: publicUrl, sizeKb, path: outPath })}`,
-      }],
-    };
+    const doc = new Document({ sections: [{ children }] });
+    await fs.writeFile(artifact.outPath, await Packer.toBuffer(doc));
+    return artifactResult(artifact);
   } catch (err) {
     return { content: [{ type: "text", text: `❌ generate_docx failed: ${err.message}` }] };
   }

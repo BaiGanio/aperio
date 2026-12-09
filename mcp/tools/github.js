@@ -8,6 +8,7 @@ import { basename }    from "path";
 import { pickBackend } from "../../lib/codegraph/indexer.js";
 import { getUserPaths } from "../../lib/routes/paths.js";
 import logger          from "../../lib/helpers/logger.js";
+import { textOut }     from "./files/helpers.js";
 import { safeFetch }     from "../../lib/helpers/ssrfGuard.js";
 import { logEgress }       from "../../lib/helpers/egressLog.js";
 import { createInterruptService } from "../../lib/security/interruptService.js";
@@ -160,7 +161,6 @@ export async function fetchGithubIssueHandler({ url, include_comments = true, in
 // code graph (DB-backed, so reliable inside the MCP subprocess) unioned with
 // the path allowlist.
 
-const textOut = (text) => ({ content: [{ type: "text", text }] });
 
 function parseRemoteUrl(url) {
   // git@github.com:owner/repo.git  OR  https://github.com/owner/repo(.git)
@@ -519,7 +519,15 @@ async function executeGithubAction(toolName, args, ctx) {
   throw new Error(`Unsupported GitHub interrupt tool: ${toolName}`);
 }
 
-// ─── Handler: create_github_issue ───────────────────────────────────────────
+async function issueTarget({ project, repo }, ctx) {
+  const target = await resolveTarget({ project, repo }, ctx);
+  if (target.error) return { error: textOut(`❌ ${target.error}`) };
+  return {
+    target,
+    authToken: await resolveToken(ctx),
+    repoLine: `**Repo:** ${target.owner}/${target.repo} (${target.source})`,
+  };
+}
 
 export async function createGithubIssueHandler(args, ctx) {
   pruneActions();
@@ -530,14 +538,9 @@ export async function createGithubIssueHandler(args, ctx) {
   if (!title || !title.trim())
     return textOut("❌ `title` is required.");
 
-  const target = await resolveTarget({ project, repo }, ctx);
-  if (target.error) return textOut(`❌ ${target.error}`);
-
-  const authToken = await resolveToken(ctx);
-  const summaryLines = [
-    `**Repo:** ${target.owner}/${target.repo} (${target.source})`,
-    `**Title:** ${title}`,
-  ];
+  const { target, authToken, repoLine, error } = await issueTarget({ project, repo }, ctx);
+  if (error) return error;
+  const summaryLines = [repoLine, `**Title:** ${title}`];
   if (labels?.length)    summaryLines.push(`**Labels:** ${labels.join(", ")}`);
   if (assignees?.length) summaryLines.push(`**Assignees:** ${assignees.join(", ")}`);
   summaryLines.push("", "**Body:**", body || "(no body)");
@@ -554,8 +557,6 @@ export async function createGithubIssueHandler(args, ctx) {
   });
 }
 
-// ─── Handler: update_github_issue ───────────────────────────────────────────
-
 export async function updateGithubIssueHandler(args, ctx) {
   pruneActions();
   const token = readToken(args);
@@ -567,7 +568,6 @@ export async function updateGithubIssueHandler(args, ctx) {
   if (state !== undefined && state !== "open" && state !== "closed")
     return textOut("❌ `state` must be 'open' or 'closed'.");
 
-  // Fields sent to the PATCH endpoint (labels/assignees REPLACE existing sets).
   const patch = {};
   if (title     !== undefined) patch.title     = title;
   if (body      !== undefined) patch.body      = body;
@@ -580,14 +580,9 @@ export async function updateGithubIssueHandler(args, ctx) {
   if (!hasPatch && !hasComment)
     return textOut("❌ Nothing to do — provide at least one of: state, title, body, labels, assignees, comment.");
 
-  const target = await resolveTarget({ project, repo }, ctx);
-  if (target.error) return textOut(`❌ ${target.error}`);
-
-  const authToken = await resolveToken(ctx);
-  const summaryLines = [
-    `**Repo:** ${target.owner}/${target.repo} (${target.source})`,
-    `**Issue:** #${issue}`,
-  ];
+  const { target, authToken, repoLine, error } = await issueTarget({ project, repo }, ctx);
+  if (error) return error;
+  const summaryLines = [repoLine, `**Issue:** #${issue}`];
   if (state     !== undefined) summaryLines.push(`**State →** ${state}`);
   if (title     !== undefined) summaryLines.push(`**Title →** ${title}`);
   if (labels    !== undefined) summaryLines.push(`**Labels →** ${labels.length ? labels.join(", ") : "(cleared)"} — replaces existing`);

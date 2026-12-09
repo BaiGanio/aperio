@@ -10,6 +10,7 @@ import {
   proposeMemoryHandler,
 } from "../../lib/handlers/memory/memoryHandlers.js";
 import { MEMORY_TYPES } from "../../db/importRules.js";
+import { registerTools, noteEditFields } from "./shared/register.js";
 
 const memoryType = () => z.enum([...MEMORY_TYPES]);
 const memoryId = () => z.string().describe("The memory id (a UUID) from recall.");
@@ -81,10 +82,7 @@ const TOOLS = [
     description: "Update an existing memory by ID. Creates a new version and tombstones the old one so history is preserved.",
     schema: {
       id: memoryId(),
-      title: z.string().optional(),
-      content: z.string().optional(),
-      tags: z.array(z.string()).optional(),
-      importance: z.number().min(1).max(5).optional(),
+      ...noteEditFields(),
     },
     getHandler: (handlers) => handlers.update,
   },
@@ -115,23 +113,6 @@ const TOOLS = [
   },
 ];
 
-// Build Zod object schema from TOOLS definition
-function buildInputSchema(tool) {
-  return z.object(tool.schema);
-}
-
-// ─── MCP registration (factory pattern) ──────────────────────────────────────
 export function register(server, ctx) {
-  const handlers = createBoundHandlers(ctx);
-  
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      {
-        description: tool.description,
-        inputSchema: buildInputSchema(tool),
-      },
-      tool.getHandler(handlers)
-    );
-  }
+  registerTools(server, TOOLS, createBoundHandlers(ctx));
 }

@@ -11,6 +11,7 @@ import {
   selfUpdateHandler,
   selfForgetHandler,
 } from "../../lib/handlers/memory/selfMemoryHandlers.js";
+import { registerTools, noteEditFields } from "./shared/register.js";
 
 const createBoundHandlers = (ctx) => ({
   self_remember: (args) => selfRememberHandler(ctx, args),
@@ -50,10 +51,7 @@ const TOOLS = [
     description: "Revise one of your own notes by ID (in place). A self that can only accrete and never revise just hoards noise — prune and sharpen.",
     schema: {
       id: z.string().uuid(),
-      title: z.string().optional(),
-      content: z.string().optional(),
-      tags: z.array(z.string()).optional(),
-      importance: z.number().min(1).max(5).optional(),
+      ...noteEditFields(),
     },
     getHandler: (h) => h.self_update,
   },
@@ -68,12 +66,5 @@ const TOOLS = [
 ];
 
 export function register(server, ctx) {
-  const handlers = createBoundHandlers(ctx);
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      { description: tool.description, inputSchema: z.object(tool.schema) },
-      tool.getHandler(handlers)
-    );
-  }
+  registerTools(server, TOOLS, createBoundHandlers(ctx));
 }

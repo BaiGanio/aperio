@@ -1,6 +1,7 @@
 // mcp/tools/wiki.js
 import { z } from "zod";
 import { wikiWriteHandler, wikiGetHandler, wikiSearchHandler, wikiListHandler, proposeWikiHandler } from "../../lib/handlers/wiki/wikiHandlers.js";
+import { registerTools } from "./shared/register.js";
 
 const createBoundHandlers = (ctx) => ({
   write:   (args) => wikiWriteHandler(ctx, args),
@@ -105,17 +106,6 @@ const TOOLS = [
   },
 ];
 
-function buildInputSchema(tool) {
-  return z.object(tool.schema);
-}
-
 export function register(server, ctx) {
-  const handlers = createBoundHandlers(ctx);
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      { description: tool.description, inputSchema: buildInputSchema(tool) },
-      tool.getHandler(handlers)
-    );
-  }
+  registerTools(server, TOOLS, createBoundHandlers(ctx));
 }

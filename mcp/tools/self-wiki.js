@@ -8,6 +8,7 @@ import {
   selfWikiWriteHandler,
   selfWikiGetHandler,
 } from "../../lib/handlers/wiki/selfWikiHandlers.js";
+import { registerTools } from "./shared/register.js";
 
 const createBoundHandlers = (ctx) => ({
   self_wiki_write: (args) => selfWikiWriteHandler(ctx, args),
@@ -45,12 +46,5 @@ const TOOLS = [
 ];
 
 export function register(server, ctx) {
-  const handlers = createBoundHandlers(ctx);
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      { description: tool.description, inputSchema: z.object(tool.schema) },
-      tool.getHandler(handlers)
-    );
-  }
+  registerTools(server, TOOLS, createBoundHandlers(ctx));
 }

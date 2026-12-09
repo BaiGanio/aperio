@@ -11,6 +11,7 @@ import {
   pathHandler,
   insightsHandler,
 } from "../../lib/handlers/codegraph/codegraphHandlers.js";
+import { registerTools } from "./shared/register.js";
 
 const createBoundHandlers = (ctx) => ({
   search:    (args) => searchHandler(ctx, args),
@@ -23,6 +24,12 @@ const createBoundHandlers = (ctx) => ({
   path:      (args) => pathHandler(ctx, args),
   insights:  (args) => insightsHandler(ctx, args),
 });
+
+const callGraphWalkSchema = {
+  qualified: z.string(),
+  depth:     z.number().min(1).max(5).optional(),
+  repo:      z.string().optional().describe("Substring of an indexed repo's root path (e.g. its name). Disambiguates the target when the same qualified name exists in more than one repo."),
+};
 
 const TOOLS = [
   {
@@ -64,21 +71,13 @@ const TOOLS = [
   {
     name: "code_callers",
     description: "Find symbols that call the given target. Returns one hop by default; depth>1 walks the reverse call graph (capped at 5). Each result carries its repo.",
-    schema: {
-      qualified: z.string(),
-      depth:     z.number().min(1).max(5).optional(),
-      repo:      z.string().optional().describe("Substring of an indexed repo's root path (e.g. its name). Disambiguates the target when the same qualified name exists in more than one repo."),
-    },
+    schema: callGraphWalkSchema,
     getHandler: (h) => h.callers,
   },
   {
     name: "code_callees",
     description: "Find symbols called by the given target (one hop by default; depth walks the forward call graph, capped at 5). Each result carries its repo.",
-    schema: {
-      qualified: z.string(),
-      depth:     z.number().min(1).max(5).optional(),
-      repo:      z.string().optional().describe("Substring of an indexed repo's root path (e.g. its name). Disambiguates the target when the same qualified name exists in more than one repo."),
-    },
+    schema: callGraphWalkSchema,
     getHandler: (h) => h.callees,
   },
   {
@@ -119,17 +118,6 @@ const TOOLS = [
   },
 ];
 
-function buildInputSchema(tool) {
-  return z.object(tool.schema);
-}
-
 export function register(server, ctx) {
-  const handlers = createBoundHandlers(ctx);
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      { description: tool.description, inputSchema: buildInputSchema(tool) },
-      tool.getHandler(handlers)
-    );
-  }
+  registerTools(server, TOOLS, createBoundHandlers(ctx));
 }
