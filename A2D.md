@@ -53,6 +53,7 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Platform
 
+- 2026-12-09 Build the built-in login (`docs/briefs/accounts.md`, BaiGanio/baiganio-platform#16): update BaiGanio/aperio#633 first. Fail-closed check reads `APERIO_PUBLIC_URL`, not the connection (HTTPS ends at Cloudflare). The `aperio` login theme is keycloak work (#17).
 - 2026-12-08 `k8s/k3s-instructions.md:4`: the "k3s-pi5" link points to `BaiGanio/aperio`. It must go to `https://github.com/BaiGanio/k3s-pi5`.
 - 2026-12-09 Many users on one server need one memory store per user. Today all logged-in users share one memory. Out of scope in `docs/briefs/accounts.md`, so it needs its own platform plan before aperio.live opens to more than the owner.
 
