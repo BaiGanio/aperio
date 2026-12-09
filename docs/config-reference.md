@@ -164,7 +164,7 @@ Port the web app runs on.
 
 boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
 
-Lite profile for non-technical users (the desktop launchers set it). When on: the non-coder starter memory set is seeded on first boot, unset values default to the local llama.cpp engine + SQLite with the document index on, the web UI hides developer surfaces (code graph, DB browser, agents, skills, deep config) behind an Advanced toggle in Settings. Off unless set to exactly 'on'.
+Lite profile for non-technical users (the desktop launchers set it). When on: the non-coder starter memory set is seeded on first boot, unset values default to the local llama.cpp engine + SQLite with the document index on, the web UI hides developer surfaces (code graph, DB browser, agents, skills, deep config) behind an Advanced toggle in Settings. Off unless set to on (1, true or yes work too).
 
 #### `APERIO_CONFIG_PRECEDENCE`
 
@@ -400,6 +400,12 @@ number · tier 1 (Settings UI, restart to apply) · default: `25` · advanced
 
 A tool result bigger than this percent of the usable window is cut to its head and tail once, when it is first sent, and stays that way. 1-100.
 
+#### `CONTEXT_RAG_MAX_PAIRS`
+
+number · tier 1 (Settings UI, restart to apply) · default: `200` · advanced
+
+Most trimmed question-and-answer pairs one chat keeps for recall of earlier context. When full, the oldest pair goes out.
+
 ### Extended thinking budgets
 
 Tokens reserved for reasoning on providers that charge for it. 0 = off.
@@ -539,13 +545,13 @@ Symbol/reference index of the workspace + document index so the model can naviga
 
 boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)*
 
-Build a symbol/reference index of the workspace. Off unless set to exactly 'on'.
+Build a symbol/reference index of the workspace. Off unless set to on (1, true or yes work too).
 
 #### `APERIO_DOCGRAPH`
 
 boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)*
 
-Build a document index (MD/TXT/HTML/PDF/DOCX/XLSX/PPTX/EML). Off unless set to exactly 'on' (the lite profile turns it on by default).
+Build a document index (MD/TXT/HTML/PDF/DOCX/XLSX/PPTX/EML). Off unless set to on (1, true or yes work too) (the lite profile turns it on by default).
 
 #### `DOCGRAPH_CHUNK_TOKENS`
 
@@ -575,7 +581,7 @@ Extra regex patterns (comma-separated) for cross-reference extraction, e.g. tick
 
 boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
 
-Auto-promote high-confidence docgraph facts (amount_due/grand_total + due_date/invoice_date/service_period) into the memory store for trend-question recall. Off unless set to exactly 'on'.
+Auto-promote high-confidence docgraph facts (amount_due/grand_total + due_date/invoice_date/service_period) into the memory store for trend-question recall. Off unless set to on (1, true or yes work too).
 
 ### Background agents (scheduled, chat-less jobs)
 
@@ -601,7 +607,7 @@ Asks the model to lead multi-step turns with a machine-readable plan, then track
 
 boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
 
-Ask the model to lead multi-step turns with a JSON plan, then track drift between the plan and what actually ran (plan_created/plan_step/plan_drift events). Fail-safe: no plan, or an invalid one, and the turn proceeds exactly as it does with this off. Off unless set to exactly 'on'.
+Ask the model to lead multi-step turns with a JSON plan, then track drift between the plan and what actually ran (plan_created/plan_step/plan_drift events). Fail-safe: no plan, or an invalid one, and the turn proceeds exactly as it does with this off. Off unless set to on (1, true or yes work too).
 
 ### Privacy
 

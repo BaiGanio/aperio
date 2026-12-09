@@ -1,3 +1,4 @@
+import { interruptStoreFor } from "../../../lib/security/memoryInterruptStore.js";
 import { createHash } from "crypto";
 import { basename } from "path";
 import { gatedRead, isSecretFile, isWritePathAllowed } from "../../../lib/routes/paths.js";
@@ -7,9 +8,7 @@ import { performWrite, performAppend, performEdit, performDelete } from "./perfo
 
 const WRITE_TOKEN_TTL_MS = parseInt(process.env.APERIO_INTERRUPT_TTL_MS, 10) || (2 * 60 * 1000); // 2 minutes; override via env for tests
 export const FILE_INTERRUPT_SESSION_ID = "mcp-file-actions";
-const fallbackInterruptStore = makeMemoryInterruptStore();
 
-function nowIso() { return new Date().toISOString(); }
 function expiresAtFromNow() { return new Date(Date.now() + WRITE_TOKEN_TTL_MS).toISOString(); }
 export function fileToken(prefix) { return `${prefix}_${Math.random().toString(36).slice(2, 8)}`; }
 
@@ -50,97 +49,6 @@ export async function currentTargetDigest(path) {
   throw new Error(current.message);
 }
 
-function makeMemoryInterruptStore() {
-  const rows = new Map();
-  const clone = value => value == null ? value : JSON.parse(JSON.stringify(value));
-  const get = id => clone(rows.get(id) ?? null);
-  return {
-    async createAgentInterrupt(input) {
-      const row = {
-        id: input.id,
-        session_id: input.sessionId ?? null,
-        run_id: input.runId ?? null,
-        tool_name: input.toolName,
-        canonical_arguments: clone(input.canonicalArguments ?? null),
-        protected_payload_ref: clone(input.protectedPayloadRef ?? null),
-        digest: input.digest,
-        allowed_decisions: clone(input.allowedDecisions),
-        decision: null,
-        decision_payload: null,
-        claim_id: null,
-        status: "pending",
-        created_at: nowIso(),
-        updated_at: nowIso(),
-        decided_at: null,
-        claimed_at: null,
-        completed_at: null,
-        expires_at: input.expiresAt ?? null,
-      };
-      rows.set(row.id, row);
-      return get(row.id);
-    },
-    async getAgentInterrupt(id) { return get(id); },
-    async listAgentInterrupts({ sessionId, status = "pending" } = {}) {
-      return [...rows.values()]
-        .filter(row => !sessionId || row.session_id === sessionId)
-        .filter(row => !status || row.status === status)
-        .map(row => clone(row));
-    },
-    async updateAgentInterruptStatus(id, status) {
-      const row = rows.get(id);
-      if (!row) return null;
-      row.status = status;
-      row.updated_at = nowIso();
-      return get(id);
-    },
-    async expireAgentInterrupts(now = nowIso()) {
-      let count = 0;
-      for (const row of rows.values()) {
-        if (row.status === "pending" && row.expires_at && row.expires_at <= now) {
-          row.status = "expired";
-          row.updated_at = now;
-          count++;
-        }
-      }
-      return count;
-    },
-    async decideAgentInterrupt(id, { decision, status, decisionPayload = null, now = nowIso() }) {
-      const row = rows.get(id);
-      if (!row || row.status !== "pending" || (row.expires_at && row.expires_at <= now)) return null;
-      row.decision = decision;
-      row.decision_payload = clone(decisionPayload);
-      row.status = status;
-      row.decided_at = now;
-      row.updated_at = now;
-      return get(id);
-    },
-    async claimAgentInterrupt(id, { claimId, now = nowIso() }) {
-      const row = rows.get(id);
-      if (!row || !["approved", "edited"].includes(row.status) || (row.expires_at && row.expires_at <= now)) return null;
-      row.status = "claimed";
-      row.claim_id = claimId;
-      row.claimed_at = now;
-      row.updated_at = now;
-      return get(id);
-    },
-    async completeAgentInterrupt(id, { status = "executed", now = nowIso() } = {}) {
-      const row = rows.get(id);
-      if (!row || row.status !== "claimed") return null;
-      row.status = status;
-      row.completed_at = now;
-      row.updated_at = now;
-      return get(id);
-    },
-  };
-}
-
-function interruptStore(ctx) {
-  const store = ctx?.store;
-  return store?.createAgentInterrupt && store?.decideAgentInterrupt && store?.claimAgentInterrupt
-    ? store
-    : fallbackInterruptStore;
-}
-
 async function revalidateFileInterrupt({ canonicalArguments }) {
   const args = canonicalArguments ?? {};
   if (!await isWritePathAllowed(args.path)) throw new Error(`Write not allowed: ${args.path}`);
@@ -157,7 +65,7 @@ async function revalidateFileInterrupt({ canonicalArguments }) {
 
 export function fileInterruptService(ctx) {
   return createInterruptService({
-    store: interruptStore(ctx),
+    store: interruptStoreFor(ctx),
     revalidate: revalidateFileInterrupt,
     executeTool: executeFileInterrupt,
   });

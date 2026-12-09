@@ -579,3 +579,38 @@ describe("store.size", () => {
     assert.strictEqual(store.size, 2);
   });
 });
+
+
+describe("store cap (CONTEXT_RAG_MAX_PAIRS)", () => {
+  function pair(n) {
+    return [
+      { role: "user", content: `Question number ${n} about something long enough` },
+      { role: "assistant", content: `Answer number ${n} with plenty of words in it` },
+    ];
+  }
+  const embedByNumber = (text) => {
+    const n = Number(text.match(/Question number (\d+)/)?.[1] ?? 0);
+    return [1, n, 0];
+  };
+
+  test("keeps at most the cap and drops the oldest pair first", async () => {
+    const saved = process.env.CONTEXT_RAG_MAX_PAIRS;
+    process.env.CONTEXT_RAG_MAX_PAIRS = "3";
+    try {
+      const store = createRagStore();
+      for (let n = 1; n <= 4; n++) await store.index(pair(n), embedByNumber);
+      assert.strictEqual(store.size, 3);
+      const all = await store.retrieve("Question number 1", embedByNumber, 10);
+      assert.ok(!all.some((t) => t.includes("Question number 1 ")), "oldest pair should be gone");
+      assert.ok(all.some((t) => t.includes("Question number 4 ")), "newest pair should stay");
+    } finally {
+      if (saved === undefined) delete process.env.CONTEXT_RAG_MAX_PAIRS;
+      else process.env.CONTEXT_RAG_MAX_PAIRS = saved;
+    }
+  });
+
+  test("the cap has a registry default", async () => {
+    const { configNumber } = await import("../../../lib/config.js");
+    assert.ok(configNumber("CONTEXT_RAG_MAX_PAIRS") > 0);
+  });
+});
