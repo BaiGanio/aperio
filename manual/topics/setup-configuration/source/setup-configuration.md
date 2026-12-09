@@ -32,7 +32,7 @@ routes:
 <ol class="steps">
 <li>Install <a href="https://nodejs.org/en/download">Node.js 24 or newer</a>, if you don't already have it.</li>
 <li>Open a terminal and get Aperio's code:
-<pre><code>git clone --depth 1 -b dev https://github.com/BaiGanio/aperio.git
+<pre><code>git clone --depth 1 https://github.com/BaiGanio/aperio.git
 cd aperio</code></pre>
 </li>
 <li>Install and start Aperio:

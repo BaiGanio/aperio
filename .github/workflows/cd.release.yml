@@ -395,6 +395,15 @@ jobs:
           token: ${{ secrets.MY_PAT }}
           ref: v${{ needs.version.outputs.new_v }}
 
+      - name: Strip developer-only folders
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git rm -r -q --ignore-unmatch k8s tests vms
+          git checkout HEAD -- vms/smoke.sh vms/smoke.ps1 vms/docker/run.sh
+          git commit -q -m "chore(release): strip developer-only folders from v${{ needs.version.outputs.new_v }}"
+
       - name: Point `release` at the released commit
         run: |
           set -euo pipefail

@@ -45,7 +45,7 @@ Requirements: [Node.js 24+](https://nodejs.org/en/download). Docker is optional;
 SQLite is the default and needs no separate database server.
 
 ```bash
-git clone --depth 1 -b dev https://github.com/BaiGanio/aperio.git
+git clone --depth 1 https://github.com/BaiGanio/aperio.git
 cd aperio
 npm install
 npm run start:local
