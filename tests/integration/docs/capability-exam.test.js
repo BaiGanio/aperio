@@ -22,8 +22,8 @@ test("capability exam hub has exactly the 14 scored evaluate suites", () => {
 
 test("capability exam declares the correct maximum and explicit bonus boundary", () => {
   const maxima = [...hub.matchAll(/max:(\d+), href/g)].map((m) => Number(m[1]));
-  assert.deepEqual(maxima, [10, 10, 10, 10, 10, 10, 10, 10, 11, 8, 11, 5, 7, 10]);
-  assert.equal(maxima.reduce((sum, max) => sum + max, 0), 132);
+  assert.deepEqual(maxima, [10, 10, 10, 10, 10, 10, 10, 10, 11, 5, 11, 5, 7, 10]);
+  assert.equal(maxima.reduce((sum, max) => sum + max, 0), 129);
   assert.match(hub, /Roundtable[\s\S]*?bonus, unscored/);
   assert.match(hub, /aperio-exam/);
   for (const prerequisite of ["shell", "code graph", "qpdf", "LibreOffice"]) {
