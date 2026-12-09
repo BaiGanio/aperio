@@ -11,6 +11,7 @@ import { generateEmbedding, initEmbeddings, checkEmbeddingProvider } from "../li
 import { createEmbeddingQueue } from "../lib/helpers/embedding-queue.js";
 import packageJson from "../package.json" with { type: "json" };
 import logger from "../lib/helpers/logger.js";
+import { configOn } from "../lib/config.js";
 
 // Tool Registrations are dynamically imported inside startServer(), AFTER DB
 // Settings are hydrated into process.env — several tool modules read
@@ -37,28 +38,11 @@ try {
   console.log = originalConsoleLog;
 }
 
-/**
- * The Context (ctx) should only contain "Services"—stateful objects
- * that tools need to interact with the outside world (DB, AI, etc.)
- */
 export async function createContext(store, opts) {
   let vectorEnabled = opts.vectorEnabled !== undefined ? opts.vectorEnabled : true;
 
-  // Detects a provider/model/dim change before the queue is built — without
-  // this, an MCP-only deployment (no lib/server/hydrateRuntime.js in its boot
-  // path) never notices a provider switch and writes new-space vectors next
-  // to old-space ones. DB Settings are already hydrated into process.env by
-  // startServer() before this runs, so EMBEDDING_PROVIDER/VOYAGE_MODEL/
-  // EMBEDDING_DIMS here reflect the default `db` precedence (AGENTS.md), not
-  // raw .env.
   await checkEmbeddingProvider(store);
 
-  // Deliberately no background reindex here, unlike the HTTP server. MCP
-  // processes are spawned per agent session, so several can be alive at once —
-  // each running its own full reindex would multiply embedding calls by the
-  // number of children with no benefit. Stale stores still serve full-text
-  // results correctly; the long-lived server rebuilds them, or an operator
-  // runs the CLI. Say so rather than degrading silently.
   try {
     const { listPendingStores } = await import("../lib/embeddings/reindex.js");
     const pending = await listPendingStores(store);
@@ -68,20 +52,14 @@ export async function createContext(store, opts) {
         `serving full-text results for those stores. Run "npm run embeddings:reindex" or start the Aperio server to rebuild.`
       );
     }
-  } catch { /* status reporting must never block MCP boot */ }
+  } catch {}
 
-  // Initialize Embeddings engine
   await initEmbeddings(store, (text, inputType) =>
     vectorEnabled ? generateEmbedding(text, inputType) : null
   );
 
   const embeddingFn = (text, inputType) => vectorEnabled ? generateEmbedding(text, inputType) : null;
   const embeddingQueue = createEmbeddingQueue({ store, generateEmbedding: embeddingFn });
-  // Separate queue for the self_memories table (issue F-R2-06) — it must not
-  // share `embeddingQueue` above: that queue's gate and its retry write both
-  // target the `memories` table (storeName + store.setEmbedding), so a
-  // self-memory id run through it would gate on the wrong store's signature
-  // and, on success, write nowhere a self-memory row could ever be found.
   const selfEmbeddingQueue = createEmbeddingQueue({
     store, generateEmbedding: embeddingFn, storeName: "self_memories",
     setEmbedding: (id, embedding) => store.setSelfEmbedding(id, embedding),
@@ -93,18 +71,7 @@ export async function createContext(store, opts) {
     vectorEnabled: () => vectorEnabled,
     embeddingQueue,
     selfEmbeddingQueue,
-    // PRIVACY-01: set by the agent when it spawns this process. When the active
-    // provider is a cloud model this is false, and recall hides memories tagged
-    // "local-only" so they never reach a third-party model.
-    //
-    // Fails closed (F-R2-07): only an explicit "1" — set by
-    // lib/agent/mcp-connect.js's connectMcp() when the orchestrator spawns
-    // this process for a locally-detected provider, or by codex.js's explicit
-    // "0" — counts as local. A standalone `npm run mcp` deployment (no
-    // spawner to set the var at all, e.g. an external client like Claude
-    // Desktop or Cursor talking to Aperio directly) leaves it unset and must
-    // get the same self-memory wall a cloud provider gets, not the local one.
-    providerIsLocal: process.env.APERIO_PROVIDER_LOCAL === "1",
+    providerIsLocal: configOn("APERIO_PROVIDER_LOCAL"),
   };
 }
 

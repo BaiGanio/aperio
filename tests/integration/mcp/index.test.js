@@ -209,6 +209,15 @@ describe("createContext — providerIsLocal fail-closed default", () => {
     });
   });
 
+  for (const value of ["on", "true", "yes"]) {
+    test(`is true for ${value}, like every boolean key`, async () => {
+      await withEnv({ APERIO_PROVIDER_LOCAL: value }, async () => {
+        const ctx = await createContext(makeStore(), { vectorEnabled: false });
+        assert.equal(ctx.providerIsLocal, true);
+      });
+    });
+  }
+
   test("stays false for an explicit \"0\" (codex.js's cloud path)", async () => {
     await withEnv({ APERIO_PROVIDER_LOCAL: "0" }, async () => {
       const ctx = await createContext(makeStore(), { vectorEnabled: false });

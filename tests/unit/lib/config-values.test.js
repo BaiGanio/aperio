@@ -2,16 +2,25 @@ import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { CONFIG, isOn, configOn, configText } from "../../../lib/config.js";
+import { CONFIG, isOn, configOn, configText, ON_WORDS, OFF_WORDS } from "../../../lib/config.js";
+import { BOOLY } from "../../../lib/config-sync.js";
 import { resolveProvider } from "../../../lib/providers/index.js";
 
 const REPO = path.resolve(import.meta.dirname, "..", "..", "..");
 const SCAN_ROOTS = ["lib", "mcp", "db", "server.js"];
 const RAW_READ_EXCEPTIONS = [
   { file: "lib/terminal.js", key: "DEBUG" },
-  { file: "mcp/index.js", key: "APERIO_PROVIDER_LOCAL" },
 ];
 const BOOLEAN_KEYS = CONFIG.filter((e) => e.type === "boolean").map((e) => e.key);
+const MODEL_KEYS = ["ANTHROPIC_MODEL", "DEEPSEEK_MODEL", "GEMINI_MODEL", "CODEX_MODEL", "LLAMACPP_MODEL"];
+const ENGINE_MODEL_READERS = new Set([
+  "lib/helpers/startLlamaCpp.js",
+  "lib/helpers/llamacpp/preset.js",
+  "lib/server.js",
+  "lib/server/setupRoutes.js",
+  "lib/terminal.js",
+  "mcp/tools/image.js",
+]);
 
 const saved = new Map();
 function setEnv(key, value) {
@@ -51,6 +60,21 @@ describe("config values", () => {
     }
     setEnv("APERIO_AGENT_PLANNING", "off");
     assert.equal(configOn("APERIO_AGENT_PLANNING"), false);
+  });
+
+  for (const key of BOOLEAN_KEYS) {
+    test(`configOn: ${key}=1 turns it on, 0 turns it off`, () => {
+      setEnv(key, "1");
+      assert.equal(configOn(key), true);
+      setEnv(key, " YES ");
+      assert.equal(configOn(key), true);
+      setEnv(key, "0");
+      assert.equal(configOn(key), false);
+    });
+  }
+
+  test("BOOLY is exactly the shared on-words and off-words", () => {
+    assert.deepEqual([...BOOLY].sort(), [...ON_WORDS, ...OFF_WORDS].sort());
   });
 
   test("configOn: an unset key uses the registry default", () => {
@@ -104,5 +128,17 @@ describe("config values", () => {
       }
     }
     assert.deepEqual(found, [], "use configOn(key) for boolean keys");
+  });
+
+  test("no source outside the llama.cpp engine reads a provider model from process.env", async () => {
+    const files = (await Promise.all(SCAN_ROOTS.map(jsFiles))).flat();
+    const read = new RegExp(`process\\.env\\.(${MODEL_KEYS.join("|")})\\b(?!\\s*=[^=])`, "g");
+    const found = [];
+    for (const rel of files) {
+      if (ENGINE_MODEL_READERS.has(rel)) continue;
+      const src = await readFile(path.join(REPO, rel), "utf8");
+      for (const m of src.matchAll(read)) found.push(`${rel}:${src.slice(0, m.index).split("\n").length} ${m[1]}`);
+    }
+    assert.deepEqual(found, [], "use providerModel(name) or modelTag() for provider models");
   });
 });
