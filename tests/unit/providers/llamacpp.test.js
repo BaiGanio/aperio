@@ -1373,3 +1373,77 @@ describe("runLlamaCppLoop — reports the real input count", () => {
     assert.deepEqual(observeInputTokens.mock.calls.map(c => c.arguments[0]), [42]);
   });
 });
+
+// =============================================================================
+// #644 group C: pinned request body and failure events
+// =============================================================================
+
+const PNG = { media_type: "image/png", data: "QUJD" };
+function richConversation() {
+  return [
+    { role: "user", content: [{ type: "text", text: "look at this" }, { type: "image", source: { ...PNG } }] },
+    { role: "assistant", content: [{ type: "text", text: "checking" }, { type: "tool_use", id: "t1", name: "recall", input: { query: "x" } }], reasoning_content: "thought one" },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: [{ type: "text", text: "found it" }, { type: "image", source: { ...PNG } }] }] },
+    { role: "assistant", content: [{ type: "tool_use", id: "t2", name: "recall", input: {} }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t2", content: "plain result" }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t3", content: [{ type: "image", source: { ...PNG } }] }] },
+    { role: "assistant", content: "ok", reasoning_content: "thought two" },
+    { role: "user", content: "next question" },
+  ];
+}
+
+function captureLlamaCppBody() {
+  const bodies = [];
+  mock.method(globalThis, "fetch", async (url, opts) => {
+    const tag = String(url);
+    if (tag.includes("/health")) return { ok: true, status: 200, text: async () => "" };
+    if (tag.includes("/chat/completions")) {
+      bodies.push(JSON.parse(opts.body));
+      return {
+        ok: true, status: 200,
+        body: sseStream([
+          'data: {"id":"c1","choices":[{"index":0,"delta":{"content":"done"},"finish_reason":null}],"usage":null}\n\n',
+          'data: {"id":"c1","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"input_tokens":15,"output_tokens":6}}\n\n',
+          'data: [DONE]\n\n',
+        ]),
+        text: async () => "",
+      };
+    }
+    return { ok: false, status: 404, text: async () => "Not found" };
+  });
+  return bodies;
+}
+
+describe("runLlamaCppLoop — pinned request body (#644)", () => {
+  afterEach(() => { reset(); mock.restoreAll(); });
+
+  for (const vision of [true, false]) {
+    test(`messages sent to llama.cpp with vision=${vision}`, async (t) => {
+      const bodies = captureLlamaCppBody();
+      const ctx = baseCtx("unsloth/Qwen3.5-9B-GGUF");
+      ctx.provider.vision = vision;
+      await runLlamaCppLoop(richConversation(), { send: makeEmittersend() }, {}, undefined, () => {}, ctx);
+      t.assert.snapshot(bodies[0].messages);
+    });
+  }
+});
+
+describe("runLlamaCppLoop — failure events (#644)", () => {
+  afterEach(() => { reset(); mock.restoreAll(); });
+
+  test("a failed request emits start, a warning token and the end, and returns the message", async () => {
+    mock.method(globalThis, "fetch", async (url) => {
+      if (String(url).includes("/health")) return { ok: true, status: 200, text: async () => "" };
+      throw new Error("boom");
+    });
+    const emitter = { send: makeEmittersend() };
+    const result = await runLlamaCppLoop([{ role: "user", content: "Hi" }], emitter, {}, undefined, () => {}, baseCtx("unsloth/Qwen3.5-9B-GGUF"));
+    assert.equal(result, "boom");
+    const events = emitter.send.mock.calls.map((c) => c.arguments[0]).filter((e) => ["stream_start", "token", "stream_end"].includes(e.type));
+    assert.deepEqual(events.map(({ type, text }) => ({ type, text })), [
+      { type: "stream_start", text: undefined },
+      { type: "token", text: "⚠️ boom" },
+      { type: "stream_end", text: "boom" },
+    ]);
+  });
+});

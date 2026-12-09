@@ -1,0 +1,144 @@
+exports[`runDeepSeekLoop — pinned request body (#644) > messages sent to DeepSeek with vision=false 1`] = `
+[
+  {
+    "role": "system",
+    "content": "You are a helpful assistant."
+  },
+  {
+    "role": "user",
+    "content": "look at this"
+  },
+  {
+    "role": "assistant",
+    "content": "checking",
+    "tool_calls": [
+      {
+        "id": "t1",
+        "type": "function",
+        "function": {
+          "name": "recall",
+          "arguments": "{\\"query\\":\\"x\\"}"
+        }
+      }
+    ],
+    "reasoning_content": "thought one"
+  },
+  {
+    "role": "tool",
+    "tool_call_id": "t1",
+    "content": "found it"
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "t2",
+        "type": "function",
+        "function": {
+          "name": "recall",
+          "arguments": "{}"
+        }
+      }
+    ],
+    "reasoning_content": ""
+  },
+  {
+    "role": "tool",
+    "tool_call_id": "t2",
+    "content": "plain result"
+  },
+  {
+    "role": "tool",
+    "tool_call_id": "t3",
+    "content": "[image processed]"
+  },
+  {
+    "role": "assistant",
+    "content": "ok",
+    "reasoning_content": "thought two"
+  },
+  {
+    "role": "user",
+    "content": "next question"
+  }
+]
+`;
+
+exports[`runDeepSeekLoop — pinned request body (#644) > messages sent to DeepSeek with vision=true 1`] = `
+[
+  {
+    "role": "system",
+    "content": "You are a helpful assistant."
+  },
+  {
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "look at this"
+      },
+      {
+        "type": "image_url",
+        "image_url": {
+          "url": "data:image/png;base64,QUJD"
+        }
+      }
+    ]
+  },
+  {
+    "role": "assistant",
+    "content": "checking",
+    "tool_calls": [
+      {
+        "id": "t1",
+        "type": "function",
+        "function": {
+          "name": "recall",
+          "arguments": "{\\"query\\":\\"x\\"}"
+        }
+      }
+    ],
+    "reasoning_content": "thought one"
+  },
+  {
+    "role": "tool",
+    "tool_call_id": "t1",
+    "content": "found it"
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "t2",
+        "type": "function",
+        "function": {
+          "name": "recall",
+          "arguments": "{}"
+        }
+      }
+    ],
+    "reasoning_content": ""
+  },
+  {
+    "role": "tool",
+    "tool_call_id": "t2",
+    "content": "plain result"
+  },
+  {
+    "role": "tool",
+    "tool_call_id": "t3",
+    "content": "[image processed]"
+  },
+  {
+    "role": "assistant",
+    "content": "ok",
+    "reasoning_content": "thought two"
+  },
+  {
+    "role": "user",
+    "content": "next question"
+  }
+]
+`;

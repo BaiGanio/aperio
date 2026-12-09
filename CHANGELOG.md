@@ -39,6 +39,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
   advisory GHSA-2756-j7rr-9464. The two expired `image-size` exceptions are gone from `scripts/npm-audit-gate.js`.
 
 ### Fixed
+- wiki search (SQLite): a semantic hit now scores its cosine similarity, the same number Postgres gives. Before, a
+  0.9 match showed as 0.55. Every vector is made unit length before SQLite stores it or searches with it, so the
+  nearest-neighbour order is the cosine order. No migration: existing vectors are already unit length.
+- config (#634): `AI_PROVIDER=deepseek` with no `DEEPSEEK_MODEL` boots on the default model. A provider with no
+  model at all stops with a named config error (`set DEEPSEEK_MODEL`), not a crash. Memories and wiki pages saved
+  on DeepSeek, Gemini or Codex are tagged with the real model name, not "claude". `APERIO_PROVIDER_LOCAL` accepts
+  on/true/yes like every other on/off key.
 - CI: `(ci) generated artifacts` no longer fails on every run. The mascot check compares image pixels with a small
   tolerance, not file sizes, because the image encoder writes different bytes on Linux and macOS. Its `npm ci`
   skips the `onnxruntime-node` download, which the generators do not use.

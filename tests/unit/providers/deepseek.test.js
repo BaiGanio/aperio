@@ -412,3 +412,90 @@ describe("runDeepSeekLoop — reports the real input count", () => {
     assert.equal(observeInputTokens.mock.callCount(), 0);
   });
 });
+
+// =============================================================================
+// #644 group C: pinned request body and failure events
+// =============================================================================
+
+const PNG = { media_type: "image/png", data: "QUJD" };
+function richConversation() {
+  return [
+    { role: "user", content: [{ type: "text", text: "look at this" }, { type: "image", source: { ...PNG } }] },
+    { role: "assistant", content: [{ type: "text", text: "checking" }, { type: "tool_use", id: "t1", name: "recall", input: { query: "x" } }], reasoning_content: "thought one" },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: [{ type: "text", text: "found it" }, { type: "image", source: { ...PNG } }] }] },
+    { role: "assistant", content: [{ type: "tool_use", id: "t2", name: "recall", input: {} }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t2", content: "plain result" }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t3", content: [{ type: "image", source: { ...PNG } }] }] },
+    { role: "assistant", content: "ok", reasoning_content: "thought two" },
+    { role: "user", content: "next question" },
+  ];
+}
+
+function captureDeepSeekBody() {
+  const bodies = [];
+  mock.method(globalThis, "fetch", async (url, options) => {
+    bodies.push(JSON.parse(options.body));
+    return { ok: true, status: 200, body: sseStream(textSSEChunks("done")), text: async () => "" };
+  });
+  return bodies;
+}
+
+describe("runDeepSeekLoop — pinned request body (#644)", () => {
+  afterEach(() => { reset(); mock.restoreAll(); });
+
+  for (const vision of [true, false]) {
+    test(`messages sent to DeepSeek with vision=${vision}`, async (t) => {
+      const bodies = captureDeepSeekBody();
+      const ctx = baseCtx();
+      ctx.provider.vision = vision;
+      const messages = richConversation();
+      if (!vision) messages[0] = { role: "user", content: "look at this" };
+      await runDeepSeekLoop(messages, { send: mock.fn() }, {}, undefined, () => {}, ctx);
+      t.assert.snapshot(bodies[0].messages);
+    });
+  }
+});
+
+describe("runDeepSeekLoop — failure events (#644)", () => {
+  afterEach(() => { reset(); mock.restoreAll(); });
+
+  test("a failed request emits start, a warning token and the end, and returns the message", async () => {
+    mock.method(globalThis, "fetch", async () => { throw new Error("boom"); });
+    const emitter = { send: mock.fn() };
+    const result = await runDeepSeekLoop([{ role: "user", content: "Hi" }], emitter, {}, undefined, () => {}, baseCtx());
+    assert.equal(result, "boom");
+    assert.deepEqual(emitter.send.mock.calls.map((c) => c.arguments[0]).map(({ type, text }) => ({ type, text })), [
+      { type: "stream_start", text: undefined },
+      { type: "token", text: "⚠️ boom" },
+      { type: "stream_end", text: "boom" },
+    ]);
+  });
+
+  test("an API error emits the DeepSeek error token", async () => {
+    mockFetchError(500, "server down");
+    const emitter = { send: mock.fn() };
+    const result = await runDeepSeekLoop([{ role: "user", content: "Hi" }], emitter, {}, undefined, () => {}, baseCtx());
+    assert.equal(result, "server down");
+    const events = emitter.send.mock.calls.map((c) => c.arguments[0]);
+    assert.deepEqual(events.map((e) => e.type), ["stream_start", "token", "stream_end"]);
+    assert.equal(events[1].text, "⚠️ DeepSeek error: server down");
+  });
+
+  test("three identical tool calls in a row trip the repeat breaker", async () => {
+    const toolCall = 'data: {"id":"ds","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"c1","type":"function","function":{"name":"recall","arguments":"{\\"query\\":\\"same\\"}"}}]},"finish_reason":null}],"usage":null}\n\n';
+    const finish = 'data: {"id":"ds","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"input_tokens":5,"output_tokens":5}}\n\n';
+    let calls = 0;
+    mock.method(globalThis, "fetch", async () => {
+      calls++;
+      const chunks = calls <= 3 ? [toolCall, finish, "data: [DONE]\n\n"] : textSSEChunks("final answer");
+      return { ok: true, status: 200, body: sseStream(chunks), text: async () => "" };
+    });
+    const ctx = baseCtx({ getOpenAiTools: () => [{ type: "function", function: { name: "recall", description: "r", parameters: { type: "object", properties: {} } } }] });
+    ctx.callTool = mock.fn(async () => "same result");
+    const emitter = { send: mock.fn() };
+    await runDeepSeekLoop([{ role: "user", content: "Hi" }], emitter, {}, undefined, () => {}, ctx);
+    const broke = emitter.send.mock.calls.map((c) => c.arguments[0]).filter((m) => m.type === "tool_repeat_break");
+    assert.equal(broke.length, 1);
+    assert.equal(broke[0].model, ctx.provider.model);
+  });
+});

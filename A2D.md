@@ -43,6 +43,8 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Refactor
 
+- 2026-12-09 Anthropic and Gemini have no tool-repeat breaker (3 identical tool calls in a row); DeepSeek and llama.cpp do. After #644 group C it is one flag: `turn.afterToolPass(messages, { repeatBreaker: true })` (`lib/agent/providers/turn-kit.js`).
+
 - 2026-10-30 `lib/agent/index.js`: `createAgent()` is one big closure with shared mutable state. Before any split, hoist that state into an explicit object, with `npm run test:harness` green at each step.
 - 2026-10-30 `SqliteStore.init()` (`db/sqlite/store.js`) is a separate lifecycle concern. Move it to `db/sqlite/bootstrap.js` as its own step, with the contract suite on both backends.
 - 2026-10-24 `lib/terminal/ui.js` and `lib/utils/chat-utils.js` still write to `process.stdout` directly. Thread the injectable `out` through them (~40 call sites).
