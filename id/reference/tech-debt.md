@@ -12,16 +12,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 - <YYYY-MM-DD> <what is wrong> — <impact> (`path`)
 ```
 
-## Config
-
-- 2026-12-07 `AI_PROVIDER=deepseek` with no `DEEPSEEK_MODEL` crashed boot with a TypeError in `resolveReasoningAdapter` (`lib/workers/reasoning.js`). Re-check: the registry now has a default, but `resolveProvider` (`lib/providers/index.js:262`) reads `process.env.DEEPSEEK_MODEL` directly.
-- 2026-12-08 Boolean keys are read with `=== "on"` (`APERIO_AGENT_JOBS`, `APERIO_AGENT_PLANNING`, `APERIO_SKILL_SEMANTIC`, `DOCGRAPH_AUTO_MEMORY`, `APERIO_LITE`, others), but the value check accepts `1/true/on/yes`. So `1` passes and the feature stays off. Use `isOn()` (`lib/config-sync.js`).
-
-## Memory growth
-
-- 2026-12-08 `ragStore` (`lib/context/ragStore.js`) keeps one embedding per trimmed pair for the life of the socket, with no cap. Since #610 every trim feeds it. Its duplicate check is a linear scan.
-- 2026-12-08 `makeMemoryInterruptStore()` (`mcp/tools/files/interrupt.js`) never deletes a row; expiry only flips the status. Only the fallback path uses it.
-
 ## Storage
 
 - 2026-12-07 `vec0` tables have no `distance_metric`, so SQLite picks KNN candidates by L2. Same order as cosine only for unit-length vectors. Fix: `distance_metric=cosine` in a lockstep migration plus `db/sqlite/vecSupport.js` and `db/sqlite/vectorMeta.js`. The `db/sqlite/store.js` header comment says cosine, which is wrong.
@@ -39,10 +29,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 - 2026-08-18 Ornith-1.0-9B-MTP repeats the same tool call until the cap stops it. Cause unknown: sampling/penalty in the llama.cpp adapter, or `ctx-size 131072`.
 - 2026-08-26 `AgentSpec.filesystem`/`.memoryScopes` are never checked at tool-execution time (F-R3-04). Latent: `spawnChild`/`spawnParallel` (`lib/agent/spawn.js`) have no live caller. Report: `audit/runs/run-003/A18/report.md`.
 
-## Document intelligence (#250)
-
-- 2026-12-09 Open items for #250 (gemma4-E4B and Ornith model behaviour, template issuer collisions, grader ceiling): see the issue. The full run history is in git history of this file.
-
 ## Codegraph
 
 - 2026-10-17 `extractBashFallback()` (`lib/codegraph/extract-generic.js:282`) does `source.slice(0, match.index).split("\n")` per match: quadratic. Harmless on small scripts.
@@ -54,18 +40,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 ## Dependencies
 
 - 2026-12-09 `npm audit` shows 10 moderate advisories (incl. `uuid` via `exceljs`). The gate blocks high and critical only. Re-check when `exceljs` moves its `uuid` pin.
-
-## Lite installer and skills
-
-- 2026-12-08 `.github/lite/assets/uninstall.ps1` looks for the model only in `var\models`; models now live in the Hugging Face cache.
-- 2026-12-08 `.github/lite/install.txt` is stale: "everything lives in the folder", a port-31337 error that no longer appears, "Settings -> Configuration".
-- 2026-12-08 `skills/pdf/SKILL.md` runs `qpdf`, but `qpdf` is not in `ALLOWED_CMDS` (`mcp/tools/shell/command.js:7`).
-
-## Tests and CI
-
-- 2026-12-09 `(ci) install matrix` fails on `macos-latest` in the path tests (`tests/integration/routes/paths.test.js`: `/private/var/folders` paths, AP4 probe). Green on a local Mac. Runs weekly.
-- 2026-12-07 `tests/e2e/real-app/real-app-ws.test.js` T45 (three overlapping chats) is flaky under full-suite load. Timing race.
-- 2026-12-07 `npm test` writes into the real `var/` (`var/handoffs/` now holds 201 files, plus `sessions/`, `llamacpp/`, `roundtables/`). Sources include `tests/integration/workers/roundtable.test.js` and `tests/integration/terminal/protocol-parity.test.js`. Use a `mkdtemp` root.
 
 ## Intentional deferrals
 
