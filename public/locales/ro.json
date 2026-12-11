@@ -16,6 +16,7 @@
   "nav_theme_title":          "Temă",
   "nav_power_title":          "Alimentare — repornește sau închide Aperio",
   "nav_power_restart":        "Repornește serverul",
+  "nav_power_signout":        "Deconectare",
   "nav_power_quit":           "Închide Aperio",
   "power_quit_confirm":       "Închizi Aperio? Serverul se va opri, iar această filă nu va mai funcționa până când îl pornești din nou.",
   "power_quit_supervised":    "Aperio este gestionat de un supervizor (Docker, PM2 sau systemd) care l-ar reporni imediat. Oprește-l din supervizor.",

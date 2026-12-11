@@ -48,8 +48,12 @@ test("the empty memories list shows the quiet mascot", async ({ page }) => {
   await page.goto("/");
   // The fixture DB ships seeded memories, so render the empty list explicitly
   // rather than racing the seed.
-  await page.waitForFunction(() => typeof window.renderMemories === "function");
-  await page.evaluate(() => window.renderMemories([]));
+  await page.waitForFunction(() => typeof window.renderMemories === "function" && window.allMemories?.length > 0);
+  await expect(async () => {
+    await page.evaluate(() => window.renderMemories([]));
+    await page.waitForTimeout(250);
+    expect(await page.locator("#memoriesList .empty-mascot").count()).toBe(1);
+  }).toPass({ timeout: 10_000 });
 
   const mascot = page.locator("#memoriesList .empty-mascot");
   await expect(mascot).toBeVisible();

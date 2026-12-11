@@ -16,6 +16,7 @@
   "nav_theme_title":          "Tema",
   "nav_power_title":          "Energía — reiniciar o cerrar Aperio",
   "nav_power_restart":        "Reiniciar servidor",
+  "nav_power_signout":        "Cerrar sesión",
   "nav_power_quit":           "Cerrar Aperio",
   "power_quit_confirm":       "¿Cerrar Aperio? El servidor se detendrá y esta pestaña dejará de funcionar hasta que lo inicies de nuevo.",
   "power_quit_supervised":    "Aperio está gestionado por un supervisor (Docker, PM2 o systemd) que lo reiniciaría de inmediato. Deténlo desde el supervisor.",

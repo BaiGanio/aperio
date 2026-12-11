@@ -16,6 +16,7 @@
   "nav_theme_title":          "Tema",
   "nav_power_title":          "Napajanje — znova zaženi ali zapri Aperio",
   "nav_power_restart":        "Znova zaženi strežnik",
+  "nav_power_signout":        "Odjava",
   "nav_power_quit":           "Zapri Aperio",
   "power_quit_confirm":       "Zapreti Aperio? Strežnik se bo ustavil in ta zavihek ne bo deloval, dokler ga znova ne zaženete.",
   "power_quit_supervised":    "Aperio upravlja nadzornik (Docker, PM2 ali systemd), ki bi ga takoj znova zagnal. Ustavite ga prek nadzornika.",

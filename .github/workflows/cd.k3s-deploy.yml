@@ -123,6 +123,8 @@ jobs:
           file: docker/Dockerfile
           platforms: linux/arm64
           push: true
+          cache-from: type=registry,ref=ghcr.io/${{ env.REGISTRY_OWNER }}/aperio:buildcache
+          cache-to: type=registry,ref=ghcr.io/${{ env.REGISTRY_OWNER }}/aperio:buildcache,mode=max
           tags: |
             ghcr.io/${{ env.REGISTRY_OWNER }}/aperio:latest
             ghcr.io/${{ env.REGISTRY_OWNER }}/aperio:${{ env.IMAGE_SHA }}

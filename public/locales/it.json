@@ -16,6 +16,7 @@
   "nav_theme_title":          "Tema",
   "nav_power_title":          "Alimentazione — riavvia o chiudi Aperio",
   "nav_power_restart":        "Riavvia il server",
+  "nav_power_signout":        "Esci",
   "nav_power_quit":           "Chiudi Aperio",
   "power_quit_confirm":       "Chiudere Aperio? Il server si fermerà e questa scheda non funzionerà finché non lo riavvii.",
   "power_quit_supervised":    "Aperio è gestito da un supervisore (Docker, PM2 o systemd) che lo riavvierebbe subito. Fermalo dal supervisore.",

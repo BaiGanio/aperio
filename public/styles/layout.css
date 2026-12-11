@@ -489,6 +489,7 @@
       white-space: nowrap;
       transition: background var(--transition);
     }
+    .power-option[hidden] { display: none; }
     .power-option:hover { background: var(--bg-hover); }
     .power-option--danger:hover { background: #ef4444; color: #fff; }
     .power-option:disabled { opacity: .5; cursor: default; }

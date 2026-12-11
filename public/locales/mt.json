@@ -16,6 +16,7 @@
   "nav_theme_title":          "Tema",
   "nav_power_title":          "Enerġija — erġa' ibda jew agħlaq Aperio",
   "nav_power_restart":        "Erġa' ibda s-server",
+  "nav_power_signout":        "Oħroġ",
   "nav_power_quit":           "Agħlaq Aperio",
   "power_quit_confirm":       "Tagħlaq Aperio? Is-server jieqaf u din it-tab ma taħdimx sakemm terġa' tibdih.",
   "power_quit_supervised":    "Aperio huwa mmexxi minn superviżur (Docker, PM2 jew systemd) li jerġa' jibdih mill-ewwel. Waqqfu mis-superviżur.",

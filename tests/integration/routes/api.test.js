@@ -248,6 +248,14 @@ describe("GET /config/client", () => {
     assert.strictEqual(body.heartbeatIntervalSeconds, 60);
   });
 
+  test("says if the login is on, so the UI can show Sign out", async (t) => {
+    t.after(() => delete process.env.APERIO_REQUIRE_AUTH);
+    for (const [value, login] of [["off", false], ["on", true]]) {
+      process.env.APERIO_REQUIRE_AUTH = value;
+      assert.strictEqual((await invoke(makeRouter(), "GET", "/config/client")).body.login, login);
+    }
+  });
+
   test("respects HEARTBEAT_INTERVAL_SECONDS env var", async (t) => {
     process.env.HEARTBEAT_INTERVAL_SECONDS = "30";
     t.after(() => delete process.env.HEARTBEAT_INTERVAL_SECONDS);

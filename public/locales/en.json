@@ -16,6 +16,7 @@
   "nav_theme_title":          "Theme",
   "nav_power_title":          "Power — restart or quit Aperio",
   "nav_power_restart":        "Restart server",
+  "nav_power_signout":        "Sign out",
   "nav_power_quit":           "Quit Aperio",
   "power_quit_confirm":       "Quit Aperio? The server will stop and this tab will no longer work until you start it again.",
   "power_quit_supervised":    "Aperio is managed by a supervisor (Docker, PM2 or systemd), which would restart it right away. Stop it from the supervisor instead.",

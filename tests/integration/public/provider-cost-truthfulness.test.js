@@ -95,6 +95,7 @@ function loadApp() {
   });
   context.window = context;
   context.addEventListener = () => {};
+  context.matchMedia = () => ({ matches: false, addEventListener() {} });
   context.t = (key) => key;
   context.connect = () => {};
   context.applyRoundtableAvailability = (avail, reason) => { roundtableCalls.push({ avail, reason }); };

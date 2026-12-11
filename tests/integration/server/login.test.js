@@ -65,9 +65,11 @@ function call(path, { method = "GET", headers = {} } = {}) {
 
 const jar = (cookies) => cookies.map((c) => c.split(";")[0]).filter((c) => !c.endsWith("=")).join("; ");
 
+const RETRIED = "; __Host-aperio_login-retry=1";
+
 async function signIn(path = "/", approval) {
   const start = await call(path);
-  const callback = await call(idp.approve(start.headers.location, approval), { headers: { cookie: jar(start.cookies) } });
+  const callback = await call(idp.approve(start.headers.location, approval), { headers: { cookie: jar(start.cookies) + RETRIED } });
   return { start, callback, cookie: jar(callback.cookies) };
 }
 
@@ -100,8 +102,13 @@ describe("without a login", () => {
       assert.equal(res.status, 401, path);
       assert.equal(res.headers["x-aperio-login"], "required", path);
     }
-    for (const path of ["/uploads/a.pdf", "/scratch/x", "/setup", "/index.js", "/%2e%2e/x"]) {
+    for (const path of ["/scratch/x", "/setup", "/help.html", "/%2e%2e/x"]) {
       assert.equal((await call(path)).status, 302, path);
+    }
+    for (const path of ["/uploads/a.pdf", "/index.js", "/favicon.ico", "/apple-touch-icon.png"]) {
+      const res = await call(path);
+      assert.equal(res.status, 401, path);
+      assert.deepEqual(res.cookies, [], path);
     }
   });
 
@@ -181,19 +188,46 @@ describe("with a login", () => {
 
   test("400 for a callback from another browser, a wrong state, a denial or junk", async () => {
     const start = await call("/");
-    const cookie = jar(start.cookies);
+    const cookie = jar(start.cookies) + RETRIED;
     const good = idp.approve(start.headers.location);
-    assert.equal((await call(good)).status, 400, "no login cookie");
+    assert.equal((await call(good, { headers: { cookie: RETRIED } })).status, 400, "no login cookie");
     assert.equal((await call(good.replace(/state=[^&]+/, "state=other"), { headers: { cookie } })).status, 400, "wrong state");
     assert.equal((await call("/auth/callback?error=access_denied", { headers: { cookie } })).status, 400, "denied");
-    assert.equal((await call("/auth/callback", { headers: { cookie: "__Host-aperio_login=junk" } })).status, 400, "junk");
+    assert.equal((await call("/auth/callback", { headers: { cookie: "__Host-aperio_login_none=junk" + RETRIED } })).status, 400, "junk");
   });
 
   test("a PKCE verifier from another attempt does not work", async () => {
     const one = await call("/");
     const two = await call("/");
     const mine = idp.approve(one.headers.location);
-    assert.equal((await call(mine, { headers: { cookie: jar(two.cookies) } })).status, 400);
+    assert.equal((await call(mine, { headers: { cookie: jar(two.cookies) + RETRIED } })).status, 400);
+  });
+
+  test("two tabs that start a login at the same time both work, as a phone browser does", async () => {
+    const one = await call("/");
+    const two = await call("/");
+    const cookie = `${jar(one.cookies)}; ${jar(two.cookies)}`;
+    for (const start of [one, two]) {
+      const callback = await call(idp.approve(start.headers.location), { headers: { cookie } });
+      assert.equal(callback.status, 302);
+      assert.match(jar(callback.cookies), /__Host-aperio_session=/);
+    }
+  });
+
+  test("a failed sign-in starts again by itself once, then shows the notice", async () => {
+    const first = await call("/auth/callback?code=x&state=unknown-state");
+    assert.equal(first.status, 302);
+    assert.equal(first.headers.location, "https://aperio.test/");
+    const second = await call("/auth/callback?code=x&state=unknown-state", { headers: { cookie: jar(first.cookies) } });
+    assert.equal(second.status, 400);
+    assert.match(second.body, /did not work/);
+  });
+
+  test("started logins do not pile up in the browser", async () => {
+    let cookie = "";
+    for (let i = 0; i < 4; i++) cookie += `${cookie && "; "}${jar((await call("/", { headers: { cookie } })).cookies)}`;
+    const res = await call("/", { headers: { cookie } });
+    assert.equal(res.cookies.filter((c) => /Expires=Thu, 01 Jan 1970/.test(c)).length, 4);
   });
 
   test("logout ends the session here and at the login server", async () => {
@@ -226,7 +260,7 @@ describe("on this computer, with http://localhost", () => {
     const callback = await call(idp.approve(start.headers.location), { headers: { ...host, cookie: jar(start.cookies) } });
     assert.equal(callback.headers.location, "http://localhost:31337/");
     for (const cookie of [...start.cookies, ...callback.cookies]) {
-      assert.match(cookie, /^aperio_(login|session)=/);
+      assert.match(cookie, /^aperio_(login|session)/);
       assert.doesNotMatch(cookie, /; Secure/);
       assert.match(cookie, /; HttpOnly/);
     }

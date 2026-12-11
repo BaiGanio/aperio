@@ -29,6 +29,7 @@
 @import "styles/skills-panel.css";
 @import "styles/system-panel.css";
 @import "styles/lite.css";
+@import "styles/mobile.css";
 /* Mermaid responses keep their source available for copying/debugging while
    the rendered SVG remains readable inside narrow chat bubbles. */
 .mermaid-block {

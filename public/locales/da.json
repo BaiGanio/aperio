@@ -16,6 +16,7 @@
   "nav_theme_title":          "Tema",
   "nav_power_title":          "Strøm — genstart eller luk Aperio",
   "nav_power_restart":        "Genstart server",
+  "nav_power_signout":        "Log ud",
   "nav_power_quit":           "Luk Aperio",
   "power_quit_confirm":       "Luk Aperio? Serveren stopper, og denne fane holder op med at virke, indtil du starter den igen.",
   "power_quit_supervised":    "Aperio styres af en supervisor (Docker, PM2 eller systemd), som straks ville genstarte den. Stop den fra supervisoren i stedet.",

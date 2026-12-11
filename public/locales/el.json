@@ -16,6 +16,7 @@
   "nav_theme_title":          "Θέμα",
   "nav_power_title":          "Λειτουργία — επανεκκίνηση ή τερματισμός του Aperio",
   "nav_power_restart":        "Επανεκκίνηση διακομιστή",
+  "nav_power_signout":        "Αποσύνδεση",
   "nav_power_quit":           "Τερματισμός Aperio",
   "power_quit_confirm":       "Τερματισμός του Aperio; Ο διακομιστής θα σταματήσει και αυτή η καρτέλα δεν θα λειτουργεί μέχρι να τον ξεκινήσετε ξανά.",
   "power_quit_supervised":    "Το Aperio διαχειρίζεται επόπτης (Docker, PM2 ή systemd) που θα το επανεκκινούσε αμέσως. Σταματήστε το από τον επόπτη.",

@@ -16,6 +16,7 @@
   "nav_theme_title":          "téma",
   "nav_power_title":          "Napájení — restartovat nebo ukončit Aperio",
   "nav_power_restart":        "Restartovat server",
+  "nav_power_signout":        "Odhlásit se",
   "nav_power_quit":           "Ukončit Aperio",
   "power_quit_confirm":       "Ukončit Aperio? Server se zastaví a tato karta přestane fungovat, dokud jej znovu nespustíte.",
   "power_quit_supervised":    "Aperio je spravováno supervizorem (Docker, PM2 nebo systemd), který jej ihned restartuje. Zastavte jej přímo v supervizoru.",

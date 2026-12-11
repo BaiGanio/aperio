@@ -1,4 +1,8 @@
-# Stage 1: install production deps only
+FROM node:24-trixie-slim AS manifest
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN node -e 'const fs = require("fs"); for (const f of ["package.json", "package-lock.json"]) { const j = JSON.parse(fs.readFileSync(f)); j.version = "0.0.0"; delete j.scripts; if (j.packages) j.packages[""].version = "0.0.0"; fs.writeFileSync(f, JSON.stringify(j)); }'
+
 FROM node:24-trixie-slim AS deps
 WORKDIR /app
 
@@ -7,7 +11,7 @@ RUN apt-get update \
        python3 make g++ curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY package*.json ./
+COPY --from=manifest /app/ ./
 RUN npm ci --omit=dev
 # The ARM64 prebuilt better-sqlite3 binary can require a newer glibc than this
 # slim image provides. Remove it and compile directly against this image's libc.
@@ -33,7 +37,8 @@ COPY --chown=aperio:aperio . .
 # Keeping the engine and model cache below /app/var makes a recreated container
 # agree with the persisted bootstrap.lock instead of losing its local AI runtime.
 RUN mkdir -p var/home var/cache/transformers var/llamacpp var/models \
-    && chown -R aperio:aperio /app /app/var
+    && chown aperio:aperio /app \
+    && chown -R aperio:aperio /app/var
 
 # The first-run setup wizard creates .env, and lib/helpers/envFile.js writes it
 # to <install dir>/.env — here /app. The production Compose file and the k8s

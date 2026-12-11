@@ -16,6 +16,7 @@
   "nav_theme_title":          "Temat",
   "nav_power_title":          "Zasilanie — uruchom ponownie lub zamknij Aperio",
   "nav_power_restart":        "Uruchom serwer ponownie",
+  "nav_power_signout":        "Wyloguj się",
   "nav_power_quit":           "Zamknij Aperio",
   "power_quit_confirm":       "Zamknąć Aperio? Serwer zatrzyma się, a ta karta przestanie działać, dopóki nie uruchomisz go ponownie.",
   "power_quit_supervised":    "Aperio jest zarządzane przez nadzorcę (Docker, PM2 lub systemd), który natychmiast by je zrestartował. Zatrzymaj je z poziomu nadzorcy.",

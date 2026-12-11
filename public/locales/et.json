@@ -16,6 +16,7 @@
   "nav_theme_title":          "Teema",
   "nav_power_title":          "Toide — taaskäivita või sulge Aperio",
   "nav_power_restart":        "Taaskäivita server",
+  "nav_power_signout":        "Logi välja",
   "nav_power_quit":           "Sulge Aperio",
   "power_quit_confirm":       "Kas sulgeda Aperio? Server peatub ja see vaheleht ei tööta enne, kui selle uuesti käivitad.",
   "power_quit_supervised":    "Aperiot haldab supervisor (Docker, PM2 või systemd), mis taaskäivitaks selle kohe. Peata see hoopis supervisori kaudu.",

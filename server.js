@@ -6,6 +6,7 @@ import dotenv from "dotenv";
 
 import { createCrashBreaker } from "./lib/helpers/crashBreaker.js";
 import logger from "./lib/helpers/logger.js";
+import { rememberLaunchEnv } from "./lib/helpers/selfRestart.js";
 
 // ─── Global error guards ──────────────────────────────────────────────────────
 // Prevent a per-connection exception from crashing the whole server.
@@ -48,6 +49,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // (e.g. POSTGRES_PASSWORD=aperio_secret) and must never be treated as live
 // config — before setup we rely on process env + in-code defaults instead.
 const envPath = resolve(__dirname, ".env");
+rememberLaunchEnv();
 if (existsSync(envPath)) dotenv.config({ path: envPath });
 
 // ENV-01: .env must be owner-only. Self-heal on startup so API keys and

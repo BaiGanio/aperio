@@ -128,6 +128,7 @@ function loadApp() {
   });
   context.window = context;
   context.addEventListener = () => {};
+  context.matchMedia = () => ({ matches: false, addEventListener() {} });
   context.t = (key, params) => (params ? `${key}(${JSON.stringify(params)})` : key);
   context.connect = () => {};
   context.applyRoundtableAvailability = () => {};

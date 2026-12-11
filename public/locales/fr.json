@@ -16,6 +16,7 @@
   "nav_theme_title":          "Thème",
   "nav_power_title":          "Alimentation — redémarrer ou quitter Aperio",
   "nav_power_restart":        "Redémarrer le serveur",
+  "nav_power_signout":        "Se déconnecter",
   "nav_power_quit":           "Quitter Aperio",
   "power_quit_confirm":       "Quitter Aperio ? Le serveur s'arrêtera et cet onglet ne fonctionnera plus tant que vous ne l'aurez pas relancé.",
   "power_quit_supervised":    "Aperio est géré par un superviseur (Docker, PM2 ou systemd) qui le redémarrerait aussitôt. Arrêtez-le depuis le superviseur.",

@@ -2,7 +2,7 @@
 <html lang="en" class="csp-style-1">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="color-scheme" content="light dark" />
   <title>Aperio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -118,6 +118,10 @@
         <i class="bi bi-power"></i>
       </button>
       <div class="power-popover" id="powerPopover" role="menu">
+        <button type="button" class="power-option" id="powerSignOutBtn" role="menuitem" data-action="signOutAperio" hidden>
+          <i class="bi bi-box-arrow-right"></i>
+          <span data-i18n="nav_power_signout">Sign out</span>
+        </button>
         <button type="button" class="power-option" role="menuitem" data-action="requestRestartAperio">
           <i class="bi bi-arrow-repeat"></i>
           <span data-i18n="nav_power_restart">Restart server</span>

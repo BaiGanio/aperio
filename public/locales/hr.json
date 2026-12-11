@@ -16,6 +16,7 @@
   "nav_theme_title":          "Tema",
   "nav_power_title":          "Napajanje — ponovno pokreni ili zatvori Aperio",
   "nav_power_restart":        "Ponovno pokreni poslužitelj",
+  "nav_power_signout":        "Odjava",
   "nav_power_quit":           "Zatvori Aperio",
   "power_quit_confirm":       "Zatvoriti Aperio? Poslužitelj će se zaustaviti i ova kartica neće raditi dok ga ponovno ne pokrenete.",
   "power_quit_supervised":    "Aperiom upravlja supervizor (Docker, PM2 ili systemd) koji bi ga odmah ponovno pokrenuo. Zaustavite ga iz supervizora.",

@@ -51,6 +51,8 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## UX
 
+- 2026-12-11 `lsof -ti tcp:<port>` also lists programs connected to the port, such as the browser, and `killPids` then kills them. Add `-sTCP:LISTEN` (`lib/helpers/ensurePort.js`).
+- 2026-12-11 Escape opens the Settings panel when it was never opened before: `panel().style.display` is empty, not `"none"` (`public/scripts/settings-panel.js:175`).
 - 2026-12-04 Two separate controls: "model thinks" (`LLAMACPP_THINKING`) and "show thinking" (display only). Today users read the reasoning button as the first. Needs a standalone UI preview first.
 - 2026-10-24 Terminal event output (`lib/emitters/cliEmitter.js`, `lib/terminal/confirm.js`) is English only. Plumb `resolveStrings(lang)` in.
 - 2026-10-22 `saveAll()` PUTs in `public/scripts/settings-overlay.js` have no timeout. A wedged server leaves the save button spinning. Use the same `AbortController` shape as `load()`.
@@ -61,7 +63,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Platform
 
-- 2026-12-11 Login (#633) has no "Sign out" button in the UI, only the address `/auth/logout`. Needs a standalone UI preview first.
 - 2026-12-11 The login is not in `SECURITY.md`, `FEATURES.md` and `k8s/k3s-instructions.md` ("Network access" still says LAN only, no login).
 - 2026-12-11 Local Aperio runs on port 31337 (`npm run start:local`), but the dev Keycloak realm and `docs/briefs/accounts.md` know only `http://localhost:3000`. Ask the platform to add `http://localhost:31337/auth/callback`; until then a dev-realm reset loses it.
 - 2026-12-11 BGAPI calls `/api/vision/extract` and `/api/documents/resolve`, but Aperio has no such routes.

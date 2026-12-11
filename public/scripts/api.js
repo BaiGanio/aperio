@@ -41,8 +41,11 @@ fetch('/api/version')
   document.addEventListener('click', (e) => { if (!menu.contains(e.target)) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
-  // Under a supervisor (Docker/PM2/systemd) a quit is relaunched immediately —
-  // disable the option and say why instead of pretending to stop.
+  fetch('/api/config/client')
+    .then(r => r.json())
+    .then(({ login }) => { document.getElementById('powerSignOutBtn').hidden = !login; })
+    .catch(() => {});
+
   fetch('/api/restart/capability')
     .then(r => r.json())
     .then(({ supervised }) => {
@@ -54,6 +57,8 @@ fetch('/api/version')
     })
     .catch(() => {});
 })();
+
+window.signOutAperio = () => window.location.assign('/auth/logout');
 
 // "Quit Aperio" — stop the server (and vendored llama.cpp) right now.
 window.quitAperio = async function quitAperio() {

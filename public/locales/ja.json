@@ -16,6 +16,7 @@
     "nav_theme_title":          "テーマ",
     "nav_power_title":          "電源 — Aperio を再起動または終了",
     "nav_power_restart":        "サーバーを再起動",
+    "nav_power_signout":        "サインアウト",
     "nav_power_quit":           "Aperio を終了",
     "power_quit_confirm":       "Aperio を終了しますか？ サーバーが停止し、再起動するまでこのタブは使用できなくなります。",
     "power_quit_supervised":    "Aperio は Supervisor（Docker、PM2、systemd）で管理されています。すぐに再起動されます。Supervisor から停止してください。",

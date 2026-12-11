@@ -14,9 +14,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
   a page, a file, the API or the WebSocket. Only people with the client role in `APERIO_OIDC_ROLE` (default
   `aperio-user`) get in. Default `off`: a local install has no login. With `on`, Aperio does not start when an
   `APERIO_OIDC_*` setting is missing or `APERIO_PUBLIC_URL` is not `https://` (`http://` works only for `localhost`). `APERIO_AUTH_TOKEN` still works for
-  machine clients. Sign out at `/auth/logout`. The k3s files in `k8s/` turn it on for `https://aperio.live`.
+  machine clients. Sign out is in the power menu. The k3s files in `k8s/` turn it on for `https://aperio.live`.
+- Phone layout: on a narrow screen the chat fills the page, the sidebar slides in, and every panel fits. Desktop is
+  unchanged.
 
 ### Changed
+- Docker image: the libraries are packed once, not twice, and the deploy build reuses them while they do not change.
+  A deploy that changes only app code downloads about 30 MB, not about 900 MB.
 - Token guess (#631): the `chars / 3` guess now corrects itself. After each reply, llama.cpp, DeepSeek, Anthropic
   and Gemini send the real input token count. Each conversation keeps one ratio (real ÷ guess, moving average,
   0.5–1.5) and later guesses use it: tool-result caps, offload, history trim and the token numbers on tool cards and
@@ -46,6 +50,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
   advisory GHSA-2756-j7rr-9464. The two expired `image-size` exceptions are gone from `scripts/npm-audit-gate.js`.
 
 ### Fixed
+- The "Restart server" button reads `.env` again. Before, the new process kept the old values, so a changed login switch
+  had no effect.
+- Sign-in on a phone: two pages that start a login at the same time no longer break each other, and a failed sign-in
+  starts again by itself once.
 - wiki search (SQLite): a semantic hit now scores its cosine similarity, the same number Postgres gives. Before, a
   0.9 match showed as 0.55. Every vector is made unit length before SQLite stores it or searches with it, so the
   nearest-neighbour order is the cosine order. No migration: existing vectors are already unit length.

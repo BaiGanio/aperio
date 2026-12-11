@@ -16,6 +16,7 @@
   "nav_theme_title":          "Thema",
   "nav_power_title":          "Power — Aperio neu starten oder beenden",
   "nav_power_restart":        "Server neu starten",
+  "nav_power_signout":        "Abmelden",
   "nav_power_quit":           "Aperio beenden",
   "power_quit_confirm":       "Aperio beenden? Der Server stoppt und dieser Tab funktioniert erst wieder, wenn Sie ihn neu starten.",
   "power_quit_supervised":    "Aperio wird von einem Supervisor (Docker, PM2 oder systemd) verwaltet, der es sofort neu starten würde. Stoppen Sie es stattdessen über den Supervisor.",

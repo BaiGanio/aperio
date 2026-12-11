@@ -21,7 +21,9 @@ document.addEventListener("aperio:lang-changed", () => {
 // ── Sidebar toggle ───────────────────────────────────────────
 const appEl = document.querySelector(".app");
 const sidebarToggleBtn = document.getElementById("sidebarToggle");
-let sidebarOpen = localStorage.getItem("aperio-sidebar") !== "closed";
+const phoneScreen = window.matchMedia("(max-width: 760px)");
+const storedSidebarOpen = () => !phoneScreen.matches && localStorage.getItem("aperio-sidebar") !== "closed";
+let sidebarOpen = storedSidebarOpen();
 
 function applySidebar() {
   appEl.classList.toggle("sidebar-collapsed", !sidebarOpen);
@@ -29,8 +31,36 @@ function applySidebar() {
   sidebarToggleBtn.querySelector("i").className = sidebarOpen
     ? "bi bi-layout-sidebar"
     : "bi bi-layout-sidebar-reverse";
-  localStorage.setItem("aperio-sidebar", sidebarOpen ? "open" : "closed");
+  if (!phoneScreen.matches) localStorage.setItem("aperio-sidebar", sidebarOpen ? "open" : "closed");
 }
+
+function closePhoneSidebar() {
+  if (!phoneScreen.matches || !sidebarOpen) return;
+  sidebarOpen = false;
+  applySidebar();
+}
+
+function placeThemeSwitchers() {
+  const themeSwitchers = document.querySelectorAll(".theme-switcher");
+  if (phoneScreen.matches) document.querySelector(".sidebar-footer").prepend(...themeSwitchers);
+  else document.getElementById("powerMenu").before(...themeSwitchers);
+}
+
+phoneScreen.addEventListener("change", () => {
+  sidebarOpen = storedSidebarOpen();
+  applySidebar();
+  placeThemeSwitchers();
+});
+
+appEl.addEventListener("click", (event) => {
+  if (event.target === appEl) closePhoneSidebar();
+});
+
+document.getElementById("sidebarNav").addEventListener("click", (event) => {
+  if (event.target.closest("[data-action]")) closePhoneSidebar();
+});
+
+if (phoneScreen.matches) placeThemeSwitchers();
 
 sidebarToggleBtn.addEventListener("click", () => {
   sidebarOpen = !sidebarOpen;

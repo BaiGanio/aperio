@@ -16,6 +16,7 @@
   "nav_theme_title":          "tema",
   "nav_power_title":          "Maitinimas — paleisti iš naujo arba išjungti Aperio",
   "nav_power_restart":        "Paleisti serverį iš naujo",
+  "nav_power_signout":        "Atsijungti",
   "nav_power_quit":           "Išjungti Aperio",
   "power_quit_confirm":       "Išjungti Aperio? Serveris sustos ir ši kortelė neveiks, kol vėl jo nepaleisite.",
   "power_quit_supervised":    "Aperio valdo prižiūrėtojas (Docker, PM2 arba systemd), kuris jį iškart paleistų iš naujo. Sustabdykite jį per prižiūrėtoją.",

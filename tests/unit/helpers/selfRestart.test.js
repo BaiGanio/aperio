@@ -1,7 +1,7 @@
 // tests/lib/helpers/selfRestart.test.js
 import { describe, test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { isSupervised } from "../../../lib/helpers/selfRestart.js";
+import { isSupervised, rememberLaunchEnv, replacementEnv } from "../../../lib/helpers/selfRestart.js";
 
 // Snapshot the env vars isSupervised() reads, so each test starts clean.
 const KEYS = ["APERIO_SUPERVISED", "KUBERNETES_SERVICE_HOST", "pm_id", "INVOCATION_ID"];
@@ -29,6 +29,20 @@ describe("isSupervised — explicit override wins", () => {
     process.env.pm_id = "3";
     process.env.KUBERNETES_SERVICE_HOST = "10.0.0.1";
     assert.equal(isSupervised(), false);
+  });
+});
+
+describe("a restart reads .env again", () => {
+  test("the new process gets the launch environment, not values loaded from .env later", (t) => {
+    t.after(() => { delete process.env.TEST_FROM_SHELL; delete process.env.TEST_FROM_DOTENV; });
+    process.env.TEST_FROM_SHELL = "shell";
+    rememberLaunchEnv();
+    process.env.TEST_FROM_SHELL = "changed while running";
+    process.env.TEST_FROM_DOTENV = "off";
+    const env = replacementEnv();
+    assert.equal(env.TEST_FROM_SHELL, "shell");
+    assert.equal("TEST_FROM_DOTENV" in env, false);
+    assert.equal(env.APERIO_RESTART, "1");
   });
 });
 

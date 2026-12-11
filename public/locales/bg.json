@@ -16,6 +16,7 @@
   "nav_theme_title":          "Тема",
   "nav_power_title":          "Захранване — рестартирайте или спрете Aperio",
   "nav_power_restart":        "Рестартирай сървъра",
+  "nav_power_signout":        "Изход",
   "nav_power_quit":           "Спри Aperio",
   "power_quit_confirm":       "Да спрем ли Aperio? Сървърът ще спре и този раздел няма да работи, докато не го стартирате отново.",
   "power_quit_supervised":    "Aperio се управлява от супервайзор (Docker, PM2 или systemd), който веднага ще го рестартира. Спрете го от супервайзора.",

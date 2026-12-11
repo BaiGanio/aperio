@@ -16,6 +16,7 @@
   "nav_theme_title":          "Thema",
   "nav_power_title":          "Aan/uit — Aperio herstarten of afsluiten",
   "nav_power_restart":        "Server herstarten",
+  "nav_power_signout":        "Uitloggen",
   "nav_power_quit":           "Aperio afsluiten",
   "power_quit_confirm":       "Aperio afsluiten? De server stopt en dit tabblad werkt pas weer als je hem opnieuw start.",
   "power_quit_supervised":    "Aperio wordt beheerd door een supervisor (Docker, PM2 of systemd) die het direct opnieuw zou starten. Stop het via de supervisor.",

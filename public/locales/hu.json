@@ -16,6 +16,7 @@
   "nav_theme_title":          "téma",
   "nav_power_title":          "Bekapcsológomb — Aperio újraindítása vagy leállítása",
   "nav_power_restart":        "Szerver újraindítása",
+  "nav_power_signout":        "Kijelentkezés",
   "nav_power_quit":           "Aperio leállítása",
   "power_quit_confirm":       "Leállítod az Aperiót? A szerver leáll, és ez a lap nem fog működni, amíg újra el nem indítod.",
   "power_quit_supervised":    "Az Aperiót felügyelő (Docker, PM2 vagy systemd) kezeli, amely azonnal újraindítaná. Állítsd le a felügyelőből.",

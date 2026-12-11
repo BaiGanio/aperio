@@ -16,6 +16,7 @@
   "nav_theme_title":          "Tema",
   "nav_power_title":          "Ström — starta om eller stäng Aperio",
   "nav_power_restart":        "Starta om servern",
+  "nav_power_signout":        "Logga ut",
   "nav_power_quit":           "Stäng Aperio",
   "power_quit_confirm":       "Stänga Aperio? Servern stoppas och den här fliken slutar fungera tills du startar den igen.",
   "power_quit_supervised":    "Aperio hanteras av en övervakare (Docker, PM2 eller systemd) som skulle starta om det direkt. Stoppa det via övervakaren i stället.",

@@ -16,6 +16,7 @@
     "nav_theme_title":          "主题",
     "nav_power_title":          "电源 — 重启或退出 Aperio",
     "nav_power_restart":        "重启服务器",
+    "nav_power_signout":        "退出登录",
     "nav_power_quit":           "退出 Aperio",
     "power_quit_confirm":       "退出 Aperio？服务器将停止运行，此标签页将无法使用，直到您重新启动。",
     "power_quit_supervised":    "Aperio 由监管程序（Docker、PM2 或 systemd）管理，它将立即重新启动。请通过监管程序停止。",

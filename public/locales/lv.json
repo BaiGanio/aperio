@@ -16,6 +16,7 @@
   "nav_theme_title":          "Tēma",
   "nav_power_title":          "Barošana — restartēt vai izslēgt Aperio",
   "nav_power_restart":        "Restartēt serveri",
+  "nav_power_signout":        "Izrakstīties",
   "nav_power_quit":           "Izslēgt Aperio",
   "power_quit_confirm":       "Izslēgt Aperio? Serveris apstāsies, un šī cilne nedarbosies, līdz to atkal palaidīsiet.",
   "power_quit_supervised":    "Aperio pārvalda uzraugs (Docker, PM2 vai systemd), kas to nekavējoties restartētu. Apturiet to no uzrauga.",

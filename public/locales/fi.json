@@ -16,6 +16,7 @@
   "nav_theme_title":          "Teema",
   "nav_power_title":          "Virta — käynnistä uudelleen tai sulje Aperio",
   "nav_power_restart":        "Käynnistä palvelin uudelleen",
+  "nav_power_signout":        "Kirjaudu ulos",
   "nav_power_quit":           "Sulje Aperio",
   "power_quit_confirm":       "Suljetaanko Aperio? Palvelin pysähtyy eikä tämä välilehti toimi, ennen kuin käynnistät sen uudelleen.",
   "power_quit_supervised":    "Aperiota hallinnoi valvoja (Docker, PM2 tai systemd), joka käynnistäisi sen heti uudelleen. Pysäytä se valvojan kautta.",
