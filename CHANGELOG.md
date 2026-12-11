@@ -19,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
   unchanged.
 
 ### Changed
+- Automatic deploy to the Pi: after a green build, `(cd) K3s Deploy` calls a signed webhook on the Pi. The Pi downloads
+  the new image first and then restarts Aperio. `k8s/install-webhook.sh` sets up the Pi side.
 - Docker image: the libraries are packed once, not twice, and the deploy build reuses them while they do not change.
   A deploy that changes only app code downloads about 30 MB, not about 900 MB.
 - Token guess (#631): the `chars / 3` guess now corrects itself. After each reply, llama.cpp, DeepSeek, Anthropic

@@ -5,23 +5,12 @@
 # run, so a red test run never publishes `:latest`. Builds the Aperio
 # Docker image natively on GitHub's ARM64 runner (ubuntu-24.04-arm — no QEMU
 # emulation, the same runner the install-matrix test job uses), pushes it to
-# ghcr.io, then (once the webhook step below is re-enabled) sends a webhook to
-# the Raspberry Pi k3s cluster so it pulls the new image and rolls out.
+# ghcr.io, then calls the webhook on the Pi, which downloads it and restarts Aperio.
 #
-# Prerequisites (set these in GitHub → Settings → Secrets and variables → Actions):
-#   APERIO_PI_WEBHOOK_URL   — e.g. https://aperio-webhook.your-pi.ts.net:9001
-#   APERIO_PI_WEBHOOK_SECRET  — HMAC secret, same as in aperio-webhook.conf on the Pi
-#
-# The image is pushed to ghcr.io/<repo-owner>/aperio. The repository is public
-# so the image is public too — no imagePullSecrets needed on the Pi for pulls.
-# For private repos, add imagePullSecrets to the k8s Deployment.
-#
-# Pi-side setup:
-#   1. sudo apt install -y webhook
-#   2. Copy aperio-webhook.conf  → /etc/webhook.d/aperio.conf
-#   3. Copy aperio-webhook.service  → /etc/systemd/system/
-#   4. systemctl daemon-reload && systemctl enable --now aperio-webhook
-#   See k8s/aperio-webhook.service for details.
+# The webhook needs two secrets (GitHub → Settings → Secrets and variables → Actions):
+#   APERIO_PI_WEBHOOK_URL     — https://hook.baiganio.io/hooks/aperio-deploy
+#   APERIO_PI_WEBHOOK_SECRET  — printed by k8s/install-webhook.sh on the Pi
+# Without them the image is still built, and the Pi is not told.
 
 name: (cd) K3s Deploy
 
@@ -129,35 +118,19 @@ jobs:
             ghcr.io/${{ env.REGISTRY_OWNER }}/aperio:latest
             ghcr.io/${{ env.REGISTRY_OWNER }}/aperio:${{ env.IMAGE_SHA }}
 
-      # ── Notify Pi to pull new image and roll out ────────────────
-      # - name: Notify Pi — trigger deploy webhook
-      #   env:
-      #     WEBHOOK_URL: ${{ secrets.APERIO_PI_WEBHOOK_URL }}
-      #     WEBHOOK_SECRET: ${{ secrets.APERIO_PI_WEBHOOK_SECRET }}
-      #     COMMIT_SHA: ${{ github.sha }}
-      #     COMMIT_MSG: ${{ github.event.head_commit.message || 'manual dispatch' }}
-      #   run: |
-      #     if [ -z "$WEBHOOK_URL" ]; then
-      #       echo "::warning::APERIO_PI_WEBHOOK_URL not set — skipping webhook"
-      #       exit 0
-      #     fi
-      #     if [ -z "$WEBHOOK_SECRET" ]; then
-      #       echo "::error::APERIO_PI_WEBHOOK_SECRET not set"
-      #       exit 1
-      #     fi
-
-      #     PAYLOAD='{"ref":"${{ github.event.inputs.branch || github.ref_name }}","sha":"${COMMIT_SHA:0:8}","message":"${COMMIT_MSG}"}'
-      #     SIGNATURE=$(echo -n "$PAYLOAD" | openssl sha256 -hmac "$WEBHOOK_SECRET" | awk '{print $2}')
-
-      #     echo "→ Notifying $WEBHOOK_URL"
-      #     HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-      #       -X POST "$WEBHOOK_URL" \
-      #       -H "Content-Type: application/json" \
-      #       -H "X-Hub-Signature-256: sha256=$SIGNATURE" \
-      #       -d "$PAYLOAD")
-
-      #     if [ "$HTTP_CODE" = "200" ] || [ "$HTTP_CODE" = "204" ]; then
-      #       echo "✅ Webhook accepted (HTTP $HTTP_CODE)"
-      #     else
-      #       echo "::warning::Webhook returned HTTP $HTTP_CODE — check Pi webhook logs"
-      #     fi
+      - name: Tell the Pi to deploy
+        env:
+          WEBHOOK_URL: ${{ secrets.APERIO_PI_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.APERIO_PI_WEBHOOK_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WEBHOOK_URL" ] || [ -z "$WEBHOOK_SECRET" ]; then
+            echo "::warning::The webhook secrets are not set, so the Pi was not told."
+            exit 0
+          fi
+          payload=$(jq -nc --arg sha "$IMAGE_SHA" '{sha: $sha}')
+          signature=$(printf '%s' "$payload" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | awk '{print $NF}')
+          curl --fail-with-body -sS --max-time 30 --retry 3 --retry-all-errors \
+            -H "Content-Type: application/json" \
+            -H "X-Hub-Signature-256: sha256=$signature" \
+            -d "$payload" "$WEBHOOK_URL"
