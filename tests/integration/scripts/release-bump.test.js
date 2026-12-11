@@ -35,6 +35,19 @@ const parseOutput = (stdout) =>
       }),
   );
 
+describe("release workflow: a push during a release leaves no orphan tag", () => {
+  const workflow = readFileSync(join(ROOT, ".github/workflows/cd.release.yml"), "utf8");
+
+  test("the tag and the branch are pushed together or not at all", () => {
+    assert.match(workflow, /git push --atomic origin "v\$NEW_V" "HEAD:refs\/heads\/\$RELEASE_BRANCH"/);
+    assert.doesNotMatch(workflow, /git push origin "v\$NEW_V"/);
+  });
+
+  test("a commit that is no longer the newest one makes no release", () => {
+    assert.match(workflow, /git ls-remote origin "refs\/heads\/\$RELEASE_BRANCH"/);
+  });
+});
+
 describe("release-bump: the four plan cases", () => {
   // The exact lists named in the plan's T0.3.
   const cases = [

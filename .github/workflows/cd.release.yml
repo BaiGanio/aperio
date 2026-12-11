@@ -162,6 +162,13 @@ jobs:
         if: steps.mode.outputs.mode == 'bump'
         run: |
           set -euo pipefail
+          NEWEST=$(git ls-remote origin "refs/heads/$RELEASE_BRANCH" | cut -f1)
+          if [ "$NEWEST" != "$(git rev-parse HEAD)" ]; then
+            echo "::notice::$RELEASE_BRANCH has newer commits. Their own run makes the release."
+            echo "bump=skip" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           LAST_TAG=$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
           if [ -n "$LAST_TAG" ]; then
             RANGE="$LAST_TAG..HEAD"
@@ -274,11 +281,8 @@ jobs:
           echo "→ creating tag v$NEW_V..."
           git tag "v$NEW_V"
 
-          echo "→ pushing tag..."
-          git push origin "v$NEW_V"
-
-          echo "→ pushing branch..."
-          git push origin HEAD:${{ env.RELEASE_BRANCH }}
+          echo "→ pushing tag and branch together..."
+          git push --atomic origin "v$NEW_V" "HEAD:refs/heads/$RELEASE_BRANCH"
 
           echo "→ verifying tag exists on remote..."
           git ls-remote --tags origin "refs/tags/v$NEW_V"

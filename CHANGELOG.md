@@ -52,6 +52,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
   advisory GHSA-2756-j7rr-9464. The two expired `image-size` exceptions are gone from `scripts/npm-audit-gate.js`.
 
 ### Fixed
+- Release workflow: a push to `master` during a release no longer leaves a tag without a release. The tag and the branch
+  are pushed together, and only the newest commit makes a release.
 - The "Restart server" button reads `.env` again. Before, the new process kept the old values, so a changed login switch
   had no effect.
 - Sign-in on a phone: two pages that start a login at the same time no longer break each other, and a failed sign-in
