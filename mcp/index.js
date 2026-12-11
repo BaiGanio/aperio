@@ -12,6 +12,7 @@ import { createEmbeddingQueue } from "../lib/helpers/embedding-queue.js";
 import packageJson from "../package.json" with { type: "json" };
 import logger from "../lib/helpers/logger.js";
 import { configOn } from "../lib/config.js";
+import { refreshAllowedFoldersBeforeTools } from "./allowed-folders.js";
 
 // Tool Registrations are dynamically imported inside startServer(), AFTER DB
 // Settings are hydrated into process.env — several tool modules read
@@ -83,30 +84,13 @@ export async function startServer(opts = {}) {
     throw new Error("Store failed");
   }
 
-  // Resolve DB-backed Settings into process.env BEFORE importing any tool
-  // module below — this must run first, not inside createContext, because
-  // several tool modules read process.env into module-level constants at
-  // static-import time (mcp/tools/shell.js's SHELL_ENABLED and
-  // MAX_OUTPUT_BYTES; mcp/tools/image.js's LLAMACPP_* config), which freezes
-  // before any function in this file would otherwise run. A standalone
-  // `npm run mcp` deployment has no earlier hydration point — unlike the HTTP
-  // server, which runs hydrateRuntime() in the parent process before spawning
-  // this as a child with an already-resolved env (lib/agent/mcp-connect.js).
-  // Without this, DB Settings disabling the shell tool would have no effect:
-  // the tool stays live on whatever raw .env/default said at import time.
   const { applyConfigToEnv } = await import("../lib/config-resolver.js");
   await applyConfigToEnv(store);
 
-  // 1. Create the service context
   const ctx = await createContext(store, opts);
 
-  // 2. Initialize the MCP Server
   const server = new McpServer({ name: packageJson.name, version: packageJson.version });
 
-  // 3. Register tools — dynamically imported only now, after the hydration
-  // above, so their import-time env reads see the resolved configuration.
-  // Note: registrees like 'registerFiles' import path validation
-  // directly from '../lib/routes/paths.js' instead of getting it from ctx.
   const [
     { register: registerMemory },
     { register: registerSelfMemory },
@@ -143,6 +127,8 @@ export async function startServer(opts = {}) {
     import("../lib/handlers/memory/memoryHandlers.js"),
   ]);
 
+  refreshAllowedFoldersBeforeTools(server, store);
+
   registerMemory(server, ctx);
   registerSelfMemory(server, ctx);
   registerSelfWiki(server, ctx);
@@ -158,21 +144,6 @@ export async function startServer(opts = {}) {
   registerDatabase(server, ctx);
   registerExtraction(server, ctx);
 
-  // Control channel for the main server process to invalidate docgraph's
-  // session-scoped doc_batch dedup cache (lib/docgraph/retrieval.js's
-  // sessionReadFacts) inside THIS child. Deliberately NOT registered as an
-  // MCP tool: every tool a McpServer registers is discoverable via
-  // tools/list() by any connected client — including a subscription
-  // provider's own MCP client (Codex spawns and talks to its own separate
-  // instance of this same mcp/index.js directly; runClaudeCodeLoop builds
-  // its tool list from the full mcpTools catalog, not the per-turn profile-
-  // filtered subset) — so a tool named e.g. "docgraph_clear_session_cache"
-  // would be a real, model-callable tool regardless of what
-  // lib/agent/tool-profiles.js says (llamacpp-multiturn-latency.md Step 3
-  // review, round 5, P2). A custom JSON-RPC method on the low-level Server,
-  // outside the Tools capability entirely, is invisible to tools/list() for
-  // every client — see lib/agent/index.js's clearDocSessionCache(), the only
-  // caller, which uses the SDK's generic Protocol#request() to reach it.
   const ClearDocSessionCacheRequestSchema = RequestSchema.extend({
     method: z.literal("aperio/clearDocSessionCache"),
     params: z.object({ sessionId: z.string() }).passthrough(),
@@ -182,31 +153,6 @@ export async function startServer(opts = {}) {
     return { ok: true };
   });
 
-  // Private redaction-map side channel for Privacy Shield's redact mode
-  // (issue #531, review round 2). recallHandler hands the actual «LABEL_N» →
-  // original PII map to takeRedactionMap()'s in-process store, keyed by a
-  // one-time correlation id, and returns only that id in its public
-  // CallToolResult — the same "custom method outside the Tools capability"
-  // technique as aperio/clearDocSessionCache above. But invisibility from
-  // tools/list() only hides discovery, it is not authorization: any peer
-  // holding this exact stdio connection can still send the raw JSON-RPC
-  // request by name. For a standalone deployment (`npm run mcp`, no
-  // lib/agent/mcp-connect.js spawner in front) that peer IS the external
-  // client itself — e.g. Claude Desktop or Cursor, exactly who redact mode
-  // exists to keep this PII from — so without a further check that client
-  // could redeem its own correlation id and read back every email/phone/
-  // card/IBAN the visible text withheld (review round 6, P1).
-  //
-  // A shared secret closes that gap: lib/agent/mcp-connect.js's connectMcp()
-  // mints one per spawn and passes it via APERIO_MCP_AUTH_TOKEN — known only
-  // to that exact parent/child pair. Codex's separately-spawned child
-  // (lib/agent/providers/codex.js) deliberately never receives it: Codex must
-  // be able to WRITE a map via recall/self_recall but never redeem one
-  // itself. A request whose token doesn't match this process's own copy —
-  // including every request when no spawner set one at all — is treated
-  // exactly like an unknown/expired id: an empty map, with nothing in the
-  // response that would let a guessing attacker tell "wrong token" apart
-  // from "wrong id".
   const MCP_AUTH_TOKEN = process.env.APERIO_MCP_AUTH_TOKEN || null;
   function isAuthorizedForRedactionMap(token) {
     if (!MCP_AUTH_TOKEN || typeof token !== "string") return false;
@@ -226,7 +172,6 @@ export async function startServer(opts = {}) {
     return { redactionMap: takeRedactionMap(request.params.correlationId) ?? {} };
   });
 
-  // 4. Connect transport
   const transport = opts.transport || new StdioServerTransport();
   await server.connect(transport);  
   

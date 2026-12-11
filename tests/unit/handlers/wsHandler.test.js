@@ -933,6 +933,20 @@ describe("message type: set_paths", () => {
     assert.ok(Array.isArray(updated[0].paths), "payload carries a paths array");
   });
 
+  test("a folder saved in Settings is in the next chat's instructions, without a page reload", async (t) => {
+    const ws = makeWs(t);
+    let extraSystem = "";
+    makeHandler({
+      runAgentLoop: async (_messages, _emitter, opts) => { extraSystem = opts.extraSystem; return ""; },
+    })(ws);
+
+    await ws.emit({ type: "set_paths", paths: ["/tmp/aperio-librarian"] });
+    await ws.emit({ type: "chat", text: "hello", turnId: "t1" });
+
+    assert.match(extraSystem, /aperio-librarian`/);
+    await ws.emit({ type: "set_paths", paths: [] });
+  });
+
   test("is refused with bad_field when paths is not an array", async (t) => {
     const ws = makeWs(t);
     makeHandler()(ws);
