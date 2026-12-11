@@ -7,7 +7,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: aperio
 data:
-  LLAMACPP_THREADS: "3"
+  LLAMACPP_THREADS: "4"
   LLAMACPP_THINKING: "off"
   # Always-on server: never stop when the last browser tab closes.
   IDLE_SHUTDOWN: "off"
