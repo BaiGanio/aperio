@@ -10,6 +10,7 @@ metadata:
 data:
   AI_PROVIDER: "deepseek"
   DEEPSEEK_MODEL: "deepseek-flash"
+  DEEPSEEK_CTX: "128000"
   LLAMACPP_MODEL: "unsloth/Qwen3-1.7B-GGUF:UD-Q4_K_XL"
   LLAMACPP_SERVE_CTX: "16384"
   LLAMACPP_CTX: "16384"

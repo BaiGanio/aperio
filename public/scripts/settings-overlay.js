@@ -32,7 +32,7 @@
   // Provider reveal: only the chosen provider's key/model rows are shown.
   const PROVIDER_FIELDS = {
     anthropic:     ["ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"],
-    deepseek:      ["DEEPSEEK_API_KEY", "DEEPSEEK_MODEL"],
+    deepseek:      ["DEEPSEEK_API_KEY", "DEEPSEEK_MODEL", "DEEPSEEK_CTX"],
     gemini:        ["GEMINI_API_KEY", "GEMINI_MODEL"],
     "claude-code": ["CLAUDE_CODE_OAUTH_TOKEN"],
     codex:         ["CODEX_MODEL", "CODEX_API_KEY", "CODEX_SANDBOX", "CODEX_APPROVAL_POLICY"],

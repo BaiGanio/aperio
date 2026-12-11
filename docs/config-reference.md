@@ -48,6 +48,12 @@ DeepSeek — platform.deepseek.com
 
 text · tier 1 (Settings UI, restart to apply) · default: `deepseek-v4-flash`
 
+#### `DEEPSEEK_CTX`
+
+number · tier 1 (Settings UI, restart to apply) · default: `128000` · advanced
+
+Context window (tokens) for DeepSeek: how much of a chat Aperio sends before it drops the oldest turns. From 16384 to 1000000; any other number uses the default. A bigger window remembers more of a long chat and costs more per message. Restart to apply.
+
 #### `GEMINI_API_KEY`
 
 secret · tier 1 (Settings UI, restart to apply) · default: *(unset)*

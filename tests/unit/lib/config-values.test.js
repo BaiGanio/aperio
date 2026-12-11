@@ -105,6 +105,28 @@ describe("config values", () => {
     assert.equal(resolveProvider().model, "deepseek-v4-flash");
   });
 
+  for (const [value, expected] of [
+    [undefined, 128_000],
+    ["256000", 256_000],
+    ["16384", 16_384],
+    ["1000000", 1_000_000],
+    ["128", 128_000],
+    ["1000001", 128_000],
+    ["lots", 128_000],
+  ]) {
+    test(`resolveProvider: DEEPSEEK_CTX=${value} gives a ${expected}-token window`, () => {
+      setEnv("AI_PROVIDER", "deepseek");
+      setEnv("DEEPSEEK_CTX", value);
+      assert.equal(resolveProvider().contextWindow, expected);
+    });
+  }
+
+  test("resolveProvider: DEEPSEEK_CTX leaves the other providers alone", () => {
+    setEnv("DEEPSEEK_CTX", "256000");
+    assert.equal(resolveProvider({ name: "gemini" }).contextWindow, 1_000_000);
+    assert.equal(resolveProvider({ name: "codex" }).contextWindow, 200_000);
+  });
+
   test("resolveProvider: cloud models default from the registry", () => {
     for (const [name, key] of [["anthropic", "ANTHROPIC_MODEL"], ["gemini", "GEMINI_MODEL"], ["codex", "CODEX_MODEL"]]) {
       setEnv("AI_PROVIDER", name);
