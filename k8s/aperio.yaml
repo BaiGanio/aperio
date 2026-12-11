@@ -35,10 +35,8 @@ metadata:
     app.kubernetes.io/part-of: aperio
 spec:
   replicas: 1
-  # Recreate, not RollingUpdate: a rolling update starts the new pod before the
-  # old one stops, and two pods that each request 4Gi do not fit on the 8 GB
-  # Pi — the new pod sits Pending forever while the old one never goes away.
-  # One pod also owns the ReadWriteOnce /app/var volume and the model cache.
+  # Recreate, not RollingUpdate: one pod owns the /app/var volume. The document
+  # extraction lock in lib/db-connect/file-lock.js cannot see a second pod's processes.
   strategy:
     type: Recreate
   selector:
@@ -152,7 +150,7 @@ spec:
           # llama.cpp completely.)
           resources:
             requests:
-              memory: "4Gi"
+              memory: "1Gi"
               cpu: "1000m"
             limits:
               memory: "5.5Gi"
