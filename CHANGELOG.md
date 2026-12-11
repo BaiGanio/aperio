@@ -24,6 +24,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   unchanged.
 
 ### Changed
+- CI: the audit checks (`ci.audit.yml`) run again on every push to `master` and every pull request. They were manual.
 - k3s: Aperio may use all 4 cores of the Pi (it was 3). `k8s/deploy.sh` now always restarts Aperio.
 - Automatic deploy to the Pi: after a green `(cd) K3s Deploy`, GitHub's webhook calls the Pi. The Pi downloads
   the new image first and then restarts Aperio. `k8s/install-webhook.sh` sets up the Pi side.

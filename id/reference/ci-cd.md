@@ -23,19 +23,17 @@ GitHub Actions workflows in `.github/workflows/`:
   `coverage-tests` job instead (so the Pages site stays fresh even when this
   workflow doesn't fire).
 - `ci.audit.yml` — the continuous-audit gates (`audit/tests`, T1–T9 of
-  `aperio-continuous-audit-tests.md`). **`workflow_dispatch` only since S0.1
-  (2026-10-22)** — it no longer runs on a push or a pull request. The gates
-  assert against the real current source (`config-contract` reads
-  `lib/config.js`, `registry-contract` calls the real `mcp/tools/*.js`
-  `register()` functions, `provider-contract` reads the provider loops), so a
-  change anywhere in `lib/`, `mcp/` or `db/` can turn them red. That is what
-  they exist to catch, which is why they were never path-filtered — but it also
-  meant they had master red since 2026-10-16 (#569) and blocked everything
-  behind them. Run them on demand with `npm run test:audit` locally or
-  `gh workflow run ci.audit.yml`. Whether the program is kept or deleted is a
-  later decision (see `trash/plans/aperio-reset/aperio-reset.md`). Pure, no
-  model, no network, ~1 s. Kept out of `test:ci` so the audit gates stay out of
-  the product coverage figure and the unit/integration dashboards.
+  `aperio-continuous-audit-tests.md`). Runs on every push to `master` and every
+  pull request to it, with no path filter. The gates assert against the real
+  current source (`config-contract` reads `lib/config.js`, `registry-contract`
+  calls the real `mcp/tools/*.js` `register()` functions, `provider-contract`
+  reads the provider loops), so a change anywhere in `lib/`, `mcp/` or `db/` can
+  turn them red. It was manual from 2026-10-22 (S0.1, #569) to 2026-12-11; in
+  that time two refactors (#634, #644) turned it red and nobody saw it. A red run
+  does not stop a deploy or a release: those wait only for `ci.codecov.yml`. Run
+  it by hand with `npm run test:audit` or `gh workflow run ci.audit.yml`. Pure,
+  no model, no network, a few seconds. Kept out of `test:ci` so the audit gates
+  stay out of the product coverage figure and the unit/integration dashboards.
 - `ci.install-matrix.yml` — the release-facing install flows end to end: the
   one-liner installer on `ubuntu-latest` and `macos-latest`, the packaged
   Windows zip launcher flow, and opt-in extended ARM verification. The full
