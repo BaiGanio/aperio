@@ -14,37 +14,29 @@
 
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import pg from "pg";
+import { createProbeDatabase } from "../../helpers/probeDatabase.js";
 
 const PG_URL = process.env.APERIO_E2E_POSTGRES_URL;
-const PROBE_DB = `aperio_vecmeta_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
 
 function fakeVector(dims = 1024) {
   return Array.from({ length: dims }, (_, i) => (i % 7) / 10);
 }
 
 describe("PostgresStore vec_meta + reindex (live pgvector)", { skip: PG_URL ? false : "APERIO_E2E_POSTGRES_URL not set" }, () => {
-  let admin;
+  let probe;
   let pool;
   let store;
-  let oldUrl;
   let oldProvider;
   let vecMeta;
   let reindex;
   let embeddings;
 
   before(async () => {
-    admin = new pg.Pool({ connectionString: PG_URL });
-    await admin.query(`CREATE DATABASE ${PROBE_DB}`);
+    probe = await createProbeDatabase(PG_URL, "vecmeta");
+    pool = new pg.Pool({ connectionString: probe.url });
 
-    const probeUrl = new URL(PG_URL);
-    probeUrl.pathname = `/${PROBE_DB}`;
-    pool = new pg.Pool({ connectionString: probeUrl.toString() });
-
-    oldUrl = process.env.DATABASE_URL;
     oldProvider = process.env.EMBEDDING_PROVIDER;
-    process.env.DATABASE_URL = probeUrl.toString();
     process.env.EMBEDDING_PROVIDER = "transformers";
 
     const { PostgresStore } = await import("../../../db/postgres.js");
@@ -58,16 +50,8 @@ describe("PostgresStore vec_meta + reindex (live pgvector)", { skip: PG_URL ? fa
   after(async () => {
     await store?.pool?.end?.();
     await pool?.end?.();
-    if (oldUrl) process.env.DATABASE_URL = oldUrl; else delete process.env.DATABASE_URL;
     if (oldProvider) process.env.EMBEDDING_PROVIDER = oldProvider; else delete process.env.EMBEDDING_PROVIDER;
-
-    if (admin) {
-      await admin.query(
-        `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1`, [PROBE_DB]
-      );
-      await admin.query(`DROP DATABASE IF EXISTS ${PROBE_DB}`);
-      await admin.end();
-    }
+    await probe?.drop();
   });
 
   test("migration 013 creates vec_meta with the status constraint enforced", async () => {

@@ -16,30 +16,22 @@
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { randomUUID } from "node:crypto";
-import pg from "pg";
+import { createProbeDatabase } from "../../../helpers/probeDatabase.js";
 
 function sha256(text) {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
 const PG_URL = process.env.APERIO_E2E_POSTGRES_URL;
-const PROBE_DB = `aperio_ws3_g4_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
 
 describe("T-G4 (Postgres) extraction handlers", { skip: PG_URL ? false : "APERIO_E2E_POSTGRES_URL not set" }, () => {
-  let admin, store, oldUrl;
+  let probe, store;
   let templateHandlers, matchHandlers, extractHandlers;
 
   function ctxFor(store) { return { store }; }
 
   before(async () => {
-    admin = new pg.Pool({ connectionString: PG_URL });
-    await admin.query(`CREATE DATABASE ${PROBE_DB}`);
-
-    const url = new URL(PG_URL);
-    url.pathname = `/${PROBE_DB}`;
-    oldUrl = process.env.DATABASE_URL;
-    process.env.DATABASE_URL = url.toString();
+    probe = await createProbeDatabase(PG_URL, "ws3_g4");
 
     const { PostgresStore } = await import("../../../../db/postgres.js");
     store = await PostgresStore.init();
@@ -51,12 +43,7 @@ describe("T-G4 (Postgres) extraction handlers", { skip: PG_URL ? false : "APERIO
 
   after(async () => {
     await store?.pool?.end?.();
-    if (oldUrl) process.env.DATABASE_URL = oldUrl; else delete process.env.DATABASE_URL;
-    if (admin) {
-      await admin.query(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1`, [PROBE_DB]);
-      await admin.query(`DROP DATABASE IF EXISTS ${PROBE_DB}`);
-      await admin.end();
-    }
+    await probe?.drop();
   });
 
   // ─── CRUD + Postgres-specific unique-violation mapping ─────────────────────

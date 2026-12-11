@@ -24,13 +24,10 @@
 
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import pg from "pg";
+import { createProbeDatabase } from "../../helpers/probeDatabase.js";
 
 const PG_URL = process.env.APERIO_E2E_POSTGRES_URL;
-
-// Postgres identifiers can't be parameterized, so keep this to [a-z0-9_].
-const PROBE_DB = `aperio_vecdims_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
 
 const VECTOR_TABLES = [
   "cg_symbols",
@@ -67,29 +64,17 @@ async function columnWidths(pool) {
 }
 
 describe("PostgresStore vector dims (live pgvector)", { skip: PG_URL ? false : "APERIO_E2E_POSTGRES_URL not set" }, () => {
-  let admin;
+  let probe;
   let pool;
   let store;
-  let oldUrl;
 
   before(async () => {
-    // CREATE DATABASE can't run inside a transaction block, so it goes
-    // through a plain connection to the server named by the opt-in URL.
-    admin = new pg.Pool({ connectionString: PG_URL });
-    await admin.query(`CREATE DATABASE ${PROBE_DB}`);
+    probe = await createProbeDatabase(PG_URL, "vecdims");
+    pool = new pg.Pool({ connectionString: probe.url });
 
-    const probeUrl = new URL(PG_URL);
-    probeUrl.pathname = `/${PROBE_DB}`;
-
-    pool = new pg.Pool({ connectionString: probeUrl.toString() });
-
-    // Real migrations, not a hand-rolled fixture — the widths under test are
-    // the ones the shipped schema actually declares.
     const { runMigrations } = await import("../../../db/migrate.js");
     await runMigrations(pool);
 
-    oldUrl = process.env.DATABASE_URL;
-    process.env.DATABASE_URL = probeUrl.toString();
     const { PostgresStore } = await import("../../../db/postgres.js");
     store = await PostgresStore.init();
   });
@@ -97,18 +82,7 @@ describe("PostgresStore vector dims (live pgvector)", { skip: PG_URL ? false : "
   after(async () => {
     await store?.pool?.end?.();
     await pool?.end?.();
-    if (oldUrl) process.env.DATABASE_URL = oldUrl;
-    else delete process.env.DATABASE_URL;
-
-    if (admin) {
-      // Any lingering session blocks DROP DATABASE.
-      await admin.query(
-        `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1`,
-        [PROBE_DB]
-      );
-      await admin.query(`DROP DATABASE IF EXISTS ${PROBE_DB}`);
-      await admin.end();
-    }
+    await probe?.drop();
   });
 
   test("atttypmod holds the raw vector dimension, not a varchar-style length+4", async () => {

@@ -22,15 +22,13 @@ import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { randomUUID } from "node:crypto";
-import pg from "pg";
 import ExcelJS from "exceljs";
+import { createProbeDatabase } from "../../../helpers/probeDatabase.js";
 
 const PG_URL = process.env.APERIO_E2E_POSTGRES_URL;
 const CORPUS_ROOT = process.env.APERIO_HOUSEHOLD_CORPUS ?? "/Users/lk/Projects/household";
 const BILL_PATH = join(CORPUS_ROOT, "2026", "June", "heating-bill-15-jun.txt");
 const corpusPresent = existsSync(BILL_PATH);
-const PROBE_DB = `aperio_ws3_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
 
 const skip = !PG_URL ? "APERIO_E2E_POSTGRES_URL not set"
   : !corpusPresent ? `household corpus not present at ${CORPUS_ROOT}`
@@ -46,8 +44,7 @@ const ORACLE = {
 };
 
 describe("T-G5.2 (Postgres) — sample bill end to end", { skip }, () => {
-  let admin, probeUrl;
-  let store, oldUrl;
+  let probe, store;
   let templateHandlers, extractHandlers;
   let registeredExtraction, registeredDatabase;
   let extractionDbPath, deleteExtractionFile;
@@ -61,15 +58,7 @@ describe("T-G5.2 (Postgres) — sample bill end to end", { skip }, () => {
   const json = (r) => JSON.parse(text(r));
 
   before(async () => {
-    admin = new pg.Pool({ connectionString: PG_URL });
-    await admin.query(`CREATE DATABASE ${PROBE_DB}`);
-
-    const url = new URL(PG_URL);
-    url.pathname = `/${PROBE_DB}`;
-    probeUrl = url.toString();
-
-    oldUrl = process.env.DATABASE_URL;
-    process.env.DATABASE_URL = probeUrl;
+    probe = await createProbeDatabase(PG_URL, "ws3");
 
     const { PostgresStore } = await import("../../../../db/postgres.js");
     store = await PostgresStore.init();
@@ -91,13 +80,7 @@ describe("T-G5.2 (Postgres) — sample bill end to end", { skip }, () => {
     if (store) { try { await deleteExtractionFile(extractionDbPath(store)); } catch { /* already gone */ } }
     for (const p of generatedXlsxPaths) { try { rmSync(p); } catch { /* already gone */ } }
     await store?.pool?.end?.();
-    if (oldUrl) process.env.DATABASE_URL = oldUrl; else delete process.env.DATABASE_URL;
-
-    if (admin) {
-      await admin.query(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1`, [PROBE_DB]);
-      await admin.query(`DROP DATABASE IF EXISTS ${PROBE_DB}`);
-      await admin.end();
-    }
+    await probe?.drop();
   });
 
   const BILL_TEXT = readFileSync(corpusPresent ? BILL_PATH : "/dev/null", "utf8");
