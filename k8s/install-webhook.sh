@@ -25,9 +25,10 @@ printf '%s ALL=(root) NOPASSWD: /usr/local/bin/aperio-deploy ""\n' "$user" >"$ru
 visudo -cf "$rule" >/dev/null
 install -o root -g root -m 440 "$rule" /etc/sudoers.d/aperio-hook
 
-if [ ! -f "$config" ]; then
-  (umask 077 && sed "s/CHANGE_ME/$(openssl rand -hex 32)/" "$here/aperio-webhook.conf" >"$config")
-fi
+secret=""
+if [ -f "$config" ]; then secret="$(sed -n 's/.*"secret": "\(.*\)".*/\1/p' "$config")"; fi
+if [ -z "$secret" ]; then secret="$(openssl rand -hex 32)"; fi
+(umask 077 && sed "s/CHANGE_ME/$secret/" "$here/aperio-webhook.conf" >"$config")
 chown root:"$user" "$config"
 chmod 640 "$config"
 
