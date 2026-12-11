@@ -280,6 +280,12 @@
   "paths_applied":            "Tillämpat!",
   "paths_empty":              "Inga sökvägar konfigurerade",
   "paths_remove_title":       "Ta bort",
+  "folder_pick_title": "Välj en mapp på {host}",
+  "folder_pick_use": "Använd den här mappen",
+  "folder_pick_empty": "Det finns inga mappar här. Du kan ändå använda den här.",
+  "folder_pick_no_access": "Ingen åtkomst",
+  "folder_pick_error": "Mappen kan inte öppnas.",
+  "folder_pick_more": "Endast de första {n} mapparna visas.",
 
   "preview_close":            "Stäng",
 

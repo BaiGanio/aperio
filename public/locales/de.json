@@ -280,6 +280,12 @@
   "paths_applied":            "Angewendet!",
   "paths_empty":              "Keine Pfade konfiguriert",
   "paths_remove_title":       "Entfernen",
+  "folder_pick_title": "Ordner auf {host} auswählen",
+  "folder_pick_use": "Diesen Ordner verwenden",
+  "folder_pick_empty": "Hier sind keine Ordner. Sie können trotzdem diesen verwenden.",
+  "folder_pick_no_access": "Kein Zugriff",
+  "folder_pick_error": "Dieser Ordner kann nicht geöffnet werden.",
+  "folder_pick_more": "Es werden nur die ersten {n} Ordner angezeigt.",
 
   "preview_close":            "Schließen",
 

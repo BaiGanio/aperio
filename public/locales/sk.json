@@ -280,6 +280,12 @@
   "paths_applied":            "Použité!",
   "paths_empty":              "Nenastavené žiadne cesty",
   "paths_remove_title":       "Odstrániť",
+  "folder_pick_title": "Vyberte priečinok na {host}",
+  "folder_pick_use": "Použiť tento priečinok",
+  "folder_pick_empty": "Nie sú tu žiadne priečinky. Môžete použiť tento.",
+  "folder_pick_no_access": "Bez prístupu",
+  "folder_pick_error": "Tento priečinok sa nedá otvoriť.",
+  "folder_pick_more": "Zobrazuje sa len prvých {n} priečinkov.",
 
   "preview_close":            "Zavrieť",
 

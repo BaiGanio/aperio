@@ -401,6 +401,21 @@
   </div>
 </div>
 
+<dialog id="folderPicker" class="confirm-content folder-picker" aria-labelledby="folderPickerTitle">
+  <form method="dialog">
+    <div class="confirm-header">
+      <span class="confirm-title" id="folderPickerTitle"></span>
+      <button class="confirm-close" value="" data-i18n-attr-title="preview_close" title="Close">&times;</button>
+    </div>
+    <nav class="folder-crumbs" id="folderPickerCrumbs"></nav>
+    <div class="folder-list" id="folderPickerList"></div>
+    <div class="confirm-actions">
+      <button class="confirm-btn confirm-btn--cancel" value="" data-i18n="sessions_cancel">Cancel</button>
+      <button class="confirm-btn confirm-btn--ok" id="folderPickerUse" value="use" data-i18n="folder_pick_use">Use this folder</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Shared input modal (agent action editing / interrupt responses) -->
 <div id="inputModal" class="confirm-modal" aria-hidden="true">
   <div class="confirm-content input-modal-content" role="dialog" aria-modal="true" aria-labelledby="inputModalTitle">
@@ -843,8 +858,6 @@
         <div id="extras-tiers"><span class="model-loading">Checking…</span></div>
       </div>
     </details>
-    <!-- Hidden folder input for the browser fallback picker -->
-    <input type="file" id="path-folder-input" webkitdirectory hidden>
   </div>
 </div>
 <div id="settings-backdrop" class="settings-backdrop csp-style-2" data-action="toggleSettingsPanel"></div>
@@ -899,6 +912,7 @@
 <script src="scripts/streaming/events/tools.js"></script>
 <script src="scripts/streaming/events/roundtable.js"></script>
 <script src="scripts/sessions.js"></script>
+<script src="scripts/folder-picker.js"></script>
 <script src="scripts/paths-panel.js"></script>
 <script src="scripts/wiki-panel.js"></script>
 <script src="scripts/db-panel.js"></script>

@@ -280,6 +280,12 @@
   "paths_applied":            "Alkalmazva!",
   "paths_empty":              "Nincsenek beállított útvonalak",
   "paths_remove_title":       "Eltávolítás",
+  "folder_pick_title": "Mappa kiválasztása itt: {host}",
+  "folder_pick_use": "Mappa használata",
+  "folder_pick_empty": "Itt nincsenek mappák. Ezt a mappát így is használhatod.",
+  "folder_pick_no_access": "Nincs hozzáférés",
+  "folder_pick_error": "Ez a mappa nem nyitható meg.",
+  "folder_pick_more": "Csak az első {n} mappa látható.",
 
   "preview_close":            "Bezárás",
 

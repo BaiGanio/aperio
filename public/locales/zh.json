@@ -280,6 +280,12 @@
     "paths_applied":            "已保存！",
     "paths_empty":              "未配置文件夹",
     "paths_remove_title":       "移除",
+    "folder_pick_title": "选择 {host} 上的文件夹",
+    "folder_pick_use": "使用此文件夹",
+    "folder_pick_empty": "此处没有文件夹。您仍可使用当前文件夹。",
+    "folder_pick_no_access": "无法访问",
+    "folder_pick_error": "无法打开此文件夹。",
+    "folder_pick_more": "仅显示前 {n} 个文件夹。",
 
     "preview_close":            "关闭",
 

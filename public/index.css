@@ -8,6 +8,7 @@
 @import "styles/modals/preview.css";
 @import "styles/modals/memory-table.css";
 @import "styles/modals/confirm.css";
+@import "styles/modals/folder-picker.css";
 @import "styles/modals/db-connections.css";
 @import "styles/modals/identity-info.css";
 @import "styles/messages/bubbles.css";

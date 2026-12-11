@@ -280,6 +280,12 @@
   "paths_applied":            "Rakendatud!",
   "paths_empty":              "Teed pole seadistatud",
   "paths_remove_title":       "Eemalda",
+  "folder_pick_title": "Vali kaust asukohas {host}",
+  "folder_pick_use": "Kasuta seda kausta",
+  "folder_pick_empty": "Siin pole kaustu. Saad siiski kasutada seda kausta.",
+  "folder_pick_no_access": "Juurdepääs puudub",
+  "folder_pick_error": "Seda kausta ei saa avada.",
+  "folder_pick_more": "Näidatakse ainult esimest {n} kausta.",
 
   "preview_close":            "Sulge",
 

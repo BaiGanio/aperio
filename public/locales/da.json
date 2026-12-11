@@ -280,6 +280,12 @@
   "paths_applied":            "Anvendt!",
   "paths_empty":              "Ingen stier konfigureret",
   "paths_remove_title":       "Fjern",
+  "folder_pick_title": "Vælg en mappe på {host}",
+  "folder_pick_use": "Brug denne mappe",
+  "folder_pick_empty": "Ingen mapper her. Du kan stadig bruge denne.",
+  "folder_pick_no_access": "Ingen adgang",
+  "folder_pick_error": "Mappen kan ikke åbnes.",
+  "folder_pick_more": "Kun de første {n} mapper vises.",
 
   "preview_close":            "Luk",
 

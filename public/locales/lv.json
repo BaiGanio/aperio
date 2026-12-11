@@ -280,6 +280,12 @@
   "paths_applied":            "Piemērots!",
   "paths_empty":              "Nav konfigurētu ceļu",
   "paths_remove_title":       "Noņemt",
+  "folder_pick_title": "Izvēlieties mapi: {host}",
+  "folder_pick_use": "Izmantot šo mapi",
+  "folder_pick_empty": "Šeit nav mapju. Jūs joprojām varat izmantot šo.",
+  "folder_pick_no_access": "Nav piekļuves",
+  "folder_pick_error": "Šo mapi nevar atvērt.",
+  "folder_pick_more": "Tiek rādītas tikai pirmās {n} mapes.",
 
   "preview_close":            "Aizvērt",
 

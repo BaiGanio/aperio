@@ -280,6 +280,12 @@
   "paths_applied":            "Aplicat!",
   "paths_empty":              "Nicio cale configurată",
   "paths_remove_title":       "Elimină",
+  "folder_pick_title": "Alege un dosar pe {host}",
+  "folder_pick_use": "Folosește acest dosar",
+  "folder_pick_empty": "Nu există dosare aici. Îl poți folosi totuși pe acesta.",
+  "folder_pick_no_access": "Fără acces",
+  "folder_pick_error": "Acest dosar nu poate fi deschis.",
+  "folder_pick_more": "Sunt afișate doar primele {n} dosare.",
 
   "preview_close":            "Închide",
 

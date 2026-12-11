@@ -280,6 +280,12 @@
   "paths_applied":            "¡Aplicado!",
   "paths_empty":              "No hay rutas configuradas",
   "paths_remove_title":       "Quitar",
+  "folder_pick_title": "Elige una carpeta en {host}",
+  "folder_pick_use": "Usar esta carpeta",
+  "folder_pick_empty": "Aquí no hay carpetas. Puedes usar esta.",
+  "folder_pick_no_access": "Sin acceso",
+  "folder_pick_error": "No se puede abrir esta carpeta.",
+  "folder_pick_more": "Solo se muestran las primeras {n} carpetas.",
 
   "preview_close":            "Cerrar",
 

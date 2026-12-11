@@ -280,6 +280,12 @@
   "paths_applied":            "Použito!",
   "paths_empty":              "Nenastaveny žádné cesty",
   "paths_remove_title":       "Odebrat",
+  "folder_pick_title": "Vyberte složku na {host}",
+  "folder_pick_use": "Použít tuto složku",
+  "folder_pick_empty": "Nejsou tu žádné složky. Můžete použít tuto.",
+  "folder_pick_no_access": "Bez přístupu",
+  "folder_pick_error": "Tuto složku nelze otevřít.",
+  "folder_pick_more": "Zobrazeno je jen prvních {n} složek.",
 
   "preview_close":            "Zavřít",
 

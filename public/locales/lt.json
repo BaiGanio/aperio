@@ -280,6 +280,12 @@
   "paths_applied":            "Pritaikyta!",
   "paths_empty":              "Keliai nesukonfigūruoti",
   "paths_remove_title":       "Pašalinti",
+  "folder_pick_title": "Pasirinkite aplanką serveryje {host}",
+  "folder_pick_use": "Naudoti šį aplanką",
+  "folder_pick_empty": "Čia aplankų nėra. Vis tiek galite naudoti šį.",
+  "folder_pick_no_access": "Nėra prieigos",
+  "folder_pick_error": "Šio aplanko atidaryti negalima.",
+  "folder_pick_more": "Rodoma tik pirmieji {n} aplankai.",
 
   "preview_close":            "Uždaryti",
 

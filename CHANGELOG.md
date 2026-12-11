@@ -10,6 +10,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
+- Folder buttons: on a server without a screen (for example aperio.live) they now show the folders of the server, in
+  every place where you pick a folder. Before, they did nothing or opened the folders of your own computer.
 - k3s: `k8s/deploy.sh local` runs Aperio on a local model on the Pi (Qwen3.5-2B), and `k8s/deploy.sh cloud` on
   DeepSeek. It also picks the short or the full identity. Without a word it keeps the current mode. On a Pi 5 the local
   mode works but is too slow for chat (first answer 4–6 minutes), so `cloud` stays the default.

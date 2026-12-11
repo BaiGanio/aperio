@@ -280,6 +280,12 @@
   "paths_applied":            "Приложено!",
   "paths_empty":              "Няма зададени папки",
   "paths_remove_title":       "Премахни",
+  "folder_pick_title": "Изберете папка на {host}",
+  "folder_pick_use": "Използвай тази папка",
+  "folder_pick_empty": "Тук няма папки. Все пак можете да използвате тази.",
+  "folder_pick_no_access": "Няма достъп",
+  "folder_pick_error": "Тази папка не може да се отвори.",
+  "folder_pick_more": "Показани са само първите {n} папки.",
 
   "preview_close":            "Затвори",
 

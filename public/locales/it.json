@@ -280,6 +280,12 @@
   "paths_applied":            "Applicato!",
   "paths_empty":              "Nessun percorso configurato",
   "paths_remove_title":       "Rimuovi",
+  "folder_pick_title": "Scegli una cartella su {host}",
+  "folder_pick_use": "Usa questa cartella",
+  "folder_pick_empty": "Nessuna cartella qui. Puoi comunque usare questa.",
+  "folder_pick_no_access": "Accesso negato",
+  "folder_pick_error": "Impossibile aprire questa cartella.",
+  "folder_pick_more": "Sono mostrate solo le prime {n} cartelle.",
 
   "preview_close":            "Chiudi",
 

@@ -280,6 +280,12 @@
   "paths_applied":            "Uporabljeno!",
   "paths_empty":              "Ni nastavljenih poti",
   "paths_remove_title":       "Odstrani",
+  "folder_pick_title": "Izberite mapo na {host}",
+  "folder_pick_use": "Uporabi to mapo",
+  "folder_pick_empty": "Tukaj ni map. Vseeno lahko uporabite to.",
+  "folder_pick_no_access": "Ni dostopa",
+  "folder_pick_error": "Te mape ni mogoče odpreti.",
+  "folder_pick_more": "Prikazanih je samo prvih {n} map.",
 
   "preview_close":            "Zapri",
 

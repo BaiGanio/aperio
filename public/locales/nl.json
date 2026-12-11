@@ -280,6 +280,12 @@
   "paths_applied":            "Toegepast!",
   "paths_empty":              "Geen paden geconfigureerd",
   "paths_remove_title":       "Verwijderen",
+  "folder_pick_title": "Kies een map op {host}",
+  "folder_pick_use": "Deze map gebruiken",
+  "folder_pick_empty": "Hier staan geen mappen. Je kunt deze wel gebruiken.",
+  "folder_pick_no_access": "Geen toegang",
+  "folder_pick_error": "Deze map kan niet worden geopend.",
+  "folder_pick_more": "Alleen de eerste {n} mappen worden getoond.",
 
   "preview_close":            "Sluiten",
 

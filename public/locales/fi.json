@@ -280,6 +280,12 @@
   "paths_applied":            "Käytetty!",
   "paths_empty":              "Ei polkuja määritetty",
   "paths_remove_title":       "Poista",
+  "folder_pick_title": "Valitse kansio: {host}",
+  "folder_pick_use": "Käytä tätä kansiota",
+  "folder_pick_empty": "Täällä ei ole kansioita. Voit silti käyttää tätä.",
+  "folder_pick_no_access": "Ei käyttöoikeutta",
+  "folder_pick_error": "Kansiota ei voi avata.",
+  "folder_pick_more": "Vain ensimmäiset {n} kansiota näytetään.",
 
   "preview_close":            "Sulje",
 

@@ -343,6 +343,12 @@ const TRANSLATIONS = {
     paths_applied:            "Saved!",
     paths_empty:              "No folders configured",
     paths_remove_title:       "Remove",
+    folder_pick_title:        "Pick a folder on {host}",
+    folder_pick_use:          "Use this folder",
+    folder_pick_empty:        "No folders in here. You can still use this one.",
+    folder_pick_no_access:    "No access",
+    folder_pick_error:        "This folder cannot be opened.",
+    folder_pick_more:         "Only the first {n} folders are shown.",
 
     preview_close:            "Close",
 

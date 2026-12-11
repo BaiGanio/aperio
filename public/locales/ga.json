@@ -280,6 +280,12 @@
   "paths_applied":            "Curtha i bhfeidhm!",
   "paths_empty":              "Níl aon chosán cumraithe",
   "paths_remove_title":       "Bain",
+  "folder_pick_title": "Roghnaigh fillteán ar {host}",
+  "folder_pick_use": "Úsáid an fillteán seo",
+  "folder_pick_empty": "Níl aon fhillteán anseo. Is féidir leat an ceann seo a úsáid fós.",
+  "folder_pick_no_access": "Gan rochtain",
+  "folder_pick_error": "Ní féidir an fillteán seo a oscailt.",
+  "folder_pick_more": "Ní thaispeántar ach an chéad {n} fillteán.",
 
   "preview_close":            "Dún",
 

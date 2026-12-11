@@ -280,6 +280,12 @@
   "paths_applied":            "Appliqué !",
   "paths_empty":              "Aucun chemin configuré",
   "paths_remove_title":       "Retirer",
+  "folder_pick_title": "Choisir un dossier sur {host}",
+  "folder_pick_use": "Utiliser ce dossier",
+  "folder_pick_empty": "Aucun dossier ici. Vous pouvez quand même utiliser celui-ci.",
+  "folder_pick_no_access": "Accès refusé",
+  "folder_pick_error": "Impossible d'ouvrir ce dossier.",
+  "folder_pick_more": "Seuls les {n} premiers dossiers sont affichés.",
 
   "preview_close":            "Fermer",
 

@@ -280,6 +280,12 @@
   "paths_applied":            "Aplicado!",
   "paths_empty":              "Nenhum caminho configurado",
   "paths_remove_title":       "Remover",
+  "folder_pick_title": "Escolha uma pasta em {host}",
+  "folder_pick_use": "Usar esta pasta",
+  "folder_pick_empty": "Não há pastas aqui. Ainda pode usar esta.",
+  "folder_pick_no_access": "Sem acesso",
+  "folder_pick_error": "Não é possível abrir esta pasta.",
+  "folder_pick_more": "São mostradas apenas as primeiras {n} pastas.",
 
   "preview_close":            "Fechar",
 

@@ -193,15 +193,7 @@
     const apply = document.getElementById("cgAddRepoApply");
     const msg   = document.getElementById("cgAddRepoMsg");
     if (!inp || !apply) return;
-    pick?.addEventListener("click", async () => {
-      try {
-        const r = await fetch("/api/pick-folder");
-        const d = await r.json();
-        if (d.path) inp.value = d.path;
-      } catch (err) {
-        msg.textContent = `Folder picker unavailable: ${err.message}`;
-      }
-    });
+    pick?.addEventListener("click", () => window.pickFolderInto(inp, (text) => { msg.textContent = text; }));
     const submit = async () => {
       const path = inp.value.trim();
       if (!path) return;

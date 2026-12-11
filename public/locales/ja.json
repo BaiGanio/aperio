@@ -280,6 +280,12 @@
     "paths_applied":            "保存しました！",
     "paths_empty":              "フォルダーが設定されていません",
     "paths_remove_title":       "削除",
+    "folder_pick_title": "{host} のフォルダーを選択",
+    "folder_pick_use": "このフォルダーを使用",
+    "folder_pick_empty": "ここにフォルダーはありません。このフォルダーは使用できます。",
+    "folder_pick_no_access": "アクセス不可",
+    "folder_pick_error": "このフォルダーを開けません。",
+    "folder_pick_more": "最初の {n} 個のフォルダーのみ表示しています。",
 
     "preview_close":            "閉じる",
 

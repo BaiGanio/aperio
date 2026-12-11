@@ -98,38 +98,9 @@ function addPathChip() {
   input.focus();
 }
 
-// Open a native folder picker via the server (osascript/zenity/kdialog/PowerShell),
-// falling back to browser <input webkitdirectory> if the server has no picker available.
-async function _pickFolder() {
-  try {
-    const res  = await fetch("/api/pick-folder");
-    const data = await res.json();
-    if (data.path) {
-      const input = document.getElementById("path-input");
-      if (input) { input.value = data.path; input.focus(); }
-      return;
-    }
-    if (data.cancelled) return;
-    // Non-macOS — fall through to browser picker
-  } catch {}
-
-  // Browser fallback: webkitdirectory input (gives folder name, not full path)
-  const fileInput = document.getElementById("path-folder-input");
-  if (!fileInput) return;
-  fileInput.onchange = (e) => {
-    const files = e.target.files;
-    if (!files || !files.length) return;
-    const rel  = files[0].webkitRelativePath || "";
-    const name = rel.split("/")[0] || files[0].name || "";
-    const input = document.getElementById("path-input");
-    if (input && name) {
-      input.value = name;
-      input.focus();
-      input.select();
-    }
-    fileInput.value = "";
-  };
-  fileInput.click();
+function _pickFolder() {
+  const input = document.getElementById("path-input");
+  if (input) window.pickFolderInto(input, showErrorModal);
 }
 
 function applyPaths() {

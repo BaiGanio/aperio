@@ -280,6 +280,12 @@
   "paths_applied":            "Εφαρμόστηκε!",
   "paths_empty":              "Δεν έχουν ρυθμιστεί διαδρομές",
   "paths_remove_title":       "Αφαίρεση",
+  "folder_pick_title": "Επιλέξτε φάκελο στο {host}",
+  "folder_pick_use": "Χρήση αυτού του φακέλου",
+  "folder_pick_empty": "Δεν υπάρχουν φάκελοι εδώ. Μπορείτε να χρησιμοποιήσετε αυτόν.",
+  "folder_pick_no_access": "Χωρίς πρόσβαση",
+  "folder_pick_error": "Δεν είναι δυνατό το άνοιγμα αυτού του φακέλου.",
+  "folder_pick_more": "Εμφανίζονται μόνο οι πρώτοι {n} φάκελοι.",
 
   "preview_close":            "Κλείσιμο",
 

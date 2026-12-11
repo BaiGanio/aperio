@@ -280,6 +280,12 @@
   "paths_applied":            "Applikat!",
   "paths_empty":              "Ebda mogħdija kkonfigurata",
   "paths_remove_title":       "Neħħi",
+  "folder_pick_title": "Agħżel folder fuq {host}",
+  "folder_pick_use": "Uża dan il-folder",
+  "folder_pick_empty": "M'hemmx folders hawn. Xorta tista' tuża dan.",
+  "folder_pick_no_access": "Mingħajr aċċess",
+  "folder_pick_error": "Dan il-folder ma jistax jinfetaħ.",
+  "folder_pick_more": "Jintwerew biss l-ewwel {n} folders.",
 
   "preview_close":            "Agħlaq",
 

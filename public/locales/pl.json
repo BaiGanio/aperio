@@ -280,6 +280,12 @@
   "paths_applied":            "Zastosowano!",
   "paths_empty":              "Brak skonfigurowanych ścieżek",
   "paths_remove_title":       "Usuń",
+  "folder_pick_title": "Wybierz folder na {host}",
+  "folder_pick_use": "Użyj tego folderu",
+  "folder_pick_empty": "Nie ma tu folderów. Nadal możesz użyć tego.",
+  "folder_pick_no_access": "Brak dostępu",
+  "folder_pick_error": "Nie można otworzyć tego folderu.",
+  "folder_pick_more": "Widać tylko pierwsze {n} folderów.",
 
   "preview_close":            "Zamknij",
 
