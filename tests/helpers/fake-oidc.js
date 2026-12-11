@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
-export async function startFakeOidc({ clientId, clientSecret, redirectUri }) {
+export async function startFakeOidc({ clientId, clientSecret, redirectUris }) {
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const other = await generateKeyPair("RS256");
   const jwk = { ...(await exportJWK(publicKey)), kid: "k1", alg: "RS256", use: "sig" };
@@ -18,7 +18,7 @@ export async function startFakeOidc({ clientId, clientSecret, redirectUri }) {
     codes.delete(form.get("code"));
     const challenge = createHash("sha256").update(form.get("code_verifier") ?? "").digest("base64url");
     const ok = grant && challenge === grant.challenge &&
-      form.get("redirect_uri") === redirectUri && form.get("client_secret") === clientSecret;
+      redirectUris.includes(form.get("redirect_uri")) && form.get("client_secret") === clientSecret;
     if (!ok) return [400, { error: "invalid_grant" }];
     return [200, {
       token_type: "Bearer",

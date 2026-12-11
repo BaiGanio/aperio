@@ -13,7 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Login (#633): `APERIO_REQUIRE_AUTH=on` makes Aperio ask for a Keycloak sign-in (OIDC code flow, PKCE) before it shows
   a page, a file, the API or the WebSocket. Only people with the client role in `APERIO_OIDC_ROLE` (default
   `aperio-user`) get in. Default `off`: a local install has no login. With `on`, Aperio does not start when an
-  `APERIO_OIDC_*` setting is missing or `APERIO_PUBLIC_URL` is not `https://`. `APERIO_AUTH_TOKEN` still works for
+  `APERIO_OIDC_*` setting is missing or `APERIO_PUBLIC_URL` is not `https://` (`http://` works only for `localhost`). `APERIO_AUTH_TOKEN` still works for
   machine clients. Sign out at `/auth/logout`. The k3s files in `k8s/` turn it on for `https://aperio.live`.
 
 ### Changed

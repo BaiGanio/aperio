@@ -753,6 +753,54 @@ Advanced/headless seed: a JSON array of database connections for the db_* tools.
 
 Read at startup before the database opens, so these MUST live in .env (the UI can't manage them). Wrong values can stop Aperio from starting or expose it on a network — change only with intent.
 
+### LOGIN with Keycloak (on / off)
+
+One switch turns the login on or off. Read at startup, so these stay in .env.
+
+#### `APERIO_REQUIRE_AUTH`
+
+boolean · tier 0 (bootstrap — .env only) · default: `off`
+
+THE LOGIN SWITCH. on = sign in with Keycloak first. off = no login. Restart Aperio after a change.
+When on, every line below must be set, or Aperio does not start. The examples below are for the local BaiGanio Keycloak in Docker.
+
+#### `APERIO_PUBLIC_URL`
+
+text · tier 0 (bootstrap — .env only) · default: *(unset)*
+
+The address you open in the browser, with the port. https:// only; http:// works only for localhost.
+
+#### `APERIO_OIDC_ISSUER`
+
+text · tier 0 (bootstrap — .env only) · default: *(unset)*
+
+The login server (Keycloak realm, or another OIDC server that sends Keycloak-style client roles).
+Local Keycloak uses port 8080, and so does the local AI engine: also set LLAMACPP_PORT=8081 and LLAMACPP_BASE_URL=http://127.0.0.1:8081.
+
+#### `APERIO_OIDC_CLIENT_ID`
+
+text · tier 0 (bootstrap — .env only) · default: *(unset)*
+
+Aperio's client ID on the login server. Its redirect URI there must be <APERIO_PUBLIC_URL>/auth/callback.
+
+#### `APERIO_OIDC_CLIENT_SECRET`
+
+secret · tier 0 (bootstrap — .env only) · default: *(unset)*
+
+Aperio's client secret on the login server. The example is the public secret of the local test Keycloak only.
+
+#### `APERIO_OIDC_ROLE`
+
+text · tier 0 (bootstrap — .env only) · default: `aperio-user`
+
+The client role a person needs to open Aperio. Everyone who signs in shares one memory.
+
+#### `APERIO_LOGIN_HOURS`
+
+number · tier 0 (bootstrap — .env only) · default: `12`
+
+Hours until a person must sign in again (at most 720).
+
 ### Database (bootstrap)
 
 How and where Aperio stores its data. Read at startup before anything else, so these stay in .env.
@@ -875,48 +923,6 @@ Content-Security-Policy mode. 'on' enforces the browser policy (default), 'repor
 secret · tier 0 (bootstrap — .env only) · default: *(unset)*
 
 Opt-in shared-secret auth. When set, every /api request and WebSocket must present it (Authorization: Bearer, X-Aperio-Token, or ?token=). Set a long random value before exposing Aperio on a network.
-
-#### `APERIO_REQUIRE_AUTH`
-
-boolean · tier 0 (bootstrap — .env only) · default: `off`
-
-Login with Keycloak or another OIDC server that sends Keycloak-style client roles. When on, nobody opens Aperio without a login, and Aperio does not start when APERIO_PUBLIC_URL or an APERIO_OIDC_* setting is missing. APERIO_AUTH_TOKEN still works for machine clients. Everyone who signs in shares one memory.
-
-#### `APERIO_PUBLIC_URL`
-
-text · tier 0 (bootstrap — .env only) · default: *(unset)*
-
-The address people use to open Aperio. Needed for the login; must start with https://.
-
-#### `APERIO_OIDC_ISSUER`
-
-text · tier 0 (bootstrap — .env only) · default: *(unset)*
-
-The login server (OIDC issuer URL).
-
-#### `APERIO_OIDC_CLIENT_ID`
-
-text · tier 0 (bootstrap — .env only) · default: *(unset)*
-
-Aperio's client ID on the login server. Redirect URI: <APERIO_PUBLIC_URL>/auth/callback.
-
-#### `APERIO_OIDC_CLIENT_SECRET`
-
-secret · tier 0 (bootstrap — .env only) · default: *(unset)*
-
-Aperio's client secret on the login server.
-
-#### `APERIO_OIDC_ROLE`
-
-text · tier 0 (bootstrap — .env only) · default: `aperio-user`
-
-The client role a person needs to open Aperio.
-
-#### `APERIO_LOGIN_HOURS`
-
-number · tier 0 (bootstrap — .env only) · default: `12`
-
-Hours until a person must sign in again (at most 720).
 
 #### `APERIO_CLOUD_MEMORY_WORKERS`
 

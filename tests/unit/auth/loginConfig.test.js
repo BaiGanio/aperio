@@ -53,12 +53,20 @@ describe("readLoginConfig", () => {
     });
   }
 
-  for (const value of ["http://aperio.test", "http://localhost:3000", "aperio.test", "https//x"]) {
+  for (const value of ["http://aperio.test", "http://localhost.evil.test", "http://192.168.1.5:3000", "aperio.test", "https//x"]) {
     test(`refuses APERIO_PUBLIC_URL=${value}`, () => {
       process.env.APERIO_PUBLIC_URL = value;
       assert.throws(readLoginConfig, { name: "ConfigError" });
     });
   }
+
+  test("plain http works for localhost only", () => {
+    process.env.APERIO_PUBLIC_URL = "http://localhost:31337";
+    process.env.APERIO_OIDC_ISSUER = "http://localhost:8080/realms/x";
+    assert.equal(readLoginConfig().secure, false);
+    process.env.APERIO_OIDC_ISSUER = "http://auth.test/realms/x";
+    assert.throws(readLoginConfig, { name: "ConfigError" });
+  });
 
   test("an error never shows the client secret", () => {
     process.env.APERIO_PUBLIC_URL = "http://aperio.test";

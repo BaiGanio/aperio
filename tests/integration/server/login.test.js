@@ -2,7 +2,6 @@ import { after, afterEach, before, beforeEach, describe, test } from "node:test"
 import assert from "node:assert/strict";
 import { request as httpRequest } from "node:http";
 import express from "express";
-import { allowInsecureRequests } from "openid-client";
 import { createAuthGuard } from "../../../lib/helpers/authGuard.js";
 import { createNetGuard, buildAllowedHosts } from "../../../lib/helpers/netGuard.js";
 import { readLoginConfig } from "../../../lib/auth/loginConfig.js";
@@ -25,7 +24,7 @@ let port;
 
 before(async () => {
   idp = await startFakeOidc({
-    clientId: "aperio-web", clientSecret: SECRET, redirectUri: "https://aperio.test/auth/callback",
+    clientId: "aperio-web", clientSecret: SECRET, redirectUris: ["https://aperio.test/auth/callback", "http://localhost:31337/auth/callback"],
   });
 });
 after(async () => {
@@ -48,8 +47,7 @@ async function listen(client) {
 beforeEach(async () => {
   for (const key of KEYS) delete process.env[key];
   Object.assign(process.env, ENV, { APERIO_OIDC_ISSUER: idp.issuer });
-  const client = createOidcClient(readLoginConfig(), { discoveryOptions: { execute: [allowInsecureRequests] } });
-  await listen(client);
+  await listen(createOidcClient(readLoginConfig()));
 });
 afterEach(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
 
@@ -212,6 +210,33 @@ describe("with a login", () => {
     const { cookie } = await signIn();
     assert.equal((await call("/auth/logout", { headers: { cookie, "sec-fetch-site": "cross-site" } })).status, 403);
     assert.equal((await call("/api/x", { headers: { cookie } })).status, 200);
+  });
+});
+
+describe("on this computer, with http://localhost", () => {
+  beforeEach(async () => {
+    await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
+    process.env.APERIO_PUBLIC_URL = "http://localhost:31337";
+    await listen(createOidcClient(readLoginConfig()));
+  });
+
+  test("the login works, with cookies a plain http page can keep", async () => {
+    const host = { host: "localhost:31337" };
+    const start = await call("/", { headers: host });
+    const callback = await call(idp.approve(start.headers.location), { headers: { ...host, cookie: jar(start.cookies) } });
+    assert.equal(callback.headers.location, "http://localhost:31337/");
+    for (const cookie of [...start.cookies, ...callback.cookies]) {
+      assert.match(cookie, /^aperio_(login|session)=/);
+      assert.doesNotMatch(cookie, /; Secure/);
+      assert.match(cookie, /; HttpOnly/);
+    }
+    assert.equal((await call("/api/x", { headers: { ...host, cookie: jar(callback.cookies) } })).status, 200);
+    assert.equal((await call("/api/x", { headers: host })).status, 401);
+  });
+
+  test("127.0.0.1, as the browser launcher opens it, goes to localhost", async () => {
+    const res = await call("/", { headers: { host: "127.0.0.1:31337" } });
+    assert.equal(res.headers.location, "http://localhost:31337/");
   });
 });
 

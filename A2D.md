@@ -63,7 +63,7 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 - 2026-12-11 Login (#633) has no "Sign out" button in the UI, only the address `/auth/logout`. Needs a standalone UI preview first.
 - 2026-12-11 The login is not in `SECURITY.md`, `FEATURES.md` and `k8s/k3s-instructions.md` ("Network access" still says LAN only, no login).
-- 2026-12-11 `docs/briefs/accounts.md` lists a dev redirect `http://localhost:3000/auth/callback`, but "Works when" 5 forbids an `http://` public URL. The code follows "Works when". Needs a platform change request.
+- 2026-12-11 Local Aperio runs on port 31337 (`npm run start:local`), but the dev Keycloak realm and `docs/briefs/accounts.md` know only `http://localhost:3000`. Ask the platform to add `http://localhost:31337/auth/callback`; until then a dev-realm reset loses it.
 - 2026-12-11 BGAPI calls `/api/vision/extract` and `/api/documents/resolve`, but Aperio has no such routes.
 - 2026-12-09 Many users on one server need one memory store per user. Today all logged-in users share one memory. Out of scope in `docs/briefs/accounts.md`, so it needs its own platform plan before aperio.live opens to more than the owner.
 
