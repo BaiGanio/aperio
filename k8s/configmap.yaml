@@ -1,14 +1,4 @@
 ---
-# ConfigMap — first-boot configuration for Aperio.
-#
-# EDIT THIS FILE BEFORE FIRST DEPLOY on your Pi. Uncomment the lines for
-# the provider you want and set the values. If everything stays commented,
-# Aperio uses its built-in defaults (llamacpp + transformers), then you can
-# change them via the Web UI → Settings afterward.
-#
-# Per key, the newest change wins. A value saved in the Web UI beats this
-# ConfigMap until you change that line here; then the changed line wins at
-# the next pod start. See details in k3s-instructions.md §6.4.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,62 +7,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: aperio
 data:
-  # ── AI Provider ─────────────────────────────────────────────
-  # Uncomment and set before first deploy. If left commented, Aperio
-  # defaults to llamacpp (can be changed later from Web UI → Settings).
-  #
-  # Options:
-  #   llamacpp     → local, vendored llama-server (needs the model downloaded
-  #                  into the pod's persistent volume, or point LLAMACPP_BASE_URL
-  #                  at a llama-server running elsewhere on your network)
-  #   anthropic    → cloud, needs ANTHROPIC_API_KEY (set in UI)
-  #   deepseek     → cloud, needs DEEPSEEK_API_KEY (set in UI)
-  #   gemini       → cloud, needs GEMINI_API_KEY (set in UI)
-  #   claude-code  → uses Claude Pro/Max via Agent SDK
-  #   codex        → uses Codex CLI
-  #
-  # Cloud test (2026-12-04): DeepSeek with everything on — tools, schemas,
-  # memories, full identity. Back to the Pi model: set "llamacpp" here and
-  # restore the seed-identity init container in aperio.yaml.
-  AI_PROVIDER: "deepseek"
-  # Current name; the legacy "deepseek-v4-flash" is an alias for it.
-  DEEPSEEK_MODEL: "deepseek-flash"
-  # AI_PROVIDER: "llamacpp"
-  # LLAMACPP_BASE_URL: "http://192.168.1.100:8080"
-
-  # ── Local model (Raspberry Pi 5, 8 GB) ──────────────────────
-  # Qwen3.5-2B (1.34 GB weights, +0.67 GB image projector): about half of Gemma 4
-  # E2B (2.62 GB). Its hybrid design keeps the per-token KV cache small too, so
-  # it is the low-footprint default for the Pi. It can call tools and see
-  # images; smaller models skip tools like recall more often.
-  # Switch back to Gemma by swapping the two LLAMACPP_MODEL lines and setting
-  # both context values below to "8192", then
-  #   kubectl apply -f configmap.yaml && kubectl -n aperio rollout restart deploy/aperio
-  # Only one main model is served at a time: two resident models do not fit
-  # the pod's 5.5Gi limit. A value saved in Web UI → Settings beats this line.
-  #
-  # The context window: llama-server reserves the KV cache when it loads the
-  # model, so a window that does not fit gets the pod OOM-killed in a loop.
-  # Aperio's own startup prompt is ~8.2K tokens, so 8K leaves no room to chat.
-  # 32K is cheap on Qwen3.5-2B: only 6 of its 24 layers keep a growing KV
-  # cache (2 KV heads x 256 dims, f16) = ~12 KB/token, ~0.4 GB at 32K.
-  # Gemma 4 E2B needs ~168 KB/token (~5.4 GB at 32K): if you switch back to
-  # Gemma, set both values back to 8192 or the pod is OOM-killed.
-  #
-  # TEST (2026-12-04): the Pi read Qwen3.5-2B's prompt at only ~30 tokens/s.
-  # Qwen3-1.7B (1.1 GB) is a plain-attention model of the same class; compare
-  # its "prompt eval time" in var/llamacpp/server.log. Its KV cache is larger
-  # (28 layers x 8 KV heads x 128 dims, f16 = ~112 KB/token), so 16K here
-  # (~1.8 GB), not 32K (~3.6 GB). Qwen3.5-2B goes back with 32768.
-  LLAMACPP_MODEL: "unsloth/Qwen3-1.7B-GGUF:UD-Q4_K_XL"
-  # LLAMACPP_MODEL: "unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL"
-  # LLAMACPP_MODEL: "unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL"
-  LLAMACPP_SERVE_CTX: "16384"
-  LLAMACPP_CTX: "16384"
-  # Match the pod's 3-core CPU limit in aperio.yaml: llama.cpp otherwise starts
-  # one thread per host core (4) and they contend for 3 cores' quota.
   LLAMACPP_THREADS: "3"
-  # No hidden reasoning before each answer: shorter turns, less CPU and heat.
   LLAMACPP_THINKING: "off"
   # Always-on server: never stop when the last browser tab closes.
   IDLE_SHUTDOWN: "off"

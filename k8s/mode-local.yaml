@@ -1,0 +1,16 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aperio-mode
+  namespace: aperio
+  labels:
+    app.kubernetes.io/part-of: aperio
+    mode: local
+data:
+  AI_PROVIDER: "llamacpp"
+  DEEPSEEK_MODEL: "deepseek-flash"
+  LLAMACPP_MODEL: "unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL"
+  LLAMACPP_SERVE_CTX: "32768"
+  LLAMACPP_CTX: "32768"
+  LLAMACPP_FETCH_TIMEOUT_MS: "900000"

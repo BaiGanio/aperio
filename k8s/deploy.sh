@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
-# deploy.sh — apply all Aperio k3s manifests in order.
-#
-# Usage:
-#   chmod +x deploy.sh
-#   ./deploy.sh
-#
-# Or apply a single file:
-#   kubectl apply -f aperio.yaml
-
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KUBECTL="${KUBECTL:-kubectl}"
 
-echo "=== Aperio k3s deploy ==="
+saved_mode() {
+  "$KUBECTL" -n aperio get configmap aperio-mode --ignore-not-found -o 'jsonpath={.metadata.labels.mode}'
+}
+
+MODE="${1:-$(saved_mode)}"
+MODE="${MODE:-cloud}"
+case "$MODE" in
+  local | cloud) ;;
+  *)
+    echo "Usage: $0 [local|cloud]" >&2
+    exit 1
+    ;;
+esac
+
+echo "=== Aperio k3s deploy: $MODE ==="
 echo "Using kubectl: $(command -v "$KUBECTL")"
 echo
 
@@ -64,10 +69,11 @@ apply namespace.yaml
 ensure_secrets
 ensure_login_secret
 apply configmap.yaml
-# The compact Pi identity, seeded into var/id/ by aperio.yaml's init container.
+apply "mode-$MODE.yaml"
 echo "→ Building configmap aperio-identity from identity-compact/ ..."
 "$KUBECTL" -n aperio create configmap aperio-identity \
-  --from-file="$SCRIPT_DIR/identity-compact/" --dry-run=client -o yaml \
+  --from-file="$SCRIPT_DIR/identity-compact/" \
+  --from-file="$SCRIPT_DIR/seed-identity.sh" --dry-run=client -o yaml \
   | "$KUBECTL" apply -f -
 apply postgres.yaml
 # Optional — uncomment if you need external DB access:
@@ -80,7 +86,11 @@ echo "→ Waiting for PostgreSQL to be ready..."
 # fails at once ("no matching resources found"), aborting the script.
 "$KUBECTL" -n aperio rollout status statefulset/postgres --timeout=300s
 
-apply aperio.yaml
+applied="$(apply aperio.yaml)"
+echo "$applied"
+case "$applied" in
+  *"deployment.apps/aperio unchanged"*) "$KUBECTL" -n aperio rollout restart deploy/aperio ;;
+esac
 apply ingress.yaml
 
 echo
@@ -89,7 +99,7 @@ echo "→ Waiting for Aperio to be ready..."
 "$KUBECTL" -n aperio rollout status deploy/aperio --timeout=600s
 
 echo
-echo "=== Deploy complete ==="
+echo "=== Deploy complete: $MODE ==="
 echo
 "$KUBECTL" -n aperio get pods,svc,ingressroute
 echo
