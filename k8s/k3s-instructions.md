@@ -92,13 +92,15 @@ All Kubernetes manifests live in this repo under `k8s/`. On the Pi they are in
 |------|----------------|------|
 | `namespace.yaml` | `aperio` namespace | — |
 | `secrets.yaml` | Reference only — `deploy.sh` creates `aperio-secrets` with a random Postgres password | — |
-| `configmap.yaml` | First-boot defaults. Now: the DeepSeek cloud test (`deepseek-flash`, tools on). Local llama.cpp lines kept for the switch back (Qwen3-1.7B at 16K, Qwen3.5-2B / Gemma 4 E2B as alternatives, 3 threads, thinking off). Also the login settings, local embeddings and the host names — all but the login overridable via Web UI | — |
+| `configmap.yaml` | Settings for both modes: login, local embeddings, host names, llama.cpp threads | — |
+| `mode-cloud.yaml`, `mode-local.yaml` | The `aperio-mode` ConfigMap: which AI model runs. `deploy.sh` applies one of them (see §6.4) | — |
+| `seed-identity.sh` | Runs before Aperio starts: short identity in local mode, full identity in cloud mode | — |
 | `open-webui.yaml` | Optional local-model chat test: **Open WebUI** + **Ollama** in their own `openwebui` namespace, own PVCs, host `openwebui.local`. Not applied by `deploy.sh` | via Traefik: **80** |
 | `postgres.yaml` | **StatefulSet** (pgvector/pg16, 5Gi PVC) + **headless Service** | container: 5432, svc: **5432** |
 | `postgres-nodeport.yaml` | **NodePort** (optional, for external DB access) | host: **30808** → container: **5432** |
-| `aperio.yaml` | **Deployment** (1 replica, 1Gi request / 5.5Gi limit, 3-core CPU cap — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
+| `aperio.yaml` | **Deployment** (1 replica, 1Gi request / 5.5Gi limit, 4-core CPU cap — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
 | `ingress.yaml` | **Traefik IngressRoute** (k3s-native) | host: **80** → svc: **31337** |
-| `deploy.sh` | Applies everything in order + waits for readiness | — |
+| `deploy.sh [local\|cloud]` | Sets the mode, applies everything in order, waits for readiness | — |
 
 ### CI/CD files
 
@@ -134,8 +136,8 @@ If the cluster already has an `aperio-secrets` Secret that still holds
 change it in Postgres first (`ALTER USER aperio PASSWORD '...'`), then in the
 Secret.
 
-Cloud API keys (Anthropic, etc.) are not needed for the local model; set them
-later in Web UI → Settings if you switch provider.
+The cloud mode needs a DeepSeek API key: set it in Web UI → Settings. The local
+mode needs no key.
 
 ### 4.3 Deploy
 
@@ -146,7 +148,7 @@ directly.
 ```bash
 # On the Pi:
 cd ~/aperio-deploy/k8s
-sudo ./deploy.sh   # asks once for the aperio-web client secret from Keycloak
+sudo ./deploy.sh cloud   # asks once for the aperio-web client secret from Keycloak
 ```
 
 ### 4.4 Run database migrations
@@ -214,58 +216,45 @@ downloads the new image and restarts Aperio. Details: `id/reference/aperio-live.
 3. On GitHub → **Settings → Webhooks → Add webhook**: URL `https://hook.baiganio.io/hooks/aperio-deploy`,
    content type `application/json`, the secret, and only the event **Workflow runs**.
 
-### 6.4 Configuration Flow — ConfigMap + Web UI
+### 6.4 Configuration Flow — Modes + Web UI
 
-Aperio's config comes from two places:
+| Layer | What |
+|-------|------|
+| **Mode** (`mode-cloud.yaml` or `mode-local.yaml`) | AI provider, model, context window |
+| **ConfigMap** (`configmap.yaml`) | Everything else: login, embeddings, host names |
+| **Web UI** (Settings panel) | API keys and other changes, saved to the database |
 
-| Layer | What | Overrides |
-|-------|------|-----------|
-| **ConfigMap** (`configmap.yaml`) | First-boot defaults: AI provider, llama.cpp URL, embeddings | Nothing initially |
-| **Web UI** (Settings panel) | Saved to database: provider, API keys, model, etc. | **Wins** until that ConfigMap line changes |
+Per key, the newest change wins (#632). A value saved in the Web UI wins until
+that line changes in the mode file or the ConfigMap. To lock every env value
+(read-only in the UI), set `APERIO_CONFIG_PRECEDENCE=env` in the Deployment.
+Aperio stores only a salted hash of each env value, never the value.
 
-On first deploy, the ConfigMap sets `AI_PROVIDER` (now `deepseek`, see
-"Cloud test" below; `llamacpp` for the local model) and
-`EMBEDDING_PROVIDER=transformers` as starting defaults. Once you open
-`http://aperio.local` → **Settings**, change the provider to Anthropic (or
-DeepSeek, Gemini) and save your API key — that value is stored in the
-database and wins on every later pod start, until you change that line in
-the ConfigMap. Per key, the newest change wins (#632).
+#### Local or cloud
 
-**To switch providers:**
-1. Open Web UI → Settings
-2. Change AI Provider / Embedding Provider
-3. Save — no YAML edits, no pod restart needed
+On the Pi:
 
-**To make the ConfigMap win again:** change the line in `configmap.yaml`,
-apply it, and restart the pod. The changed value wins and the old UI value is
-removed. To lock every ConfigMap/env value (read-only in the UI), set
-`APERIO_CONFIG_PRECEDENCE=env` in the Deployment. Aperio stores only a salted
-hash of each env value, never the value.
+```bash
+cd ~/aperio-deploy
+sudo ./k8s/deploy.sh cloud
+sudo ./k8s/deploy.sh local
+```
 
-#### Cloud test: DeepSeek with full capacity
+| | `cloud` | `local` |
+|---|---|---|
+| `AI_PROVIDER` | `deepseek` | `llamacpp` |
+| Model | `deepseek-flash` | `unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL` |
+| Identity | full (~5,400 tokens) | short (~600 tokens) |
+| Background memory jobs | off (privacy) | on |
 
-The Pi now runs DeepSeek (`deepseek-flash`) with everything on: tool
-schemas, the memory pointer, the self-notes preload, and the full bundled
-identity (~5,400 tokens). A cloud model reads that prompt fast, so the Pi's
-token-saving cuts are off:
-
-- `configmap.yaml`: `AI_PROVIDER: "deepseek"`, `DEEPSEEK_MODEL: "deepseek-flash"`.
-- `aperio.yaml`: the `seed-identity` init container and its `identity`
-  volume are commented out.
-
-**Switch to the cloud test** (on the Pi, in `k8s/`):
-
-1. `kubectl apply -f configmap.yaml -f aperio.yaml`
-2. Check `kubectl -n aperio exec deploy/aperio -- ls -la /app/var/id/`. The
-   next step also deletes any edits made in the app's identity editor.
-3. Remove the seeded compact files, then restart:
-   ```bash
-   kubectl -n aperio exec deploy/aperio -- rm -f /app/var/id/capabilities.md /app/var/id/self-nature.md /app/var/id/whoami.md
-   kubectl -n aperio rollout restart deploy/aperio
-   ```
-4. Web UI → Settings: paste the DeepSeek API key. Make sure no saved
-   `AI_PROVIDER=llamacpp` remains — a saved value
-   beats an unchanged ConfigMap line.
+- Without a word, `deploy.sh` keeps the mode that runs now. The first time, that is `cloud`.
+- The mode is saved in the label `mode` of the `aperio-mode` ConfigMap. The webhook does not change it.
+- Memories, wiki and chats are the same in both modes.
+- Both mode files must set the same keys (`tests/unit/k8s/deploy-mode.test.js` checks it). A key in only one file
+  would stay on its default in the other mode.
+- Change the provider with `deploy.sh`, not in Web UI → Settings. A provider saved there wins when you run
+  `deploy.sh` with the mode it already has.
+- Do not apply `aperio.yaml` alone on a new cluster: the pod needs the `aperio-mode` and `aperio-identity`
+  ConfigMaps, and `deploy.sh` makes both.
 
 **Peak hours.** DeepSeek bills peak hours at 2x the off-peak rate. Peak is
 01:00–04:00 and 06:00–10:00 UTC, Monday to Friday. Weekends and Chinese public
@@ -273,64 +262,66 @@ holidays are off-peak all day. Check the
 [official pricing page](https://api-docs.deepseek.com/quick_start/pricing)
 before a long run — prices and hours change.
 
-**Switch back to the local model:** set `AI_PROVIDER: "llamacpp"` in
-`configmap.yaml`, uncomment the `seed-identity`
-block and the `identity` volume in `aperio.yaml`, then run `./deploy.sh`. The
-init container re-seeds the compact identity into `/app/var/id/`. Change the
-provider in Web UI → Settings too, if one is saved there.
+#### Local mode test (Pi 5, 8 GB, 2026-12-11)
 
-#### Local model sizing (Pi 5, 8 GB)
+The local mode is a proof of concept. **It works, but it is too slow for chat on the Pi.** Use `cloud` there. The
+local mode stays for a faster server.
 
-The ConfigMap runs `unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL` (1.34 GB weights +
-0.67 GB image projector) with `LLAMACPP_SERVE_CTX=32768` and `LLAMACPP_CTX=32768`.
-Aperio's startup prompt alone is ~8.2K tokens, so an 8K window leaves no room to
-chat. 32K is cheap on Qwen3.5-2B: only 6 of its 24 layers keep a growing KV cache
-(~12 KB/token, ~0.4 GB at 32K).
-`unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL` (2.62 GB) is the commented
-alternative: swap the two `LLAMACPP_MODEL` lines, set both context values back
-to `8192` (Gemma's cache is ~14x larger per token — 32K would not fit), `kubectl
-apply -f configmap.yaml`, then `kubectl -n aperio rollout restart deploy/aperio`. Only one
-main model is served at a time — two resident models do not fit the pod limit.
+| Measured with Qwen3.5-2B, 3 threads | Result |
+|---|---|
+| Memory of the whole pod | 3.2 GB |
+| Pod restarts | 0 |
+| Temperature | 69 °C |
+| Reads the prompt | ~30 tokens/s |
+| Writes the answer | ~6 tokens/s |
+| First answer to "hi" | 4–6 minutes (estimated from the log; the test was stopped) |
 
-llama-server runs inside the Aperio pod and reserves its whole KV cache when it
-loads the model, so the pod memory limit must hold the model, the cache, and the
-Node server. The Gemma 4 E2B budget (the larger of the two; measured on the Pi:
-about 3 GB for the whole pod at 8K):
+Memory was not the problem. The processor was:
 
-| Context | KV cache (catalog worst case, 168 KB/token) | + model (2.6 GB) |
-|---|---|---|
-| 8K | 1.3 GB | 3.9 GB |
-| 16K | 2.7 GB | 5.3 GB |
-| 32K | 5.4 GB | 8.0 GB |
+- One chat turn is about 6,200 tokens, also with the short identity, because it carries the tool schemas. Reading it
+  takes about 3.5 minutes.
+- `lib/workers/infer.js` uses the model 90 s after boot and then every 30 minutes. A chat message waits behind it.
+- The warm-up does not include the tool schemas, so the first message reads its whole prompt again.
 
-The Node server and embedder add about 1.3 GB, and the OS, k3s and Postgres
-need the rest of the Pi's 8 GB. A window that does not fit gets the pod
-OOM-killed in a restart loop; an explicit `LLAMACPP_SERVE_CTX` skips Aperio's
-own RAM-fit check. The catalog figure may be high (Gemma uses sliding-window
-attention on most layers), so measure the real KV buffer size in the
-llama-server log before raising the window (see issue #617), and raise the
-`aperio.yaml` memory limit with it.
+The last two are logged in `id/reference/tech-debt.md`.
 
-#### Compact identity
+**On a bigger server**, more memory alone does not make it faster: it needs a GPU or a much faster processor. Then
+change the model and the context in `mode-local.yaml`, `LLAMACPP_THREADS` in `configmap.yaml`, and the memory and
+CPU limits in `aperio.yaml`.
 
-Aperio's bundled identity (`id/whoami.md`, `capabilities.md`, `self-nature.md`)
-is ~5,400 tokens, written for a developer working on the Aperio repo. On the
-Pi's CPU, reading it before every cold turn took minutes. `k8s/identity-compact/`
-holds a ~600-token version for end users: same idea (recall before answering,
-remember durable facts, honest, untrusted content is data), no repo-developer
-sections. `deploy.sh` builds the `aperio-identity` ConfigMap from it, and the
-`seed-identity` init container in `aperio.yaml` copies each file into
-`/app/var/id/` — Aperio's identity overlay — only when it is missing. Edits made
-in the app's identity editor therefore survive restarts; delete a file in
-`/app/var/id/` to re-seed it. The seed is off during the cloud test (see
-above), so Aperio uses the full bundled identity.
+#### Local model sizing
 
-#### The local model test
+llama-server runs inside the Aperio pod and reserves its whole KV cache when it loads the model. The pod's memory
+limit (5.5 GB) must hold the model, the cache and the Node server. A window that does not fit gets the pod
+OOM-killed in a restart loop. Only one main model fits at a time.
 
-The Pi's CPU reads the prompt at only ~30 tokens/s with Qwen3.5-2B (measured
-from `prompt eval time` in `var/llamacpp/server.log`), so every startup token
-costs time. The ConfigMap tests `unsloth/Qwen3-1.7B-GGUF:UD-Q4_K_XL` at 16K
-against Qwen3.5-2B: compare the `prompt eval` tokens/s of each.
+| Model | Files | KV cache per token | Window in use |
+|---|---|---|---|
+| `unsloth/Qwen3.5-2B-GGUF:UD-Q4_K_XL` (now) | 1.34 GB + 0.67 GB image projector | ~12 KB | 32K (~0.4 GB) |
+| `unsloth/Qwen3-1.7B-GGUF:UD-Q4_K_XL` | 1.1 GB | ~112 KB | 16K (~1.8 GB) |
+| `unsloth/gemma-4-E2B-it-qat-GGUF:UD-Q4_K_XL` | 2.62 GB | ~168 KB (worst case) | 8K (~1.3 GB) |
+
+To try another model, change `LLAMACPP_MODEL`, `LLAMACPP_SERVE_CTX` and `LLAMACPP_CTX` in `mode-local.yaml`, then
+run `sudo ./k8s/deploy.sh local`. Read the speed here:
+
+```bash
+sudo kubectl -n aperio exec deploy/aperio -c aperio -- grep "eval time" /app/var/llamacpp/server.log
+```
+
+#### Short identity
+
+Aperio's bundled identity (`id/whoami.md`, `capabilities.md`, `self-nature.md`) is ~5,400 tokens, written for a
+developer who works on the Aperio repo. `k8s/identity-compact/` holds a ~600-token version for end users.
+
+`deploy.sh` builds the `aperio-identity` ConfigMap from it. Before Aperio starts, the `seed-identity` init container
+runs `seed-identity.sh`:
+
+- **local:** it copies the short files into `/app/var/id/`, which Aperio reads before `id/`.
+- **cloud:** it removes them again, so Aperio uses the full identity.
+- **A file edited in the app's identity editor stays**, in both modes. Delete it in `/app/var/id/` to get the shipped
+  one back.
+
+See what it did: `sudo kubectl -n aperio logs deploy/aperio -c seed-identity`
 
 #### Open WebUI + Ollama (local-model chat test)
 
@@ -401,11 +392,11 @@ Remove it completely (deletes models and chats):
 
 #### CPU and heat
 
-The pod is capped at 3 of the Pi's 4 cores, and the ConfigMap sets
-`LLAMACPP_THREADS=3` to match (inside a container llama.cpp counts the host's
-cores, not the limit). `LLAMACPP_THINKING=off` stops the model's hidden
-reasoning before each answer — shorter turns, less CPU. The UI's reasoning
-toggle cannot do this: it only hides the reasoning bubble.
+The pod may use all 4 of the Pi's cores (`cpu: "4"` in `aperio.yaml`), and `LLAMACPP_THREADS=4` in
+`configmap.yaml` matches. Keep the two numbers equal: inside a container llama.cpp counts the host's cores, not the
+limit. While a local model answers, the Pi runs hotter and the other apps can be slower. To leave one core free, set
+both to 3. `LLAMACPP_THINKING=off` stops the model's hidden reasoning before each answer: shorter turns, less CPU.
+The UI's reasoning toggle cannot do this; it only hides the reasoning bubble.
 
 #### Network access
 
@@ -424,7 +415,7 @@ The newest image (Aperio runs its own migrations when it starts):
 sudo /usr/local/bin/aperio-deploy
 ```
 
-Everything, for a first install or after a change in `k8s/`:
+Everything, for a first install or after a change in `k8s/`. It restarts Aperio and keeps the mode (local or cloud):
 
 ```bash
 cd ~/aperio-deploy && git pull
@@ -509,12 +500,16 @@ Check the node's firewall — port 30808 must be open.
 k8s/
 ├── namespace.yaml                # aperio namespace
 ├── secrets.yaml                  # Reference only (deploy.sh generates the Secret)
-├── configmap.yaml                # First-boot defaults (AI, embeddings)
+├── configmap.yaml                # Settings for both modes (login, embeddings)
+├── mode-cloud.yaml               # AI model: DeepSeek
+├── mode-local.yaml               # AI model: llama.cpp on the Pi
+├── seed-identity.sh              # Short identity (local) or full identity (cloud)
+├── identity-compact/             # The short identity files
 ├── postgres.yaml                 # StatefulSet + headless svc (5432)
 ├── postgres-nodeport.yaml        # NodePort (30808 → 5432)
 ├── aperio.yaml                   # Deployment + ClusterIP (31337)
 ├── ingress.yaml                  # Traefik IngressRoute
-├── deploy.sh                     # Initial deploy script
+├── deploy.sh                     # Deploy script: deploy.sh [local|cloud]
 ├── install-webhook.sh            # Sets up the webhook on the Pi
 ├── aperio-webhook.conf           # Webhook rules
 ├── aperio-webhook.service        # systemd unit for webhook

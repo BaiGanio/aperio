@@ -10,6 +10,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
+- k3s: `k8s/deploy.sh local` runs Aperio on a local model on the Pi (Qwen3.5-2B), and `k8s/deploy.sh cloud` on
+  DeepSeek. It also picks the short or the full identity. Without a word it keeps the current mode. On a Pi 5 the local
+  mode works but is too slow for chat (first answer 4–6 minutes), so `cloud` stays the default.
 - Login (#633): `APERIO_REQUIRE_AUTH=on` makes Aperio ask for a Keycloak sign-in (OIDC code flow, PKCE) before it shows
   a page, a file, the API or the WebSocket. Only people with the client role in `APERIO_OIDC_ROLE` (default
   `aperio-user`) get in. Default `off`: a local install has no login. With `on`, Aperio does not start when an
@@ -19,6 +22,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   unchanged.
 
 ### Changed
+- k3s: Aperio may use all 4 cores of the Pi (it was 3). `k8s/deploy.sh` now always restarts Aperio.
 - Automatic deploy to the Pi: after a green `(cd) K3s Deploy`, GitHub's webhook calls the Pi. The Pi downloads
   the new image first and then restarts Aperio. `k8s/install-webhook.sh` sets up the Pi side.
 - Docker image: the libraries are packed once, not twice, and the deploy build reuses them while they do not change.

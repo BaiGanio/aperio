@@ -23,7 +23,7 @@ graph LR
 |---|---|
 | Aperio + Postgres | k3s on the Raspberry Pi 5, namespace `aperio`, files in `k8s/` |
 | Login server | Keycloak, realm `baiganio`, client `aperio-web`, client role `aperio-user` |
-| AI model | DeepSeek (cloud). The Pi runs no model. |
+| AI model | DeepSeek (cloud). A local model on the Pi works too, but it is too slow: see "Local or cloud". |
 | Public access | Cloudflare Tunnel `3i-atlas` |
 
 Everyone who signs in shares **one** memory. So only the owner has the role `aperio-user`.
@@ -33,7 +33,7 @@ Everyone who signs in shares **one** memory. So only the owner has the role `ape
 | Setting | Place | In git? |
 |---|---|---|
 | `APERIO_REQUIRE_AUTH`, `APERIO_PUBLIC_URL`, `APERIO_OIDC_ISSUER`, `APERIO_OIDC_CLIENT_ID`, `APERIO_OIDC_ROLE`, `APERIO_ALLOWED_HOSTS` | `k8s/configmap.yaml` | yes |
-| `AI_PROVIDER`, `DEEPSEEK_MODEL` | `k8s/configmap.yaml` | yes |
+| `AI_PROVIDER`, `DEEPSEEK_MODEL`, `LLAMACPP_MODEL`, `LLAMACPP_CTX`, `LLAMACPP_SERVE_CTX` | `k8s/mode-cloud.yaml` and `k8s/mode-local.yaml` | yes |
 | Keycloak client secret | k8s Secret `aperio-oidc`, key `client-secret`. `deploy.sh` asks for it once. | no |
 | Postgres password | k8s Secret `aperio-secrets`. `deploy.sh` makes it. | no |
 | `DEEPSEEK_API_KEY`, `TAVILY_API_KEY` | Aperio → Config (saved in the database on the Pi) | no |
@@ -117,9 +117,33 @@ Push to `master`. The rest is automatic:
 
 ```bash
 cd ~/aperio-deploy && git pull
-sudo kubectl apply -f k8s/<file>.yaml
-sudo kubectl -n aperio rollout restart deploy/aperio
+sudo ./k8s/deploy.sh
 ```
+
+It applies every file, keeps the mode (local or cloud) and restarts Aperio.
+
+## Local or cloud
+
+One command on the Pi picks the AI model. Memories stay the same.
+
+```bash
+cd ~/aperio-deploy
+sudo ./k8s/deploy.sh cloud
+sudo ./k8s/deploy.sh local
+```
+
+| | `cloud` | `local` |
+|---|---|---|
+| Model | DeepSeek | Qwen3.5-2B on the Pi |
+| Identity | full | short |
+
+Automatic deploys keep the mode. Switch with the command, not on the Settings page.
+
+**Use `cloud` on the Pi.** The test on 2026-12-11 showed that `local` works (3.2 GB, no restarts), but the first answer
+takes 4–6 minutes: the Pi's processor is too slow. `local` stays for a faster server. Numbers and how to tune it:
+`k8s/k3s-instructions.md`, §6.4.
+
+Nothing stops when you sign out: Aperio and a loaded local model keep running (`IDLE_SHUTDOWN` is `off`).
 
 ## Common tasks (on the Pi)
 
@@ -130,7 +154,9 @@ sudo kubectl -n aperio rollout restart deploy/aperio
 | Did the webhook run? | `sudo journalctl -u aperio-webhook -n 30` |
 | Deploy by hand | `sudo /usr/local/bin/aperio-deploy` |
 | Is the door locked? | `curl -sI -H 'Host: aperio.live' http://localhost/` → 302 to `auth.baiganio.io` |
-| First install | `sudo ./k8s/deploy.sh`, then `sudo ./k8s/install-webhook.sh` |
+| First install | `sudo ./k8s/deploy.sh cloud`, then `sudo ./k8s/install-webhook.sh` |
+| Switch the AI model | `sudo ./k8s/deploy.sh cloud` or `sudo ./k8s/deploy.sh local` |
+| Which AI model runs? | `sudo kubectl -n aperio exec deploy/aperio -c aperio -- printenv AI_PROVIDER` |
 
 Give a person access: Keycloak admin → realm `baiganio` → Users → the user → Role mapping → Assign role → `aperio-user`.
 
