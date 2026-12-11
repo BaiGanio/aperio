@@ -292,6 +292,29 @@ describe("ws liveness sweep", () => {
     assert.strictEqual(client.terminated, 1, "an unresponsive socket is terminated");
   });
 
+  test("login on: a handshake without a session is refused, and an open socket ends with its session", async () => {
+    const { closeSession, openSession, SESSION_COOKIE } = await import("../../../lib/auth/loginSessions.js");
+    const result = createWsServer(defaultOpts());
+    const req = { url: "/", headers: { cookie: `${SESSION_COOKIE}=${openSession({ idToken: "t", lifetimeMs: 60_000 })}` } };
+    const client = mockClient();
+    const handshake = (request) => new Promise((done) => result._verifyClient({ req: request }, (ok, code) => done([ok, code])));
+    process.env.APERIO_REQUIRE_AUTH = "on";
+    try {
+      assert.deepEqual(await handshake({ url: "/", headers: {} }), [false, 401]);
+      assert.deepEqual(await handshake(req), [true, undefined]);
+      result.wss.emit("connection", client, req);
+      result.wss.clients.add(client);
+      result._pingSweep();
+      client.emit("pong");
+      assert.strictEqual(client.terminated, 0);
+      closeSession(req);
+      result._pingSweep();
+      assert.strictEqual(client.terminated, 1);
+    } finally {
+      delete process.env.APERIO_REQUIRE_AUTH;
+    }
+  });
+
   test("liveClientCount counts only OPEN sockets", () => {
     const result = createWsServer(defaultOpts());
     result.wss.clients = new Set([

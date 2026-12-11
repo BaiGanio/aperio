@@ -1,5 +1,5 @@
 ---
-# Traefik IngressRoute — exposes Aperio at aperio.local:80.
+# Traefik IngressRoute — exposes Aperio at aperio.live (Cloudflare Tunnel) and aperio.local, port 80.
 #
 # k3s ships with Traefik as the default ingress controller. This IngressRoute
 # is a Traefik CRD (not a standard Kubernetes Ingress) because k3s's bundled
@@ -20,7 +20,7 @@ spec:
     - web           # Traefik's port 80 entrypoint
   routes:
     - kind: Rule
-      match: Host(`aperio.local`)
+      match: Host(`aperio.live`) || Host(`aperio.local`)
       services:
         - name: aperio
           port: 31337

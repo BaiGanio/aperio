@@ -46,9 +46,23 @@ ensure_secrets() {
   fi
 }
 
+ensure_login_secret() {
+  local ns=aperio name=aperio-oidc secret
+  if "$KUBECTL" -n "$ns" get secret "$name" >/dev/null 2>&1; then return; fi
+  read -rsp "Paste the aperio-web client secret from Keycloak (it stays hidden), then press Enter: " secret
+  echo
+  if [ -z "$secret" ]; then
+    echo "✗ No client secret. Aperio cannot start without it." >&2
+    exit 1
+  fi
+  printf '%s' "$secret" | "$KUBECTL" -n "$ns" create secret generic "$name" --from-file=client-secret=/dev/stdin
+  "$KUBECTL" -n "$ns" label secret "$name" app.kubernetes.io/part-of=aperio
+}
+
 # Order matters: namespace first, then secrets, then infrastructure, then app.
 apply namespace.yaml
 ensure_secrets
+ensure_login_secret
 apply configmap.yaml
 # The compact Pi identity, seeded into var/id/ by aperio.yaml's init container.
 echo "→ Building configmap aperio-identity from identity-compact/ ..."
@@ -80,11 +94,11 @@ echo
 "$KUBECTL" -n aperio get pods,svc,ingressroute
 echo
 echo "Port-forward to test:  kubectl -n aperio port-forward svc/aperio 31337:31337"
-echo "Ingress (if DNS set):  http://aperio.local"
+echo "Ingress (if DNS set):  https://aperio.live"
 echo
 echo "Run migrations:"
 echo "  # Build the migration image or exec into the pod:"
 echo "  kubectl -n aperio exec deploy/aperio -- node db/migrate.js"
 echo
 echo "First-run setup:"
-echo "  # Aperio's bootstrap wizard runs on first request. Open http://aperio.local"
+echo "  # Aperio's bootstrap wizard runs on first request. Open https://aperio.live"

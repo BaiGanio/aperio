@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { loginRequired, readLoginConfig } from "../../../lib/auth/loginConfig.js";
+
+const GOOD = {
+  APERIO_REQUIRE_AUTH: "on",
+  APERIO_PUBLIC_URL: "https://aperio.test",
+  APERIO_OIDC_ISSUER: "https://auth.test/realms/x",
+  APERIO_OIDC_CLIENT_ID: "aperio-web",
+  APERIO_OIDC_CLIENT_SECRET: "top-secret-value",
+};
+const KEYS = [...Object.keys(GOOD), "APERIO_OIDC_ROLE", "APERIO_LOGIN_HOURS"];
+const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
+
+beforeEach(() => {
+  for (const key of KEYS) delete process.env[key];
+  Object.assign(process.env, GOOD);
+});
+afterEach(() => {
+  for (const key of KEYS) {
+    if (saved[key] === undefined) delete process.env[key];
+    else process.env[key] = saved[key];
+  }
+});
+
+describe("loginRequired", () => {
+  for (const value of ["", "off", "OFF", "0", "false", "no"]) {
+    test(`"${value}" means no login`, () => {
+      process.env.APERIO_REQUIRE_AUTH = value;
+      assert.equal(loginRequired(), false);
+    });
+  }
+  for (const value of ["on", "1", "true", "yes", "ONN"]) {
+    test(`"${value}" means login, so a typing mistake fails closed`, () => {
+      process.env.APERIO_REQUIRE_AUTH = value;
+      assert.equal(loginRequired(), true);
+    });
+  }
+});
+
+describe("readLoginConfig", () => {
+  test("reads good settings with the default role and lifetime", () => {
+    const settings = readLoginConfig();
+    assert.equal(settings.publicOrigin, "https://aperio.test");
+    assert.equal(settings.role, "aperio-user");
+    assert.equal(settings.sessionMs, 12 * 3_600_000);
+  });
+
+  for (const key of Object.keys(GOOD).filter((k) => k !== "APERIO_REQUIRE_AUTH")) {
+    test(`refuses to start without ${key}`, () => {
+      delete process.env[key];
+      assert.throws(readLoginConfig, (err) => err.name === "ConfigError" && err.message.includes(key));
+    });
+  }
+
+  for (const value of ["http://aperio.test", "http://localhost:3000", "aperio.test", "https//x"]) {
+    test(`refuses APERIO_PUBLIC_URL=${value}`, () => {
+      process.env.APERIO_PUBLIC_URL = value;
+      assert.throws(readLoginConfig, { name: "ConfigError" });
+    });
+  }
+
+  test("an error never shows the client secret", () => {
+    process.env.APERIO_PUBLIC_URL = "http://aperio.test";
+    assert.throws(readLoginConfig, (err) => !err.message.includes(GOOD.APERIO_OIDC_CLIENT_SECRET));
+  });
+});

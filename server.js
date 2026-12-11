@@ -78,6 +78,10 @@ const app = await createApp({
   root: __dirname,
   version,
   skipBrowser: process.env.APERIO_BENCHMARK_RUN === "1",
+}).catch((err) => {
+  logger.error("Aperio did not start:", err);
+  console.error(err.message);
+  process.exit(1);
 });
 
 // Signal handlers are hooked inside bootApp(). When the process receives

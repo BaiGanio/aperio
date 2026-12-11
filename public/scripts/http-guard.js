@@ -35,6 +35,10 @@
     headers.set("X-Aperio-Client", "1");
     const tok = authToken();
     if (tok && !headers.has("Authorization")) headers.set("Authorization", "Bearer " + tok);
-    return orig(input, { ...init, headers });
+    const response = orig(input, { ...init, headers });
+    response.then((r) => {
+      if (r.headers?.get("X-Aperio-Login") === "required") window.location.reload();
+    }, () => {});
+    return response;
   };
 })();

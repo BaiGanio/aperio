@@ -82,6 +82,37 @@ test("Security tests", async (t) => {
     assert.equal(hostRes.status, 403, "Host guard still active");
   });
 
+  await t.test("login on: HTTP and WebSocket stay closed, and a bad setting stops the start", async (st) => {
+    const login = {
+      APERIO_REQUIRE_AUTH: "on",
+      APERIO_PUBLIC_URL: "https://aperio.test",
+      APERIO_OIDC_ISSUER: "https://127.0.0.1:1/realm",
+      APERIO_OIDC_CLIENT_ID: "aperio-web",
+      APERIO_OIDC_CLIENT_SECRET: "x",
+    };
+    const { root, dbPath } = scratchRoot();
+    st.after(() => rmSync(root, { recursive: true, force: true }));
+    const closed = await startRealApp(st, { readyTimeout: 25_000, env: { ...bootEnv(root, dbPath), ...login } });
+    st.after(() => closed.stop());
+
+    assert.equal((await request(closed, "/api/locale")).status, 401);
+    const page = await request(closed, "/");
+    assert.equal(page.status, 302);
+    assert.equal(page.headers.location, "https://aperio.test/");
+    const code = await new Promise((done) => {
+      const ws = new WebSocket(`ws://127.0.0.1:${closed.port}`);
+      ws.on("unexpected-response", (_req, res) => done(res.statusCode));
+      ws.on("open", () => done("open"));
+      ws.on("error", () => {});
+    });
+    assert.equal(code, 401);
+
+    await assert.rejects(startRealApp(st, {
+      readyTimeout: 10_000,
+      env: { ...bootEnv(root, dbPath), ...login, APERIO_PUBLIC_URL: "http://aperio.test" },
+    }));
+  });
+
   // ══════════════════════════════════════════════════════════════════════
   // T45 — Missing/wrong API token rejected
   // ══════════════════════════════════════════════════════════════════════

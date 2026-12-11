@@ -1,0 +1,226 @@
+import { after, afterEach, before, beforeEach, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { request as httpRequest } from "node:http";
+import express from "express";
+import { allowInsecureRequests } from "openid-client";
+import { createAuthGuard } from "../../../lib/helpers/authGuard.js";
+import { createNetGuard, buildAllowedHosts } from "../../../lib/helpers/netGuard.js";
+import { readLoginConfig } from "../../../lib/auth/loginConfig.js";
+import { createOidcClient } from "../../../lib/auth/oidcClient.js";
+import { startFakeOidc } from "../../helpers/fake-oidc.js";
+
+const SECRET = "fake-client-secret";
+const ENV = {
+  APERIO_REQUIRE_AUTH: "on",
+  APERIO_PUBLIC_URL: "https://aperio.test",
+  APERIO_OIDC_CLIENT_ID: "aperio-web",
+  APERIO_OIDC_CLIENT_SECRET: SECRET,
+};
+const KEYS = [...Object.keys(ENV), "APERIO_OIDC_ISSUER", "APERIO_OIDC_ROLE", "APERIO_LOGIN_HOURS", "APERIO_AUTH_TOKEN"];
+const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
+
+let idp;
+let server;
+let port;
+
+before(async () => {
+  idp = await startFakeOidc({
+    clientId: "aperio-web", clientSecret: SECRET, redirectUri: "https://aperio.test/auth/callback",
+  });
+});
+after(async () => {
+  await idp.stop();
+  for (const key of KEYS) {
+    if (saved[key] === undefined) delete process.env[key];
+    else process.env[key] = saved[key];
+  }
+});
+
+async function listen(client) {
+  const app = express();
+  app.use(createNetGuard({ allowedHosts: buildAllowedHosts("127.0.0.1", "aperio.test,aperio.local") }));
+  app.use(createAuthGuard({ client }));
+  app.use((req, res) => res.send(`app ${req.path}`));
+  await new Promise((resolve) => { server = app.listen(0, "127.0.0.1", resolve); });
+  port = server.address().port;
+}
+
+beforeEach(async () => {
+  for (const key of KEYS) delete process.env[key];
+  Object.assign(process.env, ENV, { APERIO_OIDC_ISSUER: idp.issuer });
+  const client = createOidcClient(readLoginConfig(), { discoveryOptions: { execute: [allowInsecureRequests] } });
+  await listen(client);
+});
+afterEach(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
+
+function call(path, { method = "GET", headers = {} } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest({ port, host: "127.0.0.1", path, method, headers: { host: "aperio.test", ...headers } }, (res) => {
+      let body = "";
+      res.on("data", (chunk) => { body += chunk; });
+      res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body, cookies: res.headers["set-cookie"] ?? [] }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+const jar = (cookies) => cookies.map((c) => c.split(";")[0]).filter((c) => !c.endsWith("=")).join("; ");
+
+async function signIn(path = "/", approval) {
+  const start = await call(path);
+  const callback = await call(idp.approve(start.headers.location, approval), { headers: { cookie: jar(start.cookies) } });
+  return { start, callback, cookie: jar(callback.cookies) };
+}
+
+describe("without a login", () => {
+  test("a page goes to the login server with state, nonce and PKCE", async () => {
+    const res = await call("/");
+    assert.equal(res.status, 302);
+    const url = new URL(res.headers.location);
+    assert.equal(url.origin, idp.issuer);
+    assert.equal(url.searchParams.get("redirect_uri"), "https://aperio.test/auth/callback");
+    assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+    for (const key of ["state", "nonce", "code_challenge"]) assert.ok(url.searchParams.get(key));
+    assert.equal(res.headers["cache-control"], "no-store");
+  });
+
+  test("HEAD, as curl -I sends it, also goes to the login server", async () => {
+    const res = await call("/", { method: "HEAD" });
+    assert.equal(res.status, 302);
+    assert.ok(res.headers.location.startsWith(idp.issuer));
+  });
+
+  test("the API, files and other methods never show the app", async () => {
+    const cases = [
+      ["/api/memories"], ["/API/memories"], ["/api/settings", { method: "PUT", headers: { "x-aperio-client": "1" } }],
+      ["/scripts/chat.js", { headers: { "sec-fetch-dest": "script" } }], ["/index.html", { method: "POST" }],
+      ["/uploads/a.pdf", { headers: { "sec-fetch-dest": "image" } }],
+    ];
+    for (const [path, options] of cases) {
+      const res = await call(path, options);
+      assert.equal(res.status, 401, path);
+      assert.equal(res.headers["x-aperio-login"], "required", path);
+    }
+    for (const path of ["/uploads/a.pdf", "/scratch/x", "/setup", "/index.js", "/%2e%2e/x"]) {
+      assert.equal((await call(path)).status, 302, path);
+    }
+  });
+
+  test("a host other than the public one goes to the public address first", async () => {
+    const res = await call("/codegraph-atlas", { headers: { host: "aperio.local" } });
+    assert.equal(res.headers.location, "https://aperio.test/codegraph-atlas");
+    assert.deepEqual(res.cookies, []);
+  });
+
+  test("the GitHub webhook still reaches its own signature check", async () => {
+    assert.equal((await call("/api/github/webhook", { method: "POST" })).status, 200);
+  });
+
+  test("a machine client with the token passes, a wrong token does not", async () => {
+    process.env.APERIO_AUTH_TOKEN = "machine";
+    assert.equal((await call("/api/x", { headers: { authorization: "Bearer machine" } })).status, 200);
+    assert.equal((await call("/api/x", { headers: { authorization: "Bearer wrong" } })).status, 401);
+  });
+
+  test("a login server that does not answer keeps the door closed", async () => {
+    await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
+    const down = async () => { throw new Error("down"); };
+    await listen({ startLogin: down, finishLogin: down, logoutUrl: down });
+    assert.equal((await call("/")).status, 503);
+  });
+});
+
+describe("with a login", () => {
+  test("the owner gets in, and back to the page they asked for", async () => {
+    const { callback, cookie } = await signIn("/codegraph-atlas?x=1");
+    assert.equal(callback.status, 302);
+    assert.equal(callback.headers.location, "https://aperio.test/codegraph-atlas?x=1");
+    const page = await call("/", { headers: { cookie } });
+    assert.equal(page.body, "app /");
+    assert.equal(page.headers["cache-control"], "private, no-cache");
+    assert.equal((await call("/api/x", { headers: { cookie } })).status, 200);
+  });
+
+  test("both cookies are Secure, HttpOnly, Lax and host-only", async () => {
+    const { start, callback } = await signIn();
+    for (const cookie of [...start.cookies, ...callback.cookies]) {
+      assert.match(cookie, /^__Host-/);
+      assert.match(cookie, /; Path=\//);
+      assert.match(cookie, /; HttpOnly/);
+      assert.match(cookie, /; Secure/);
+      assert.match(cookie, /; SameSite=Lax/);
+      assert.doesNotMatch(cookie, /Domain=/i);
+    }
+  });
+
+  const refused = {
+    "no role": (good) => ({ ...good, resource_access: {} }),
+    "another role": (good) => ({ ...good, resource_access: { "aperio-web": { roles: ["viewer"] } } }),
+    "the role on another client": (good) => ({ ...good, resource_access: { bgapi: { roles: ["aperio-user"] } } }),
+    "a token made for another client (azp)": (good) => ({ ...good, azp: "baiganio-web" }),
+  };
+  for (const [name, change] of Object.entries(refused)) {
+    test(`403 for ${name}`, async () => {
+      const { callback, cookie } = await signIn("/", { access: change(idp.goodAccess) });
+      assert.equal(callback.status, 403);
+      assert.equal(cookie, "");
+    });
+  }
+
+  const broken = {
+    "a token for another audience": () => ({ access: { ...idp.goodAccess, aud: "bgapi-api" } }),
+    "a token with a wrong signature": () => ({ badSignature: true }),
+    "a wrong nonce": () => ({ nonce: "other" }),
+  };
+  for (const [name, approval] of Object.entries(broken)) {
+    test(`400 for ${name}`, async () => {
+      const { callback, cookie } = await signIn("/", approval());
+      assert.equal(callback.status, 400);
+      assert.equal(cookie, "");
+    });
+  }
+
+  test("400 for a callback from another browser, a wrong state, a denial or junk", async () => {
+    const start = await call("/");
+    const cookie = jar(start.cookies);
+    const good = idp.approve(start.headers.location);
+    assert.equal((await call(good)).status, 400, "no login cookie");
+    assert.equal((await call(good.replace(/state=[^&]+/, "state=other"), { headers: { cookie } })).status, 400, "wrong state");
+    assert.equal((await call("/auth/callback?error=access_denied", { headers: { cookie } })).status, 400, "denied");
+    assert.equal((await call("/auth/callback", { headers: { cookie: "__Host-aperio_login=junk" } })).status, 400, "junk");
+  });
+
+  test("a PKCE verifier from another attempt does not work", async () => {
+    const one = await call("/");
+    const two = await call("/");
+    const mine = idp.approve(one.headers.location);
+    assert.equal((await call(mine, { headers: { cookie: jar(two.cookies) } })).status, 400);
+  });
+
+  test("logout ends the session here and at the login server", async () => {
+    const { cookie } = await signIn();
+    const res = await call("/auth/logout", { headers: { cookie, "sec-fetch-site": "same-origin" } });
+    const url = new URL(res.headers.location);
+    assert.equal(url.href.split("?")[0], `${idp.issuer}/logout`);
+    assert.equal(url.searchParams.get("post_logout_redirect_uri"), "https://aperio.test/");
+    assert.ok(url.searchParams.get("id_token_hint"));
+    assert.equal((await call("/api/x", { headers: { cookie } })).status, 401);
+  });
+
+  test("another site cannot sign the owner out", async () => {
+    const { cookie } = await signIn();
+    assert.equal((await call("/auth/logout", { headers: { cookie, "sec-fetch-site": "cross-site" } })).status, 403);
+    assert.equal((await call("/api/x", { headers: { cookie } })).status, 200);
+  });
+});
+
+describe("start", () => {
+  test("a missing setting or a plain http address stops Aperio", () => {
+    delete process.env.APERIO_OIDC_CLIENT_SECRET;
+    assert.throws(() => createAuthGuard(), { name: "ConfigError" });
+    process.env.APERIO_OIDC_CLIENT_SECRET = SECRET;
+    process.env.APERIO_PUBLIC_URL = "http://aperio.test";
+    assert.throws(() => createAuthGuard(), { name: "ConfigError" });
+  });
+});

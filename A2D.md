@@ -61,7 +61,10 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Platform
 
-- 2026-12-09 Build the built-in login (`docs/briefs/accounts.md`, BaiGanio/baiganio-platform#16): update BaiGanio/aperio#633 first. Fail-closed check reads `APERIO_PUBLIC_URL`, not the connection (HTTPS ends at Cloudflare). The `aperio` login theme is keycloak work (#17).
+- 2026-12-11 Login (#633) has no "Sign out" button in the UI, only the address `/auth/logout`. Needs a standalone UI preview first.
+- 2026-12-11 The login is not in `SECURITY.md`, `FEATURES.md` and `k8s/k3s-instructions.md` ("Network access" still says LAN only, no login).
+- 2026-12-11 `docs/briefs/accounts.md` lists a dev redirect `http://localhost:3000/auth/callback`, but "Works when" 5 forbids an `http://` public URL. The code follows "Works when". Needs a platform change request.
+- 2026-12-11 BGAPI calls `/api/vision/extract` and `/api/documents/resolve`, but Aperio has no such routes.
 - 2026-12-09 Many users on one server need one memory store per user. Today all logged-in users share one memory. Out of scope in `docs/briefs/accounts.md`, so it needs its own platform plan before aperio.live opens to more than the owner.
 
 ## Test dashboards

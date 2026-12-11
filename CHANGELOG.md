@@ -9,6 +9,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- Login (#633): `APERIO_REQUIRE_AUTH=on` makes Aperio ask for a Keycloak sign-in (OIDC code flow, PKCE) before it shows
+  a page, a file, the API or the WebSocket. Only people with the client role in `APERIO_OIDC_ROLE` (default
+  `aperio-user`) get in. Default `off`: a local install has no login. With `on`, Aperio does not start when an
+  `APERIO_OIDC_*` setting is missing or `APERIO_PUBLIC_URL` is not `https://`. `APERIO_AUTH_TOKEN` still works for
+  machine clients. Sign out at `/auth/logout`. The k3s files in `k8s/` turn it on for `https://aperio.live`.
+
 ### Changed
 - Token guess (#631): the `chars / 3` guess now corrects itself. After each reply, llama.cpp, DeepSeek, Anthropic
   and Gemini send the real input token count. Each conversation keeps one ratio (real ÷ guess, moving average,
