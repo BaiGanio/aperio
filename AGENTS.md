@@ -268,4 +268,5 @@ Detailed reference material lives in `id/reference/` — read on demand, not eve
 | Agent-loop regression harness — **read before touching `lib/agent/`, `lib/tools/`, `lib/context/`, `lib/providers/`; run `npm run test:harness`** | `tests/harness/README.md` |
 | Troubleshooting | `id/reference/troubleshooting.md` |
 | CI/CD workflows | `id/reference/ci-cd.md` |
+| aperio.live: login, deploy to the Pi, settings | `id/reference/aperio-live.md` |
 | Known tech debt | `id/reference/tech-debt.md` |

@@ -15,6 +15,7 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Release and branches
 
+- 2026-12-11 Every release run fails: the tag `v0.72.0` exists, but it has no release and is not on master (a push to master raced the release on 2026-12-09). Delete the tag, and push tag and branch with `git push --atomic` (`.github/workflows/cd.release.yml`).
 - 2026-10-22 Fold the useful parts of the v0.68.0 README (`git show v0.68.0:README.md`) into master's README or `docs/advanced-guide.md`. Refresh, do not restore as-is.
 - 2026-10-22 `scripts/release-bump.js` reads `feat!:` as a minor. Decide if `!` means major before v1.
 - 2026-12-09 Secrets `CODACY_PROJECT_TOKEN`, `SONAR_HOST_URL`, `SONAR_TOKEN` are used only by workflows in `dropped/`. Delete them by hand (GitHub → Settings → Secrets) if those stay dropped.
@@ -63,8 +64,7 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Platform
 
-- 2026-12-11 The login is not in `SECURITY.md`, `FEATURES.md` and `k8s/k3s-instructions.md` ("Network access" still says LAN only, no login).
-- 2026-12-11 `k8s/k3s-instructions.md` section 6 and `docs/guides/k8s.html` describe the old webhook setup. Now: `k8s/install-webhook.sh`, hook `https://hook.baiganio.io/hooks/aperio-deploy`.
+- 2026-12-11 `docs/guides/k8s.html` describes the old webhook setup. Now: `id/reference/aperio-live.md`.
 - 2026-12-11 Local Aperio runs on port 31337 (`npm run start:local`), but the dev Keycloak realm and `docs/briefs/accounts.md` know only `http://localhost:3000`. Ask the platform to add `http://localhost:31337/auth/callback`; until then a dev-realm reset loses it.
 - 2026-12-11 BGAPI calls `/api/vision/extract` and `/api/documents/resolve`, but Aperio has no such routes.
 - 2026-12-09 Many users on one server need one memory store per user. Today all logged-in users share one memory. Out of scope in `docs/briefs/accounts.md`, so it needs its own platform plan before aperio.live opens to more than the owner.

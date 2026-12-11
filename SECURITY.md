@@ -81,8 +81,16 @@ and is meant to run on a machine you trust.
   workspaces. The sandbox constrains writes, but Codex and code it runs can read
   accessible project content and inherit credentials required by the provider
   process. Use `danger-full-access` only inside an externally isolated host.
-- **Do not expose Aperio directly to untrusted networks.** For LAN/hosted use,
-  set `APERIO_AUTH_TOKEN` (shared-secret gate), `APERIO_TLS_CERT`/`APERIO_TLS_KEY`
+- **The login (`APERIO_REQUIRE_AUTH=on`) closes the whole application.** With it,
+  every page, file, API call and WebSocket needs a Keycloak sign-in and the role in
+  `APERIO_OIDC_ROLE`, or the `APERIO_AUTH_TOKEN` of a machine client. Aperio does
+  not start when a login setting is missing or a URL is not `https://` (`http://`
+  works only for `localhost`). It is off by default. It is an entry gate, not user
+  separation: everyone who signs in shares one memory and one allowed-folders list,
+  and gets the model's code-execution capability described above. Give the role only
+  to people you would give a shell on that machine.
+- **Do not expose Aperio directly to untrusted networks.** For LAN/hosted use, turn
+  on the login above, or set `APERIO_AUTH_TOKEN` (shared-secret gate), `APERIO_TLS_CERT`/`APERIO_TLS_KEY`
   (HTTPS), and optionally `APERIO_SESSION_KEY` (at-rest session encryption), or
   front the app with a reverse proxy that terminates TLS and authenticates.
 - **Browser-side injection defense** — Helmet now emits a Content-Security-Policy

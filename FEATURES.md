@@ -275,6 +275,7 @@ permission bundle would get for the same violation.
 
 ## Interfaces
 - Web UI: streaming chat, themes, sidebar, code panel, voice input + TTS readout
+- Phone layout — on a narrow screen the chat fills the page, the sidebar slides in, and every panel fits
 - Inline input autocomplete — ghost-text suggestion accepted with Tab/→
 - Skill quick-access chips — one measured row that hides overflow behind a `+N more` chip (click expands to a wrapped panel, `− less` collapses); recomputed on resize; click injects `/skill <name>`
 - Branch conversation — labeled "Branch" button plus a discoverable entry in the `+` actions menu, both opening a friendly inline confirm card (replaces the browser `confirm()`); gated by the lite profile
@@ -320,6 +321,7 @@ Defenses for the local-first → LAN/hosted threat model (see `security-plan.md`
 
 **Network & hosting**
 - DNS-rebinding / Host + cross-site Origin guard + `X-Aperio-Client` requirement on state-changing `/api` (`APERIO_ALLOWED_HOSTS`)
+- Opt-in Keycloak login for the whole app (`APERIO_REQUIRE_AUTH=on`): OIDC code flow with PKCE, client role check, sign out in the power menu, fails closed; setup in `id/reference/aperio-live.md`
 - Opt-in shared-secret auth gate on `/api` + WS (`APERIO_AUTH_TOKEN`; Bearer / header / query, constant-time compare)
 - Static `/scratch` and legacy read-only `/uploads` mounts gated by a per-process cookie (or auth token)
 - Rate limiting on setup + indexing/import endpoints; Helmet headers; 256 kb JSON body cap
@@ -380,6 +382,7 @@ Defenses for the local-first → LAN/hosted threat model (see `security-plan.md`
   previews prefer narrower retrieval before loading a full artifact
 - Evidence-gated slow-turn diagnostic — after 3 consecutive local turns below a real-tok/s floor (llama-server's own reported `timings`, not wall-clock), a one-shot UI hint suggests a profile/context change; never fires for cloud providers
 - Docker production config (`docker/docker-compose.prod.yml`)
+- Automatic deploy to a k3s Raspberry Pi — after a green build, GitHub's signed webhook makes the Pi download the new image and restart Aperio
 - Test suite via `npm test` — unit, integration, e2e, the agent-loop harness,
   the doc-intelligence suite, and the continuous-audit gates; e2e and audit
   gates can also run independently with `npm run test:e2e` and

@@ -1,5 +1,8 @@
 # Aperio on k3s (Raspberry Pi 5) — Deployment Guide
 
+> **The live setup (aperio.live: login, automatic deploy, where each setting lives) is in
+> [`id/reference/aperio-live.md`](../id/reference/aperio-live.md).** This guide covers the k3s details.
+>
 > Deploy Aperio to your local k3s cluster running on a Raspberry Pi 5.
 > Part of the [k3s-pi5](https://github.com/BaiGanio/k3s-pi5) infrastructure.
 
@@ -13,9 +16,7 @@
 4. [Initial Deploy on the Pi](#4-initial-deploy-on-the-pi)
 5. [Connect via Ingress](#5-connect-via-ingress)
 6. [CI/CD — Automatic Deploy from GitHub](#6-cicd---automatic-deploy-from-github)
-   - [Pi-side: Webhook Setup](#61-pi-side-webhook-setup)
-   - [GitHub-side: Workflow Secrets](#62-github-side-workflow-secrets)
-   - [GitHub-side: The Workflow](#63-github-side-the-workflow)
+   - [Set up the webhook](#61-set-up-the-webhook)
 7. [Manual Deploy (no webhook)](#7-manual-deploy-no-webhook)
 8. [Troubleshooting](#8-troubleshooting)
 
@@ -84,18 +85,18 @@ ports, so every connection to :8008 was refused.
 
 ## 3. Manifests Overview
 
-All Kubernetes manifests live in `aperio-k3s/` on the Pi (or in this repo
-under `k8s/`). Copy them to the Pi before deploying.
+All Kubernetes manifests live in this repo under `k8s/`. On the Pi they are in
+`~/aperio-deploy/k8s/`, a clone of this repo.
 
 | File | What it creates | Port |
 |------|----------------|------|
 | `namespace.yaml` | `aperio` namespace | — |
 | `secrets.yaml` | Reference only — `deploy.sh` creates `aperio-secrets` with a random Postgres password | — |
-| `configmap.yaml` | First-boot defaults. Now: the DeepSeek cloud test (`deepseek-flash`, tools on). Local llama.cpp lines kept for the switch back (Qwen3-1.7B at 16K, Qwen3.5-2B / Gemma 4 E2B as alternatives, 3 threads, thinking off). Also local embeddings and LAN host name — overridable via Web UI | — |
+| `configmap.yaml` | First-boot defaults. Now: the DeepSeek cloud test (`deepseek-flash`, tools on). Local llama.cpp lines kept for the switch back (Qwen3-1.7B at 16K, Qwen3.5-2B / Gemma 4 E2B as alternatives, 3 threads, thinking off). Also the login settings, local embeddings and the host names — all but the login overridable via Web UI | — |
 | `open-webui.yaml` | Optional local-model chat test: **Open WebUI** + **Ollama** in their own `openwebui` namespace, own PVCs, host `openwebui.local`. Not applied by `deploy.sh` | via Traefik: **80** |
 | `postgres.yaml` | **StatefulSet** (pgvector/pg16, 5Gi PVC) + **headless Service** | container: 5432, svc: **5432** |
 | `postgres-nodeport.yaml` | **NodePort** (optional, for external DB access) | host: **30808** → container: **5432** |
-| `aperio.yaml` | **Deployment** (1 replica, 4Gi request / 5.5Gi limit, 3-core CPU cap — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
+| `aperio.yaml` | **Deployment** (1 replica, 1Gi request / 5.5Gi limit, 3-core CPU cap — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
 | `ingress.yaml` | **Traefik IngressRoute** (k3s-native) | host: **80** → svc: **31337** |
 | `deploy.sh` | Applies everything in order + waits for readiness | — |
 
@@ -103,20 +104,21 @@ under `k8s/`). Copy them to the Pi before deploying.
 
 | File | What it does |
 |------|-------------|
-| `.github/workflows/cd.k3s-deploy.yml` | GitHub Actions — on push to `master`, builds the ARM64 image on a native ARM64 runner and pushes it to ghcr.io. The webhook step is commented out for now: deploy with `deploy.sh` (§7) |
-| `aperio-webhook.conf` | Webhook receiver config (HMAC-signed) |
+| `.github/workflows/cd.k3s-deploy.yml` | GitHub Actions — after green tests on `master`, builds the ARM64 image on a native ARM64 runner and pushes it to ghcr.io |
+| `install-webhook.sh` | Sets up the webhook on the Pi (program, user, secret, service) |
+| `aperio-webhook.conf` | Webhook rules: GitHub's signature, and a successful `(cd) K3s Deploy` |
 | `aperio-webhook.service` | systemd service for the webhook (port **9001**) |
-| `aperio-watch-deploy.sh` | Build + deploy script (git pull → docker build → k3s import → rollout) |
+| `aperio-watch-deploy.sh` | Deploy script: download the new image, then restart Aperio. Installed as `/usr/local/bin/aperio-deploy` |
 
 ---
 
 ## 4. Initial Deploy on the Pi
 
-### 4.1 Copy manifests to the Pi
+### 4.1 Get the files on the Pi
 
 ```bash
-# On your Mac:
-scp -r k8s/* pi@<pi-ip>:/home/pi/aperio-k3s/
+# On the Pi:
+git clone --depth 1 https://github.com/BaiGanio/aperio.git ~/aperio-deploy
 ```
 
 ### 4.2 The Postgres password
@@ -143,9 +145,8 @@ directly.
 
 ```bash
 # On the Pi:
-cd /home/pi/aperio-k3s
-chmod +x deploy.sh
-./deploy.sh
+cd ~/aperio-deploy/k8s
+sudo ./deploy.sh   # asks once for the aperio-web client secret from Keycloak
 ```
 
 ### 4.4 Run database migrations
@@ -189,7 +190,7 @@ On your laptop, add to `/etc/hosts`:
 
 ### 5.2 Open in browser
 
-[http://aperio.local](http://aperio.local) → Aperio's first-run setup wizard.
+[https://aperio.live](https://aperio.live) → the login, then Aperio. `http://aperio.local` sends you there too.
 
 ### 5.3 Port-forward (if no ingress DNS yet)
 
@@ -203,87 +204,15 @@ Open [http://localhost:31337](http://localhost:31337).
 
 ## 6. CI/CD — Automatic Deploy from GitHub
 
-The pipeline works in two halves:
+After a green `(cd) K3s Deploy`, GitHub's webhook calls the Pi. The Pi checks the signature,
+downloads the new image and restarts Aperio. Details: `id/reference/aperio-live.md`, "Deploy".
 
-> **Status (2026-12-04):** the webhook step in `cd.k3s-deploy.yml` is commented
-> out. The workflow builds and pushes the image only; deploy with `deploy.sh`
-> (§7) until the steps below are done and the step is re-enabled.
+### 6.1 Set up the webhook
 
-1. **GitHub**: on push to `master`, a workflow sends an HMAC-signed POST to your Pi.
-2. **Pi**: the `webhook` receiver validates the signature and runs the deploy script.
-
-### 6.1 Pi-side: Webhook Setup
-
-These steps mirror the existing `bgapi` webhook setup.
-
-#### a) Install the `webhook` binary
-
-```bash
-sudo apt install -y webhook
-```
-
-#### b) Copy the webhook config
-
-```bash
-sudo mkdir -p /etc/webhook.d
-sudo cp /home/pi/aperio-k3s/aperio-webhook.conf /etc/webhook.d/aperio.conf
-```
-
-#### c) Set a real HMAC secret
-
-Edit `/etc/webhook.d/aperio.conf` and replace `CHANGE-ME-long-random-secret`
-with a real random string:
-
-```bash
-# Generate one:
-openssl rand -hex 32
-# Copy the output and paste it into the "secret" field in aperio-webhook.conf
-```
-
-Save the same value — you'll need it for the GitHub secret in step 6.2.
-
-#### d) Install and start the webhook service
-
-```bash
-sudo cp /home/pi/aperio-k3s/aperio-webhook.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now aperio-webhook
-sudo journalctl -u aperio-webhook -f   # watch logs
-```
-
-#### e) Verify the webhook is running
-
-```bash
-curl -s http://localhost:9001 | head -5
-# → {"status":"ok"} or similar
-```
-
-#### f) Make the webhook reachable (choose one)
-
-The GitHub runner must be able to POST to the Pi. Options:
-
-**Option 1 — Cloudflare Tunnel** (if you already have access for bgapi):
-Add another ingress to your tunnel config pointing at `localhost:9001`.
-
-**Option 2 — Tailscale Funnel**:
-```bash
-sudo tailscale funnel 9001
-```
-
-**Option 3 — Local LAN only** (simplest for testing):
-Use a GitHub self-hosted runner on the Pi itself — then the webhook is
-reachable at `http://localhost:9001`.
-
-### 6.2 GitHub-side: Workflow Secrets
-
-In your GitHub repo → **Settings → Secrets and variables → Actions**, add:
-
-| Secret name | Value |
-|------------|-------|
-| `APERIO_PI_WEBHOOK_URL` | `http://<pi-ip-or-hostname>:9001` or your tunnel URL |
-| `APERIO_PI_WEBHOOK_SECRET` | The same HMAC secret from `aperio-webhook.conf` |
-
-### 6.3 GitHub-side: The Workflow
+1. On the Pi: `sudo ./k8s/install-webhook.sh`. It prints the secret.
+2. On the Pi: make `hook.baiganio.io` reach `http://localhost:9001` through the Cloudflare Tunnel.
+3. On GitHub → **Settings → Webhooks → Add webhook**: URL `https://hook.baiganio.io/hooks/aperio-deploy`,
+   content type `application/json`, the secret, and only the event **Workflow runs**.
 
 ### 6.4 Configuration Flow — ConfigMap + Web UI
 
@@ -480,60 +409,26 @@ toggle cannot do this: it only hides the reasoning bubble.
 
 #### Network access
 
-Aperio is reachable at `http://aperio.local` from the LAN with no
-authentication (`APERIO_AUTH_TOKEN` is not set). Do not expose it outside the
-LAN until auth is in place (planned: Keycloak). `APERIO_ALLOWED_HOSTS` in the
-ConfigMap lists the host names the DNS-rebinding guard accepts — add the Pi's
-LAN IP there if you open it by IP.
-
-The workflow `.github/workflows/cd.k3s-deploy.yml` was already added to the
-aperio repo. It triggers on:
-
-- **Push to `master`** — automatically, after the `(ci) Codecov` tests pass, and only when app files changed
-- **Manual dispatch** — from the Actions tab in GitHub UI
-
-What it does:
-
-1. Checks out the pushed commit
-2. Sets up Docker Buildx on GitHub's native ARM64 runner (`ubuntu-24.04-arm`, no QEMU emulation)
-3. Logs in to ghcr.io and builds + pushes the image for `linux/arm64`
-4. Sends an HMAC-signed POST to the Pi webhook URL *(step commented out for now)*
-5. The Pi validates the signature and runs `aperio-watch-deploy.sh`
-
-#### The deploy script on the Pi (`aperio-watch-deploy.sh`)
-
-```mermaid
-graph TD
-    A[Webhook received] --> B[kubectl apply -f manifests]
-    B --> C[kubectl rollout restart deploy/aperio]
-    C --> D(Image pulled from ghcr.io)
-    D --> E[kubectl rollout status]
-    E --> F[Run db migrations]
-```
-
-The image is built in GitHub CI (native ARM64 runner), pushed to
-`ghcr.io/baiganio/aperio:latest`, then pulled by k3s when the Deployment
-restarts. No local Docker build or image import needed on the Pi.
+Aperio is public at `https://aperio.live`, behind its own Keycloak login
+(`APERIO_REQUIRE_AUTH=on`). `http://aperio.local` has the same lock.
+`APERIO_ALLOWED_HOSTS` in the ConfigMap lists the host names the DNS-rebinding
+guard accepts.
 
 ---
 
 ## 7. Manual Deploy (no webhook)
 
-If you don't want to set up the webhook, use `deploy.sh` directly:
+The newest image (Aperio runs its own migrations when it starts):
 
 ```bash
-# On the Pi:
-cd /home/pi/aperio-k3s
-./deploy.sh
+sudo /usr/local/bin/aperio-deploy
 ```
 
-Or for a quick image rebuild and restart:
+Everything, for a first install or after a change in `k8s/`:
 
 ```bash
-# Trigger a rebuild via GitHub — or force a fresh pull:
-kubectl -n aperio rollout restart deploy/aperio
-kubectl -n aperio rollout status deploy/aperio --timeout=180s
-kubectl -n aperio exec deploy/aperio -- node db/migrate.js
+cd ~/aperio-deploy && git pull
+sudo ./k8s/deploy.sh
 ```
 
 ---
@@ -584,40 +479,18 @@ Expected: `postgresql://aperio:<password>@postgres.aperio.svc.cluster.local:5432
 
 ### Webhook not firing
 
-On the Pi:
-
-```bash
-sudo journalctl -u aperio-webhook -f
-# Trigger a test:
-curl -X POST http://localhost:9001 \
-  -H "Content-Type: application/json" \
-  -H "X-Hub-Signature-256: sha256=$(echo -n '{"test":true}' | openssl sha256 -hmac 'your-secret' | awk '{print $2}')" \
-  -d '{"test":true}'
-```
-
-On GitHub, check the Actions run logs for the HTTP response code.
-
-### Port already in use on the Pi
-
-If port 9001 is already taken, change to 9002 (or any free port):
-
-```bash
-# Edit the service file
-sudo sed -i 's/-port 9001/-port 9002/' /etc/systemd/system/aperio-webhook.service
-# Update the webhook config to match
-sudo sed -i 's/localhost:9001/localhost:9002/' /etc/webhook.d/aperio.conf
-# Restart
-sudo systemctl daemon-reload && sudo systemctl restart aperio-webhook
-```
-
-Also update `APERIO_PI_WEBHOOK_URL` in GitHub secrets to match.
+1. GitHub → Settings → Webhooks → **Recent Deliveries**: a green check means the Pi answered.
+   A red 403 with a "Just a moment..." page means Cloudflare blocked the call.
+   A red 500 means the secret is wrong.
+2. On the Pi: `sudo journalctl -u aperio-webhook -n 30`. `hook triggered successfully` means the deploy started.
+   `trigger rules were not satisfied` is normal for every other workflow.
 
 ### NodePort not accessible
 
 If you need external DB access via `30808`:
 
 ```bash
-kubectl -n aperio apply -f /home/pi/aperio-k3s/postgres-nodeport.yaml
+sudo kubectl -n aperio apply -f ~/aperio-deploy/k8s/postgres-nodeport.yaml
 ```
 
 Check the node's firewall — port 30808 must be open.
@@ -630,10 +503,10 @@ Check the node's firewall — port 30808 must be open.
 
 - `cd.k3s-deploy.yml` — GitHub Actions workflow
 
-### In `k3s-pi5/aperio-k3s/` or `aperio/k8s/` (move to the Pi)
+### In `aperio/k8s/` (on the Pi: `~/aperio-deploy/k8s/`)
 
 ```
-aperio-k3s/
+k8s/
 ├── namespace.yaml                # aperio namespace
 ├── secrets.yaml                  # Reference only (deploy.sh generates the Secret)
 ├── configmap.yaml                # First-boot defaults (AI, embeddings)
@@ -642,7 +515,8 @@ aperio-k3s/
 ├── aperio.yaml                   # Deployment + ClusterIP (31337)
 ├── ingress.yaml                  # Traefik IngressRoute
 ├── deploy.sh                     # Initial deploy script
-├── aperio-webhook.conf           # Webhook receiver config
+├── install-webhook.sh            # Sets up the webhook on the Pi
+├── aperio-webhook.conf           # Webhook rules
 ├── aperio-webhook.service        # systemd unit for webhook
 ├── aperio-watch-deploy.sh        # CI/CD deploy script
 └── k3s-instructions.md           # This file
