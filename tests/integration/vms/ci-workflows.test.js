@@ -16,6 +16,12 @@ test("lite smoke covers five supported hosted OS/architecture runners", async ()
   assert.match(workflow, /test "\$RUNNER_ARCH" = ARM64/);
 });
 
+test("audit gates run on every push and pull request to master, with no path filter", async () => {
+  const workflow = await readFile(resolve(ROOT, ".github/workflows/ci.audit.yml"), "utf8");
+  assert.match(workflow, /^  push:\n    branches: \[master\]\n  pull_request:\n    branches: \[master\]\n\npermissions:/m);
+  assert.match(workflow, /run: npm run test:audit/);
+});
+
 test("install matrix exercises local installer, update path, uninstall, and smoke", async () => {
   const workflow = await readFile(resolve(ROOT, ".github/workflows/ci.install-matrix.yml"), "utf8");
   assert.match(workflow, /pull_request:/);
