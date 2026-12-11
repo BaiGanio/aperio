@@ -76,7 +76,7 @@
 //
 // * CACHED INPUT (cache READS) are a SUBSET OF INPUT, not an addition to it.
 //   lib/agent/providers/anthropic.js sets
-//   `streamUsage.input_tokens = uncachedInput + cacheRead + cacheCreated`, so
+//   `turn.usage.input_tokens = uncachedInput + cacheRead + cacheCreated`, so
 //   `tokens.cachedInput` is part of `tokens.input`. When the price sheet
 //   publishes a `cacheRead` rate for the model, those tokens are billed at it
 //   and the record's cost is a POINT. When it does not, pricing them at `in`
@@ -205,7 +205,7 @@ export const SOURCE_INVARIANTS = [
   {
     id: "cached-input-subset-of-input",
     file: "lib/agent/providers/anthropic.js",
-    marker: /streamUsage\.input_tokens\s*=\s*uncachedInput\s*\+\s*cacheRead\s*\+\s*cacheCreated/,
+    marker: /turn\.usage\.input_tokens\s*=\s*uncachedInput\s*\+\s*cacheRead\s*\+\s*cacheCreated/,
     why: "tokens.cachedInput is part of tokens.input; the cost interval subtracts it out. " +
       "If input became uncached-only, the subtraction would under-report every cached run",
   },

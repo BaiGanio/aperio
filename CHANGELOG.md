@@ -58,6 +58,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
   advisory GHSA-2756-j7rr-9464. The two expired `image-size` exceptions are gone from `scripts/npm-audit-gate.js`.
 
 ### Fixed
+- Allowed folders: the AI can now read and edit files in the folders that you save in Settings → Allowed folders. Before,
+  its file tools knew only `APERIO_ALLOWED_PATHS` and the Aperio folder. A folder that you add or remove now counts at
+  once, without a restart or a page reload. The AI also matches a folder name ("the Librarian repo") to your list, in
+  the web app and the terminal. See `SECURITY.md` for what this means for a folder that you removed.
+- Audit checks (`npm run test:audit`) are green again. They still looked for code as it was before two refactors
+  (#634, #644); the app itself was correct.
 - Release workflow: a push to `master` during a release no longer leaves a tag without a release. The tag and the branch
   are pushed together, and only the newest commit makes a release.
 - The "Restart server" button reads `.env` again. Before, the new process kept the old values, so a changed login switch

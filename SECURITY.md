@@ -254,6 +254,21 @@ and not with the sharp edges filed off.
   earlier, audit `APERIO_ALLOWED_PATHS` in `.env` as well as the saved list —
   in the terminal, the env value is the one that was enforced.**
 
+- **Fixed: the file tools enforced the *env seed*, not the saved
+  allowed-folders list.** The file, image and shell tools run in a separate
+  helper process (`mcp/index.js`). Up to and including `0.72.0`, that process
+  never loaded the saved list. It used `APERIO_ALLOWED_PATHS` plus the hard
+  floor. Folders added in Settings → Allowed folders were refused. A folder
+  that was set in `APERIO_ALLOWED_PATHS` and then **removed** in Settings
+  stayed readable and writable for these tools. The helper process now reads
+  the saved list before each tool call (`mcp/allowed-folders.js`), so a change
+  in Settings applies at once. If the list cannot be read, the tool call fails.
+  If no list is saved yet, the env seed still applies. The same rule holds when
+  another program (Codex, Claude Desktop, Cursor) starts `mcp/index.js`: a saved
+  list now wins over `APERIO_ALLOWED_PATHS` in that program's settings. **If you
+  are assessing an installation at `0.72.0` or earlier, audit
+  `APERIO_ALLOWED_PATHS` as well as the saved list.**
+
 - **Confirming an `index_folder` request grants that folder permanent,
   app-wide read *and* write access.** The confirm calls
   `setAllowlist([...paths, path])`

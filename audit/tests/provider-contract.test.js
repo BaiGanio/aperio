@@ -123,6 +123,31 @@ describe("audit/scripts/provider-contract.js", () => {
     }
   });
 
+  test("a loop that runs on the shared turn code gets usage and abort from it, never redaction", () => {
+    const sharedLoop = `
+      const turn = createTurn({ emitter, getAbort, setAbort });
+      if (!turn.beginPass()) return turn.endEmpty();
+      const trimmed = redactMessages(messages);
+    `;
+    const sharedTurnSource = `
+      if (getAbort()?.signal?.aborted) return false;
+      emitter.send({ type: "stream_end", text: "", usage: turn.usage });
+    `;
+    const errorsFor = (source, shared = sharedTurnSource) => {
+      const base = fixture(SIX, { sharedTurnSource: shared });
+      base.loopSources["lib/agent/providers/codex.js"] = source;
+      return checkProviderMatrix(base).errors.map((e) => e.match(/no (\w+) marker/)?.[1] ?? e);
+    };
+
+    assert.deepStrictEqual(errorsFor(sharedLoop), []);
+    assert.deepStrictEqual(errorsFor(sharedLoop.replace("getAbort, ", "")), ["abort"]);
+    assert.deepStrictEqual(errorsFor(sharedLoop.replace("turn.beginPass()", "ready")), ["abort"]);
+    assert.deepStrictEqual(errorsFor(sharedLoop.replace("turn.endEmpty()", '""')), ["usage"]);
+    assert.deepStrictEqual(errorsFor(sharedLoop, ""), ["usage", "abort"]);
+    assert.deepStrictEqual(errorsFor(sharedLoop.replace("redactMessages(messages)", "messages"),
+      `${sharedTurnSource} redactMessages(messages);`), ["redaction"]);
+  });
+
   test("T2.1 edge case — a reviewed exemption passes only while its stated reason " +
     "still holds: local-only survives, and stops surviving when the provider " +
     "is no longer local", () => {
@@ -199,7 +224,12 @@ describe("audit/scripts/provider-contract.js", () => {
   test("parsers read the real registry, dispatch ladder and config registry, and " +
     "exclude the non-provider names (not-configured, mock)", () => {
     const registrySource = `
-      const KNOWN_PROVIDERS = new Set(["anthropic", "codex"]);
+      const MODEL_KEYS = Object.freeze({
+        anthropic: "ANTHROPIC_MODEL",
+        "claude-code": "ANTHROPIC_MODEL",
+        codex: "CODEX_MODEL",
+      });
+      const KNOWN_PROVIDERS = new Set(Object.keys(MODEL_KEYS));
       export function resolveProvider(overrides = {}) {
         if (PROVIDER === "mock") return { name: "mock", model: "mock" };
         if (!KNOWN_PROVIDERS.has(PROVIDER)) return { name: "not-configured", notConfigured: true };
@@ -208,7 +238,7 @@ describe("audit/scripts/provider-contract.js", () => {
       }
       function somethingElse() { return { name: "decoy" }; }
     `;
-    assert.deepStrictEqual(parseKnownProviders(registrySource), ["anthropic", "codex"]);
+    assert.deepStrictEqual(parseKnownProviders(registrySource), ["anthropic", "claude-code", "codex"]);
     assert.deepStrictEqual(parseResolverNames(registrySource), ["codex", "anthropic"]);
 
     const dispatchSource = `

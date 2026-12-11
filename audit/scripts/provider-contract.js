@@ -30,6 +30,7 @@ import { isLocalProvider } from "../../lib/providers/index.js";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const REGISTRY_FILE = "lib/providers/index.js";
 const DISPATCH_FILE = "lib/agent/index.js";
+const SHARED_TURN_FILE = "lib/agent/providers/turn-kit.js";
 
 // Names that appear in the resolver or the dispatch ladder but are not user
 // selectable providers, and must not be matrixed as if they were.
@@ -79,10 +80,10 @@ export const REVIEWED_CAPABILITY_EXEMPTIONS = {
 // silently disables the second provider's own behaviour.
 export const REVIEWED_DELEGATIONS = {};
 
-/** Names in lib/providers/index.js's KNOWN_PROVIDERS set literal. */
 export function parseKnownProviders(source) {
-  const body = source.match(/KNOWN_PROVIDERS\s*=\s*new Set\(\[([^\]]*)\]\)/)?.[1] ?? "";
-  return [...body.matchAll(/["']([^"']+)["']/g)].map((m) => m[1]);
+  const table = source.match(/KNOWN_PROVIDERS\s*=\s*new Set\(Object\.keys\((\w+)\)\)/)?.[1];
+  const body = source.match(new RegExp(`const ${table}\\s*=\\s*Object\\.freeze\\(\\{([^}]*)\\}`))?.[1] ?? "";
+  return [...body.matchAll(/^\s*["']?([a-z0-9-]+)["']?\s*:/gm)].map((m) => m[1]);
 }
 
 /** Body of `export function <name>(…) { … }`, brace-matched from its own
@@ -153,12 +154,16 @@ function exemption(exemptions, provider, capability) {
   return exemptions?.[provider]?.[capability] ?? null;
 }
 
-/**
- * Reconcile every stage of the provider path by name, then check each loop's
- * capability markers. Fully injectable so a drift fixture (a registry listing
- * six providers against a dispatch handling five) can be driven without
- * touching the repo.
- */
+const SHARED_TURN_USES = {
+  usage: /\bturn\.(?:endEmpty|finishOpenAIPass)\(/,
+  abort: /\bcreateTurn\(\{[^}]*\bgetAbort\b[\s\S]*\bturn\.beginPass\(/,
+};
+
+function sharedTurnProvides(capability, loopSource, sharedTurnSource) {
+  const uses = SHARED_TURN_USES[capability]?.test(loopSource) ?? false;
+  return uses && CAPABILITY_MARKERS[capability].test(sharedTurnSource);
+}
+
 export function checkProviderMatrix({
   registryNames = [],
   resolverNames = [],
@@ -166,6 +171,7 @@ export function checkProviderMatrix({
   loopImports = {},
   configOptions = [],
   loopSources = {},
+  sharedTurnSource = "",
   testFiles = [],
   exemptions = REVIEWED_CAPABILITY_EXEMPTIONS,
   delegations = REVIEWED_DELEGATIONS,
@@ -215,10 +221,6 @@ export function checkProviderMatrix({
       seenLoops[loopFile] ??= name;
     }
 
-    // A provider with no dispatch branch has no loop to check. Reporting its
-    // three capability contracts as violations too would bury the one finding
-    // that matters (the missing branch) under noise about a file that was
-    // never reached; "unknown" is the truthful state.
     if (!loopFn) {
       for (const capability of Object.keys(CAPABILITY_MARKERS)) entry.capabilities[capability] = "unknown";
       continue;
@@ -234,7 +236,7 @@ export function checkProviderMatrix({
       continue;
     }
     for (const [capability, marker] of Object.entries(CAPABILITY_MARKERS)) {
-      const present = source != null && marker.test(source);
+      const present = marker.test(source) || sharedTurnProvides(capability, source, sharedTurnSource);
       const waiver = exemption(exemptions, name, capability);
       entry.capabilities[capability] = present ? "present" : waiver ? "exempt" : "missing";
       if (waiver?.localOnly && !isLocal(name)) {
@@ -271,7 +273,6 @@ function listTestFiles() {
     .filter((f) => f.endsWith(".test.js"));
 }
 
-/** The real repo's provider matrix. */
 export function checkProviderContract() {
   const registrySource = readIfPresent(REGISTRY_FILE) ?? "";
   const dispatchSource = readIfPresent(DISPATCH_FILE) ?? "";
@@ -291,6 +292,7 @@ export function checkProviderContract() {
     loopImports,
     configOptions: parseConfigOptions(),
     loopSources,
+    sharedTurnSource: readIfPresent(SHARED_TURN_FILE) ?? "",
     testFiles: listTestFiles(),
   });
 }
