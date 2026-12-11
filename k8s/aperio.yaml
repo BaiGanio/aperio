@@ -102,12 +102,8 @@ spec:
             - name: DATABASE_URL
               value: "postgresql://aperio:$(POSTGRES_PASSWORD)@postgres.aperio.svc.cluster.local:5432/aperio"
             # ---- Security / Paths ----
-            # One list, and it grants read AND write — Aperio has no
-            # read-only tier. This was already the effective grant: the old
-            # _TO_READ=/app + _TO_WRITE=/app/var pair was merged into a single
-            # /app list at startup.
             - name: APERIO_ALLOWED_PATHS
-              value: "/app"
+              value: "/app,/home/lk/Documents/Trash"
             # No lock: per key, the newest change wins (UI save or changed env, #632)
             - name: APERIO_CONFIG_PRECEDENCE
               value: "db"
@@ -145,6 +141,9 @@ spec:
             # readOnlyRootFilesystem also seals /tmp; give it a scratch mount.
             - name: tmp
               mountPath: /tmp
+            - name: documents
+              mountPath: /home/lk/Documents/Trash
+              readOnly: true
           # TCP probes, not HTTP: an HTTP probe on / fails two ways here. The
           # kubelet sends Host: <pod-ip>, which Aperio's DNS-rebinding guard
           # (lib/helpers/netGuard.js) rejects with 403; and until bootstrap
@@ -171,6 +170,10 @@ spec:
             claimName: aperio-var
         - name: tmp
           emptyDir: {}
+        - name: documents
+          hostPath:
+            path: /home/lk/Documents/Trash
+            type: Directory
         - name: identity
           configMap:
             name: aperio-identity

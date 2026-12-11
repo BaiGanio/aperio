@@ -97,6 +97,15 @@ test("both modes set the same keys, so a switch leaves nothing behind", () => {
   assert.equal(modeData("cloud").AI_PROVIDER, "deepseek");
 });
 
+test("Aperio sees one Pi folder at the same path and cannot change it", () => {
+  const manifest = readFileSync(join(k8s, "aperio.yaml"), "utf8");
+  const hostPath = manifest.match(/- name: documents\n\s+hostPath:\n\s+path: (\S+)/)[1];
+  const mount = manifest.match(/- name: documents\n\s+mountPath: (\S+)\n\s+readOnly: true/);
+  const allowed = manifest.match(/- name: APERIO_ALLOWED_PATHS\n\s+value: "(.*)"/)[1];
+  assert.equal(mount[1], hostPath);
+  assert.ok(allowed.split(",").includes(hostPath));
+});
+
 test("local uses the short identity and cloud removes it again", { skip }, (t) => {
   const id = identity(t);
   id.ship("short");
