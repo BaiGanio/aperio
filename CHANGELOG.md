@@ -63,6 +63,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
   its file tools knew only `APERIO_ALLOWED_PATHS` and the Aperio folder. A folder that you add or remove now counts at
   once, without a restart or a page reload. The AI also matches a folder name ("the Librarian repo") to your list, in
   the web app and the terminal. See `SECURITY.md` for what this means for a folder that you removed.
+- File tools: the AI can now read, search and edit any text file in your allowed folders. There is no list of file types
+  any more. Before, `read_file` answered "File type not allowed: .cs" and `grep_files` skipped those files. Files that
+  are not UTF-8 text stay blocked, and so do secret files. `.kube/config` and `.docker/config.json` are now on the
+  secrets list.
 - Audit checks (`npm run test:audit`) are green again. They still looked for code as it was before two refactors
   (#634, #644); the app itself was correct.
 - Release workflow: a push to `master` during a release no longer leaves a tag without a release. The tag and the branch

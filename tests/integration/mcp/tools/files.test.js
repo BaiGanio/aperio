@@ -422,11 +422,35 @@ describe("readFileHandler", () => {
     assert.ok(result.content[0].text.includes(p));
   });
 
-  test("rejects disallowed file extension", async () => {
-    const p = tmpFile("secret.exe", "binary content");
-    const result = await readFileHandler({ path: p });
-    assert.ok(result.content[0].text.includes("❌ File type not allowed"));
-    assert.ok(result.content[0].text.includes(".exe"));
+  test("reads, searches and edits a text file of any type", async () => {
+    const dir = join(SCRATCH, "any-type");
+    for (const name of ["Helper.cs", "App.csproj", "run.log", "Dockerfile", ".gitignore", "data.made-up"]) {
+      const p = join(dir, name);
+      vfsSetupFile(p, "before-marker");
+      assert.match((await readFileHandler({ path: p })).content[0].text, /before-marker/, name);
+      assert.match((await grepFilesHandler({ path: p, pattern: "before-marker" })).content[0].text, /1 match/, name);
+      await editFileHandler({}, { path: p, old_string: "before", new_string: "after" });
+      assert.equal(vfsRead(p), "after-marker", name);
+    }
+  });
+
+  test("refuses to read, search or edit a file that is not text", async () => {
+    const NUL = String.fromCodePoint(0);
+    const BAD_BYTE = String.fromCodePoint(0xfffd);
+    for (const content of [`needle${NUL}`, `needle${BAD_BYTE.repeat(20)}`]) {
+      const p = join(SCRATCH, "photo.js");
+      vfsSetupFile(p, content);
+      assert.match((await readFileHandler({ path: p })).content[0].text, /Not a UTF-8 text file: photo\.js/);
+      assert.match((await grepFilesHandler({ path: p, pattern: "needle" })).content[0].text, /No matches/);
+      const edited = await editFileHandler({}, { path: p, old_string: "needle", new_string: "x" });
+      assert.match(edited.content[0].text, /Not a UTF-8 text file/);
+      assert.equal(vfsRead(p), content);
+    }
+  });
+
+  test("points to read_docx for a Word file", async () => {
+    const p = tmpFile("letter.docx", `PK${String.fromCodePoint(0)}`);
+    assert.match((await readFileHandler({ path: p })).content[0].text, /Use read_docx/);
   });
 
   test("returns error when file does not exist", async () => {
@@ -1012,12 +1036,13 @@ describe("grepFilesHandler", () => {
     const dir = join(TMP, "grep-private");
     vfsSetupFile(join(dir, ".env"), "TOKEN=needle");
     vfsSetupFile(join(dir, "node_modules", "package.js"), "needle");
+    vfsSetupFile(join(dir, ".kube", "config"), "token: needle");
+    vfsSetupFile(join(dir, ".docker", "config.json"), "needle");
     vfsSetupFile(join(dir, "safe.js"), "needle");
     const result = await grepFilesHandler({ path: dir, pattern: "needle" });
     const text = result.content[0].text;
     assert.match(text, /safe\.js/);
-    assert.doesNotMatch(text, /\.env|node_modules/);
-  });
+    assert.doesNotMatch(text, /\.env|node_modules|\.kube|\.docker/);  });
 
   test("does not follow symbolic links", async () => {
     const dir = join(TMP, "grep-symlink");

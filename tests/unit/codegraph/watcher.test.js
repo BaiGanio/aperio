@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { openChokidarWatcher, startWatcher, isIndexable, hasSkippedSegment } from "../../../lib/codegraph/watcher.js";
 import { walk, pickExtractor } from "../../../lib/codegraph/indexer.js";
-import { SUPPORTED_EXTS as GENERIC_EXTS } from "../../../lib/codegraph/extract-generic.js";
+import { SUPPORTED_EXTS as GENERIC_EXTS } from "../../../lib/codegraph/languages.js";
 
 function fakeWatcher(event, value) {
   const watcher = new EventEmitter();

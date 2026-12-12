@@ -8,6 +8,7 @@ import {
   rmSync, existsSync, unlinkSync, renameSync,
 } from "node:fs";
 import logger from "../../../lib/helpers/logger.js";
+import { grepFilesHandler } from "../../../mcp/tools/files/read.js";
 import {
   gatedRead, gatedWrite, runWithPaths, setAllowlist, getUserPaths,
   isReadPathAllowed, isWritePathAllowed, isScriptPathAllowed,
@@ -191,6 +192,26 @@ describe("secret deny-list", () => {
       assert.equal((await within(allowed, () => gatedRead(join(allowed, name)))).code, "E_SECRET");
       assert.equal((await within(allowed, () => gatedWrite(join(allowed, name), "x", { mode: "overwrite" }))).code, "E_SECRET");
       assert.equal(readFileSync(join(allowed, name), "utf8"), "KEY=1");
+    });
+  }
+
+  for (const [folder, name] of [[".kube", "config"], [".docker", "config.json"]]) {
+    test(`${folder}/${name} is refused, however the path is spelled`, async (t) => {
+      const { allowed } = sandbox();
+      mkdirSync(join(allowed, folder));
+      writeFileSync(join(allowed, folder, name), "token: needle");
+      writeFileSync(join(allowed, name), "harmless");
+      const spellings = ["", "./", "../" + folder + "/"].map((dots) => `${allowed}/${folder}/${dots}${name}`);
+      if (link(t, join(allowed, folder), join(allowed, "linked"))) spellings.push(join(allowed, "linked", name));
+      await within(allowed, async () => {
+        for (const path of spellings) {
+          assert.equal((await gatedRead(path)).code, "E_SECRET", path);
+          assert.equal((await gatedWrite(path, "x", { mode: "overwrite" })).code, "E_SECRET", path);
+          assert.match((await grepFilesHandler({ path, pattern: "needle" })).content[0].text, /No matches/, path);
+        }
+        assert.equal((await gatedRead(join(allowed, name))).ok, true);
+      });
+      assert.equal(readFileSync(join(allowed, folder, name), "utf8"), "token: needle");
     });
   }
 

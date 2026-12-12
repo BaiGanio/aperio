@@ -1,24 +1,22 @@
 import fs from "fs/promises";
 import { join, extname, basename, relative } from "path";
 import mammoth from "mammoth";
-import { gatedRead, isReadPathAllowed, isSecretFile } from "../../../lib/routes/paths.js";
+import { gatedRead, isReadPathAllowed, isSecretFile, realpathSafe } from "../../../lib/routes/paths.js";
 import {
-  ALLOWED_EXTENSIONS, formatPathError, gateErrorOut, textOut,
-  READ_FILE_CHUNK_SIZE, READ_FILE_MAX_OFFSET, READ_FILE_MAX_BYTES, SKIP_DIRS, KEY_FILES, CODE_EXTS, statOrNull,
+  formatPathError, gateErrorOut, isText, notTextOut, textOut,
+  READ_FILE_CHUNK_SIZE, READ_FILE_MAX_OFFSET, READ_FILE_MAX_BYTES, SKIP_DIRS, KEY_FILES, statOrNull,
 } from "./helpers.js";
+import { CODE_EXTENSIONS } from "../../../lib/codegraph/languages.js";
 
 export async function readFileHandler({ path: filePath, max_lines, offset = 0 }) {
   if (isSecretFile(String(filePath ?? "")))
     return textOut(`❌ Reading secret/credential files is not allowed: ${basename(filePath)}`);
 
-  const ext = extname(String(filePath ?? "")).toLowerCase();
-  if (!ALLOWED_EXTENSIONS.has(ext))
-    return textOut(`❌ File type not allowed: ${ext}`);
-
   const file = await gatedRead(filePath, { maxBytes: READ_FILE_MAX_BYTES });
   if (file.code === "E_TOO_LARGE")
     return textOut(`❌ File too large (over ${READ_FILE_MAX_BYTES / 1000}KB). Max ${READ_FILE_MAX_BYTES / 1000}KB.`);
   if (!file.ok) return gateErrorOut("Read", filePath, file);
+  if (!isText(file.text)) return notTextOut(filePath);
 
   const lines     = file.text.split("\n");
   const limit     = Math.min(max_lines ?? READ_FILE_CHUNK_SIZE, READ_FILE_CHUNK_SIZE);
@@ -64,7 +62,7 @@ export async function scanProjectHandler({ path: projectPath, read_key_files = t
         tree += await buildTree(fullPath, depth + 1);
       } else {
         fileCount++;
-        const icon = CODE_EXTS.has(extname(entry).toLowerCase()) ? "📄" : "📋";
+        const icon = CODE_EXTENSIONS.has(extname(entry).toLowerCase()) ? "📄" : "📋";
         tree += `${"  ".repeat(depth)}${icon} ${entry}\n`;
         if (read_key_files && KEY_FILES.has(entry)) {
           const key = await gatedRead(fullPath, { maxBytes: READ_FILE_MAX_BYTES });
@@ -103,11 +101,12 @@ export async function grepFilesHandler({
   const rootIsDirectory = root.isDirectory();
 
   async function searchFile(filePath) {
-    if (isSecretFile(filePath) || !ALLOWED_EXTENSIONS.has(extname(filePath).toLowerCase())) return;
+    if (isSecretFile(filePath) || isSecretFile(await realpathSafe(filePath))) return;
     const stat = await statOrNull(filePath);
     if (!stat || !stat.isFile() || stat.size > READ_FILE_MAX_BYTES) return;
     let content;
     try { content = await fs.readFile(filePath, "utf8"); } catch { return; }
+    if (!isText(content)) return;
     const lines = content.split("\n");
     for (let index = 0; index < lines.length; index++) {
       const haystack = case_sensitive ? lines[index] : lines[index].toLowerCase();

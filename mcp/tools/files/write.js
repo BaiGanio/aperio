@@ -1,6 +1,6 @@
-import { basename, extname } from "path";
+import { basename } from "path";
 import { expandTilde, gatedRead, isSecretFile, isWritePathAllowed } from "../../../lib/routes/paths.js";
-import { ALLOWED_EXTENSIONS, formatPathError, gateErrorOut, textOut } from "./helpers.js";
+import { formatPathError, gateErrorOut, isText, notTextOut, textOut } from "./helpers.js";
 import { performWrite, performAppend, performEdit } from "./perform.js";
 import {
   readConfirmToken, commitFileInterrupt, needsWriteConfirm, taintNote,
@@ -104,13 +104,11 @@ export async function editFileHandler(ctx, args) {
   if (isSecretFile(filePath))
     return { content: [{ type: "text", text: `❌ Editing secret/credential files is not allowed: ${basename(filePath)}` }] };
 
-  const ext = extname(filePath).toLowerCase();
-  if (!ALLOWED_EXTENSIONS.has(ext))
-    return { content: [{ type: "text", text: `❌ File type not allowed: ${ext}` }] };
   const current = await gatedRead(filePath);
   if (current.code === "E_NOT_FOUND") return gateErrorOut("Write", filePath, current);
   if (!current.ok) return textOut(`❌ edit_file failed: ${current.message}`);
   const original = current.text;
+  if (!isText(original) || Buffer.byteLength(original) !== current.bytes) return notTextOut(filePath);
 
   const occurrences = original.split(old_string).length - 1;
   if (occurrences === 0)
@@ -119,7 +117,7 @@ export async function editFileHandler(ctx, args) {
     return { content: [{ type: "text", text: `❌ old_string matches ${occurrences} times. Provide more context to make it unique, or set replace_all: true.` }] };
 
   const replaced = replace_all ? occurrences : 1;
-  const canonicalArguments = { path: filePath, old_string, new_string, replace_all, ext };
+  const canonicalArguments = { path: filePath, old_string, new_string, replace_all };
 
   if (!needsWriteConfirm(args)) return performEdit(canonicalArguments);
 

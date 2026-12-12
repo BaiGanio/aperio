@@ -3,7 +3,7 @@ import { createHash } from "crypto";
 import { basename } from "path";
 import { gatedRead, isSecretFile, isWritePathAllowed } from "../../../lib/routes/paths.js";
 import { createInterruptService } from "../../../lib/security/interruptService.js";
-import { ALLOWED_EXTENSIONS, textOut } from "./helpers.js";
+import { textOut } from "./helpers.js";
 import { performWrite, performAppend, performEdit, performDelete } from "./perform.js";
 
 const WRITE_TOKEN_TTL_MS = parseInt(process.env.APERIO_INTERRUPT_TTL_MS, 10) || (2 * 60 * 1000); // 2 minutes; override via env for tests
@@ -53,7 +53,6 @@ async function revalidateFileInterrupt({ canonicalArguments }) {
   const args = canonicalArguments ?? {};
   if (!await isWritePathAllowed(args.path)) throw new Error(`Write not allowed: ${args.path}`);
   if (args.path && isSecretFile(args.path)) throw new Error(`Secret/credential files cannot be modified: ${basename(args.path)}`);
-  if (args.ext && !ALLOWED_EXTENSIONS.has(args.ext)) throw new Error(`File type not allowed: ${args.ext}`);
   if (args.targetDigest !== undefined) {
     const current = await currentTargetDigest(args.path);
     if (current !== args.targetDigest) {
