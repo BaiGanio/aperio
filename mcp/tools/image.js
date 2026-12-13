@@ -35,41 +35,22 @@ const MIME = {
 
 const MAX_BYTES = 20 * 1024 * 1024; // 20 MB — same limit as before
 
-// ─── llama.cpp / VLM config ───────────────────────────────────────────────────
-// llama-server is fully managed by Aperio (lib/helpers/startLlamaCpp.js spawns
-// and stops it at app boot/shutdown), so there is no per-call start/stop
-// lifecycle here — the engine is simply assumed to be up by the time a tool
-// call reaches this handler.
 const LLAMACPP_VLM_MODEL = CURATED_LOCAL_MODEL; // always the curated default — never echoes back a blind LLAMACPP_MODEL
-const LLAMACPP_MAIN_MODEL = process.env.LLAMACPP_MODEL || "";
+const mainModel = () => process.env.LLAMACPP_MODEL || "";
 // A visual-analysis tool must return concise evidence, not consume the VLM's
 // entire context when a model/template combination fails to emit EOS. This is
 // a safety bound rather than a quality tuning knob: 512 tokens is ample for a
 // grounded caption/OCR summary and keeps a runaway request finite.
 const VLM_RESPONSE_TOKEN_LIMIT = 512;
 
-// The aperio-main alias only exists when the RUNNING preset came from
-// buildModelsPreset (the normal main(+VLM) boot, lib/helpers/startLlamaCpp.js's
-// ensureLlamaCpp with its default preset builder) — that's the only path that
-// ever omits aperio-vlm in favor of routing a natively-vision-capable main
-// model's alias. The on-demand bridge path (ensureVisionEngine, driven by
-// deepseek's runDeepSeekLoop) instead always builds buildVisionOnlyPreset —
-// aperio-vlm only, regardless of what LLAMACPP_MODEL happens to be configured
-// to. `mainAliasEligible` must therefore reflect which preset is ACTUALLY
-// running right now, not which AI_PROVIDER this MCP process happened to boot
-// with: this tool server is spawned once per agent session (mcp/index.js),
-// and both a runtime provider switch (agent.setProvider(), lib/agent/
-// index.js) and this process's own frozen env can disagree with the live
-// llama-server — see livePresetVisionState() below, the pure decision logic
-// stays here for direct unit testing with an explicit boolean.
-export function resolveDescribeModel(vlmModel, configuredVlmModel = LLAMACPP_VLM_MODEL, configuredMainModel = LLAMACPP_MAIN_MODEL, mainAliasEligible = false) {
+export function resolveDescribeModel(vlmModel, configuredVlmModel = LLAMACPP_VLM_MODEL, configuredMainModel = mainModel(), mainAliasEligible = false) {
   return vlmModel === configuredVlmModel && mainAliasEligible && modelCapabilitiesSync(configuredMainModel).vision
     ? LLAMACPP_MAIN_ALIAS
     : (vlmModel === configuredVlmModel ? LLAMACPP_VLM_ALIAS : vlmModel);
 }
 
 /** Model identifier that actually receives the pixels (not its router alias). */
-export function resolveDescribeModelId(vlmModel, configuredVlmModel = LLAMACPP_VLM_MODEL, configuredMainModel = LLAMACPP_MAIN_MODEL, mainAliasEligible = false) {
+export function resolveDescribeModelId(vlmModel, configuredVlmModel = LLAMACPP_VLM_MODEL, configuredMainModel = mainModel(), mainAliasEligible = false) {
   return vlmModel === configuredVlmModel && mainAliasEligible && modelCapabilitiesSync(configuredMainModel).vision
     ? configuredMainModel
     : vlmModel;
@@ -86,25 +67,10 @@ export function isLlamaCppProvider() {
   return (process.env.AI_PROVIDER || "").toLowerCase() === "llamacpp";
 }
 
-// The ONLY reliable source for "can describe_image serve a request right
-// now": the running llama-server itself, asked directly. AI_PROVIDER cannot
-// answer this — this MCP tool process is spawned once per agent session
-// (mcp/index.js) and reads its own env at that boot moment; it never learns
-// about a later runtime provider switch (agent.setProvider(), lib/agent/
-// index.js's setProvider mutates the orchestrator's in-memory provider
-// object in the SEPARATE parent process, never process.env). A session that
-// boots on Anthropic/Gemini/Codex and switches to DeepSeek mid-conversation,
-// or one that boots on a native-vision llamacpp model and switches to
-// DeepSeek (whose bridge then reconciles the engine down to the vision-only
-// preset — see ensureVisionEngine in startLlamaCpp.js), both leave
-// process.env.AI_PROVIDER stale. Querying /v1/models instead reflects
-// whatever preset is ACTUALLY loaded, independent of any provider label.
-async function livePresetVisionState(configuredMainModel = LLAMACPP_MAIN_MODEL) {
+async function livePresetVisionState(configuredMainModel = mainModel()) {
   const serverModels = await fetchServerModels();
   return {
     servesVlmAlias: !!serverModels?.includes(LLAMACPP_VLM_ALIAS),
-    // A native-vision main model is only usable through aperio-main when the
-    // router is actually serving that alias right now.
     mainAliasEligible: !!serverModels?.includes(LLAMACPP_MAIN_ALIAS) && modelCapabilitiesSync(configuredMainModel).vision,
   };
 }
@@ -117,7 +83,7 @@ export async function isVisionEngineAvailable() {
 export async function describeImageViaLlamaCpp(base64, prompt, model, mainAliasEligible) {
   const vlmModel = model || LLAMACPP_VLM_MODEL;
   const eligible = mainAliasEligible ?? (await livePresetVisionState()).mainAliasEligible;
-  const targetModel = resolveDescribeModel(vlmModel, LLAMACPP_VLM_MODEL, LLAMACPP_MAIN_MODEL, eligible);
+  const targetModel = resolveDescribeModel(vlmModel, LLAMACPP_VLM_MODEL, mainModel(), eligible);
   const r = await fetch(`${LLAMACPP_BASE_URL}/v1/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -283,7 +249,7 @@ export async function describeImageHandler({
   }
 
   const vlmModel  = model  || LLAMACPP_VLM_MODEL;
-  const actualModel = resolveDescribeModelId(vlmModel, LLAMACPP_VLM_MODEL, LLAMACPP_MAIN_MODEL, mainAliasEligible);
+  const actualModel = resolveDescribeModelId(vlmModel, LLAMACPP_VLM_MODEL, mainModel(), mainAliasEligible);
   const vlmPrompt = prompt || "Describe this image in detail.";
   try {
     logger.info(`🤖 describe_image → ${actualModel} (${Math.round(base64.length * 0.75 / 1024)}KB image)`);

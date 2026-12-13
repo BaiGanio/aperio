@@ -331,6 +331,19 @@ describe("describeImageViaLlamaCpp", () => {
     );
   });
 
+  test("a main model set after import is the one used for the aperio-main route", () => {
+    const saved = process.env.LLAMACPP_MODEL;
+    process.env.LLAMACPP_MODEL = "unsloth/gemma-4-E4B-it-qat-GGUF:Q4_K_XL";
+    try {
+      const vlm = "ggml-org/Qwen2.5-VL-7B-Instruct-GGUF";
+      assert.equal(resolveDescribeModelId(vlm, vlm, undefined, true), "unsloth/gemma-4-E4B-it-qat-GGUF:Q4_K_XL");
+      assert.equal(resolveDescribeModel(vlm, vlm, undefined, true), "aperio-main");
+    } finally {
+      if (saved === undefined) delete process.env.LLAMACPP_MODEL;
+      else process.env.LLAMACPP_MODEL = saved;
+    }
+  });
+
   test("P2: never uses aperio-main when mainAliasEligible=false, even with a vision-capable configured main model (ensureVisionEngine's vision-only preset never has an aperio-main entry)", () => {
     assert.equal(
       resolveDescribeModel(

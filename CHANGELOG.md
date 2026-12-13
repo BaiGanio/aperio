@@ -17,6 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - read the DeepSeek request timeout each time a request is sent, so a value saved in Settings is used (#630)
 - read the shell output cap and the `run_shell` switch each time a script or command runs, so a value saved in Settings is used (#630)
 - read the tool-pin, skill-pin and small-window tool settings each turn, so a value saved in Settings is used (#630)
+- read the main llama.cpp model each time an image is described, so the image tool checks the model saved in Settings (#630)
 
 ## [0.73.0] — 2026-12-13
 
