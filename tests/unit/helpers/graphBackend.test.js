@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readIndexable, readDocumentForIndex, sha256, toVec, withPgTransaction } from "../../../lib/helpers/graphBackend.js";
+import { countIndexed, embedEach, pickRepoMatch, readIndexable, readDocumentForIndex, sha256, toVec, withPgTransaction, withRepo } from "../../../lib/helpers/graphBackend.js";
 import { backendCall, makeBackendPicker } from "../../../lib/helpers/graphIndexing.js";
 
 function fakeStore() {
@@ -27,6 +27,61 @@ describe("withPgTransaction", () => {
     await assert.rejects(withPgTransaction(store, async () => { throw new Error("boom"); }), /boom/);
     assert.deepEqual(queries, ["BEGIN", "ROLLBACK"]);
     assert.equal(released(), 1);
+  });
+
+  test("keeps the work error when the rollback itself fails", async () => {
+    const client = {
+      query: async (sql) => { if (sql === "ROLLBACK") throw new Error("connection lost"); return { rows: [] }; },
+      release: () => {},
+    };
+    const store = { pool: { connect: async () => client } };
+    await assert.rejects(withPgTransaction(store, async () => { throw new Error("boom"); }), /boom/);
+  });
+});
+
+describe("pickRepoMatch", () => {
+  test("returns the one matching id", () => {
+    assert.equal(pickRepoMatch([{ id: 4, root_path: "/a" }], "repo", "a"), 4);
+  });
+
+  test("throws a user-facing error when nothing matches", () => {
+    assert.throws(() => pickRepoMatch([], "folder", "zz"), (e) => e.userFacing && e.message === "No indexed folder matches 'zz'.");
+  });
+
+  test("throws a user-facing error that names every match when ambiguous", () => {
+    assert.throws(
+      () => pickRepoMatch([{ id: 1, root_path: "/x/a" }, { id: 2, root_path: "/y/a" }], "repo", "a"),
+      (e) => e.userFacing && e.message === "Ambiguous repo 'a' — matches: /x/a, /y/a",
+    );
+  });
+});
+
+describe("index loop helpers", () => {
+  test("countIndexed counts and reports progress every 20th item", () => {
+    const counts = { files: 0 };
+    const seen = [];
+    for (let i = 0; i < 41; i++) countIndexed(counts, "files", (c) => seen.push(c.files));
+    assert.equal(counts.files, 41);
+    assert.deepEqual(seen, [20, 40]);
+    countIndexed(counts, "files");
+    assert.equal(counts.files, 42);
+  });
+
+  test("embedEach writes only the embeddings that succeed", async () => {
+    const written = [];
+    const embed = async (text, kind) => {
+      assert.equal(kind, "document");
+      if (text === "bad") throw new Error("down");
+      return text === "none" ? null : [text.length];
+    };
+    await embedEach([{ id: 1, text: "ok" }, { id: 2, text: "bad" }, { id: 3, text: "none" }, { id: 4, text: "fine" }], embed,
+      async (id, vec) => { written.push([id, vec]); });
+    assert.deepEqual(written, [[1, [2]], [4, [4]]]);
+  });
+
+  test("withRepo adds the root folder name", () => {
+    assert.deepEqual(withRepo({ root_path: "/x/proj", path: "a.js" }), { root_path: "/x/proj", path: "a.js", repo: "proj" });
+    assert.equal(withRepo(undefined), undefined);
   });
 });
 

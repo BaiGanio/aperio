@@ -14,6 +14,7 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Storage
 
+- 2026-12-13 Postgres docgraph `sweepMissingFiles` never deletes: `indexed_at` keeps microseconds, the JS `Date` round trip keeps milliseconds, so `IS NOT DISTINCT FROM` never matches. Deleted files stay indexed on Postgres; the mock-pool tests miss it (`lib/docgraph/backends/postgres.js`).
 - 2026-12-08 `SQLITE_PATH` defaults to `./.sqlite/aperio.db` against the working folder (`db/sqlite/store.js:79`). A standalone MCP client started from another folder opens a new empty DB. Until fixed, the manual must set an absolute `SQLITE_PATH` or `cwd`.
 - 2026-08-04 `splitStatements()` (`lib/db-connect/classify.js`) uses one comment grammar for all SQL dialects. No reachable effect: drivers run with multi-statement off.
 
