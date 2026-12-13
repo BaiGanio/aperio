@@ -15,7 +15,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Release and branches
 
-- 2026-12-11 Every release run fails: the tag `v0.72.0` exists, but it has no release and is not on master (a push to master raced the release on 2026-12-09). Delete the tag, and push tag and branch with `git push --atomic` (`.github/workflows/cd.release.yml`).
 - 2026-10-22 Fold the useful parts of the v0.68.0 README (`git show v0.68.0:README.md`) into master's README or `docs/advanced-guide.md`. Refresh, do not restore as-is.
 - 2026-10-22 `scripts/release-bump.js` reads `feat!:` as a minor. Decide if `!` means major before v1.
 - 2026-12-09 Secrets `CODACY_PROJECT_TOKEN`, `SONAR_HOST_URL`, `SONAR_TOKEN` are used only by workflows in `dropped/`. Delete them by hand (GitHub → Settings → Secrets) if those stay dropped.
