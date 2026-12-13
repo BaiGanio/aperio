@@ -9,6 +9,63 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.72.0] — 2026-12-13
+
+### Added
+- check the login role on any OIDC server with APERIO_OIDC_ROLE_CLAIM
+- check the login role on any OIDC server with APERIO_OIDC_ROLE_CLAIM
+- denied folders
+- make file tools use the saved allowed folders
+- pick server folders from the web page
+- let Aperio read Documents/Trash on the Pi
+- add DEEPSEEK_CTX to set the DeepSeek context window
+- wait for Postgres sessions to close before dropping the test database
+- let Aperio use all 4 cores of the Pi
+- switch the Pi between a local and a cloud model
+- push release tag and branch together
+- use GitHub's own webhook to deploy to the Pi
+- deploy to the Pi with a signed webhook
+- add phone layout and sign out; fix phone login, restart button and image size
+- allow Keycloak login on localhost, add login switch to .env.example
+- Keycloak login for aperio.live, behind APERIO_REQUIRE_AUTH (#633)
+- score wiki vector search by cosine; keep vectors unit length
+- accounts brief: email as username, delete account, bgapi-web, bgapi-events, aperio-web and migrate-accounts.sh
+- read provider models through one registry helper (#634)
+- correct the chars/3 token guess with real provider counts (#631)
+- uninstaller, install text and pdf skill match today's app (#638)
+- keep test runs out of the real var/; make T45 deterministic (#635)
+- cap the trimmed-pair RAG store and drop expired in-memory interrupts (#637)
+- default cloud models from the registry; read boolean keys with configOn (#634)
+- make bare URLs in answers clickable; document web search changes
+- add Tavily search backend, fetch DuckDuckGo via curl, report bot-check blocks
+- shell flag accepts on, lite uninstall removes Aperio.app, dev branch can start
+- show env-locked keys and document the newest-change rule (#632)
+- per key, the newest change wins; env lock is opt-in (#632)
+- check every client message once, at the edge (#612)
+- read and write the file tools through the gate (#611)
+- open-then-prove file gate, aperio/ read-only for the model (#611)
+- drop the SQLite memory cache and sync fs on the file path (#615)
+- trim the stored history by whole turns, with hysteresis (#610)
+- keep the prompt prefix byte-identical; code recall in the user turn (#608) signed by claude-opus-5-5
+- served n_ctx is the budget, context without KV math, stop checks the port (#609)
+- bad config values fail loudly; allowed-paths env key is a seed only (#613) signed by claude-opus-5-5
+- refuse secrets, stop duplicate saves, name the bad field (#607) signed by claude-opus-5-5
+- reject bad tool JSON and count tokens with one shared estimate (#614)
+- keep vectors and dates intact on approve, update and import (#606)
+- rank Postgres full-text by title-weighted relevance, not importance (#605)
+- match any query word and weight titles in full-text recall (#605)
+- stop Open WebUI sending ~5K tokens of built-in tool schemas with every Pi chat message
+- cut Open WebUI's per-message prompt so qwen3:1.7b answers fast on the Pi
+- add an Open WebUI + Ollama manifest to test small local models on the Pi
+- show the stats line for whole-at-once answers; APERIO_TOOLS=off also skips the self-notes preload
+- add APERIO_TOOLS=off chat-only mode; the Pi runs it and tests Qwen3-1.7B
+- seed a compact ~600-token identity on the Pi so cold turns stop reading 5.4K tokens of developer instructions
+- give Qwen3.5-2B a 32K window on the Pi — the ~8.2K startup prompt left no room at 8K
+- serve Qwen3.5-2B on the Pi as the low-footprint model; Gemma 4 E2B stays as a commented switch
+
+---
+
 ### Added
 - Folder buttons: on a server without a screen (for example aperio.live) they now show the folders of the server, in
   every place where you pick a folder. Before, they did nothing or opened the folders of your own computer.
