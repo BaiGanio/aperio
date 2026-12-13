@@ -15,7 +15,7 @@ const ENV = {
   APERIO_OIDC_CLIENT_ID: "aperio-web",
   APERIO_OIDC_CLIENT_SECRET: SECRET,
 };
-const KEYS = [...Object.keys(ENV), "APERIO_OIDC_ISSUER", "APERIO_OIDC_ROLE", "APERIO_LOGIN_HOURS", "APERIO_AUTH_TOKEN"];
+const KEYS = [...Object.keys(ENV), "APERIO_OIDC_ISSUER", "APERIO_OIDC_ROLE", "APERIO_OIDC_ROLE_CLAIM", "APERIO_LOGIN_HOURS", "APERIO_AUTH_TOKEN"];
 const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
 
 let idp;
@@ -164,6 +164,7 @@ describe("with a login", () => {
     "another role": (good) => ({ ...good, resource_access: { "aperio-web": { roles: ["viewer"] } } }),
     "the role on another client": (good) => ({ ...good, resource_access: { bgapi: { roles: ["aperio-user"] } } }),
     "a token made for another client (azp)": (good) => ({ ...good, azp: "baiganio-web" }),
+    "a role in an access token for another audience": (good) => ({ ...good, aud: "bgapi-api" }),
   };
   for (const [name, change] of Object.entries(refused)) {
     test(`403 for ${name}`, async () => {
@@ -174,7 +175,6 @@ describe("with a login", () => {
   }
 
   const broken = {
-    "a token for another audience": () => ({ access: { ...idp.goodAccess, aud: "bgapi-api" } }),
     "a token with a wrong signature": () => ({ badSignature: true }),
     "a wrong nonce": () => ({ nonce: "other" }),
   };
@@ -244,6 +244,47 @@ describe("with a login", () => {
     const { cookie } = await signIn();
     assert.equal((await call("/auth/logout", { headers: { cookie, "sec-fetch-site": "cross-site" } })).status, 403);
     assert.equal((await call("/api/x", { headers: { cookie } })).status, 200);
+  });
+});
+
+describe("with another login server", () => {
+  const opaque = { access: null };
+
+  async function withRoleClaim(path) {
+    await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
+    process.env.APERIO_OIDC_ROLE_CLAIM = path;
+    await listen(createOidcClient(readLoginConfig()));
+  }
+
+  test("Entra ID: roles in the ID token, an access token Aperio cannot read", async () => {
+    await withRoleClaim("roles");
+    const { callback } = await signIn("/", { ...opaque, id: { roles: ["aperio-user"] } });
+    assert.equal(callback.status, 302);
+    assert.match(jar(callback.cookies), /__Host-aperio_session=/);
+  });
+
+  test("Auth0: a namespaced claim with dots, as one string", async () => {
+    await withRoleClaim("https://aperio.test/roles");
+    const { callback } = await signIn("/", { ...opaque, id: { "https://aperio.test/roles": "aperio-user" } });
+    assert.equal(callback.status, 302);
+  });
+
+  test("realm roles in an access token made for Aperio", async () => {
+    await withRoleClaim("realm_access.roles");
+    const access = { aud: "aperio-web", azp: "aperio-web", realm_access: { roles: ["aperio-user"] } };
+    assert.equal((await signIn("/", { access })).callback.status, 302);
+  });
+
+  test("403 when the role is under another claim", async () => {
+    await withRoleClaim("roles");
+    const { callback, cookie } = await signIn("/", { ...opaque, id: { groups: ["aperio-user"] } });
+    assert.equal(callback.status, 403);
+    assert.equal(cookie, "");
+  });
+
+  test("the default Keycloak claim ignores roles in an ID token at the top level", async () => {
+    const { callback } = await signIn("/", { ...opaque, id: { roles: ["aperio-user"] } });
+    assert.equal(callback.status, 403);
   });
 });
 

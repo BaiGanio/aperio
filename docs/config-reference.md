@@ -767,7 +767,7 @@ One switch turns the login on or off. Read at startup, so these stay in .env.
 
 boolean · tier 0 (bootstrap — .env only) · default: `off`
 
-THE LOGIN SWITCH. on = sign in with Keycloak first. off = no login. Restart Aperio after a change.
+THE LOGIN SWITCH. on = sign in first, with any OIDC login server (Keycloak, Entra ID, Auth0, Okta, Authentik, ...). off = no login. Restart Aperio after a change.
 When on, every line below must be set, or Aperio does not start. The examples below are for the local BaiGanio Keycloak in Docker.
 
 #### `APERIO_PUBLIC_URL`
@@ -780,7 +780,7 @@ The address you open in the browser, with the port. https:// only; http:// works
 
 text · tier 0 (bootstrap — .env only) · default: *(unset)*
 
-The login server (Keycloak realm, or another OIDC server that sends Keycloak-style client roles).
+The login server: its OIDC issuer URL (for Keycloak, the realm URL).
 Local Keycloak uses port 8080, and so does the local AI engine: also set LLAMACPP_PORT=8081 and LLAMACPP_BASE_URL=http://127.0.0.1:8081.
 
 #### `APERIO_OIDC_CLIENT_ID`
@@ -799,7 +799,14 @@ Aperio's client secret on the login server. The example is the public secret of 
 
 text · tier 0 (bootstrap — .env only) · default: `aperio-user`
 
-The client role a person needs to open Aperio. Everyone who signs in shares one memory.
+The role a person needs to open Aperio. Everyone who signs in shares one memory.
+
+#### `APERIO_OIDC_ROLE_CLAIM`
+
+text · tier 0 (bootstrap — .env only) · default: *(unset)*
+
+Where the login server puts the roles: a claim name or a dot path, read from the ID token and from an access token made for Aperio. Empty = Keycloak client roles (resource_access.<client ID>.roles).
+Examples: Entra ID roles, Okta groups, Auth0 https://your.app/roles, Keycloak realm roles realm_access.roles.
 
 #### `APERIO_LOGIN_HOURS`
 

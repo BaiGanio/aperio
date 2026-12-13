@@ -23,8 +23,8 @@ export async function startFakeOidc({ clientId, clientSecret, redirectUris }) {
     return [200, {
       token_type: "Bearer",
       expires_in: 300,
-      id_token: await sign({ aud: clientId, azp: clientId, nonce: grant.nonce }),
-      access_token: await sign(grant.access, grant.badSignature ? other.privateKey : privateKey),
+      id_token: await sign({ ...grant.id, aud: clientId, azp: clientId, nonce: grant.nonce }),
+      access_token: grant.access === null ? randomUUID() : await sign(grant.access, grant.badSignature ? other.privateKey : privateKey),
     }];
   }
 
@@ -63,10 +63,10 @@ export async function startFakeOidc({ clientId, clientSecret, redirectUris }) {
   return {
     issuer,
     goodAccess,
-    approve(loginUrl, { access = goodAccess, badSignature = false, nonce } = {}) {
+    approve(loginUrl, { access = goodAccess, id = {}, badSignature = false, nonce } = {}) {
       const query = new URL(loginUrl).searchParams;
       const code = randomUUID();
-      codes.set(code, { challenge: query.get("code_challenge"), nonce: nonce ?? query.get("nonce"), access, badSignature });
+      codes.set(code, { challenge: query.get("code_challenge"), nonce: nonce ?? query.get("nonce"), access, id, badSignature });
       return `/auth/callback?${new URLSearchParams({ code, state: query.get("state") })}`;
     },
     stop: () => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }),

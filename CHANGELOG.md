@@ -20,6 +20,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
   `aperio-user`) get in. Default `off`: a local install has no login. With `on`, Aperio does not start when an
   `APERIO_OIDC_*` setting is missing or `APERIO_PUBLIC_URL` is not `https://` (`http://` works only for `localhost`). `APERIO_AUTH_TOKEN` still works for
   machine clients. Sign out is in the power menu. The k3s files in `k8s/` turn it on for `https://aperio.live`.
+- Login: works with any OIDC login server, not only Keycloak (Entra ID, Auth0, Okta, Authentik, ...).
+  `APERIO_OIDC_ROLE_CLAIM` names the claim with the roles, as a name or a dot path (`roles`, `groups`,
+  `realm_access.roles`, `https://your.app/roles`). Aperio reads it from the ID token, and from the access token
+  when that token is a JWT made for Aperio. Empty keeps the Keycloak client roles, so aperio.live does not change.
 - Phone layout: on a narrow screen the chat fills the page, the sidebar slides in, and every panel fits. Desktop is
   unchanged.
 

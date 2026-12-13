@@ -9,7 +9,7 @@ const GOOD = {
   APERIO_OIDC_CLIENT_ID: "aperio-web",
   APERIO_OIDC_CLIENT_SECRET: "top-secret-value",
 };
-const KEYS = [...Object.keys(GOOD), "APERIO_OIDC_ROLE", "APERIO_LOGIN_HOURS"];
+const KEYS = [...Object.keys(GOOD), "APERIO_OIDC_ROLE", "APERIO_OIDC_ROLE_CLAIM", "APERIO_LOGIN_HOURS"];
 const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
 
 beforeEach(() => {
@@ -44,6 +44,12 @@ describe("readLoginConfig", () => {
     assert.equal(settings.publicOrigin, "https://aperio.test");
     assert.equal(settings.role, "aperio-user");
     assert.equal(settings.sessionMs, 12 * 3_600_000);
+    assert.equal(settings.roleClaim, "resource_access.aperio-web.roles");
+  });
+
+  test("reads another role claim", () => {
+    process.env.APERIO_OIDC_ROLE_CLAIM = "roles";
+    assert.equal(readLoginConfig().roleClaim, "roles");
   });
 
   for (const key of Object.keys(GOOD).filter((k) => k !== "APERIO_REQUIRE_AUTH")) {
