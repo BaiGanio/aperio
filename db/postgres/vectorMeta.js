@@ -9,6 +9,8 @@
 // machine deliberately live in lib/helpers/vecMeta.js so the two backends
 // cannot drift on them; this file is only the Postgres storage side. The
 // SQLite twin is db/sqlite/vectorMeta.js.
+import { vecMetaPatchColumns } from '../storeShared.js';
+
 // pgvector's HNSW index type supports at most this many dimensions per
 // vector — the vector(N) column type itself allows up to 16000, but an HNSW
 // index build on a wider column fails outright.
@@ -177,8 +179,7 @@ export const withVectorMeta = (Base) => class extends Base {
   }
 
   async updateVecMeta(storeName, patch) {
-    const allowed = ["signature", "dims", "status", "vectors_cleared", "reindex_owner", "reindex_expires_at"];
-    const cols = allowed.filter(k => Object.hasOwn(patch, k));
+    const cols = vecMetaPatchColumns(patch);
     if (!cols.length) return false;
     const sets = cols.map((c, i) => `${c} = $${i + 2}`).join(", ");
     const { rowCount } = await this.pool.query(

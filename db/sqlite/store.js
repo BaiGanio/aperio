@@ -42,8 +42,8 @@ import { decryptDbFileInPlace } from './encryption.js';
 import { restrictFileMode, precreateSecureFile } from '../../lib/helpers/secureFile.js';
 import { SqliteWiki, SELF_WIKI_TABLES } from './wiki.js';
 import { recallMemories, recallSelfMemories } from './search.js';
+import { assertJsonPersistable, deleteInTagBatches, mergeMemoryUpdate } from '../storeShared.js';
 import {
-  assertJsonPersistable,
   nowIso,
   parseJsonColumn,
   rowToMemory,
@@ -64,6 +64,24 @@ import { withSelfMemories } from './selfMemories.js';
 import { withAgentJobs } from './agentJobs.js';
 import { withAgentInterrupts } from './agentInterrupts.js';
 import { withIssueTriage } from './issueTriage.js';
+
+const INSERT_MEMORY_SQL = `
+  INSERT INTO memories (id, type, title, content, tags, importance, tier, expires_at, source, lang, confidence)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`;
+
+function memoryRowValues(id, input, defaultSource) {
+  return [
+    id, input.type, input.title, input.content,
+    JSON.stringify(input.tags ?? []),
+    input.importance ?? 3,
+    input.tier ?? 1,
+    input.expires_at ? new Date(input.expires_at).toISOString() : null,
+    input.source ?? defaultSource,
+    input.lang ?? 'english',
+    input.confidence ?? 1.0,
+  ];
+}
 
 const SqliteStoreBase = composeStore(
   withPortability,
@@ -284,31 +302,17 @@ export class SqliteStore extends SqliteStoreBase {
     return { total: Number(row.total), embedded: Number(row.embedded ?? 0), current: Number(current) };
   }
 
-  // ── Insert / bulkInsert ───────────────────────────────────────────────────
-  // Synchronous core of insert() — just the row write. Split
-  // out so approvePending() can compose it into ITS OWN db.transaction() (the
-  // pending-row status check and the memory insert must commit atomically, or
-  // two concurrent approvals of the same pending id can both pass the
-  // status='pending' check and each create a promoted memory).
-  _insertRowSync(input, embedding) {
-    const id = randomUUID();
-    const info = this.db.prepare(`
-      INSERT INTO memories (id, type, title, content, tags, importance, tier, expires_at, source, lang, confidence)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      id, input.type, input.title, input.content,
-      JSON.stringify(input.tags ?? []),
-      input.importance ?? 3,
-      input.tier ?? 1,
-      input.expires_at ? new Date(input.expires_at).toISOString() : null,
-      input.source ?? 'manual',
-      input.lang ?? 'english',
-      input.confidence ?? 1.0,
-    );
+  _writeMemoryRow(id, input, defaultSource, embedding) {
+    const info = this.db.prepare(INSERT_MEMORY_SQL).run(...memoryRowValues(id, input, defaultSource));
     if (embedding) {
       this.db.prepare(`INSERT INTO vec_memories (rowid, embedding) VALUES (?, ?)`)
         .run(BigInt(info.lastInsertRowid), vecBuf(embedding));
     }
+  }
+
+  _insertRowSync(input, embedding) {
+    const id = randomUUID();
+    this._writeMemoryRow(id, input, 'manual', embedding);
     return id;
   }
 
@@ -321,23 +325,11 @@ export class SqliteStore extends SqliteStoreBase {
   async bulkInsert(inputs) {
     if (!inputs.length) return [];
     const ids = [];
-    const insMem = this.db.prepare(`
-      INSERT INTO memories (id, type, title, content, tags, importance, tier, expires_at, source, lang, confidence)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
+    const insMem = this.db.prepare(INSERT_MEMORY_SQL);
     const tx = this.db.transaction(() => {
       for (const input of inputs) {
         const id = randomUUID();
-        insMem.run(
-          id, input.type, input.title, input.content,
-          JSON.stringify(input.tags ?? []),
-          input.importance ?? 3,
-          input.tier ?? 1,
-          input.expires_at ? new Date(input.expires_at).toISOString() : null,
-          input.source ?? 'import',
-          input.lang ?? 'english',
-          input.confidence ?? 1.0,
-        );
+        insMem.run(...memoryRowValues(id, input, 'import'));
         ids.push(id);
       }
     });
@@ -475,37 +467,12 @@ export class SqliteStore extends SqliteStoreBase {
     if (!existing)                throw new Error(`Memory ${id} not found`);
     if (existing.valid_until)     throw new Error(`Memory ${id} has been superseded`);
 
-    const merged = {
-      type:       input.type       ?? existing.type,
-      title:      input.title      ?? existing.title,
-      content:    input.content    ?? existing.content,
-      tags:       input.tags       ?? existing.tags,
-      importance: input.importance ?? existing.importance,
-      tier:       input.tier       ?? existing.tier,
-      expires_at: existing.expires_at ?? null,
-      source:     existing.source,
-      lang:       existing.lang,
-      confidence: input.confidence ?? existing.confidence,
-    };
+    const merged = mergeMemoryUpdate(input, existing);
 
     const newId = randomUUID();
     const tx = this.db.transaction(() => {
       this.db.prepare(`UPDATE memories SET valid_until = ? WHERE id = ?`).run(nowIso(), id);
-      const info = this.db.prepare(`
-        INSERT INTO memories (id, type, title, content, tags, importance, tier, expires_at, source, lang, confidence)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        newId, merged.type, merged.title, merged.content,
-        JSON.stringify(merged.tags ?? []),
-        merged.importance,
-        merged.tier ?? 1,
-        merged.expires_at ? new Date(merged.expires_at).toISOString() : null,
-        merged.source, merged.lang, merged.confidence,
-      );
-      if (embedding) {
-        this.db.prepare(`INSERT INTO vec_memories (rowid, embedding) VALUES (?, ?)`)
-          .run(BigInt(info.lastInsertRowid), vecBuf(embedding));
-      }
+      this._writeMemoryRow(newId, merged, 'manual', embedding);
       this.db.prepare(`
         UPDATE wiki_articles SET status = 'stale'
          WHERE status = 'fresh'
@@ -560,17 +527,14 @@ export class SqliteStore extends SqliteStoreBase {
   }
 
   async deleteByTagsAndSource(tags, source, { batchSize = 500 } = {}) {
-    if (!tags?.length) return 0;
-    let deleted = 0;
-    for (let i = 0; i < tags.length; i += batchSize) {
-      const batch = tags.slice(i, i + batchSize);
+    return deleteInTagBatches(tags, batchSize, batch => {
       const tagPlaceholders = batch.map(() => '?').join(',');
       const rows = this.db.prepare(`
         SELECT id FROM memories m
          WHERE m.source = ?
            AND EXISTS (SELECT 1 FROM json_each(m.tags) je WHERE je.value IN (${tagPlaceholders}))
       `).all(source, ...batch);
-      if (!rows.length) continue;
+      if (!rows.length) return 0;
       const ids = rows.map(r => r.id);
       const idPlaceholders = ids.map(() => '?').join(',');
       this.db.prepare(`
@@ -579,9 +543,8 @@ export class SqliteStore extends SqliteStoreBase {
            AND id IN (SELECT article_id FROM wiki_article_sources WHERE memory_id IN (${idPlaceholders}))
       `).run(...ids);
       this.db.prepare(`DELETE FROM memories WHERE id IN (${idPlaceholders})`).run(...ids);
-      deleted += ids.length;
-    }
-    return deleted;
+      return ids.length;
+    });
   }
 
   // ── Recall (hybrid / semantic / fulltext) ─────────────────────────────────

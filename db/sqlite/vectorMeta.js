@@ -10,6 +10,7 @@
 // Postgres twin is db/postgres/vectorMeta.js.
 import { fallbackVecTableSql } from './vecSupport.js';
 import { nowIso } from './mappers.js';
+import { vecMetaPatchColumns } from '../storeShared.js';
 
 // sqlite-vec's vec0 rejects FLOAT[N] columns wider than this at CREATE time.
 const SQLITE_VEC_MAX_DIMS = 8192;
@@ -162,12 +163,9 @@ export const withVectorMeta = (Base) => class extends Base {
   }
 
   async updateVecMeta(storeName, patch) {
-    const allowed = ["signature", "dims", "status", "vectors_cleared", "reindex_owner", "reindex_expires_at"];
-    const cols = allowed.filter(k => Object.hasOwn(patch, k));
+    const cols = vecMetaPatchColumns(patch);
     if (!cols.length) return false;
     const sets = cols.map(c => `${c} = ?`).join(", ");
-    // better-sqlite3 refuses to bind booleans; the shared state machine speaks
-    // in booleans so both backends can take the same patch object.
     const values = cols.map(c => (typeof patch[c] === "boolean" ? (patch[c] ? 1 : 0) : patch[c]));
     const info = this.db.prepare(
       `UPDATE vec_meta SET ${sets}, updated_at = ? WHERE store_name = ?`

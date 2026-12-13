@@ -17,6 +17,14 @@ export const SELF_WIKI_TABLES = { articles: 'self_wiki_articles', sources: 'self
 export class SqliteWiki {
   constructor(db, tables = WIKI_TABLES) { this.db = db; this.t = tables; }
 
+  _insertSources(id, memoryIds) {
+    const insSource = this.db.prepare(`INSERT INTO ${this.t.sources} (article_id, memory_id) VALUES (?, ?)`);
+    for (const memId of (memoryIds ?? [])) {
+      try { insSource.run(id, memId); }
+      catch (err) { logError(`[sqlite/wiki] skip unknown source memory ${memId}`, err); }
+    }
+  }
+
   async upsert({ slug, title, summary, body_md, tags, generated_by, source_hash, source_memory_ids }, embedding) {
     const { articles, sources, vec } = this.t;
     const existing = this.db.prepare(`SELECT id, revision, rowid FROM ${articles} WHERE slug = ?`).get(slug);
@@ -48,27 +56,19 @@ export class SqliteWiki {
       }
 
       if (embedding && vec) {
-        // vec0 has no UPSERT; manually delete + insert by rowid.
         this.db.prepare(`DELETE FROM ${vec} WHERE rowid = ?`).run(BigInt(rowid));
         this.db.prepare(`INSERT INTO ${vec} (rowid, embedding) VALUES (?, ?)`)
           .run(BigInt(rowid), vecBuf(embedding));
       }
 
-      // Replace sources atomically.
       this.db.prepare(`DELETE FROM ${sources} WHERE article_id = ?`).run(id);
-      const insSource = this.db.prepare(`INSERT INTO ${sources} (article_id, memory_id) VALUES (?, ?)`);
-      for (const memId of (source_memory_ids ?? [])) {
-        try { insSource.run(id, memId); }
-        catch (err) { logError(`[sqlite/wiki] skip unknown source memory ${memId}`, err); }
-      }
+      this._insertSources(id, source_memory_ids);
       return { id, revision, inserted: !existing };
     });
     return tx();
   }
-
-  // ── Draft / propose ─────────────────────────────────────────────────────
   async proposeDraft({ slug, title, summary, body_md, tags, generated_by, source_memory_ids }) {
-    const { articles, sources } = this.t;
+    const { articles } = this.t;
     const existing = this.db.prepare(`SELECT id FROM ${articles} WHERE slug = ?`).get(slug);
     if (existing) throw new Error(`Wiki article with slug "${slug}" already exists`);
 
@@ -80,11 +80,7 @@ export class SqliteWiki {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'draft')
       `).run(id, slug, title, summary ?? null, body_md, tagsJson, generated_by ?? null, null);
 
-      const insSource = this.db.prepare(`INSERT INTO ${sources} (article_id, memory_id) VALUES (?, ?)`);
-      for (const memId of (source_memory_ids ?? [])) {
-        try { insSource.run(id, memId); }
-        catch (err) { logError(`[sqlite/wiki] skip unknown source memory ${memId}`, err); }
-      }
+      this._insertSources(id, source_memory_ids);
       return { id, slug, revision: 1 };
     });
     return tx();

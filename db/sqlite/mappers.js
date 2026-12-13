@@ -9,26 +9,6 @@ export function nowIso() {
   return new Date().toISOString();
 }
 
-export function assertJsonPersistable(value, field) {
-  if (value === undefined) return null;
-  const seen = new WeakSet();
-  const visit = v => {
-    if (typeof v === 'function' || typeof v === 'symbol' || v === undefined) {
-      throw new Error(`${field} must be JSON-serializable`);
-    }
-    if (!v || typeof v !== 'object') return;
-    if (seen.has(v)) throw new Error(`${field} must be JSON-serializable`);
-    seen.add(v);
-    if (Array.isArray(v)) {
-      for (const item of v) visit(item);
-      return;
-    }
-    for (const item of Object.values(v)) visit(item);
-  };
-  visit(value);
-  return JSON.stringify(value);
-}
-
 export function parseJsonColumn(value) {
   return value == null ? null : JSON.parse(value);
 }

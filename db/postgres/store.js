@@ -14,7 +14,8 @@ import { SELF_MEMORY_SEED } from '../self-memory-seed.js';
 import { AGENT_JOB_SEED } from '../agent-job-seed.js';
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import logger from '../../lib/helpers/logger.js';
-import { assertJsonPersistable, isUuid, rowToMemory, rowToSelf, toIso, toVec } from './mappers.js';
+import { assertJsonPersistable, deleteInTagBatches, mergeMemoryUpdate } from '../storeShared.js';
+import { isUuid, rowToMemory, rowToSelf, toIso, toVec } from './mappers.js';
 import { recallMemories, recallSelfMemories } from './search.js';
 
 // Per-domain mixins. Each holds the methods of one cohesive responsibility,
@@ -294,9 +295,6 @@ export class PostgresStore extends PostgresStoreBase {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
-
-      // Lock the existing row so no concurrent transaction can tombstone
-      // or modify this memory between the read and the write.
       const { rows: lockRows } = await client.query(
         `SELECT * FROM memories WHERE id = $1 FOR UPDATE`, [id]
       );
@@ -304,18 +302,7 @@ export class PostgresStore extends PostgresStoreBase {
       if (!existing) throw new Error(`Memory ${id} not found`);
       if (existing.valid_until) throw new Error(`Memory ${id} has been superseded`);
 
-      const merged = {
-        type:       input.type       ?? existing.type,
-        title:      input.title      ?? existing.title,
-        content:    input.content    ?? existing.content,
-        tags:       input.tags       ?? existing.tags,
-        importance: input.importance ?? existing.importance,
-        tier:       input.tier       ?? existing.tier,
-        expires_at: existing.expires_at ?? null,
-        source:     existing.source,
-        lang:       existing.lang,
-        confidence: input.confidence ?? existing.confidence,
-      };
+      const merged = mergeMemoryUpdate(input, existing);
 
       await client.query(
         `UPDATE memories SET valid_until = now() WHERE id = $1`, [id]
@@ -496,23 +483,12 @@ export class PostgresStore extends PostgresStoreBase {
     return rows[0]?.title ?? null;
   }
 
-  // Set-based purge for an owned tag/source namespace — e.g. the docgraph
-  // bridge retiring every memory it promoted for a set of documents that
-  // just left the index (#360). Matches purely at the SQL layer (source
-  // exact-match + `tags && $` array overlap), so a memory with a different
-  // `source` is never touched even when its tags collide, and there is no
-  // row-count cap the way recall() has — every matching row is found and
-  // deleted. Batched by `batchSize` tags per round trip (a few queries
-  // total, not one per document). Returns the number of memories deleted.
   async deleteByTagsAndSource(tags, source, { batchSize = 500 } = {}) {
-    if (!tags?.length) return 0;
-    let deleted = 0;
-    for (let i = 0; i < tags.length; i += batchSize) {
-      const batch = tags.slice(i, i + batchSize);
+    return deleteInTagBatches(tags, batchSize, async batch => {
       const { rows } = await this.pool.query(
         `SELECT id FROM memories WHERE source = $1 AND tags && $2`, [source, batch]
       );
-      if (!rows.length) continue;
+      if (!rows.length) return 0;
       const ids = rows.map(r => r.id);
       await this.pool.query(`
         UPDATE wiki_articles SET status = 'stale'
@@ -520,9 +496,8 @@ export class PostgresStore extends PostgresStoreBase {
            AND id IN (SELECT article_id FROM wiki_article_sources WHERE memory_id = ANY($1))
       `, [ids]);
       await this.pool.query(`DELETE FROM memories WHERE id = ANY($1)`, [ids]);
-      deleted += ids.length;
-    }
-    return deleted;
+      return ids.length;
+    });
   }
 
   // ── Wiki drafts ──────────────────────────────────────────────────────────

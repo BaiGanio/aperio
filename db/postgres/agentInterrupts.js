@@ -1,53 +1,17 @@
-// db/postgres/agentInterrupts.js
-// Durable agent interrupts: the persisted half of an in-flight action waiting
-// on a human decision, so a confirm survives a server restart (Postgres half).
-//
-// Split out of db/postgres/store.js by S3.2 (aperio-reset) — the method bodies
-// moved verbatim. The SQLite twin is db/sqlite/agentInterrupts.js; the shared
-// contract is tests/integration/db/contract/agent-interrupts.test.js.
 import { randomUUID } from 'node:crypto';
-import { assertJsonPersistable, toIso } from './mappers.js';
+import { agentInterruptPayloads, assertJsonPersistable, rowToAgentInterrupt } from '../storeShared.js';
+import { toIso } from './mappers.js';
+
+const PG_INTERRUPT_COLUMNS = { json: v => v ?? null, time: toIso };
 
 export const withAgentInterrupts = (Base) => class extends Base {
-  // ── Durable agent interrupts ──────────────────────────────────────────────
   _rowToAgentInterrupt(row) {
-    if (!row) return null;
-    return {
-      id: row.id,
-      session_id: row.session_id ?? null,
-      run_id: row.run_id ?? null,
-      tool_name: row.tool_name,
-      canonical_arguments: row.canonical_arguments ?? null,
-      protected_payload_ref: row.protected_payload_ref ?? null,
-      digest: row.digest,
-      allowed_decisions: row.allowed_decisions,
-      decision: row.decision ?? null,
-      decision_payload: row.decision_payload ?? null,
-      claim_id: row.claim_id ?? null,
-      status: row.status,
-      created_at: toIso(row.created_at),
-      updated_at: toIso(row.updated_at),
-      decided_at: toIso(row.decided_at) ?? null,
-      claimed_at: toIso(row.claimed_at) ?? null,
-      completed_at: toIso(row.completed_at) ?? null,
-      expires_at: toIso(row.expires_at) ?? null,
-    };
+    return rowToAgentInterrupt(row, PG_INTERRUPT_COLUMNS);
   }
 
   async createAgentInterrupt(input) {
     const id = input.id ?? randomUUID();
-    if (!input.sessionId && !input.runId) throw new Error("agent interrupt requires a sessionId or runId");
-    if (!input.toolName) throw new Error("agent interrupt requires a toolName");
-    if (!input.digest) throw new Error("agent interrupt requires a digest");
-    if (!Array.isArray(input.allowedDecisions) || input.allowedDecisions.length === 0) {
-      throw new Error("agent interrupt requires allowedDecisions");
-    }
-    const canonicalArguments = assertJsonPersistable(input.canonicalArguments, "canonicalArguments");
-    const protectedPayloadRef = assertJsonPersistable(input.protectedPayloadRef, "protectedPayloadRef");
-    if (canonicalArguments == null && protectedPayloadRef == null) {
-      throw new Error("agent interrupt requires canonicalArguments or protectedPayloadRef");
-    }
-    const allowedDecisions = assertJsonPersistable(input.allowedDecisions, "allowedDecisions");
+    const { canonicalArguments, protectedPayloadRef, allowedDecisions } = agentInterruptPayloads(input);
     const { rows } = await this.pool.query(
       `INSERT INTO agent_interrupts
          (id, session_id, run_id, tool_name, canonical_arguments, protected_payload_ref,

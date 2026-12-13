@@ -7,6 +7,7 @@
 // is exactly why this is a clean seam. The SQLite twin is
 // db/sqlite/selfMemories.js; the shared contract is
 // tests/integration/db/contract/self-memory.test.js.
+import { mergeSelfUpdate } from '../storeShared.js';
 import { isUuid, rowToSelf, toVec } from './mappers.js';
 import { recallSelfMemories } from './search.js';
 
@@ -46,13 +47,7 @@ export const withSelfMemories = (Base) => class extends Base {
   async updateSelf(id, input, embedding) {
     const existing = await this.getSelfById(id);
     if (!existing) throw new Error(`Self-memory ${id} not found`);
-    const merged = {
-      title:      input.title      ?? existing.title,
-      content:    input.content    ?? existing.content,
-      tags:       input.tags       ?? existing.tags,
-      importance: input.importance ?? existing.importance,
-      confidence: input.confidence ?? existing.confidence,
-    };
+    const merged = mergeSelfUpdate(input, existing);
     const { rows } = await this.pool.query(
       `UPDATE self_memories
           SET title = $1, content = $2, tags = $3, importance = $4, confidence = $5

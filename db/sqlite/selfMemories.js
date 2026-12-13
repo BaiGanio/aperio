@@ -7,6 +7,7 @@
 // is exactly why this is a clean seam. The Postgres twin is
 // db/postgres/selfMemories.js; the shared contract is
 // tests/integration/db/contract/self-memory.test.js.
+import { mergeSelfUpdate } from '../storeShared.js';
 import { randomUUID } from 'node:crypto';
 import { recallSelfMemories } from './search.js';
 import { rowToSelf, vecBuf } from './mappers.js';
@@ -58,13 +59,7 @@ export const withSelfMemories = (Base) => class extends Base {
     const existing = this.getSelfById(id);
     if (!existing) throw new Error(`Self-memory ${id} not found`);
 
-    const merged = {
-      title:      input.title      ?? existing.title,
-      content:    input.content    ?? existing.content,
-      tags:       input.tags       ?? existing.tags,
-      importance: input.importance ?? existing.importance,
-      confidence: input.confidence ?? existing.confidence,
-    };
+    const merged = mergeSelfUpdate(input, existing);
     const tx = this.db.transaction(() => {
       const row = this.db.prepare(`SELECT rowid FROM self_memories WHERE id = ?`).get(id);
       this.db.prepare(`

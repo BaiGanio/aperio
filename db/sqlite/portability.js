@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import { nowIso } from './mappers.js';
+import { emptyImportResult } from '../storeShared.js';
 import { memoryImportProblem, importDates, assertImportCounts } from '../importRules.js';
 
 export const withPortability = (Base) => class extends Base {
@@ -96,12 +97,7 @@ export const withPortability = (Base) => class extends Base {
   }
 
   async importAll({ memories = [], wiki_articles = [], agent_jobs = [], agent_runs = [], self_memories = [] }) {
-    const result = {
-      imported: { memories: 0, wiki: 0, jobs: 0, runs: 0, self_memories: 0 },
-      skipped:  { memories: 0, wiki: 0, jobs: 0, runs: 0, self_memories: 0 },
-      rejected: [],
-      importedIds: [],
-    };
+    const result = emptyImportResult();
 
     const tx = this.db.transaction(() => {
       const now = nowIso();

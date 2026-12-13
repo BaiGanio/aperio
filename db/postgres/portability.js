@@ -6,6 +6,7 @@
 // expected to stay surface-identical; see db/mixins.js for the pattern and
 // tests/integration/db/contract/import-export.test.js for the shared contract.
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
+import { emptyImportResult } from '../storeShared.js';
 import { memoryImportProblem, importDates, assertImportCounts } from '../importRules.js';
 
 const isoOrNull = (v) => (v == null ? null : new Date(v).toISOString());
@@ -105,12 +106,7 @@ export const withPortability = (Base) => class extends Base {
   }
 
   async importAll({ memories = [], wiki_articles = [], agent_jobs = [], agent_runs = [], self_memories = [] }) {
-    const result = {
-      imported: { memories: 0, wiki: 0, jobs: 0, runs: 0, self_memories: 0 },
-      skipped:  { memories: 0, wiki: 0, jobs: 0, runs: 0, self_memories: 0 },
-      rejected: [],
-      importedIds: [],
-    };
+    const result = emptyImportResult();
 
     const client = await this.pool.connect();
     try {

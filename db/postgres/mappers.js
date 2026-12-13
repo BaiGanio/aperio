@@ -42,26 +42,6 @@ export function toIso(value) {
   return value instanceof Date ? value.toISOString() : value;
 }
 
-export function assertJsonPersistable(value, field) {
-  if (value === undefined) return null;
-  const seen = new WeakSet();
-  const visit = v => {
-    if (typeof v === 'function' || typeof v === 'symbol' || v === undefined) {
-      throw new Error(`${field} must be JSON-serializable`);
-    }
-    if (!v || typeof v !== 'object') return;
-    if (seen.has(v)) throw new Error(`${field} must be JSON-serializable`);
-    seen.add(v);
-    if (Array.isArray(v)) {
-      for (const item of v) visit(item);
-      return;
-    }
-    for (const item of Object.values(v)) visit(item);
-  };
-  visit(value);
-  return JSON.stringify(value);
-}
-
 export function rowToMemory(row) {
   return { ...deserialiseRow(row), lang: row.lang ?? 'english' };
 }
