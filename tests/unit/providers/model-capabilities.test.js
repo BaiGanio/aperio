@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readdirSync, existsSync } from "fs";
 import { join } from "path";
 import { tmpdir, homedir } from "os";
-import { hasCachedMmproj, hasToolCallingTemplate } from "../../../lib/helpers/ggufModelFacts.js";
+import { chatTemplateCapabilities, hasCachedMmproj, hasToolCallingTemplate } from "../../../lib/helpers/ggufModelFacts.js";
 import { modelCapabilities, modelCapabilitiesSync } from "../../../lib/providers/model-capabilities.js";
 
 // ─── Fixture helpers ────────────────────────────────────────────────────────
@@ -174,6 +174,47 @@ describe("hasToolCallingTemplate()", () => {
   });
 });
 
+describe("chatTemplateCapabilities()", () => {
+  const QWEN_TEMPLATE = "{% if tools %}{{ tool_call }}{% endif %}{%- if enable_thinking is false %}<think>\n\n</think>{%- endif %}";
+  const GEMMA_TEMPLATE = "{% if tools %}{{ tool_call }}{% endif %}{%- if enable_thinking -%}<|channel>thought{%- endif -%}";
+
+  test("a template with enable_thinking and <think> → thinks, inline", () => {
+    const path = join(fakeCache(), "model.gguf");
+    writeGguf(path, { chatTemplate: QWEN_TEMPLATE });
+    assert.deepEqual(chatTemplateCapabilities(path), { tools: true, thinks: true, inlineThink: true });
+  });
+
+  test("a template with enable_thinking and no <think> → thinks, not inline", () => {
+    const path = join(fakeCache(), "model.gguf");
+    writeGguf(path, { chatTemplate: GEMMA_TEMPLATE });
+    assert.deepEqual(chatTemplateCapabilities(path), { tools: true, thinks: true, inlineThink: false });
+  });
+
+  test("a plain template → no thinking", () => {
+    const path = join(fakeCache(), "model.gguf");
+    writeGguf(path, { chatTemplate: "{% for message in messages %}{{ message['content'] }}{% endfor %}" });
+    assert.deepEqual(chatTemplateCapabilities(path), { tools: false, thinks: false, inlineThink: false });
+  });
+
+  test("no template or an unreadable file → tools open, no thinking", () => {
+    const cache = fakeCache();
+    const bare = join(cache, "bare.gguf");
+    writeGguf(bare);
+    const junk = join(cache, "junk.gguf");
+    writeFileSync(junk, "not a GGUF");
+    for (const path of [bare, junk]) assert.deepEqual(chatTemplateCapabilities(path), { tools: true, thinks: false, inlineThink: false });
+  });
+
+  test("modelCapabilitiesSync reports thinking measured from a cached model's own template", () => {
+    const cache = fakeCache();
+    const snap = fakeRepoDir(cache, "org/NewThinker-GGUF");
+    writeGguf(join(snap, "model-Q4_K_M.gguf"), { chatTemplate: QWEN_TEMPLATE });
+    const caps = modelCapabilitiesSync("org/NewThinker-GGUF:Q4_K_M", { LLAMA_CACHE: cache });
+    assert.equal(caps.thinks, true);
+    assert.equal(caps.inlineThink, true);
+  });
+});
+
 // ─── G3 — modelCapabilities() / modelCapabilitiesSync() resolution order ────
 
 describe("modelCapabilities() resolution order", () => {
@@ -309,7 +350,7 @@ describe("modelCapabilities() resolution order", () => {
     writeGguf(join(snap, "model-Q4_K_M.gguf"), { chatTemplate: "{% if tools %}{{ tool_call }}{% endif %}" });
 
     const beforeProjector = modelCapabilitiesSync("org/StaggeredDownload-GGUF", env);
-    assert.deepEqual(beforeProjector, { vision: false, tools: true, source: "cache" });
+    assert.deepEqual(beforeProjector, { vision: false, tools: true, thinks: false, inlineThink: false, source: "cache" });
 
     // A second read before the projector arrives must still be false (not
     // flip spuriously) — re-checking disk is not the same as always saying yes.

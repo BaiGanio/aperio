@@ -2,6 +2,9 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { resolveReasoningAdapter, REASONING_ADAPTERS } from "../../../lib/workers/reasoning.js";
 
+const INLINE_THINKER = () => ({ thinks: true, inlineThink: true });
+const NATIVE_THINKER = () => ({ thinks: true, inlineThink: false });
+
 describe("reasoning.js", () => {
   
   describe("Adapter Resolution", () => {
@@ -12,8 +15,8 @@ describe("reasoning.js", () => {
     });
 
     test("Ornith resolves to an inline-think adapter and strips a headless </think>", () => {
-      const adapter = resolveReasoningAdapter("ornith:9b");
-      assert.strictEqual(adapter.match, "ornith");
+      const adapter = resolveReasoningAdapter("ornith:9b", INLINE_THINKER);
+      assert.strictEqual(adapter.match, "template");
       assert.strictEqual(adapter.thinks, true);
       // Screenshot repro: reasoning leaks inline as "…</think>answer" in content.
       const state = adapter.createState(false);
@@ -29,18 +32,36 @@ describe("reasoning.js", () => {
       assert.strictEqual(answer, "Got it, checking now.");
     });
 
-    test("falls back to noopAdapter for unknown models", () => {
+    test("an unmeasured model passes content straight through and does not think", () => {
       const adapter = resolveReasoningAdapter("my-custom-model-v1");
-      assert.strictEqual(adapter.match, "__noop__");
+      assert.strictEqual(adapter.match, "template");
       assert.strictEqual(adapter.thinks, false);
-      
-      // Test noop functionality
-    const res = adapter.processDelta({ content: "hello" });
+      const res = adapter.processDelta({ content: "hello" }, adapter.createState(), () => {});
       assert.strictEqual(res.contentToken, "hello");
+    });
+
+    test("a model name never decides thinking: a qwen3 name with a plain template does not think", () => {
+      const adapter = resolveReasoningAdapter("unsloth/Qwen3-VL-8B-Instruct-GGUF", () => ({ thinks: false, inlineThink: false }));
+      assert.strictEqual(adapter.thinks, false);
+      const res = adapter.processDelta({ content: "a direct answer" }, adapter.createState(), () => {});
+      assert.strictEqual(res.contentToken, "a direct answer");
+    });
+
+    test("capabilities are read when used, so a model that finishes downloading is measured", () => {
+      let caps = {};
+      const adapter = resolveReasoningAdapter("unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS", () => caps);
+      assert.strictEqual(adapter.thinks, false);
+      caps = { thinks: true, inlineThink: true };
+      assert.strictEqual(adapter.thinks, true);
+      const state = adapter.createState();
+      const events = [];
+      const res = adapter.processDelta({ content: "weighing it</think>Answer" }, state, (e) => events.push(e.type));
+      assert.strictEqual((res.contentToken ?? "") + adapter.flushState(state), "Answer");
+      assert.ok(events.includes("reasoning_done"));
     });
     
     test("Gemma adapter: processes reasoning and content", () => {
-    const adapter = resolveReasoningAdapter("gemma-2b");
+    const adapter = resolveReasoningAdapter("gemma-2b", NATIVE_THINKER);
     const state = adapter.createState();
     const events = [];
     const emit = (e) => events.push(e);
@@ -48,7 +69,7 @@ describe("reasoning.js", () => {
     adapter.processDelta({ reasoning: "Thinking" }, state, emit);
     const res = adapter.processDelta({ content: "Hi" }, state, emit);
     
-    assert.strictEqual(adapter.match, "gemma");
+    assert.strictEqual(adapter.match, "template");
     assert.strictEqual(res.contentToken, "Hi");
     assert.strictEqual(events[events.length-1].type, "reasoning_done");
   });
@@ -105,7 +126,7 @@ describe("reasoning.js", () => {
   });
 
   describe("Reasoning Field Logic (Qwen/DeepSeek/Gemma style)", () => {
-    const adapter = resolveReasoningAdapter("qwen3");
+    const adapter = resolveReasoningAdapter("qwen3", INLINE_THINKER);
 
     test("emits start, tokens, and done in sequence", () => {
       const state = adapter.createState();

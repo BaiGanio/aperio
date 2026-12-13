@@ -19,6 +19,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - read the tool-pin, skill-pin and small-window tool settings each turn, so a value saved in Settings is used (#630)
 - read the main llama.cpp model each time an image is described, so the image tool checks the model saved in Settings (#630)
 - read the idle shutdown timeout when the watchdog starts, so a value saved in Settings is used (#630)
+- decide if a local model thinks from its own chat template (`enable_thinking`), not from a list of model names, so a new thinking model (for example Qwen4) shows its reasoning and the reasoning toggle, and a non-thinking model with a known name (for example Qwen3-VL Instruct) streams its answer at once
+- show the reasoning toggle as soon as a model is found to think, not only after a reload
+- find a model whose quant sits in its own subfolder (Unsloth large split quants), so its vision, tools, thinking and context are measured
 
 
 ## [0.73.1] — 2026-12-13

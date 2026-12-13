@@ -25,6 +25,10 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 - 2026-10-22 Five indexing tunables are module constants, not `lib/config.js` keys: `DEFAULT_SLICE_MS`, `DEFAULT_CHECK_EVERY` (`lib/helpers/timeSlice.js`), `IDLE_TERMINATE_MS`, `MAX_CONSECUTIVE_FAILURES` (`lib/helpers/extractorPool.js`), `RESOLVE_BATCH` (`lib/codegraph/backends/sqlite.js`). Needs `npm run gen:env`.
 - 2026-12-07 `APERIO_ENABLE_SHELL` is Tier-1, so the Settings UI can turn on host command execution. Consider Tier-0 or a UI confirm step.
 
+## Local models
+
+- 2026-12-13 `listCachedModelRepos` does not look in quant subfolders, so the setup wizard does not list models like `unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS` (`lib/helpers/modelCache.js`).
+
 ## Performance
 
 - 2026-10-22 `lib/docgraph/indexer.js` imports all five document parsers at startup, but only the in-process fallback needs them. Use a dynamic import there. Measure startup before and after.

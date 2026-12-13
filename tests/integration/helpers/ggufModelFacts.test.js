@@ -6,6 +6,7 @@ import { tmpdir } from "os";
 import { factsFromGguf, findCachedGguf, inspectCachedModel, readGgufMetadata } from "../../../lib/helpers/ggufModelFacts.js";
 import { listCachedModelRepos } from "../../../lib/helpers/modelCache.js";
 import { buildModelsPreset } from "../../../lib/helpers/startLlamaCpp.js";
+import { shouldStartOffline } from "../../../lib/helpers/llamacpp/models.js";
 
 const roots = [];
 afterEach(() => { while (roots.length) rmSync(roots.pop(), { recursive: true, force: true }); });
@@ -79,6 +80,21 @@ describe("GGUF model facts", () => {
       repo: "org/Vision-GGUF",
       files: [{ name: "Vision-Q4_K_M.gguf", sizeGB: 0 }],
     }]);
+  });
+
+  test("finds a quant stored in its own subfolder, as Unsloth ships large split quants", () => {
+    const cache = mkdtempSync(join(tmpdir(), "aperio-cache-")); roots.push(cache);
+    const repo = join(cache, "models--org--Big-GGUF");
+    const snap = join(repo, "snapshots", "abc");
+    mkdirSync(join(repo, "refs"), { recursive: true }); mkdirSync(join(snap, "UD-IQ4_XS"), { recursive: true });
+    writeFileSync(join(repo, "refs", "main"), "abc");
+    writeFileSync(join(snap, "mmproj-BF16.gguf"), Buffer.alloc(16));
+    const first = join(snap, "UD-IQ4_XS", "Big-UD-IQ4_XS-00001-of-00002.gguf");
+    const second = join(snap, "UD-IQ4_XS", "Big-UD-IQ4_XS-00002-of-00002.gguf");
+    fixture(first); writeFileSync(second, Buffer.alloc(16));
+    assert.equal(findCachedGguf("org/Big-GGUF:UD-IQ4_XS", cache), first);
+    assert.equal(inspectCachedModel("org/Big-GGUF:UD-IQ4_XS", cache)?.maxContext, 262144);
+    assert.equal(shouldStartOffline("hf-repo = org/Big-GGUF:UD-IQ4_XS\n", cache, {}), false);
   });
 
   test("sums every shard when estimating split GGUF weight RAM", () => {

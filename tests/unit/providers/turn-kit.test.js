@@ -1,7 +1,7 @@
 import { describe, test, mock, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import logger from "../../../lib/helpers/logger.js";
-import { createTurn } from "../../../lib/agent/providers/turn-kit.js";
+import { adoptThinking, createTurn } from "../../../lib/agent/providers/turn-kit.js";
 import { TOOL_REPEAT_LIMIT, TURN_STEP_NUDGE, TOOL_REPEAT_NUDGE } from "../../../lib/tools/executor.js";
 
 const saved = process.env.APERIO_TURN_MAX_TOOL_STEPS;
@@ -147,5 +147,23 @@ describe("createTurn", () => {
     assert.deepEqual(guarded.sent.filter((e) => e.type === "tool_repeat_break"), [{ type: "tool_repeat_break", repeats: TOOL_REPEAT_LIMIT, model: "m1" }]);
     assert.equal(guarded.turn.forceAnswerOnly, true);
     assert.equal(guarded.turn.answerOnlyNudge, TOOL_REPEAT_NUDGE);
+  });
+});
+
+describe("adoptThinking", () => {
+  test("marks the model as thinking and tells the client once", () => {
+    const sent = [];
+    const state = { thinks: false };
+    const provider = { name: "llamacpp", model: "org/New-GGUF:Q4" };
+    adoptThinking({ state, provider, emitter: { send: (e) => sent.push(e) } });
+    adoptThinking({ state, provider, emitter: { send: (e) => sent.push(e) } });
+    assert.equal(state.thinks, true);
+    assert.deepEqual(sent, [{ type: "provider", name: "llamacpp", model: "org/New-GGUF:Q4", thinks: true }]);
+  });
+
+  test("does nothing for a model already known to think", () => {
+    const sent = [];
+    adoptThinking({ state: { thinks: true }, provider: { name: "llamacpp", model: "m" }, emitter: { send: (e) => sent.push(e) } });
+    assert.deepEqual(sent, []);
   });
 });
