@@ -237,6 +237,34 @@ describe("runLlamaCppLoop — health check failure", () => {
     assert.equal(probes, 2, "should retry once with a longer timeout before giving up");
   });
 
+  const withEnv = async (vars, fn) => {
+    const saved = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, vars);
+    try { return await fn(); }
+    finally { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
+  };
+
+  test("a health timeout set after import is the one probed and reported", { timeout: 5000 }, () => withEnv({ LLAMACPP_HEALTH_TIMEOUT_MS: "1234" }, async () => {
+    mock.method(globalThis, "fetch", async (url) => {
+      if (String(url).includes("/health")) throw Object.assign(new Error("The operation timed out"), { name: "TimeoutError" });
+      return { ok: true, status: 200, body: null, text: async () => "" };
+    });
+    const result = await runLlamaCppLoop(
+      [{ role: "user", content: "Hello" }], { send: makeEmittersend() }, {}, undefined, () => {}, baseCtx("gemma4:e4b"));
+    assert.match(result, /currently 1234ms/);
+  }));
+
+  test("a request timeout set after import ends a hung request at the new value", { timeout: 5000 }, () => withEnv({ LLAMACPP_FETCH_TIMEOUT_MS: "50" }, async () => {
+    warnCalls = [];
+    mock.method(globalThis, "fetch", async (url, init) => {
+      if (String(url).includes("/health")) return { ok: true, status: 200 };
+      return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "TimeoutError" }))));
+    });
+    await runLlamaCppLoop(
+      [{ role: "user", content: "Hello" }], { send: makeEmittersend() }, {}, undefined, () => {}, baseCtx("gemma4:e4b"));
+    assert.ok(warnCalls.some(([m]) => /timed out after 0\.05s/.test(String(m))), "should time out after the 50ms set after import");
+  }));
+
   // Regression: the health probe is a one-time preflight, not a per-turn gate.
   // After a successful tool turn, a transient /health failure (e.g. server busy
   // serving a large model) must NOT abort the conversation with a bogus
