@@ -11,6 +11,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 
 
+
+## [0.73.1] — 2026-12-13
+
+### Fixed
+- write bootstrap and llama.cpp files under APERIO_RUNTIME_ROOT
+- count DeepSeek's returned reasoning in the token guess (#631)
+
+---
+
 ## [0.73.0] — 2026-12-13
 
 ### Added
