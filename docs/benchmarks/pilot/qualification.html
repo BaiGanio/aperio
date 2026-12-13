@@ -42,8 +42,6 @@
       --purple: #a855f7; --indigo: #818cf8; --green: #34d399; --amber: #fbbf24;
       --aurora: linear-gradient(135deg,#7c3aed 0%,#a855f7 50%,#ec4899 100%);
       --aurora-text: linear-gradient(90deg,#a855f7 0%,#c084fc 40%,#ec4899 100%);
-      --orb-1-color: #7c3aed; --orb-2-color: #ec4899; --orb-3-color: #818cf8;
-      --orb-1-op: .09; --orb-2-op: .07; --orb-3-op: .08;
     }
     [data-theme="light"] {
       --bg: #f4f4f8; --bg-card: #ffffff; --bg-raised: #ededf5; --bg-input: #f0f0f7;
@@ -52,8 +50,6 @@
       --purple: #7c3aed; --indigo: #4f46e5; --green: #059669; --amber: #d97706;
       --aurora: linear-gradient(135deg,#7c3aed 0%,#a855f7 50%,#ec4899 100%);
       --aurora-text: linear-gradient(90deg,#7c3aed 0%,#a855f7 50%,#db2777 100%);
-      --orb-1-color: #a78bfa; --orb-2-color: #f9a8d4; --orb-3-color: #818cf8;
-      --orb-1-op: .18; --orb-2-op: .14; --orb-3-op: .12;
     }
     [data-theme="aurora"] {
       --bg: #06050f; --bg-card: #0c0b1a; --bg-raised: #120f24; --bg-input: #04030b;
@@ -62,8 +58,6 @@
       --purple: #c084fc; --indigo: #a5b4fc; --green: #6ee7b7; --amber: #fde68a;
       --aurora: linear-gradient(135deg,#6d28d9 0%,#c084fc 45%,#f472b6 100%);
       --aurora-text: linear-gradient(90deg,#c084fc 0%,#e879f9 50%,#f472b6 100%);
-      --orb-1-color: #6d28d9; --orb-2-color: #db2777; --orb-3-color: #7c3aed;
-      --orb-1-op: .16; --orb-2-op: .12; --orb-3-op: .14;
     }
     @media (prefers-color-scheme: light) {
       [data-theme="system"] {
@@ -71,8 +65,6 @@
         --border: #d8d6e8; --border-hi: #a78bfa; --text: #1a1728; --muted: #6b6880;
         --dim: #b0adc8; --subtle: #4a4660;
         --purple: #7c3aed; --indigo: #4f46e5; --green: #059669; --amber: #d97706;
-        --orb-1-color: #a78bfa; --orb-2-color: #f9a8d4; --orb-3-color: #818cf8;
-        --orb-1-op: .18; --orb-2-op: .14; --orb-3-op: .12;
       }
     }
 
@@ -97,12 +89,6 @@
       background-size: 28px 28px;
       pointer-events: none; z-index: 0; opacity: .55;
     }
-
-    /* aurora orbs */
-    .orb { position: fixed; border-radius: 50%; filter: blur(140px); pointer-events: none; z-index: 0; }
-    .orb-1 { width: 600px; height: 600px; background: var(--orb-1-color); opacity: var(--orb-1-op); top: -260px; right: -160px; }
-    .orb-2 { width: 460px; height: 460px; background: var(--orb-2-color); opacity: var(--orb-2-op); bottom: 8%; left: -160px; }
-    .orb-3 { width: 320px; height: 320px; background: var(--orb-3-color); opacity: var(--orb-3-op); top: 55%; right: 5%; }
 
     button, input { font: inherit; }
     button { color: inherit; }
@@ -415,9 +401,6 @@
   </style>
 </head>
 <body>
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-  <div class="orb orb-3"></div>
 
   <nav class="aperio-nav">
     <div class="nav-inner">

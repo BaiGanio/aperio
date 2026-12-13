@@ -25,13 +25,6 @@
 
     --aurora:      linear-gradient(135deg,#7c3aed 0%,#a855f7 50%,#ec4899 100%);
     --aurora-text: linear-gradient(90deg,#a855f7 0%,#c084fc 40%,#ec4899 100%);
-
-    --orb-1-color: #7c3aed;
-    --orb-2-color: #ec4899;
-    --orb-3-color: #818cf8;
-    --orb-1-op: 0.09;
-    --orb-2-op: 0.07;
-    --orb-3-op: 0.08;
 }
 
 /* ── Light ── */
@@ -56,13 +49,6 @@
 
     --aurora:      linear-gradient(135deg,#7c3aed 0%,#a855f7 50%,#ec4899 100%);
     --aurora-text: linear-gradient(90deg,#7c3aed 0%,#a855f7 50%,#db2777 100%);
-
-    --orb-1-color: #a78bfa;
-    --orb-2-color: #f9a8d4;
-    --orb-3-color: #818cf8;
-    --orb-1-op: 0.18;
-    --orb-2-op: 0.14;
-    --orb-3-op: 0.12;
 }
 
 /* ── Aurora ── */
@@ -87,13 +73,6 @@
 
     --aurora:      linear-gradient(135deg,#6d28d9 0%,#c084fc 45%,#f472b6 100%);
     --aurora-text: linear-gradient(90deg,#c084fc 0%,#e879f9 50%,#f472b6 100%);
-
-    --orb-1-color: #6d28d9;
-    --orb-2-color: #db2777;
-    --orb-3-color: #7c3aed;
-    --orb-1-op: 0.16;
-    --orb-2-op: 0.12;
-    --orb-3-op: 0.14;
 }
 
 /* ── System (auto) ── uses dark unless OS prefers light */
@@ -118,13 +97,6 @@
 
     --aurora:      linear-gradient(135deg,#7c3aed 0%,#a855f7 50%,#ec4899 100%);
     --aurora-text: linear-gradient(90deg,#a855f7 0%,#c084fc 40%,#ec4899 100%);
-
-    --orb-1-color: #7c3aed;
-    --orb-2-color: #ec4899;
-    --orb-3-color: #818cf8;
-    --orb-1-op: 0.09;
-    --orb-2-op: 0.07;
-    --orb-3-op: 0.08;
 }
 
 @media (prefers-color-scheme: light) {
@@ -133,8 +105,6 @@
     --border: #d8d6e8; --border-hi: #a78bfa; --text: #1a1728; --muted: #6b6880;
     --dim: #b0adc8; --subtle: #4a4660; --nav-bg: rgba(244,244,248,0.88); --dot-color: #d8d6e8;
     --purple: #7c3aed; --indigo: #4f46e5; --green: #059669; --amber: #d97706;
-    --orb-1-color: #a78bfa; --orb-2-color: #f9a8d4; --orb-3-color: #818cf8;
-    --orb-1-op: 0.18; --orb-2-op: 0.14; --orb-3-op: 0.12;
     }
 }
 
@@ -173,18 +143,6 @@ body::before {
     transition: opacity 0.3s;
 }
 
-/* aurora orbs */
-.orb {
-    position: fixed; border-radius: 50%;
-    filter: blur(140px); pointer-events: none; z-index: 0;
-    animation: orb-drift 14s ease-in-out infinite alternate;
-    transition: background 0.4s, opacity 0.4s;
-}
-.orb-1 { width:700px;height:700px;background:var(--orb-1-color);opacity:var(--orb-1-op);top:-280px;right:-180px;animation-delay:0s;will-change:transform; }
-.orb-2 { width:500px;height:500px;background:var(--orb-2-color);opacity:var(--orb-2-op);bottom:10%;left:-180px;animation-delay:-5s;will-change:transform; }
-.orb-3 { width:350px;height:350px;background:var(--orb-3-color);opacity:var(--orb-3-op);top:55%;right:5%;animation-delay:-10s;will-change:transform; }
-@keyframes orb-drift { from{transform:translate(0,0)scale(1)} to{transform:translate(32px,22px)scale(1.09)} }
-
 .z1 { position: relative; z-index: 1; }
 
 .aurora-text {
@@ -214,7 +172,7 @@ body::before {
 #hero.spot-on::before { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-    .aurora-text, .orb, .t-cursor { animation: none; }
+    .aurora-text, .t-cursor { animation: none; }
     .nav-links .main-nav-item > a { transition: color 0.15s, background 0.15s; }
     #hero::before { display: none; }
     .reveal { opacity: 1; transform: none; transition: none; }
