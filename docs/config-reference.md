@@ -320,9 +320,9 @@ Folder that holds Aperio's runtime var/ data (sessions, logs, handoffs, roundtab
 
 #### `APERIO_LLAMACPP_RUNTIME_DIR`
 
-path · tier 0 (bootstrap — .env only) · default: `./var/llamacpp`
+path · tier 0 (bootstrap — .env only) · default: *(unset)*
 
-Private root for the llama.cpp preset/state/log lifecycle, in place of the shared ./var/llamacpp every real Aperio process reads and writes. Used primarily by the test suite to isolate runs. Read at module-load time — set before importing lib/helpers/llamacpp/constants.js or its consumers, never after.
+Folder for the llama.cpp presets, state and logs. Empty = var/llamacpp under APERIO_RUNTIME_ROOT (the folder Aperio starts in when that is empty too). Set it only to move these files somewhere else. Read at module-load time.
 
 #### `LLAMACPP_BASE_URL`
 
