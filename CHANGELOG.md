@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - read the image (VLM) timeout each time an image is described, from one shared reader, so a value saved in Settings is used (#630)
 - read the llama.cpp stream idle and thinking timeouts at the start of each stream, so a value saved in Settings is used (#630)
 - read the llama.cpp health-check and request timeouts each time they are used, so a value saved in Settings is used and the "slow to respond" message shows the real timeout (#630)
+- read the DeepSeek request timeout each time a request is sent, so a value saved in Settings is used (#630)
 
 ## [0.73.0] — 2026-12-13
 

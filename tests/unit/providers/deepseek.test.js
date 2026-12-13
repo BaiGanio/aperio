@@ -195,6 +195,20 @@ describe("runDeepSeekLoop — error paths", () => {
     assert.equal(result, ""); // AbortError returns empty
   });
 
+  test("a request timeout set after import ends a hung request at the new value", { timeout: 5000 }, async () => {
+    const saved = process.env.DEEPSEEK_FETCH_TIMEOUT_MS;
+    process.env.DEEPSEEK_FETCH_TIMEOUT_MS = "50";
+    try {
+      mock.method(globalThis, "fetch", async (url, init) => new Promise((_, reject) =>
+        init.signal.addEventListener("abort", () => reject(Object.assign(new Error("timed out"), { name: "TimeoutError" })))));
+      await runDeepSeekLoop([{ role: "user", content: "Hi" }], { send: mock.fn() }, {}, undefined, () => {}, baseCtx());
+      assert.ok(warnCalls.some(([m]) => /timed out after 0\.05s/.test(String(m))), "should time out after the 50ms set after import");
+    } finally {
+      if (saved === undefined) delete process.env.DEEPSEEK_FETCH_TIMEOUT_MS;
+      else process.env.DEEPSEEK_FETCH_TIMEOUT_MS = saved;
+    }
+  });
+
   test("logs error on failed request", async () => {
     mock.method(globalThis, "fetch", async () => { throw new Error("Network failure"); });
 
