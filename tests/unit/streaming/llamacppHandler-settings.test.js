@@ -1,18 +1,8 @@
-// tests/unit/streaming/llamacppHandler-settings.test.js
-//
-// Both stream timeouts read user-editable settings into module-level constants
-// that freeze at import time, so a bad value can only be exercised by importing
-// the module with that value already in the environment — which is why this
-// lives in its own file instead of in llamacppHandler.test.js (that suite
-// imports the module at the real defaults for every other test).
-
 import { describe, test, mock, before } from "node:test";
 import assert from "node:assert/strict";
 
 let LlamaCppStreamHandler;
 before(async () => {
-  // Must be set BEFORE the dynamic import: the constants are evaluated once,
-  // at module load, and never re-read.
   process.env.LLAMACPP_STREAM_IDLE_TIMEOUT_MS = "abc";
   process.env.LLAMACPP_THINKING_TIMEOUT_MS = "not-a-number";
   ({ LlamaCppStreamHandler } = await import("../../../lib/streaming/llamacppHandler.js"));
@@ -64,4 +54,29 @@ describe("timeout settings — invalid values fall back to the documented defaul
     assert.equal(build(0).thinkingTimeoutMs, 0, "0 stays 0 — the documented way to disable it");
     assert.equal(build(1000).thinkingTimeoutMs, 1000);
   });
+});
+
+describe("timeout settings are read at call time", () => {
+  const withEnv = async (vars, fn) => {
+    const saved = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, vars);
+    try { return await fn(); }
+    finally { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
+  };
+
+  test("an idle timeout set after import ends a stalled stream at the new value", (t) => withEnv({ LLAMACPP_STREAM_IDLE_TIMEOUT_MS: "5000" }, async () => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const response = { body: { getReader: () => ({ read: () => new Promise(() => {}), cancel: mock.fn(async () => {}) }) } };
+    const h = new LlamaCppStreamHandler(response, { send: mock.fn() }, noopAdapter(), mock.fn(), { name: "test-provider" });
+    const resultPromise = h.process();
+    t.mock.timers.tick(5_000);
+    await resultPromise;
+    assert.match(h.streamError, /stalled — no data received for 5s/);
+  }));
+
+  test("a thinking timeout set after import is the new default budget", () => withEnv({ LLAMACPP_THINKING_TIMEOUT_MS: "90000" }, () => {
+    const response = { body: { getReader: () => ({ read: () => new Promise(() => {}) }) } };
+    const h = new LlamaCppStreamHandler(response, { send: mock.fn() }, noopAdapter(), mock.fn(), { name: "test-provider" });
+    assert.equal(h.thinkingTimeoutMs, 90_000);
+  }));
 });
