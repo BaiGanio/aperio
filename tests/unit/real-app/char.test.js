@@ -129,15 +129,11 @@ test("CHAR-5: server.js is a thin production entrypoint (< 100 lines)", () => {
   assert.ok(!src.includes("const app = express()"), "server.js does NOT create Express app");
 });
 
-// ─── CHAR-6: bootstrap.js creates ./var/ relative to CWD ─────────────────────
-
-test("CHAR-6: bootstrap.js uses CWD-relative path for ./var/", () => {
+test("CHAR-6: bootstrap.js puts var/ under the runtime root", () => {
   const src = readFileSync(resolve(REPO_ROOT, "bootstrap.js"), "utf8");
 
-  assert.ok(
-    src.includes("mkdirSync('./var'"),
-    "bootstrap.js creates ./var/ relative to CWD"
-  );
+  assert.ok(src.includes("mkdirSync(varDir()"), "bootstrap.js creates var/ through varDir()");
+  assert.ok(!src.includes("'./var"), "bootstrap.js has no start-folder ./var path left");
   assert.ok(
     !src.includes("__dirname"),
     "bootstrap.js does NOT use __dirname for its var/ path"

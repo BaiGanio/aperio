@@ -130,3 +130,27 @@ describe("runBootstrap export", () => {
     assert.equal(typeof killActivePriming, "function");
   });
 });
+
+describe("runtime files follow APERIO_RUNTIME_ROOT", () => {
+  test("bootstrap and the llama.cpp lifecycle write under the runtime root, not the start folder", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const { existsSync } = await import("node:fs");
+    const root = mkdtempSync(join(tmpdir(), "aperio-rt-root-"));
+    const cwd = mkdtempSync(join(tmpdir(), "aperio-rt-cwd-"));
+    try {
+      const bootstrapUrl = new URL("../../bootstrap.js", import.meta.url).href;
+      const constantsUrl = new URL("../../lib/helpers/llamacpp/constants.js", import.meta.url).href;
+      const env = { ...process.env, APERIO_RUNTIME_ROOT: root };
+      delete env.APERIO_LLAMACPP_RUNTIME_DIR;
+      const out = execFileSync(process.execPath, ["--input-type=module", "-e",
+        `await import(${JSON.stringify(bootstrapUrl)}); const c = await import(${JSON.stringify(constantsUrl)}); console.log(c.PRESET_DIR);`,
+      ], { cwd, env, encoding: "utf8" }).trim().split("\n").at(-1);
+      assert.equal(out, join(root, "var", "llamacpp"));
+      assert.ok(existsSync(join(root, "var")), "var/ is made under the runtime root");
+      assert.equal(existsSync(join(cwd, "var")), false, "nothing is written in the start folder");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+});

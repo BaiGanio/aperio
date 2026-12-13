@@ -14,6 +14,7 @@ import {
   resolveLlamaCppVendorDir,
 } from './lib/helpers/llamacppBinary.js';
 import { defaultLocalModel } from './lib/providers/index.js';
+import { varDir } from './lib/helpers/runtimeRoot.js';
 
 const execAsync = promisify(exec);
 
@@ -24,20 +25,14 @@ bootstrapEvents.setMaxListeners(50);
 // existing-.env auto-bootstrap path can fail before any SSE client connects.
 bootstrapEvents.on('error', () => {});
 
-mkdirSync('./var', { recursive: true });
+mkdirSync(varDir(), { recursive: true });
 let logStream = null;
 
 const logger = (msg, level = 'info') => {
   const clean = stripAnsi(msg).replace(/\r/g, '\n').trim();
   if (!clean) return;
-  if (!logStream) logStream = createWriteStream('./var/bootstrap.log', { flags: 'a' });
+  if (!logStream) logStream = createWriteStream(varDir('bootstrap.log'), { flags: 'a' });
   logStream.write(`[${new Date().toISOString()}] [${level.toUpperCase()}] ${clean}\n`);
-  // First-run setup (Node/deps checks, engine install, multi-GB model
-  // download) used to be silent on the terminal — visible only via the
-  // browser wizard's SSE stream. Anyone running headless, over SSH, or just
-  // watching the terminal instead of the auto-opened tab saw nothing for
-  // minutes and reasonably assumed the process had hung. Mirror progress
-  // to the terminal so `npm run start` / `start:local` never look stuck.
   (level === 'error' ? console.error : console.log)(clean);
   bootstrapEvents.emit('progress', { message: clean, level, ts: Date.now() });
 };
@@ -142,14 +137,11 @@ const LLAMACPP_URL_LINUX      = process.arch === 'arm64' ? LLAMACPP_LINUX_ARM64 
 const LLAMACPP_SHA_LINUX      = process.arch === 'arm64'
   ? '69db3ad52797ee959dcfe0069504220ab4b34360a20cd66141405e417326ffb9'
   : 'a79ff739931ca3da1401250892a5e0a492bfc81743b925a7afd05ba4cc538cd9';
-// macOS: download → verify → extract into ./vendor/llamacpp. The release tar
-// nests everything under a `llama-<tag>/` folder; --strip-components=1 flattens
-// it to match Ollama's vendor-dir layout (binary directly at VENDOR_DIR/llama-server).
 const installLlamaCppMac = async () => {
   setStep('engine', 'running', 'Downloading the llama.cpp engine (~50 MB, one time)…');
   const vendorDir = resolveLlamaCppVendorDir();
   mkdirSync(vendorDir, { recursive: true });
-  const tgz = './var/llamacpp-macos.tgz';
+  const tgz = varDir('llamacpp-macos.tgz');
   await runSilently('sh', ['-c', `curl -fL "${LLAMACPP_MAC_URL}" -o "${tgz}"`]);
   const got = execSync(`shasum -a 256 "${tgz}"`, { encoding: 'utf8' }).trim().split(/\s+/)[0];
   if (got !== LLAMACPP_SHA_MAC) throw new Error('llama.cpp checksum mismatch — refusing to install');
@@ -160,13 +152,11 @@ const installLlamaCppMac = async () => {
   setStep('engine', 'done', `Bundled llama.cpp engine installed (official ggml-org release ${LLAMACPP_VER})`);
 };
 
-// Windows: download → verify → extract via PowerShell into ./vendor/llamacpp.
-// The Windows zip has no wrapper folder, so this is a plain Expand-Archive.
 const installLlamaCppWin = async () => {
   setStep('engine', 'running', 'Downloading the llama.cpp engine (one time)…');
   const vendorDir = resolveLlamaCppVendorDir();
   mkdirSync(vendorDir, { recursive: true });
-  const zip = './var/llamacpp-windows.zip';
+  const zip = varDir('llamacpp-windows.zip');
   const ps = (cmd) => runSilently('powershell', ['-NoProfile', '-NonInteractive', '-Command', cmd]);
   await ps(`Invoke-WebRequest -Uri '${LLAMACPP_WIN_URL}' -OutFile '${zip}'`);
   const got = execSync(`powershell -NoProfile -Command "(Get-FileHash '${zip}' -Algorithm SHA256).Hash"`, { encoding: 'utf8' }).trim().toLowerCase();
@@ -176,13 +166,11 @@ const installLlamaCppWin = async () => {
   setStep('engine', 'done', `Bundled llama.cpp engine installed (official ggml-org release ${LLAMACPP_VER})`);
 };
 
-// Linux: llama.cpp has no installer script, so vendor here too. Same
-// nested-folder tar layout as macOS.
 const installLlamaCppLinux = async () => {
   setStep('engine', 'running', 'Downloading the llama.cpp engine (~80 MB, one time)…');
   const vendorDir = resolveLlamaCppVendorDir();
   mkdirSync(vendorDir, { recursive: true });
-  const tgz = './var/llamacpp-linux.tgz';
+  const tgz = varDir('llamacpp-linux.tgz');
   await runSilently('sh', ['-c', `curl -fL "${LLAMACPP_URL_LINUX}" -o "${tgz}"`]);
   const got = execSync(`sha256sum "${tgz}"`, { encoding: 'utf8' }).trim().split(/\s+/)[0];
   if (got !== LLAMACPP_SHA_LINUX) throw new Error('llama.cpp checksum mismatch — refusing to install');
@@ -461,8 +449,6 @@ const checkSqlite = async () => {
 
 // ── Main ──────────────────────────────────────────────────────────────────
 
-// `engine` is the local AI engine the wizard picked: 'llamacpp' | null (cloud
-// provider — no local engine/model steps to run).
 export const runBootstrap = async ({ model, engine = null, pullModel = false } = {}) => {
   for (const step of STEPS) stepState[step.id] = 'idle';
   bootstrapDownload = null;
@@ -474,7 +460,6 @@ export const runBootstrap = async ({ model, engine = null, pullModel = false } =
     const nodePreexisting = await checkNode();
     await checkDeps();
     if (!engine) {
-      // Cloud provider chosen in the wizard — no local engine/model needed.
       setStep('engine', 'skipped', 'Using a cloud provider');
       setStep('model',  'skipped', 'Using a cloud provider');
     } else if (engine === 'llamacpp') {
@@ -485,7 +470,7 @@ export const runBootstrap = async ({ model, engine = null, pullModel = false } =
     await checkSqlite();
 
     logger('=== Bootstrap complete ===');
-    writeFileSync('var/bootstrap.lock', JSON.stringify({
+    writeFileSync(varDir('bootstrap.lock'), JSON.stringify({
       completedAt: new Date().toISOString(),
       model: resolvedModel,
       engine,
