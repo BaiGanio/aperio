@@ -10,6 +10,18 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 
+
+## [0.73.0] — 2026-12-13
+
+### Added
+- make the Postgres sweep match indexed_at exactly (#532)
+- free the port by killing only its listener, not connected programs
+- let in people by checked email or Google Workspace domain
+- ask the login server for extra scopes with APERIO_OIDC_SCOPES
+- ask the login server for extra scopes with APERIO_OIDC_SCOPES
+
+---
+
 ## [0.72.0] — 2026-12-13
 
 ### Added
