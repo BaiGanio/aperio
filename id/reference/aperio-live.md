@@ -48,7 +48,7 @@ The full list is in `.env.example`, section **LOGIN with an OIDC server (on / of
 
 `APERIO_REQUIRE_AUTH=on` closes every page, file, API call and WebSocket. `off` (the default) means no login.
 
-1. A page without a session goes to Keycloak (OIDC code flow with state, nonce and PKCE).
+1. A page without a session goes to Keycloak (OIDC code flow with state, nonce and PKCE). Aperio asks for the scope `openid`, plus the scopes in `APERIO_OIDC_SCOPES` (empty on aperio.live).
 2. Keycloak sends the person back to `/auth/callback`.
 3. Aperio looks for the role in the ID token, and in the access token when that token is a JWT made for Aperio (signature, issuer, `aud`, `azp`). `APERIO_OIDC_ROLE_CLAIM` names the claim; empty means the Keycloak client roles.
 4. With the role: a session cookie, valid for `APERIO_LOGIN_HOURS` (default 12). Without it: 403.

@@ -82,9 +82,10 @@ and is meant to run on a machine you trust.
   accessible project content and inherit credentials required by the provider
   process. Use `danger-full-access` only inside an externally isolated host.
 - **The login (`APERIO_REQUIRE_AUTH=on`) closes the whole application.** With it,
-  every page, file, API call and WebSocket needs a Keycloak sign-in and the role in
+  every page, file, API call and WebSocket needs an OIDC sign-in (Keycloak by default) and the role in
   `APERIO_OIDC_ROLE`, or the `APERIO_AUTH_TOKEN` of a machine client. Aperio does
-  not start when a login setting is missing or a URL is not `https://` (`http://`
+  not start when a login setting is missing, a scope in `APERIO_OIDC_SCOPES` is not
+  valid, or a URL is not `https://` (`http://`
   works only for `localhost`). It is off by default. It is an entry gate, not user
   separation: everyone who signs in shares one memory and one allowed-folders list,
   and gets the model's code-execution capability described above. Give the role only

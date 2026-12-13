@@ -321,7 +321,7 @@ Defenses for the local-first → LAN/hosted threat model (see `security-plan.md`
 
 **Network & hosting**
 - DNS-rebinding / Host + cross-site Origin guard + `X-Aperio-Client` requirement on state-changing `/api` (`APERIO_ALLOWED_HOSTS`)
-- Opt-in login for the whole app with any OIDC server, Keycloak by default (`APERIO_REQUIRE_AUTH=on`): OIDC code flow with PKCE, role check on any claim (`APERIO_OIDC_ROLE_CLAIM`), sign out in the power menu, fails closed; setup in `id/reference/aperio-live.md`
+- Opt-in login for the whole app with any OIDC server, Keycloak by default (`APERIO_REQUIRE_AUTH=on`): OIDC code flow with PKCE, role check on any claim (`APERIO_OIDC_ROLE_CLAIM`), extra scopes such as `groups` for Okta (`APERIO_OIDC_SCOPES`, `openid` always sent), sign out in the power menu, fails closed; setup in `id/reference/aperio-live.md`
 - Opt-in shared-secret auth gate on `/api` + WS (`APERIO_AUTH_TOKEN`; Bearer / header / query, constant-time compare)
 - Static `/scratch` and legacy read-only `/uploads` mounts gated by a per-process cookie (or auth token)
 - Rate limiting on setup + indexing/import endpoints; Helmet headers; 256 kb JSON body cap
