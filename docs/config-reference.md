@@ -759,7 +759,7 @@ Advanced/headless seed: a JSON array of database connections for the db_* tools.
 
 Read at startup before the database opens, so these MUST live in .env (the UI can't manage them). Wrong values can stop Aperio from starting or expose it on a network — change only with intent.
 
-### LOGIN with Keycloak (on / off)
+### LOGIN with an OIDC server (on / off)
 
 One switch turns the login on or off. Read at startup, so these stay in .env.
 
@@ -807,6 +807,13 @@ text · tier 0 (bootstrap — .env only) · default: *(unset)*
 
 Where the login server puts the roles: a claim name or a dot path, read from the ID token and from an access token made for Aperio. Empty = Keycloak client roles (resource_access.<client ID>.roles).
 Examples: Entra ID roles, Okta groups, Auth0 https://your.app/roles, Keycloak realm roles realm_access.roles.
+
+#### `APERIO_OIDC_SCOPES`
+
+list · tier 0 (bootstrap — .env only) · default: *(unset)*
+
+Extra scopes Aperio asks the login server for, split by spaces or commas. Aperio always asks for openid too. Empty = only openid (right for Keycloak).
+Okta sends the groups claim only with the groups scope.
 
 #### `APERIO_LOGIN_HOURS`
 

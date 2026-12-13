@@ -15,7 +15,7 @@ const ENV = {
   APERIO_OIDC_CLIENT_ID: "aperio-web",
   APERIO_OIDC_CLIENT_SECRET: SECRET,
 };
-const KEYS = [...Object.keys(ENV), "APERIO_OIDC_ISSUER", "APERIO_OIDC_ROLE", "APERIO_OIDC_ROLE_CLAIM", "APERIO_LOGIN_HOURS", "APERIO_AUTH_TOKEN"];
+const KEYS = [...Object.keys(ENV), "APERIO_OIDC_ISSUER", "APERIO_OIDC_ROLE", "APERIO_OIDC_ROLE_CLAIM", "APERIO_OIDC_SCOPES", "APERIO_LOGIN_HOURS", "APERIO_AUTH_TOKEN"];
 const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
 
 let idp;
@@ -247,14 +247,33 @@ describe("with a login", () => {
   });
 });
 
+async function restartWith(env) {
+  await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
+  Object.assign(process.env, env);
+  await listen(createOidcClient(readLoginConfig()));
+}
+
+describe("scopes", () => {
+  const askedScope = async () => new URL((await call("/")).headers.location).searchParams.get("scope");
+
+  test("only openid when APERIO_OIDC_SCOPES is empty", async () => {
+    assert.equal(await askedScope(), "openid");
+  });
+
+  test("openid and the extra scopes when it is set", async () => {
+    await restartWith({ APERIO_OIDC_SCOPES: "openid groups" });
+    assert.equal(await askedScope(), "openid groups");
+  });
+
+  test("openid stays when the setting leaves it out, and no scope comes twice", async () => {
+    await restartWith({ APERIO_OIDC_SCOPES: "groups, profile groups" });
+    assert.equal(await askedScope(), "openid groups profile");
+  });
+});
+
 describe("with another login server", () => {
   const opaque = { access: null };
-
-  async function withRoleClaim(path) {
-    await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
-    process.env.APERIO_OIDC_ROLE_CLAIM = path;
-    await listen(createOidcClient(readLoginConfig()));
-  }
+  const withRoleClaim = (path) => restartWith({ APERIO_OIDC_ROLE_CLAIM: path });
 
   test("Entra ID: roles in the ID token, an access token Aperio cannot read", async () => {
     await withRoleClaim("roles");
@@ -273,6 +292,22 @@ describe("with another login server", () => {
     await withRoleClaim("realm_access.roles");
     const access = { aud: "aperio-web", azp: "aperio-web", realm_access: { roles: ["aperio-user"] } };
     assert.equal((await signIn("/", { access })).callback.status, 302);
+  });
+
+  const oktaGroups = { ...opaque, scoped: { groups: { groups: ["Everyone", "aperio-user"] } } };
+
+  test("Okta: groups in the ID token, sent only for the groups scope", async () => {
+    await restartWith({ APERIO_OIDC_ROLE_CLAIM: "groups", APERIO_OIDC_SCOPES: "groups" });
+    const { callback } = await signIn("/", oktaGroups);
+    assert.equal(callback.status, 302);
+    assert.match(jar(callback.cookies), /__Host-aperio_session=/);
+  });
+
+  test("Okta: 403 without the groups scope, because no groups come back", async () => {
+    await withRoleClaim("groups");
+    const { callback, cookie } = await signIn("/", oktaGroups);
+    assert.equal(callback.status, 403);
+    assert.equal(cookie, "");
   });
 
   test("403 when the role is under another claim", async () => {

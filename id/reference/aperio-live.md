@@ -42,7 +42,7 @@ Everyone who signs in shares **one** memory. So only the owner has the role `ape
 | DNS records | Cloudflare zones `aperio.live` and `baiganio.io` | no |
 
 All login settings are Tier 0: only the environment sets them, never the Settings page.
-The full list is in `.env.example`, section **LOGIN with Keycloak (on / off)**.
+The full list is in `.env.example`, section **LOGIN with an OIDC server (on / off)**.
 
 ## Login
 

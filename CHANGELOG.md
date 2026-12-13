@@ -81,6 +81,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
   `APERIO_OIDC_ROLE_CLAIM` names the claim with the roles, as a name or a dot path (`roles`, `groups`,
   `realm_access.roles`, `https://your.app/roles`). Aperio reads it from the ID token, and from the access token
   when that token is a JWT made for Aperio. Empty keeps the Keycloak client roles, so aperio.live does not change.
+- Login (#646): `APERIO_OIDC_SCOPES` asks the login server for extra scopes, split by spaces or commas (for example
+  `groups` for Okta, which sends the `groups` claim only for that scope). Aperio always asks for `openid` too.
+  Empty keeps only `openid`, so aperio.live does not change. A scope that is not valid stops Aperio at start.
 - Phone layout: on a narrow screen the chat fills the page, the sidebar slides in, and every panel fits. Desktop is
   unchanged.
 
