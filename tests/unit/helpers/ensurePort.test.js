@@ -2,6 +2,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
+import { spawn } from "node:child_process";
 import { ensurePort, isEphemeralPort } from "../../../lib/helpers/ensurePort.js";
 
 // Helper: bind port 0 and return the assigned port, leaving the server open
@@ -136,5 +137,26 @@ describe("ensurePort — wait mode (self-restart respawn)", () => {
     await new Promise(r => srv.close(r));
 
     await p; // must resolve, not throw
+  });
+});
+
+describe("ensurePort — only the listener is killed", { skip: process.platform === "win32" }, () => {
+  test("a program that is only connected to the port, such as a browser, is left alone", async (t) => {
+    const { srv, port } = await occupyPort();
+    const client = spawn(process.execPath, ["-e",
+      `const s = require("node:net").connect(${port}, "127.0.0.1", () => console.log("up")); s.on("error", () => {}); setInterval(() => {}, 1000);`,
+    ], { stdio: ["ignore", "pipe", "ignore"] });
+    t.after(() => client.kill("SIGKILL"));
+    await new Promise((resolve) => client.stdout.once("data", resolve));
+
+    const killed = [];
+    t.mock.method(process, "kill", (pid) => {
+      killed.push(Number(pid));
+      srv.close();
+    });
+    await ensurePort(port);
+
+    assert.ok(!killed.includes(client.pid), `the connected program ${client.pid} was killed`);
+    assert.ok(killed.includes(process.pid), "the listening process was not found");
   });
 });

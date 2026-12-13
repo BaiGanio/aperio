@@ -82,13 +82,19 @@ and is meant to run on a machine you trust.
   accessible project content and inherit credentials required by the provider
   process. Use `danger-full-access` only inside an externally isolated host.
 - **The login (`APERIO_REQUIRE_AUTH=on`) closes the whole application.** With it,
-  every page, file, API call and WebSocket needs an OIDC sign-in (Keycloak by default) and the role in
-  `APERIO_OIDC_ROLE`, or the `APERIO_AUTH_TOKEN` of a machine client. Aperio does
-  not start when a login setting is missing, a scope in `APERIO_OIDC_SCOPES` is not
-  valid, or a URL is not `https://` (`http://`
-  works only for `localhost`). It is off by default. It is an entry gate, not user
+  every page, file, API call and WebSocket needs an OIDC sign-in (Keycloak by default)
+  and the role in `APERIO_OIDC_ROLE`, or the `APERIO_AUTH_TOKEN` of a machine client.
+  For a login server without roles (Google), `APERIO_OIDC_ALLOWED_EMAILS` and
+  `APERIO_OIDC_ALLOWED_DOMAINS` also let people in. They are an OR with the role.
+  An email counts only when the ID token has `email_verified` set to `true`. Entra ID
+  does not send it, and its email can be changed by the user, so use roles there. A
+  domain counts only by Google's `hd` claim, never by the end of the email. Aperio does
+  not start when a login setting is missing, a scope or an allow-list entry is not
+  valid, or a URL is not `https://` (`http://` works only for `localhost`). It is
+  off by default. It is an entry gate, not user
   separation: everyone who signs in shares one memory and one allowed-folders list,
-  and gets the model's code-execution capability described above. Give the role only
+  and gets the model's code-execution capability described above. Give the role, or a place
+  on an allow-list, only
   to people you would give a shell on that machine.
 - **Do not expose Aperio directly to untrusted networks.** For LAN/hosted use, turn
   on the login above, or set `APERIO_AUTH_TOKEN` (shared-secret gate), `APERIO_TLS_CERT`/`APERIO_TLS_KEY`

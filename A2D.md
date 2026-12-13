@@ -51,7 +51,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## UX
 
-- 2026-12-11 `lsof -ti tcp:<port>` also lists programs connected to the port, such as the browser, and `killPids` then kills them. Add `-sTCP:LISTEN` (`lib/helpers/ensurePort.js`).
 - 2026-12-11 Escape opens the Settings panel when it was never opened before: `panel().style.display` is empty, not `"none"` (`public/scripts/settings-panel.js:175`).
 - 2026-12-04 Two separate controls: "model thinks" (`LLAMACPP_THINKING`) and "show thinking" (display only). Today users read the reasoning button as the first. Needs a standalone UI preview first.
 - 2026-10-24 Terminal event output (`lib/emitters/cliEmitter.js`, `lib/terminal/confirm.js`) is English only. Plumb `resolveStrings(lang)` in.

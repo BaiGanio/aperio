@@ -84,6 +84,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Login (#646): `APERIO_OIDC_SCOPES` asks the login server for extra scopes, split by spaces or commas (for example
   `groups` for Okta, which sends the `groups` claim only for that scope). Aperio always asks for `openid` too.
   Empty keeps only `openid`, so aperio.live does not change. A scope that is not valid stops Aperio at start.
+- Login (#646): `APERIO_OIDC_ALLOWED_EMAILS` and `APERIO_OIDC_ALLOWED_DOMAINS` let people in when the login server
+  sends no roles, such as Google. An email counts only when the ID token marks it as checked (`email_verified`). A
+  domain counts only by the Google Workspace `hd` claim, never by the end of the email. With a list set, Aperio asks
+  for the `email` scope by itself. Both lists are an OR with the role and empty by default, so aperio.live does not
+  change. A bad entry (for example a `*` wildcard) stops Aperio at start.
 - Phone layout: on a narrow screen the chat fills the page, the sidebar slides in, and every panel fits. Desktop is
   unchanged.
 
@@ -123,6 +128,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
   advisory GHSA-2756-j7rr-9464. The two expired `image-size` exceptions are gone from `scripts/npm-audit-gate.js`.
 
 ### Fixed
+- Start: when Aperio frees its port, it now stops only the program that listens on it. Before, it could also kill
+  programs that were only connected to that port, such as your browser (`lsof` without `-sTCP:LISTEN`). The Linux
+  fallback without `lsof` now uses `ss -ltnp` (listeners only), not `fuser`.
 - Allowed folders: the AI can now read and edit files in the folders that you save in Settings → Allowed folders. Before,
   its file tools knew only `APERIO_ALLOWED_PATHS` and the Aperio folder. A folder that you add or remove now counts at
   once, without a restart or a page reload. The AI also matches a folder name ("the Librarian repo") to your list, in

@@ -50,7 +50,7 @@ The full list is in `.env.example`, section **LOGIN with an OIDC server (on / of
 
 1. A page without a session goes to Keycloak (OIDC code flow with state, nonce and PKCE). Aperio asks for the scope `openid`, plus the scopes in `APERIO_OIDC_SCOPES` (empty on aperio.live).
 2. Keycloak sends the person back to `/auth/callback`.
-3. Aperio looks for the role in the ID token, and in the access token when that token is a JWT made for Aperio (signature, issuer, `aud`, `azp`). `APERIO_OIDC_ROLE_CLAIM` names the claim; empty means the Keycloak client roles.
+3. Aperio looks for the role in the ID token, and in the access token when that token is a JWT made for Aperio (signature, issuer, `aud`, `azp`). `APERIO_OIDC_ROLE_CLAIM` names the claim; empty means the Keycloak client roles. A login server without roles (Google) uses `APERIO_OIDC_ALLOWED_EMAILS` (checked emails in the ID token only) or `APERIO_OIDC_ALLOWED_DOMAINS` (the `hd` claim); these lists are empty on aperio.live.
 4. With the role: a session cookie, valid for `APERIO_LOGIN_HOURS` (default 12). Without it: 403.
 
 | File | Job |
