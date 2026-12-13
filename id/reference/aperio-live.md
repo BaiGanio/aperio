@@ -50,13 +50,14 @@ The full list is in `.env.example`, section **LOGIN with Keycloak (on / off)**.
 
 1. A page without a session goes to Keycloak (OIDC code flow with state, nonce and PKCE).
 2. Keycloak sends the person back to `/auth/callback`.
-3. Aperio checks the access token: signature, issuer, `aud`, `azp`, and the client role.
+3. Aperio looks for the role in the ID token, and in the access token when that token is a JWT made for Aperio (signature, issuer, `aud`, `azp`). `APERIO_OIDC_ROLE_CLAIM` names the claim; empty means the Keycloak client roles.
 4. With the role: a session cookie, valid for `APERIO_LOGIN_HOURS` (default 12). Without it: 403.
 
 | File | Job |
 |---|---|
 | `lib/auth/loginConfig.js` | Reads and checks the settings. Any value that is not a clear "off" turns the login on. |
-| `lib/auth/oidcClient.js` | Talks to Keycloak (libraries `openid-client` and `jose`) |
+| `lib/auth/oidcClient.js` | Talks to the login server (libraries `openid-client` and `jose`) |
+| `lib/auth/roleClaim.js` | Reads the role claim by name or dot path |
 | `lib/auth/loginSessions.js` | Sessions, in memory only, at most 100 |
 | `lib/auth/loginGate.js` | The gate, `/auth/callback` and `/auth/logout` |
 | `lib/helpers/authGuard.js` | `isAuthorized()`: one check for HTTP, files and WebSocket |
