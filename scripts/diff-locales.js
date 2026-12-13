@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { htmlTags } from "./html-tags.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const I18N_FILE = path.join(ROOT, "public", "scripts", "i18n.js");
@@ -42,12 +43,6 @@ function placeholders(value) {
   return [...String(value).matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
 }
 
-function htmlTags(value) {
-  return [...String(value).matchAll(/<\/?([a-z][\w-]*)\b[^>]*>/gi)]
-    .map((match) => match[0].startsWith("</") ? `/${match[1].toLowerCase()}` : match[1].toLowerCase())
-    .sort();
-}
-
 const canonical = loadCanonicalEnglish();
 const canonicalKeys = Object.keys(canonical);
 const localeFiles = fs.readdirSync(LOCALES_DIR)
@@ -74,7 +69,7 @@ for (const file of localeFiles) {
     .filter((key) => placeholders(canonical[key]).join(",") !== placeholders(translations[key]).join(","));
   const htmlMismatches = canonicalKeys
     .filter((key) => key in translations)
-    .filter((key) => htmlTags(canonical[key]).join(",") !== htmlTags(translations[key]).join(","));
+    .filter((key) => htmlTags(canonical[key]).sort().join(",") !== htmlTags(translations[key]).sort().join(","));
 
   if (missing.length || extra.length || placeholderMismatches.length || htmlMismatches.length) {
     hasErrors = true;

@@ -171,6 +171,15 @@ function usage() {
   ].join("\n");
 }
 
+function hostFacts() {
+  return {
+    gitCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim(),
+    platform: `${os.platform()} ${os.release()} ${os.arch()}`,
+    hardware: os.cpus()[0]?.model ?? "unknown",
+    ramGB: Number((os.totalmem() / GIB).toFixed(2)),
+  };
+}
+
 function campaignId(now = new Date()) {
   return now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
@@ -191,6 +200,12 @@ async function main() {
   const fixtureContract = readJson(FIXTURE_CONTRACT);
   const fixtureSummary = validateQualificationFixture(fixture, fixtureContract);
   const fixtureVersion = createHash("sha256").update(readFileSync(FIXTURE)).digest("hex");
+  const fixtureFacts = {
+    fixtureVersion,
+    fixtureContractVersion: fixtureContract.version,
+    fixtureMemoryCount: fixtureSummary.memoryCount,
+    fixtureTag: fixtureSummary.tag,
+  };
   if (args.validate) {
     console.log(`Validated ${models.length} model(s), ${cases.length} case(s), and ${fullExam.scoredDrills}-drill full exam (${fullExam.execution.totalObservations} observations).`);
     return;
@@ -200,14 +215,8 @@ async function main() {
     const plan = buildCampaignPlan({
       models,
       campaignId: id,
-      gitCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim(),
-      platform: `${os.platform()} ${os.release()} ${os.arch()}`,
-      hardware: os.cpus()[0]?.model ?? "unknown",
-      ramGB: Number((os.totalmem() / GIB).toFixed(2)),
-      fixtureVersion,
-      fixtureContractVersion: fixtureContract.version,
-      fixtureMemoryCount: fixtureSummary.memoryCount,
-      fixtureTag: fixtureSummary.tag,
+      ...hostFacts(),
+      ...fixtureFacts,
     });
     const result = writeCampaignPlan(ROOT, plan);
     console.log(`Planned ${plan.counts.placements} placement(s) across ${result.outputDirs.length} tier(s) into ${id}`);
@@ -368,6 +377,29 @@ async function main() {
   // where a user abandons a run and its engines pile up. Reap them here too.
   registerRunnerCleanup({ cleanup: async () => { await stopAllProcesses(); removeTempWorkdir(); } });
   let caseResults = [];
+  const describeRun = head => ({
+    pilot: true,
+    ...head,
+    qualificationSuiteVersion: QUALIFICATION_SUITE_VERSION,
+    environmentNote: args.environmentNote ?? null,
+    campaignId: id,
+    targetTierGB: args.tier,
+    tierConfiguration,
+    tierPolicy: TIER_POLICY,
+    tierAdmission,
+    model,
+    factsSource: facts ? "gguf" : "catalog",
+    ggufFacts: facts,
+    ...hostFacts(),
+    profile: "balanced",
+    servedContext: tierConfiguration.servedContext,
+    ...fixtureFacts,
+    fixtureImport,
+    embeddingReadiness,
+    startedAt,
+    finishedAt: new Date().toISOString(),
+    caseResults,
+  });
   const retrySnapshotDir = join(tempDir, "retry-snapshot");
   const captureRetryState = async () => {
     const database = await api(baseURL, "/api/data/export", {
@@ -500,67 +532,10 @@ async function main() {
         }
       },
     });
-    run = {
-      pilot: true,
-      status: "complete",
-      qualificationSuiteVersion: QUALIFICATION_SUITE_VERSION,
-      environmentNote: args.environmentNote ?? null,
-      campaignId: id,
-      targetTierGB: args.tier,
-      tierConfiguration,
-      tierPolicy: TIER_POLICY,
-      tierAdmission,
-      model,
-      factsSource: facts ? "gguf" : "catalog",
-      ggufFacts: facts,
-      gitCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim(),
-      platform: `${os.platform()} ${os.release()} ${os.arch()}`,
-      hardware: os.cpus()[0]?.model ?? "unknown",
-      ramGB: Number((os.totalmem() / GIB).toFixed(2)),
-      profile: "balanced",
-      servedContext: tierConfiguration.servedContext,
-      fixtureVersion,
-      fixtureContractVersion: fixtureContract.version,
-      fixtureMemoryCount: fixtureSummary.memoryCount,
-      fixtureTag: fixtureSummary.tag,
-      fixtureImport,
-      embeddingReadiness,
-      startedAt,
-      finishedAt: new Date().toISOString(),
-      caseResults,
-    };
+    run = describeRun({ status: "complete" });
   } catch (error) {
     caseResults = error.caseResults ?? caseResults;
-    run = {
-      pilot: true,
-      status: "invalid",
-      invalidReason: error.message,
-      qualificationSuiteVersion: QUALIFICATION_SUITE_VERSION,
-      environmentNote: args.environmentNote ?? null,
-      campaignId: id,
-      targetTierGB: args.tier,
-      tierConfiguration,
-      tierPolicy: TIER_POLICY,
-      tierAdmission,
-      model,
-      factsSource: facts ? "gguf" : "catalog",
-      ggufFacts: facts,
-      gitCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim(),
-      platform: `${os.platform()} ${os.release()} ${os.arch()}`,
-      hardware: os.cpus()[0]?.model ?? "unknown",
-      ramGB: Number((os.totalmem() / GIB).toFixed(2)),
-      profile: "balanced",
-      servedContext: tierConfiguration.servedContext,
-      fixtureVersion,
-      fixtureContractVersion: fixtureContract.version,
-      fixtureMemoryCount: fixtureSummary.memoryCount,
-      fixtureTag: fixtureSummary.tag,
-      fixtureImport,
-      embeddingReadiness,
-      startedAt,
-      finishedAt: new Date().toISOString(),
-      caseResults,
-    };
+    run = describeRun({ status: "invalid", invalidReason: error.message });
     throw error;
   } finally {
     transcript?.end();

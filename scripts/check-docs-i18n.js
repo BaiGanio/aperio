@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { htmlTags } from "./html-tags.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DOCS_DIR = path.join(ROOT, "docs");
@@ -55,13 +56,6 @@ function innerHtmlAt(openStart, openEnd) {
     if (depth === 0) return html.slice(openEnd + 1, match.index).trim();
   }
   throw new Error(`No closing tag for ${tag} at offset ${openStart}`);
-}
-
-function htmlTags(value) {
-  return [...String(value).matchAll(/<\/?([a-z][\w-]*)\b[^>]*>/gi)]
-    .map((match) => match[0].startsWith("</")
-      ? `/${match[1].toLowerCase()}`
-      : match[1].toLowerCase());
 }
 
 let failed = false;
