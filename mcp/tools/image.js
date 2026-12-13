@@ -20,7 +20,7 @@ import { LLAMACPP_MAIN_ALIAS, LLAMACPP_VLM_ALIAS } from "../../lib/helpers/llama
 import { modelCapabilitiesSync }               from "../../lib/providers/model-capabilities.js";
 import { DEFAULT_LOCAL_MODEL as CURATED_LOCAL_MODEL } from "../../lib/providers/index.js";
 import { fetchServerModels }                    from "../../lib/helpers/llamacpp/models.js";
-import { LLAMACPP_BASE_URL }                    from "../../lib/helpers/llamacpp/constants.js";
+import { LLAMACPP_BASE_URL, vlmTimeoutMs }      from "../../lib/helpers/llamacpp/constants.js";
 import { chatCompletionText } from "../../lib/helpers/chatCompletion.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -42,7 +42,6 @@ const MAX_BYTES = 20 * 1024 * 1024; // 20 MB — same limit as before
 // call reaches this handler.
 const LLAMACPP_VLM_MODEL = CURATED_LOCAL_MODEL; // always the curated default — never echoes back a blind LLAMACPP_MODEL
 const LLAMACPP_MAIN_MODEL = process.env.LLAMACPP_MODEL || "";
-const LLAMACPP_VLM_TIMEOUT_MS = Number(process.env.LLAMACPP_VLM_TIMEOUT_MS) || 300_000;
 // A visual-analysis tool must return concise evidence, not consume the VLM's
 // entire context when a model/template combination fails to emit EOS. This is
 // a safety bound rather than a quality tuning knob: 512 tokens is ample for a
@@ -135,7 +134,7 @@ export async function describeImageViaLlamaCpp(base64, prompt, model, mainAliasE
       chat_template_kwargs: { enable_thinking: false },
       stream: false,
     }),
-    signal: AbortSignal.timeout(LLAMACPP_VLM_TIMEOUT_MS),
+    signal: AbortSignal.timeout(vlmTimeoutMs()),
   });
   return chatCompletionText(r, "llama.cpp");
 }
