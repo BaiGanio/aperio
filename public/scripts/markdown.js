@@ -328,12 +328,23 @@ function renderMarkdown(text, depth = 0) {
   const output = [];
   let listItems = [];
   let listType = null;
+  let listStart = 1;
+  let heldBlankLines = 0;
 
   function flushList() {
     if (!listItems.length) return;
-    output.push(`<${listType}>${listItems.map(li => `<li>${li}</li>`).join("")}</${listType}>`);
+    const start = listType === "ol" && listStart !== 1 ? ` start="${listStart}"` : "";
+    output.push(`<${listType}${start}>${listItems.map(li => `<li>${li}</li>`).join("")}</${listType}>`);
     listItems = [];
     listType = null;
+    for (; heldBlankLines > 0; heldBlankLines--) output.push("");
+  }
+
+  function addListItem(type, item, start = 1) {
+    if (listType && listType !== type) flushList();
+    if (!listType) { listType = type; listStart = start; }
+    heldBlankLines = 0;
+    listItems.push(item);
   }
 
   for (const line of lines) {
@@ -345,16 +356,16 @@ function renderMarkdown(text, depth = 0) {
     }
     const ulMatch = line.match(/^[-*+] (.+)$/);
     if (ulMatch) {
-      if (listType === "ol") flushList();
-      listType = "ul";
-      listItems.push(ulMatch[1]);
+      addListItem("ul", ulMatch[1]);
       continue;
     }
-    const olMatch = line.match(/^\d+\. (.+)$/);
+    const olMatch = line.match(/^(\d+)\. (.+)$/);
     if (olMatch) {
-      if (listType === "ul") flushList();
-      listType = "ol";
-      listItems.push(olMatch[1]);
+      addListItem("ol", olMatch[2], Number(olMatch[1]));
+      continue;
+    }
+    if (listType && line.trim() === "") {
+      heldBlankLines++;
       continue;
     }
     flushList();

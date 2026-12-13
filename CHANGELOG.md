@@ -21,6 +21,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - read the idle shutdown timeout when the watchdog starts, so a value saved in Settings is used (#630)
 - decide if a local model thinks from its own chat template (`enable_thinking`), not from a list of model names, so a new thinking model (for example Qwen4) shows its reasoning and the reasoning toggle, and a non-thinking model with a known name (for example Qwen3-VL Instruct) streams its answer at once
 - show the reasoning toggle as soon as a model is found to think, not only after a reload
+- keep a numbered or bullet list in one piece when the model puts a blank line between items, and keep the number a list starts at, so items no longer all show "1."
 - find a model whose quant sits in its own subfolder (Unsloth large split quants), so its vision, tools, thinking and context are measured
 
 

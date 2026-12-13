@@ -16,23 +16,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { loadMarkdownScript } from "./markdown-context.js";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(resolve(here, "../../../public/scripts/markdown.js"), "utf8");
-
-const sandbox = {
-  window: { addEventListener() {}, Prism: null, mermaid: null },
-  document: { addEventListener() {}, querySelectorAll: () => [] },
-  console,
-  queueMicrotask,
-  setTimeout,
-};
-const ctx = createContext(sandbox);
-runInContext(source, ctx);
+const ctx = loadMarkdownScript();
 const normalize = ctx.normalizeMermaidSource;
 
 test("a bracket inside a bare label is quoted so mermaid can parse it", () => {

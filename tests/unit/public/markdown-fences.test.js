@@ -11,23 +11,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { loadMarkdownScript, markdownSource } from "./markdown-context.js";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(resolve(here, "../../../public/scripts/markdown.js"), "utf8");
-
-const sandbox = {
-  window: { addEventListener() {}, Prism: null, mermaid: null },
-  document: { addEventListener() {}, querySelectorAll: () => [] },
-  console,
-  queueMicrotask,
-  setTimeout,
-};
-const ctx = createContext(sandbox);
-runInContext(source, ctx);
+const ctx = loadMarkdownScript();
 const renderMarkdown = ctx.renderMarkdown;
 
 const F = "```";
@@ -136,7 +122,7 @@ test("a finished diagram is cached by source so re-renders do not redraw it", ()
   // The bubble is rebuilt every stream frame, so the same diagram arrives as a
   // brand new node over and over. Without the cache each one is drawn from
   // scratch: measured at 40 draws across 50 frames, versus 1 with it.
-  const src = readFileSync(resolve(here, "../../../public/scripts/markdown.js"), "utf8");
+  const src = markdownSource;
   assert.match(src, /_mermaidSvgCache\.get\(node\.dataset\.mermaidSource/);
   assert.match(src, /node\.dataset\.mermaidRendered = "cached"/);
   // Bounded, oldest-out — a long session must not grow it without limit.

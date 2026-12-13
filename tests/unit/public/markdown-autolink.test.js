@@ -1,20 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { loadMarkdownScript } from "./markdown-context.js";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(resolve(here, "../../../public/scripts/markdown.js"), "utf8");
-const ctx = createContext({
-  window: { addEventListener() {}, Prism: null, mermaid: null },
-  document: { addEventListener() {}, querySelectorAll: () => [] },
-  console,
-  queueMicrotask,
-  setTimeout,
-});
-runInContext(source, ctx);
+const ctx = loadMarkdownScript();
 const renderMarkdown = ctx.renderMarkdown;
 
 const anchor = (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;

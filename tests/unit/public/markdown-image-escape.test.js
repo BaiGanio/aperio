@@ -14,23 +14,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { loadMarkdownScript } from "./markdown-context.js";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(resolve(here, "../../../public/scripts/markdown.js"), "utf8");
-
-const sandbox = {
-  window: { addEventListener() {}, Prism: null, mermaid: null },
-  document: { addEventListener() {}, querySelectorAll: () => [] },
-  console,
-  queueMicrotask,
-  setTimeout,
-};
-const ctx = createContext(sandbox);
-runInContext(source, ctx);
+const ctx = loadMarkdownScript();
 const renderMarkdown = ctx.renderMarkdown;
 
 test("an https image URL with a query string is not double-escaped", () => {
