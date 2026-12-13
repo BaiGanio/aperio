@@ -24,6 +24,25 @@ function makeMockHttpServer() {
 }
 
 // =============================================================================
+describe("createWatchdog — idle timeout setting", () => {
+  test("an idle timeout set after import is the default timeout", { timeout: 5000 }, async () => {
+    const saved = process.env.IDLE_TIMEOUT_SECONDS;
+    process.env.IDLE_TIMEOUT_SECONDS = "0.05";
+    let exited = false;
+    const dog = createWatchdog({ httpServer: makeMockHttpServer(), wss: makeMockWss(), _exit: () => { exited = true; } });
+    try {
+      dog.heartbeat();
+      await new Promise((r) => setTimeout(r, 300));
+      assert.equal(exited, true, "should shut down after the 50 ms set after import");
+    } finally {
+      dog.stop();
+      if (saved === undefined) delete process.env.IDLE_TIMEOUT_SECONDS;
+      else process.env.IDLE_TIMEOUT_SECONDS = saved;
+    }
+  });
+});
+
+// =============================================================================
 describe("createWatchdog — disabled", () => {
 
   test("returns no-op functions when enabled is false", () => {
