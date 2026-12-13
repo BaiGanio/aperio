@@ -8,15 +8,11 @@ import { pythonInterpreter } from "../../lib/helpers/capabilities.js";
 import logger from "../../lib/helpers/logger.js";
 import { ALLOWED_CMDS, parsePipeline, validatePipeline, withGithubToken } from "./shell/command.js";
 
-// Hard cap on captured stdout/stderr, applied per stream. Small-context local
-// models drown in long logs (a 4B model can't use 24K tokens of build output),
-// so the default is deliberately tight; raise it for cloud models via
-// APERIO_SHELL_MAX_OUTPUT_BYTES. The cap is TAIL-BIASED — the head plus the LAST
-// bytes survive and the middle is dropped — because a run's verdict/error lives
-// at the end, which the old head-only cap discarded entirely once output grew.
-const MAX_OUTPUT_BYTES = parseInt(process.env.APERIO_SHELL_MAX_OUTPUT_BYTES || "48000", 10);
-const HEAD_BYTES       = Math.floor(MAX_OUTPUT_BYTES / 4);
-const TAIL_BYTES       = MAX_OUTPUT_BYTES - HEAD_BYTES;
+const outputCap = () => {
+  const max = parseInt(process.env.APERIO_SHELL_MAX_OUTPUT_BYTES || "48000", 10);
+  const head = Math.floor(max / 4);
+  return { max, head, tail: max - head };
+};
 const TIMEOUT_MS       = 60_000;
 const BUNDLED_SKILLS_DIR = resolvePath("skills");
 
@@ -24,12 +20,7 @@ function isBundledSkillPath(filePath) {
   return filePath === BUNDLED_SKILLS_DIR || filePath.startsWith(BUNDLED_SKILLS_DIR + sep);
 }
 
-// Streaming sink that retains the first HEAD_BYTES and the last TAIL_BYTES of a
-// stream, dropping the middle, with bounded memory (it never holds more than
-// HEAD_BYTES + TAIL_BYTES + one chunk). `bytes` is the full byte count seen so
-// callers can still report how much arrived; `toString()` yields the head + an
-// omission marker + tail, or the whole stream untouched when it fits.
-export function makeTailBiasedSink(headMax = HEAD_BYTES, tailMax = TAIL_BYTES) {
+export function makeTailBiasedSink(headMax = outputCap().head, tailMax = outputCap().tail) {
   const head = [];
   const tail = [];
   let headBytes = 0, tailBytes = 0, total = 0;
@@ -43,7 +34,6 @@ export function makeTailBiasedSink(headMax = HEAD_BYTES, tailMax = TAIL_BYTES) {
         chunk = chunk.subarray(room);
       }
       tail.push(chunk); tailBytes += chunk.length;
-      // Drop whole leading chunks while the rest still covers tailMax.
       while (tail.length > 1 && tailBytes - tail[0].length >= tailMax) {
         tailBytes -= tail.shift().length;
       }
@@ -71,8 +61,6 @@ function sessionMeta(p) {
   const m = typeof p === "string" ? p.match(/[/\\]var[/\\]scratch[/\\]([^/\\]+)/) : null;
   return m ? { sessionId: m[1] } : {};
 }
-
-const SHELL_ENABLED = configOn("APERIO_ENABLE_SHELL");
 
 // Allowlist of programs in command position. These are the binaries the
 // pptx/xlsx/code-fix workflows actually call for: generation/QA (node, python3),
@@ -219,8 +207,9 @@ function buildResponseText({ exitCode, timedOut, stdout, stderr, stdoutBytes, st
   if (!stdout && !stderr) parts.push(`(no output)`);
 
   const truncNotes = [];
-  if (stdoutBytes > MAX_OUTPUT_BYTES) truncNotes.push(`stdout truncated (${Math.round(stdoutBytes / 1024)}KB > ${MAX_OUTPUT_BYTES / 1024}KB)`);
-  if (stderrBytes > MAX_OUTPUT_BYTES) truncNotes.push(`stderr truncated (${Math.round(stderrBytes / 1024)}KB > ${MAX_OUTPUT_BYTES / 1024}KB)`);
+  const { max } = outputCap();
+  if (stdoutBytes > max) truncNotes.push(`stdout truncated (${Math.round(stdoutBytes / 1024)}KB > ${max / 1024}KB)`);
+  if (stderrBytes > max) truncNotes.push(`stderr truncated (${Math.round(stderrBytes / 1024)}KB > ${max / 1024}KB)`);
   if (truncNotes.length) parts.push(`⚠️ ${truncNotes.join("; ")}`);
 
   if (missingArtifacts && missingArtifacts.length) {
@@ -514,7 +503,7 @@ function shellSyntaxError(error, operator) {
 }
 
 export async function runShellHandler({ command, steps, stop_on_error = true, cwd: cwdArg }) {
-  if (!SHELL_ENABLED) {
+  if (!configOn("APERIO_ENABLE_SHELL")) {
     return { content: [{ type: "text", text: `❌ run_shell is disabled. Set APERIO_ENABLE_SHELL=1 to enable it.` }] };
   }
 

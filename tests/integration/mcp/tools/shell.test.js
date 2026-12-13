@@ -517,11 +517,44 @@ describe("makeTailBiasedSink", () => {
     assert.match(out, /^HEAD/);
     assert.match(out, /ENDEND$/);
   });
+
+  test("a cap set after import sizes the default sink and the truncation note", async () => {
+    const saved = process.env.APERIO_SHELL_MAX_OUTPUT_BYTES;
+    process.env.APERIO_SHELL_MAX_OUTPUT_BYTES = "2048";
+    try {
+      const s = shell.makeTailBiasedSink();
+      s.push(Buffer.from("y".repeat(4096)));
+      assert.match(s.toString(), /omitted to fit context/);
+
+      _spawnImpl = () => createMockChild({ exitCode: 0, stdout: "z".repeat(4096) });
+      const r = await shell.runShellHandler({ command: "node build.js", cwd: mem.root });
+      assert.match(r.content[0].text, /stdout truncated \(4KB > 2KB\)/);
+    } finally {
+      if (saved === undefined) delete process.env.APERIO_SHELL_MAX_OUTPUT_BYTES;
+      else process.env.APERIO_SHELL_MAX_OUTPUT_BYTES = saved;
+    }
+  });
 });
 
 // =============================================================================
 // runShellHandler output capping (#3 — verdict at the tail survives)
 // =============================================================================
+
+describe("runShellHandler shell switch", () => {
+  test("a switch turned off after import refuses to run", async () => {
+    const saved = process.env.APERIO_ENABLE_SHELL;
+    let spawned = false;
+    _spawnImpl = () => { spawned = true; return createMockChild({ exitCode: 0, stdout: "ran" }); };
+    process.env.APERIO_ENABLE_SHELL = "0";
+    try {
+      const r = await shell.runShellHandler({ command: "node build.js", cwd: mem.root });
+      assert.match(r.content[0].text, /run_shell is disabled/);
+      assert.equal(spawned, false);
+    } finally {
+      process.env.APERIO_ENABLE_SHELL = saved;
+    }
+  });
+});
 
 describe("runShellHandler tail-biased output", () => {
   test("keeps the tail verdict when stdout exceeds the cap", async () => {

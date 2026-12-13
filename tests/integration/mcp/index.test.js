@@ -149,13 +149,7 @@ describe("startServer — initialization", () => {
     });
   });
 
-  test("a DB Settings toggle reaches shell.js's import-time SHELL_ENABLED constant (review P1 — security-sensitive)", async () => {
-    // mcp/tools/shell.js reads process.env.APERIO_ENABLE_SHELL into a
-    // module-level const at static-import time (line 76). Once this test file
-    // has imported it anywhere else, Node's module cache freezes that value
-    // for the rest of this process — so the only way to genuinely prove
-    // startServer() hydrates DB Settings BEFORE shell.js is ever imported is a
-    // fresh child process, mirroring how `npm run mcp` actually runs.
+  test("a DB Settings toggle reaches the run_shell switch in a fresh MCP process (review P1 — security-sensitive)", async () => {
     const { execFileSync } = await import("node:child_process");
     const mcpIndexUrl = new URL("../../../mcp/index.js", import.meta.url).href;
     const shellToolUrl = new URL("../../../mcp/tools/shell.js", import.meta.url).href;
@@ -184,7 +178,7 @@ describe("startServer — initialization", () => {
     assert.match(
       result.content[0].text,
       /disabled/i,
-      "DB Settings disabling the shell tool must actually disable it, not just update process.env after shell.js already froze SHELL_ENABLED"
+      "DB Settings disabling the shell tool must actually disable it"
     );
   });
 });

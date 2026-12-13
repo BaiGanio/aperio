@@ -14,15 +14,6 @@ import logger from "../lib/helpers/logger.js";
 import { configOn } from "../lib/config.js";
 import { refreshAllowedFoldersBeforeTools } from "./allowed-folders.js";
 
-// Tool Registrations are dynamically imported inside startServer(), AFTER DB
-// Settings are hydrated into process.env — several tool modules read
-// process.env into module-level constants at import time (mcp/tools/shell.js's
-// SHELL_ENABLED and MAX_OUTPUT_BYTES; mcp/tools/image.js's LLAMACPP_* config).
-// A static import here would evaluate those modules — and freeze their
-// constants from raw .env/defaults — before hydration ever runs, which for
-// SHELL_ENABLED means a DB Settings toggle to disable host command execution
-// would silently have no effect. See startServer() below.
-
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // dotenv writes its logs via console.log (stdout), and stdout is the JSON-RPC
 // channel for a stdio MCP server — a stray line there is a protocol violation
