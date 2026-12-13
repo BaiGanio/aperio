@@ -464,7 +464,7 @@ describe("sweepMissingFiles", () => {
     const store = makeStore((sql) => {
       if (sql.includes("FOR UPDATE")) return [{ id: 1 }];
       if (sql.includes("SELECT id FROM docgraph_repos")) return [{ id: 1 }];
-      if (sql.includes("SELECT id, rel_path, indexed_at FROM docgraph_documents")) {
+      if (sql.includes("SELECT id, rel_path, indexed_at::text AS indexed_at FROM docgraph_documents")) {
         return [
           { id: 10, rel_path: "gone.md", indexed_at: "2026-10-01T00:00:00Z" },
           { id: 11, rel_path: "still-here.md", indexed_at: "2026-10-01T00:00:00Z" },
@@ -483,7 +483,7 @@ describe("sweepMissingFiles", () => {
   test("removes nothing when all files exist", async () => {
     const store = makeStore((sql) => {
       if (sql.includes("SELECT id FROM docgraph_repos")) return [{ id: 1 }];
-      if (sql.includes("SELECT id, rel_path, indexed_at FROM docgraph_documents")) {
+      if (sql.includes("SELECT id, rel_path, indexed_at::text AS indexed_at FROM docgraph_documents")) {
         return [{ id: 10, rel_path: "exists.md", indexed_at: "2026-10-01T00:00:00Z" }];
       }
       return [];
@@ -507,7 +507,7 @@ describe("sweepMissingFiles", () => {
     const store = makeStore((sql) => {
       if (sql.includes("FOR UPDATE")) return [{ id: 1 }];
       if (sql.includes("SELECT id FROM docgraph_repos")) return [{ id: 1 }];
-      if (sql.includes("SELECT id, rel_path, indexed_at FROM docgraph_documents")) {
+      if (sql.includes("SELECT id, rel_path, indexed_at::text AS indexed_at FROM docgraph_documents")) {
         return [
           { id: 10, rel_path: "gone.md", indexed_at: "2026-10-01T00:00:00Z" },
           { id: 11, rel_path: "also-gone.md", indexed_at: null },
