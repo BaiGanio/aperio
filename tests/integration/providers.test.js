@@ -159,6 +159,13 @@ describe("llamacppCtxStatus", () => {
   });
 });
 
+describe("resolveProvider — old thinking in the context", () => {
+  test("deepseek reads its old thinking back as input, llama.cpp does not", () => {
+    assert.equal(resolveProvider({ name: "deepseek" }).reasoningInContext, true);
+    assert.equal(resolveProvider({ name: "llamacpp" }).reasoningInContext, undefined);
+  });
+});
+
 // ── resolveProvider — llamacpp branch ──────────────────────────────────────────
 describe("resolveProvider — llamacpp", () => {
   test("resolves llamacpp with defaults", () => {

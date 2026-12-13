@@ -172,6 +172,24 @@ describe("fitHistory: whole turns, oldest first", () => {
     assert.equal(estimateMsgTokens(u), estimateTokens("x".repeat(300) + "\n\n" + "abc"));
   });
 
+  test("estimateMsgTokens counts the model's old thinking only when the provider sends it back", () => {
+    const thought = { ...answer("abcdef"), reasoning_content: "x".repeat(300) };
+    assert.equal(estimateMsgTokens(thought), 2);
+    assert.equal(estimateMsgTokens(thought, 1, { reasoning: true }), estimateTokens("abcdef\n\n" + "x".repeat(300)));
+    assert.equal(
+      estimateTotalTokens([user("abc"), thought], 1, { reasoning: true }),
+      estimateMsgTokens(user("abc")) + estimateMsgTokens(thought, 1, { reasoning: true }),
+    );
+  });
+
+  test("fitHistory trims when old thinking the provider sends back fills the window", () => {
+    const history = [user("q1"), { ...answer("a1"), reasoning_content: "x".repeat(3000) }, user("q2")];
+    assert.equal(fitHistory(history, { usable: 1000, ...MARKS }).trimmed, false);
+    const r = fitHistory(history, { usable: 1000, ...MARKS, reasoning: true });
+    assert.equal(r.trimmed, true);
+    assert.deepEqual(r.history, [user("q2")]);
+  });
+
   test("fuzz: 200 random histories → no orphan, oldest turns first, current turn kept, ≤ TRIM_TO or only the current turn left", () => {
     let seed = 13;
     const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
