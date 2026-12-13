@@ -9,7 +9,7 @@ const GOOD = {
   APERIO_OIDC_CLIENT_ID: "aperio-web",
   APERIO_OIDC_CLIENT_SECRET: "top-secret-value",
 };
-const KEYS = [...Object.keys(GOOD), "APERIO_OIDC_ROLE", "APERIO_OIDC_ROLE_CLAIM", "APERIO_OIDC_SCOPES", "APERIO_LOGIN_HOURS"];
+const KEYS = [...Object.keys(GOOD), "APERIO_OIDC_ROLE", "APERIO_OIDC_ROLE_CLAIM", "APERIO_OIDC_SCOPES", "APERIO_OIDC_ALLOWED_EMAILS", "APERIO_OIDC_ALLOWED_DOMAINS", "APERIO_LOGIN_HOURS"];
 const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
 
 beforeEach(() => {
@@ -46,7 +46,46 @@ describe("readLoginConfig", () => {
     assert.equal(settings.sessionMs, 12 * 3_600_000);
     assert.equal(settings.roleClaim, "resource_access.aperio-web.roles");
     assert.equal(settings.scopes, "openid");
+    assert.deepEqual(settings.allowedEmails, []);
+    assert.deepEqual(settings.allowedDomains, []);
   });
+
+  test("reads the allow-lists in lower case, split by spaces or commas", () => {
+    process.env.APERIO_OIDC_ALLOWED_EMAILS = "Ana@Team.COM, bo@gmail.com  cy@x.io";
+    process.env.APERIO_OIDC_ALLOWED_DOMAINS = "Team.COM";
+    const settings = readLoginConfig();
+    assert.deepEqual(settings.allowedEmails, ["ana@team.com", "bo@gmail.com", "cy@x.io"]);
+    assert.deepEqual(settings.allowedDomains, ["team.com"]);
+  });
+
+  test("only spaces and commas give an empty list", () => {
+    process.env.APERIO_OIDC_ALLOWED_EMAILS = " , ,";
+    assert.deepEqual(readLoginConfig().allowedEmails, []);
+    assert.equal(readLoginConfig().scopes, "openid");
+  });
+
+  for (const [key, value] of [["APERIO_OIDC_ALLOWED_EMAILS", "ana@team.com"], ["APERIO_OIDC_ALLOWED_DOMAINS", "team.com"]]) {
+    test(`asks for the email scope by itself when ${key} is set`, () => {
+      process.env[key] = value;
+      assert.equal(readLoginConfig().scopes, "openid email");
+      process.env.APERIO_OIDC_SCOPES = "email groups";
+      assert.equal(readLoginConfig().scopes, "openid email groups");
+    });
+  }
+
+  const badEntries = {
+    APERIO_OIDC_ALLOWED_EMAILS: ["*@team.com", "team.com", "@team.com", "a@", "a@@b.com", "ana@team", "ana@*.team.com"],
+    APERIO_OIDC_ALLOWED_DOMAINS: ["@team.com", "*.team.com", "ana@team.com", "team", "-team.com", "team..com"],
+  };
+  for (const [key, values] of Object.entries(badEntries)) {
+    for (const value of values) {
+      test(`refuses ${key}=${value}`, () => {
+        process.env[key] = value;
+        assert.throws(readLoginConfig, (err) => err.name === "ConfigError" && err.message.includes(key)
+          && !err.message.includes(GOOD.APERIO_OIDC_CLIENT_SECRET));
+      });
+    }
+  }
 
   test("always asks for openid, plus the extra scopes", () => {
     process.env.APERIO_OIDC_SCOPES = "groups,profile";

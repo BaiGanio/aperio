@@ -7,6 +7,7 @@ import { createNetGuard, buildAllowedHosts } from "../../../lib/helpers/netGuard
 import { readLoginConfig } from "../../../lib/auth/loginConfig.js";
 import { createOidcClient } from "../../../lib/auth/oidcClient.js";
 import { startFakeOidc } from "../../helpers/fake-oidc.js";
+import logger from "../../../lib/helpers/logger.js";
 
 const SECRET = "fake-client-secret";
 const ENV = {
@@ -15,7 +16,7 @@ const ENV = {
   APERIO_OIDC_CLIENT_ID: "aperio-web",
   APERIO_OIDC_CLIENT_SECRET: SECRET,
 };
-const KEYS = [...Object.keys(ENV), "APERIO_OIDC_ISSUER", "APERIO_OIDC_ROLE", "APERIO_OIDC_ROLE_CLAIM", "APERIO_OIDC_SCOPES", "APERIO_LOGIN_HOURS", "APERIO_AUTH_TOKEN"];
+const KEYS = [...Object.keys(ENV), "APERIO_OIDC_ISSUER", "APERIO_OIDC_ROLE", "APERIO_OIDC_ROLE_CLAIM", "APERIO_OIDC_SCOPES", "APERIO_OIDC_ALLOWED_EMAILS", "APERIO_OIDC_ALLOWED_DOMAINS", "APERIO_LOGIN_HOURS", "APERIO_AUTH_TOKEN"];
 const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
 
 let idp;
@@ -320,6 +321,61 @@ describe("with another login server", () => {
   test("the default Keycloak claim ignores roles in an ID token at the top level", async () => {
     const { callback } = await signIn("/", { ...opaque, id: { roles: ["aperio-user"] } });
     assert.equal(callback.status, 403);
+  });
+});
+
+describe("with an allow-list, as for Google", () => {
+  const opaque = { access: null };
+  const ana = { email: "ana@gmail.com", email_verified: true };
+  const sessionStarted = ({ callback }) => callback.status === 302 && /__Host-aperio_session=/.test(jar(callback.cookies));
+
+  async function refused(approval) {
+    const { callback, cookie } = await signIn("/", approval);
+    assert.equal(callback.status, 403);
+    assert.equal(cookie, "");
+  }
+
+  test("an email on the list gets in, and Aperio asks for the email scope by itself", async () => {
+    await restartWith({ APERIO_OIDC_ALLOWED_EMAILS: "ana@gmail.com" });
+    assert.ok(sessionStarted(await signIn("/", { ...opaque, scoped: { email: ana } })));
+  });
+
+  test("a Google Workspace domain on the list gets in", async () => {
+    await restartWith({ APERIO_OIDC_ALLOWED_DOMAINS: "team.com" });
+    assert.ok(sessionStarted(await signIn("/", { ...opaque, id: { hd: "team.com" } })));
+  });
+
+  test("403 for an email not on the list", async () => {
+    await restartWith({ APERIO_OIDC_ALLOWED_EMAILS: "ana@gmail.com" });
+    await refused({ ...opaque, id: { email: "eve@gmail.com", email_verified: true } });
+  });
+
+  test("403 for an email that is not checked", async () => {
+    await restartWith({ APERIO_OIDC_ALLOWED_EMAILS: "ana@gmail.com" });
+    await refused({ ...opaque, id: { ...ana, email_verified: false } });
+  });
+
+  test("403 when the email is only in the access token", async () => {
+    await restartWith({ APERIO_OIDC_ALLOWED_EMAILS: "ana@gmail.com" });
+    await refused({ access: { aud: "aperio-web", azp: "aperio-web", ...ana } });
+  });
+
+  test("403 with no lists and no role, so it fails closed", async () => {
+    await refused({ ...opaque, id: { ...ana, hd: "team.com" } });
+  });
+
+  test("the role still lets a person in when the lists are set", async () => {
+    await restartWith({ APERIO_OIDC_ALLOWED_EMAILS: "ana@gmail.com", APERIO_OIDC_ALLOWED_DOMAINS: "team.com" });
+    assert.ok(sessionStarted(await signIn()));
+  });
+
+  test("a refusal logs no email and no domain", async (t) => {
+    const warn = t.mock.method(logger, "warn", () => {});
+    await restartWith({ APERIO_OIDC_ALLOWED_EMAILS: "ana@gmail.com", APERIO_OIDC_ALLOWED_DOMAINS: "team.com" });
+    await refused({ ...opaque, id: { email: "eve@evil.com", email_verified: true, hd: "evil.com" } });
+    const logged = warn.mock.calls.map((call) => call.arguments.join(" ")).join("\n");
+    assert.ok(logged.includes("[login]"));
+    assert.doesNotMatch(logged, /eve@evil\.com|evil\.com|ana@gmail\.com|team\.com/);
   });
 });
 

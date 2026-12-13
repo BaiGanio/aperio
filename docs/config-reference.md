@@ -815,6 +815,18 @@ list · tier 0 (bootstrap — .env only) · default: *(unset)*
 Extra scopes Aperio asks the login server for, split by spaces or commas. Aperio always asks for openid too. Empty = only openid (right for Keycloak).
 Okta sends the groups claim only with the groups scope.
 
+#### `APERIO_OIDC_ALLOWED_EMAILS`
+
+list · tier 0 (bootstrap — .env only) · default: *(unset)*
+
+For a login server that sends no roles, such as Google: these exact emails get in too, split by spaces or commas. An email counts only when the ID token marks it as checked (email_verified). Empty = no one gets in this way. When a list is set, Aperio also asks for the email scope. Restart to apply a change.
+
+#### `APERIO_OIDC_ALLOWED_DOMAINS`
+
+list · tier 0 (bootstrap — .env only) · default: *(unset)*
+
+Google Workspace domains whose people get in too, compared with the hd claim in the ID token (never with the end of the email). Empty = no one gets in this way. Restart to apply a change.
+
 #### `APERIO_LOGIN_HOURS`
 
 number · tier 0 (bootstrap — .env only) · default: `12`
