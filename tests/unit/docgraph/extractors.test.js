@@ -97,6 +97,24 @@ describe("extract-xlsx", () => {
     assert.match(sections[0].text, /Marketing \| 5000/);
     assert.match(sections[0].text, /Engineering \| 12000/);
   });
+
+  test("a row cap set after import limits the rows read", async () => {
+    const saved = process.env.DOCGRAPH_XLSX_MAX_ROWS;
+    process.env.DOCGRAPH_XLSX_MAX_ROWS = "2";
+    try {
+      const ExcelJS = (await import("exceljs")).default;
+      const wb = new ExcelJS.Workbook();
+      const sheet = wb.addWorksheet("Rows");
+      for (let i = 1; i <= 5; i++) sheet.addRow([`row${i}`]);
+      const buffer = await wb.xlsx.writeBuffer();
+
+      const { sections } = await extractXlsx(buffer, "rows.xlsx");
+      assert.equal(sections[0].text, "row1\nrow2");
+    } finally {
+      if (saved === undefined) delete process.env.DOCGRAPH_XLSX_MAX_ROWS;
+      else process.env.DOCGRAPH_XLSX_MAX_ROWS = saved;
+    }
+  });
 });
 
 describe("extract-pptx", () => {

@@ -10,7 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Fixed
-- read the document chunk size and overlap each time a file is indexed, so a value saved in Settings is used (#630)
+- read the document chunk size, chunk overlap and spreadsheet row limit each time a file is indexed, so a value saved in Settings is used (#630)
 
 ## [0.73.0] — 2026-12-13
 
