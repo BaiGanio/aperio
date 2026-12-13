@@ -20,6 +20,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - read the main llama.cpp model each time an image is described, so the image tool checks the model saved in Settings (#630)
 - read the idle shutdown timeout when the watchdog starts, so a value saved in Settings is used (#630)
 
+
+## [0.73.1] — 2026-12-13
+
+### Fixed
+- write bootstrap and llama.cpp files under APERIO_RUNTIME_ROOT
+- count DeepSeek's returned reasoning in the token guess (#631)
+
+---
+
 ## [0.73.0] — 2026-12-13
 
 ### Added
