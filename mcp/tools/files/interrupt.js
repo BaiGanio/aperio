@@ -2,7 +2,7 @@ import { interruptStoreFor } from "../../../lib/security/memoryInterruptStore.js
 import { createHash } from "crypto";
 import { basename } from "path";
 import { gatedRead, isSecretFile, isWritePathAllowed } from "../../../lib/routes/paths.js";
-import { createInterruptService } from "../../../lib/security/interruptService.js";
+import { createInterruptService, decideInterrupt } from "../../../lib/security/interruptService.js";
 import { textOut } from "./helpers.js";
 import { performWrite, performAppend, performEdit, performDelete } from "./perform.js";
 
@@ -93,22 +93,8 @@ export async function commitFileInterrupt(ctx, token, invalidText) {
 }
 
 export async function decideFileInterrupt(ctx, token, decisionInput = {}) {
-  const service = fileInterruptService(ctx);
-  const decision = decisionInput.decision;
-  if (decision === "approve" || decision === "edit") {
-    const row = await service.decide(token, {
-      decision,
-      editedArguments: decisionInput.editedArguments,
-    });
-    if (!row || row.status === "expired") return { row, result: textOut("❌ Confirmation token invalid or expired. Nothing was written.") };
-    const executed = await service.claimAndExecute(token);
-    return { row: executed.interrupt, result: executed.result };
-  }
-  const row = await service.decide(token, {
-    decision,
-    response: decisionInput.response,
-  });
-  return { row, result: null };
+  return decideInterrupt(fileInterruptService(ctx), token, decisionInput,
+    () => textOut("❌ Confirmation token invalid or expired. Nothing was written."));
 }
 
 // Phase 1: persist the write and return a preview whose `Token:` line the agent

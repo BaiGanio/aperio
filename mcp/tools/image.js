@@ -21,6 +21,7 @@ import { modelCapabilitiesSync }               from "../../lib/providers/model-c
 import { DEFAULT_LOCAL_MODEL as CURATED_LOCAL_MODEL } from "../../lib/providers/index.js";
 import { fetchServerModels }                    from "../../lib/helpers/llamacpp/models.js";
 import { LLAMACPP_BASE_URL }                    from "../../lib/helpers/llamacpp/constants.js";
+import { chatCompletionText } from "../../lib/helpers/chatCompletion.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -114,22 +115,8 @@ export async function isVisionEngineAvailable() {
   return servesVlmAlias || mainAliasEligible;
 }
 
-/**
- * describe_image via llama-server's OpenAI-compatible /v1/chat/completions —
- * llama.cpp has no native /api/generate equivalent, so the image goes in as a
- * standard `image_url` data-URI content block (router mode loads/swaps the
- * VLM model on demand, same as the main chat model).
- */
 export async function describeImageViaLlamaCpp(base64, prompt, model, mainAliasEligible) {
   const vlmModel = model || LLAMACPP_VLM_MODEL;
-  // Native-vision main models are deliberately the only model in the preset;
-  // buildModelsPreset omits aperio-vlm to avoid loading a second multimodal
-  // model. If a model nevertheless emits the describe_image tool call, route
-  // it back to the already-loaded main alias instead of asking the router for
-  // an alias that cannot exist in this configuration. `mainAliasEligible` is
-  // an optional pre-computed value (describeImageHandler passes its own, to
-  // avoid a second /v1/models round trip) — an independent caller gets a
-  // fresh live check.
   const eligible = mainAliasEligible ?? (await livePresetVisionState()).mainAliasEligible;
   const targetModel = resolveDescribeModel(vlmModel, LLAMACPP_VLM_MODEL, LLAMACPP_MAIN_MODEL, eligible);
   const r = await fetch(`${LLAMACPP_BASE_URL}/v1/chat/completions`, {
@@ -150,9 +137,7 @@ export async function describeImageViaLlamaCpp(base64, prompt, model, mainAliasE
     }),
     signal: AbortSignal.timeout(LLAMACPP_VLM_TIMEOUT_MS),
   });
-  if (!r.ok) throw new Error(`llama.cpp HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  const data = await r.json();
-  return data.choices?.[0]?.message?.content ?? "";
+  return chatCompletionText(r, "llama.cpp");
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
