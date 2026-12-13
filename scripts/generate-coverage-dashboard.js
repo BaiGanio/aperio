@@ -2,7 +2,7 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import process from "node:process";
+import { option } from "./dashboard-data.js";
 
 const input = option("--input", "coverage/lcov.info");
   const output = option("--output", "docs/benchmarks/code-cov/coverage-data.js");
@@ -96,7 +96,3 @@ function percent(hit, found) {
   return found ? Number(((hit / found) * 100).toFixed(1)) : 100;
 }
 
-function option(name, fallback) {
-  const index = process.argv.indexOf(name);
-  return index >= 0 ? process.argv[index + 1] || fallback : fallback;
-}
