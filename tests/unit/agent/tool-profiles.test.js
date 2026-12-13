@@ -10,7 +10,7 @@
 import { describe, test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, SMALL_WINDOW_TOKENS, SMALL_WINDOW_MAX_TOOLS, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, parsePinTurns, filterPreExecutedTools, isShellAllowedFor } from "../../../lib/agent/tool-profiles.js";
+import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, skillPinTurns, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, parsePinTurns, filterPreExecutedTools, isShellAllowedFor } from "../../../lib/agent/tool-profiles.js";
 import { CONFIRMABLE_TOOLS } from "../../../lib/helpers/confirmableTools.js";
 import { applyConfigToEnv, configSettingKey } from "../../../lib/config-resolver.js";
 
@@ -297,7 +297,7 @@ describe("tool-profiles — self-memory always offered", () => {
 // capToolsForWindow: a tiny served window (e.g. gemma4:12b at ~6k) can't hold
 // the full re-sent schema set plus a tool result, so cap the attached tools.
 describe("capToolsForWindow", () => {
-  const bigWin = SMALL_WINDOW_TOKENS + 1;
+  const bigWin = smallWindowTokens() + 1;
   const smallWin = 8191;
 
   test("applies schema-token budget to a large window (no tool-count cap)", () => {
@@ -327,7 +327,7 @@ describe("capToolsForWindow", () => {
   test("caps to the budget on a small window", () => {
     const names = new Set(Array.from({ length: 20 }, (_, i) => `t${i}`).concat("recall"));
     const capped = capToolsForWindow(names, smallWin);
-    assert.equal(capped.size, SMALL_WINDOW_MAX_TOOLS);
+    assert.equal(capped.size, smallWindowMaxTools());
   });
 
   test("keeps recall (the memory floor) and the turn's intent tools over baseline", () => {
@@ -466,41 +466,36 @@ describe("parsePinTurns (APERIO_TOOL_PIN_TURNS)", () => {
   });
 });
 
-// P2 review finding: TOOL_PIN_TURNS (above) is a module-level constant read
-// from process.env at import time. standalone.js used to statically import
-// the agent module (which transitively imports this file) at the TOP of the
-// file, before runStandalone() ever calls applyConfigToEnv() to hydrate
-// DB-stored config into process.env — so a value saved via the Settings UI
-// was silently ineffective in standalone/CLI mode, even though the server
-// path picked it up correctly. Fixed by making standalone.js's agent import
-// a dynamic `await import(...)` performed AFTER hydration (mirroring
-// server.js/hydrateRuntime.js's existing pattern). This test proves the
-// mechanism the fix relies on: a fresh import of this module reflects a
-// DB-hydrated value, but only if hydration ran first — a cache-busted
-// dynamic import is used because this file's own top-level static import
-// (above) has already frozen the ordinary TOOL_PIN_TURNS binding for this
-// process.
 const cacheBustToolProfiles = () =>
   import(`../../../lib/agent/tool-profiles.js?t=${Date.now()}_${Math.random().toString(36).slice(2)}`);
 const storeWith = (settings = {}) => ({ async getSettings() { return { ...settings }; } });
 
-describe("TOOL_PIN_TURNS DB-hydration ordering (P2 review finding)", () => {
+describe("tool-profile settings are read at call time", () => {
   let saved;
   beforeEach(() => { saved = { ...process.env }; });
   afterEach(() => { process.env = saved; });
 
-  test("reflects a DB-configured value when the module is (re)imported AFTER applyConfigToEnv runs", async () => {
+  test("a module imported BEFORE applyConfigToEnv still sees the DB pin-turns value", async () => {
     delete process.env.APERIO_TOOL_PIN_TURNS;
-    await applyConfigToEnv(storeWith({ [configSettingKey("APERIO_TOOL_PIN_TURNS")]: "7" }));
     const mod = await cacheBustToolProfiles();
-    assert.strictEqual(mod.TOOL_PIN_TURNS, 7);
+    await applyConfigToEnv(storeWith({ [configSettingKey("APERIO_TOOL_PIN_TURNS")]: "7" }));
+    assert.strictEqual(mod.toolPinTurns(), 7);
   });
 
-  test("stays at the pre-hydration default when the module is imported BEFORE applyConfigToEnv runs — the exact bug a static top-level import caused", async () => {
-    delete process.env.APERIO_TOOL_PIN_TURNS;
-    const mod = await cacheBustToolProfiles();
-    await applyConfigToEnv(storeWith({ [configSettingKey("APERIO_TOOL_PIN_TURNS")]: "7" }));
-    assert.strictEqual(mod.TOOL_PIN_TURNS, 8, "a module already evaluated before hydration keeps its module-level constant frozen at the default forever, regardless of a later DB write");
+  test("a skill pin set after import is used, and 0 turns it off", () => {
+    process.env.APERIO_SKILL_PIN_TURNS = "2";
+    assert.strictEqual(skillPinTurns(), 2);
+    process.env.APERIO_SKILL_PIN_TURNS = "0";
+    assert.strictEqual(skillPinTurns(), 0);
+    process.env.APERIO_SKILL_PIN_TURNS = "1.5";
+    assert.strictEqual(skillPinTurns(), 4);
+  });
+
+  test("a small-window tool cap set after import limits the tools", () => {
+    process.env.APERIO_SMALL_WINDOW_TOKENS = "32768";
+    process.env.APERIO_SMALL_WINDOW_MAX_TOOLS = "3";
+    const names = new Set(["recall", "a", "b", "c", "d", "e"]);
+    assert.equal(capToolsForWindow(names, 2048).size, 3);
   });
 });
 

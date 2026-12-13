@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadSkillIndex } from "../../../lib/workers/skills.js";
 import { planTurnTools } from "../../../lib/agent/turn-planner.js";
-import { capToolsForWindow, PREFLIGHT_TOOL_USE, SKILL_PIN_TURNS, SYNTHETIC_USER } from "../../../lib/agent/tool-profiles.js";
+import { capToolsForWindow, PREFLIGHT_TOOL_USE, skillPinTurns, SYNTHETIC_USER } from "../../../lib/agent/tool-profiles.js";
 
 let root, skillIndex;
 
@@ -751,7 +751,7 @@ describe("planTurnTools — skill stickiness across a tool-using flow", () => {
   });
 
   test("expires once the flow goes quiet for longer than the pin window", () => {
-    const quiet = Array.from({ length: SKILL_PIN_TURNS + 1 }, () => ([
+    const quiet = Array.from({ length: skillPinTurns() + 1 }, () => ([
       { role: "user", content: "ok" },
       { role: "assistant", content: "Sure." },
     ])).flat();
@@ -830,7 +830,7 @@ describe("planTurnTools — skill-block pin (byte-stable block across a live flo
   });
 
   test("the pin expires with the window, and the block re-resolves from scratch", () => {
-    const quiet = Array.from({ length: SKILL_PIN_TURNS + 1 }, () => ([
+    const quiet = Array.from({ length: skillPinTurns() + 1 }, () => ([
       { role: "user", content: "ok" },
       { role: "assistant", content: "Sure." },
     ])).flat();
