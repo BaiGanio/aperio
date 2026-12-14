@@ -9,6 +9,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.73.4] — 2026-12-14
+
+### Fixed
+- leave on-disk GGUF lookup tables out of the RAM fit (#656) (#658)
+
+---
+
 ### Fixed
 
 - leave a big on-disk lookup table (Qwen4 engram `per_layer_token_embd`, over 4 GiB) out of the RAM-fit math, so the model fits (#656)
