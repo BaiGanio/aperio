@@ -2,7 +2,17 @@
 
 Skills are modular agent instructions stored in `skills/<name>/SKILL.md`. ~30+ skills.
 
-Skills are loaded on demand. The `skills/` directory is a flat list; test files live in `tests/skills/`.
+The `skills/` directory is a flat list; test files live in `tests/skills/`.
+
+## How a skill reaches the model
+
+- The system prompt lists every loadable skill by name and the first sentence of its `description` (`lib/agent/host-tools/load-skill.js`).
+- The model calls `load_skill` with a name. The full `SKILL.md` comes back as a tool result, so the system prompt does not change. A `depends-on` skill comes with it, and `run_node_script` / `run_python_script` load when the skill text uses `node` / `python`.
+- `/skill <name>` puts the skill in the system prompt for that turn.
+- `load: always` skills are always in the system prompt and are not in the list.
+- `load: never` skills are hidden and cannot be loaded.
+- Codex cannot call `load_skill`, so it gets the same list with each `SKILL.md` path and reads the file itself.
+- There is no keyword or embedding matching. The skill card shows the always-on and forced skills at the start of a turn, and each skill the model loads.
 
 ## Skill Categories
 

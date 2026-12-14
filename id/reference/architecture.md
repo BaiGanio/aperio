@@ -112,7 +112,7 @@ Browser / Terminal / MCP host
               lib/streaming/  lib/context/        lib/agent/providers/
               (SSE + WS)      (system prompt,      (Anthropic loop,
                                memories, wiki,      llama.cpp loop,
-                               skills injection)    DeepSeek loop, …)
+                               skill list)          DeepSeek loop, …)
                                                      │
                                                      ▼
                                                mcp/tools/
@@ -213,7 +213,8 @@ load-bearing — changing one side without the other breaks things in non-obviou
 | `db/index.js` → `lib/providers/model-facts.js` | Store initialization runs migrations and hydrates the process-local model-facts snapshot before synchronous llama.cpp sizing consumers execute. |
 | `lib/config.js` → `scripts/gen-env-example.js` | The config registry is the single source of truth; `gen-env-example.js` walks it to regenerate both the slim `.env.example` (only `envTemplate` keys) and the full `docs/config-reference.md`. Adding a config key without running the generator breaks CI (`gen:env:check` gates both files). |
 | `public/scripts/settings-overlay.js` → `paths-panel.js`, `db-connections-panel.js`, `github-triage-panel.js` | The Settings overlay owns the configuration navigation while the specialized modules retain their existing path, connection CRUD, secret masking, and triage behavior. Their DOM is mounted as overlay category views; do not duplicate those controls in the Settings drawer. |
-| `lib/agent/index.js` ↔ `lib/workers/skills.js` | Skill matching and injection is called during context assembly. Skill behavior changes propagate to every conversation. |
+| `lib/agent/index.js` ↔ `lib/workers/skills.js` | The skill list in the system prompt and `load_skill` read the skill index. Skill behavior changes propagate to every conversation. |
+| `lib/agent/index.js` ↔ `lib/agent/loaded-tools.js` / `tool-search-runtime.js` | Each conversation's loaded tools, in load order, decide the tool list of every turn. The list must only grow and keep its order, or llama.cpp re-reads the whole prompt. |
 | `server.js` → `lib/handlers/` → `lib/agent/index.js` | The Express/WS server routes messages through handlers into the agent orchestrator. The WebSocket message protocol between `public/index.js` and `lib/handlers/` has no formal schema — both sides must agree on message shapes. |
 
 ## Vector store lifecycle

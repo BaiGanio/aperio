@@ -9,6 +9,24 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- `tool_search`: the model sees the other tools by name only and loads the ones it needs; a loaded tool stays for the rest of the conversation (#657)
+- `load_skill`: the system prompt lists skills by name and one line; the model loads a skill's full text as a tool result, with its `depends-on` skill and the script tools it needs (#657)
+- refuse a tool call the model was not offered in this turn; three refused calls use up the turn's tool budget (#657)
+- show skills loaded with `load_skill` on the skill card (#657)
+
+### Changed
+
+- every turn offers the same core tools: memory, `read_file`, `grep_files`, `write_file`, `edit_file`, `run_shell` (when shell is on), `tool_search` and `load_skill` (#657)
+- keep one tool order (core first, then each loaded tool at the end) and never push out a tool that was already sent, so llama.cpp can reuse its prompt cache (#657)
+- give Codex the skill list with each `SKILL.md` path, so it reads the skill it needs (#657)
+
+### Removed
+
+- keyword tool picking and keyword/embedding skill matching in the agent turn (#657)
+- settings `APERIO_TOOL_PIN_TURNS`, `APERIO_SKILL_PIN_TURNS`, `APERIO_SKILL_SEMANTIC` and `APERIO_SKILL_SEMANTIC_FLOOR` (#657)
+
 ### Fixed
 
 - leave a big on-disk lookup table (Qwen4 engram `per_layer_token_embd`, over 4 GiB) out of the RAM-fit math, so the model fits (#656)

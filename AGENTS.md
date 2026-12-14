@@ -157,7 +157,7 @@ Verify: run `npm run test:memory` + tool tests for any ctx field touched.
 | `db/migrations/` ↔ `db/migrations-sqlite/` | Lockstep required; drift = silent schema mismatch |
 | `db/sqlite/*` ↔ `db/postgres/*` | `db/index.js` is a factory; the two stores must expose the SAME public methods. Six mirror-named mixins per backend — drift = runtime break on one backend only |
 | `lib/config.js` → `scripts/gen-env-example.js` | Config registry is source of truth; add key without generator = CI break |
-| `lib/agent/index.js` ↔ `lib/workers/skills.js` | Skill matching runs during context assembly; changes propagate to every conversation |
+| `lib/agent/index.js` ↔ `lib/workers/skills.js` | The skill list and `load_skill` read the skill index; changes propagate to every conversation |
 | `server.js` → `lib/handlers/` → `lib/agent/index.js` | Client → server WS messages are checked by one schema (`lib/emitters/handlers/ws/schema.js`); a new message type or field needs a schema entry. Server → client events have no field schema — only their names are checked (`tests/integration/terminal/protocol-parity.test.js`) — so both sides must agree on event shapes |
 
 ## Code Conventions
