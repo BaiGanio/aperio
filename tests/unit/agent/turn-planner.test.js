@@ -158,6 +158,16 @@ describe("planTurnTools — always-on core (#657)", () => {
     }
   });
 
+  test("loaded tools join the plan as this turn's own tools", () => {
+    const { names, currentTurnNames } = plan("hello", { loadedToolNames: ["db_query"] });
+    assert.ok(names.has("db_query"));
+    assert.ok(currentTurnNames.has("db_query"));
+  });
+
+  test("loading run_shell does not offer it while shell is off", () => {
+    assert.ok(!plan("hello", { shellAllowed: false, loadedToolNames: ["run_shell"] }).names.has("run_shell"));
+  });
+
   test("delete_file stays out of the core", () => {
     assert.ok(!plan("read docs/index.html").names.has("delete_file"));
   });
