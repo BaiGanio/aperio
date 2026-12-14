@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - leave a big on-disk lookup table (Qwen4 engram `per_layer_token_embd`, over 4 GiB) out of the RAM-fit math, so the model fits (#656)
 - read model facts from shard 1 of a split GGUF, not the biggest shard (#656)
 - compute the RAM footprint in one place for the RAM readout, the VLM fit and the roundtable budget (#656)
+- size all shards of a split GGUF in the tier bench, and leave the on-disk lookup table out of its memory budget (#656)
 
 
 ## [0.73.2] — 2026-12-13

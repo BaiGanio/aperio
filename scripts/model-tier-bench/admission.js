@@ -1,6 +1,7 @@
 import { mkdirSync, statfsSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { findCachedGguf, factsFromGguf } from "../../lib/helpers/ggufModelFacts.js";
+import { findCachedGguf, factsFromGgufFamily } from "../../lib/helpers/ggufModelFacts.js";
+import { residentFootprintGB } from "../../lib/providers/index.js";
 import { selectBenchmarkCases } from "../../lib/helpers/modelTierBench.js";
 import { GIB, PREFLIGHT_DISK_RESERVE_GB, TIER_POLICY, DEFAULT_PILOT_CASE_IDS } from "./constants.js";
 import { atomicJson } from "./io.js";
@@ -52,7 +53,7 @@ function requireRelative(root, target) {
 export function preflightModelCandidate(model, {
   cacheRoot,
   findCached = findCachedGguf,
-  factsFromGguf: readFacts = factsFromGguf,
+  factsFromGguf: readFacts = factsFromGgufFamily,
   diskAvailableBytes,
   diskReserveGB = PREFLIGHT_DISK_RESERVE_GB,
 } = {}) {
@@ -138,14 +139,25 @@ export function resolveHostTier(ramGB) {
   return 32;
 }
 
+const BENCH_KV_BYTES_PER_TOKEN = 172032;
+
+function benchFacts(facts) {
+  return {
+    ...facts,
+    sizeGB: Number(facts.sizeGB || 0),
+    diskBackedGB: Number(facts.diskBackedGB || 0),
+    kvBytesPerToken: Number(facts.kvBytesPerToken) > 0 ? Number(facts.kvBytesPerToken) : BENCH_KV_BYTES_PER_TOKEN,
+  };
+}
+
 export function resolveTierConfiguration(targetTier, hostRamGB, facts = {}) {
   const hostTierGB = resolveHostTier(hostRamGB);
   if (![8, 16, 24, 32].includes(targetTier)) throw new Error("tier must be 8, 16, 24, or 32");
   const memoryBudgetGB = targetTier;
   const reserveGB = Math.max(1, targetTier * 0.15);
   const overheadGB = 1;
-  const availableGB = memoryBudgetGB - reserveGB - overheadGB - Number(facts.sizeGB || 0);
-  const kvBytesPerToken = Number(facts.kvBytesPerToken) > 0 ? Number(facts.kvBytesPerToken) : 172032;
+  const { kvBytesPerToken } = benchFacts(facts);
+  const availableGB = memoryBudgetGB - reserveGB - residentFootprintGB(benchFacts(facts), 0, { overheadGB });
   const fitTokens = availableGB > 0 ? availableGB * GIB / kvBytesPerToken : 2048;
   const maxContext = Number(facts.maxContext) > 0 ? Number(facts.maxContext) : 16384;
   const servedContext = Math.max(2048, Math.floor(Math.min(maxContext, 16384, fitTokens) / 1024) * 1024);
@@ -165,17 +177,9 @@ export function resolveTierConfiguration(targetTier, hostRamGB, facts = {}) {
 export function evaluateTierAdmission(targetTier, hostRamGB, facts = {}) {
   const configuration = resolveTierConfiguration(targetTier, hostRamGB, facts);
   const reasons = [];
-  const contextGB = configuration.servedContext
-    * (Number(facts.kvBytesPerToken) > 0 ? Number(facts.kvBytesPerToken) : 172032) / GIB;
-  const configurationRequiredGB = Number(facts.sizeGB || 0)
-    + configuration.reserveGB
-    + configuration.overheadGB
-    + contextGB;
+  const configurationRequiredGB = configuration.reserveGB
+    + residentFootprintGB(benchFacts(facts), configuration.servedContext, { overheadGB: configuration.overheadGB });
 
-  // A host larger than the requested tier can faithfully simulate the smaller
-  // budget (see evidenceMode "simulated-tier"): we cap served context and hold
-  // the model to the tier's memory budget below. Only a host too SMALL to
-  // physically represent the tier is a hard rejection.
   if (configuration.hostTierGB < targetTier) {
     reasons.push(`host capacity ${configuration.hostRamGB} GB cannot represent the requested ${targetTier} GB tier budget`);
   }

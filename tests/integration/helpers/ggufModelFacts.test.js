@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
-import { factsFromGguf, findCachedGguf, inspectCachedModel, readGgufHeader, readGgufMetadata } from "../../../lib/helpers/ggufModelFacts.js";
+import { factsFromGgufFamily, findCachedGguf, inspectCachedModel, readGgufHeader, readGgufMetadata } from "../../../lib/helpers/ggufModelFacts.js";
 import { listCachedModelRepos } from "../../../lib/helpers/modelCache.js";
 import { buildModelsPreset } from "../../../lib/helpers/startLlamaCpp.js";
 import { shouldStartOffline } from "../../../lib/helpers/llamacpp/models.js";
@@ -58,7 +58,7 @@ describe("GGUF model facts", () => {
     const path = join(root, "model.gguf"); fixture(path);
     const meta = readGgufMetadata(path);
     assert.equal(meta["qwen35.full_attention_interval"], 4);
-    const facts = factsFromGguf(path);
+    const facts = factsFromGgufFamily(path);
     assert.equal(facts.kvLayers, 10);
     assert.equal(facts.kvBytesPerToken, 20480);
     assert.equal(facts.maxContext, 262144);
