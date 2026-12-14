@@ -52,6 +52,45 @@ function snapshotDir(cache, repoName) {
   return snap;
 }
 
+const kvArray = (key, values) => Buffer.concat([str(key), u32(9), u32(4), u64(values.length), ...values.map(u32)]);
+function perLayerFixture(path, headsKv, slidingWindow) {
+  const entries = [
+    kv("general.architecture", 8, "gemma4"),
+    kv("gemma4.block_count", 4, headsKv.length || 4),
+    kv("gemma4.embedding_length", 4, 256),
+    kv("gemma4.attention.head_count", 4, 4),
+    kvArray("gemma4.attention.head_count_kv", headsKv),
+    kv("gemma4.attention.key_length", 4, 64),
+    kv("gemma4.attention.value_length", 4, 64),
+    ...(slidingWindow ? [kv("gemma4.attention.sliding_window", 4, slidingWindow)] : []),
+  ];
+  writeGguf(path, entries);
+}
+
+describe("GGUF per-layer KV heads", () => {
+  test("counts only global layers per token and the sliding window as fixed KV", () => {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const path = join(root, "model.gguf"); perLayerFixture(path, [4, 4, 4, 1], 512);
+    const facts = factsFromGgufFamily(path);
+    assert.equal(facts.kvBytesPerToken, 1 * 128 * 2);
+    assert.equal(facts.kvFixedGB, 12 * 512 * 128 * 2 / GIB);
+  });
+
+  test("sums every layer per token when there is no sliding window", () => {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const path = join(root, "model.gguf"); perLayerFixture(path, [4, 4, 4, 1], 0);
+    const facts = factsFromGgufFamily(path);
+    assert.equal(facts.kvBytesPerToken, 13 * 128 * 2);
+    assert.equal(facts.kvFixedGB, 0);
+  });
+
+  test("gives no facts for an empty per-layer head list", () => {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const path = join(root, "model.gguf"); perLayerFixture(path, [], 512);
+    assert.equal(factsFromGgufFamily(path), null);
+  });
+});
+
 describe("GGUF model facts", () => {
   test("derives hybrid KV layers, context, architecture, and actual file size", () => {
     const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
