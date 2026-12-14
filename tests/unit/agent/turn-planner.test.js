@@ -124,6 +124,45 @@ describe("planTurnTools — tool profile classification", () => {
 // of the epic's multi-minute turn latencies (tech-debt.md "Tool profiles /
 // schema budgeting"); this fixture exercises the real default, not a
 // stand-in value, so it stays honest if the default changes again.
+describe("planTurnTools — always-on core (#657)", () => {
+  const ticketMessages = [
+    "what are your thoughts on the design of docs/index.html?",
+    "where is docs/index.html? give me your thoughts on the design",
+    "can you look at docs/index.html and tell me what you think",
+    "read docs/index.html",
+  ];
+  const plan = (text, extra = {}) => planTurnTools([], text, {
+    turnNum: 2, skillIndex, shellAllowed: true, pendingForcedSkillNames: [], pendingSemanticSkillNames: [], ...extra,
+  });
+
+  test("the four ticket messages all get read_file, grep_files, write_file and edit_file", () => {
+    for (const text of ticketMessages) {
+      const { names } = plan(text);
+      for (const name of ["read_file", "grep_files", "write_file", "edit_file"]) {
+        assert.ok(names.has(name), `${name} missing for: "${text}"`);
+      }
+    }
+  });
+
+  test("run_shell is always offered while shell is on and never while it is off", () => {
+    for (const text of ["hello", "read docs/index.html"]) {
+      assert.ok(plan(text).names.has("run_shell"), text);
+      assert.ok(!plan(text, { shellAllowed: false }).names.has("run_shell"), text);
+    }
+  });
+
+  test("core tools count as this turn's own tools, so a small window keeps them before carried ones", () => {
+    const { currentTurnNames } = plan("hello", { providerName: "llamacpp" });
+    for (const name of ["read_file", "grep_files", "write_file", "edit_file", "run_shell"]) {
+      assert.ok(currentTurnNames.has(name), name);
+    }
+  });
+
+  test("delete_file stays out of the core", () => {
+    assert.ok(!plan("read docs/index.html").names.has("delete_file"));
+  });
+});
+
 describe("planTurnTools — pin-for-N-turns sticky tool-profile accumulation (T-L2.1)", () => {
   // A realistic growing conversation: turn 1 triggers docgraph and its
   // response actually calls a tool; turn 2 has no keyword of its own but
@@ -459,10 +498,10 @@ describe("planTurnTools — pin-for-N-turns sticky tool-profile accumulation (T-
       assert.ok(r.currentTurnNames.has("run_node_script"), "sanity: the just-armed tool is in the priority set");
       assert.ok(!r.currentTurnNames.has("doc_search"), "sanity: the genuine pivot (wiki) correctly demoted docgraph to stale");
 
-      const smallWin = 8191; // matches tool-profiles.test.js's own small-window convention
+      const smallWin = 40000;
       const schemaTokenCosts = new Map([
-        ["doc_search", 1000], ["doc_repos", 1000], ["doc_manifest", 1000], ["doc_batch", 1000],
-        ["doc_outline", 1000], ["doc_context", 1000], ["doc_refs", 1000],
+        ["doc_search", 1200], ["doc_repos", 1200], ["doc_manifest", 1200], ["doc_batch", 1200],
+        ["doc_outline", 1200], ["doc_context", 1200], ["doc_refs", 1200],
       ]);
 
       const withoutPriority = capToolsForWindow(r.names, smallWin, { schemaTokenCosts });

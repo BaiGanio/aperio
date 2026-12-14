@@ -10,7 +10,7 @@
 import { describe, test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, skillPinTurns, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, parsePinTurns, filterPreExecutedTools, isShellAllowedFor } from "../../../lib/agent/tool-profiles.js";
+import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, skillPinTurns, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, parsePinTurns, filterPreExecutedTools, isShellAllowedFor, ALWAYS_ON_PROFILES, BASELINE_PROFILES, CORE_TOOL_PROFILES } from "../../../lib/agent/tool-profiles.js";
 import { CONFIRMABLE_TOOLS } from "../../../lib/helpers/confirmableTools.js";
 import { applyConfigToEnv, configSettingKey } from "../../../lib/config-resolver.js";
 
@@ -83,16 +83,7 @@ describe("tool-profiles — extraction availability (Document Intelligence WS3, 
     assert.ok(!tools.has("extraction_template_propose"));
   });
 
-  test("bare 'run'/'execute'/'verify' alongside SQL/database intent does not add shell (2026-08-13 live finding)", () => {
-    // Recorded live during a document-intelligence WS2 provenance run: "run
-    // SELECT category, currency, SUM(amount) GROUP BY category, currency
-    // against the extraction table" matched the shell profile's bare \brun\b
-    // keyword, adding run_shell's schema to a plain SQL follow-up turn — this
-    // perturbed the tool-schema set turn to turn and defeated llama.cpp
-    // prompt-cache reuse (the same mechanism behind the open "Tool profiles /
-    // schema budgeting" cache-reuse tech debt). classifyProfiles now narrows
-    // `shell` for database-intent text the same way it already did for
-    // docGraph intent — only an unambiguous shell/QA signal keeps it.
+  test("shell is always on, so SQL wording no longer changes the tool set from turn to turn", () => {
     for (const text of [
       "run SELECT category, currency, SUM(amount) GROUP BY category, currency against the extraction table now and give me the resulting breakdown and total",
       "execute the query against the extraction table",
@@ -100,7 +91,7 @@ describe("tool-profiles — extraction availability (Document Intelligence WS3, 
     ]) {
       const profiles = classifyProfiles(text);
       assert.ok(profiles.has("database"), `expected database intent for: "${text}"`);
-      assert.ok(!profiles.has("shell"), `unexpected shell profile for: "${text}"`);
+      assert.ok(profiles.has("shell"), `expected the always-on shell profile for: "${text}"`);
     }
   });
 
@@ -172,7 +163,7 @@ describe("tool-profiles — docgraph availability", () => {
     ].join(" ");
     const tools = toolsFor(prompt);
     assert.ok(tools.has("doc_repos"));
-    for (const name of ["code_repos", "scan_project", "web_search", "run_shell"]) {
+    for (const name of ["code_repos", "scan_project", "web_search"]) {
       assert.ok(!tools.has(name), `${name} must not compete with doc_repos`);
     }
   });
@@ -248,15 +239,36 @@ describe("tool-profiles — docgraph availability", () => {
   });
 });
 
+describe("tool-profiles — always-on core (#657)", () => {
+  test("every message gets the core file tools and run_shell, whatever its wording", () => {
+    for (const text of ["", "hi", "what are your thoughts on the design of docs/index.html?", "search the web for today's weather"]) {
+      const tools = toolsFor(text);
+      for (const name of ["recall", "remember", "read_file", "grep_files", "write_file", "edit_file", "run_shell"]) {
+        assert.ok(tools.has(name), `${name} missing for: "${text}"`);
+      }
+    }
+  });
+
+  test("the core list holds only the basic file tools", () => {
+    assert.deepEqual([...TOOL_PROFILES["file-core"]].sort(), ["edit_file", "grep_files", "read_file", "write_file"]);
+    assert.ok(!TOOL_PROFILES["file-core"].has("delete_file"));
+  });
+
+  test("always-on profiles are exactly the baseline plus the core", () => {
+    assert.deepEqual([...ALWAYS_ON_PROFILES], [...BASELINE_PROFILES, ...CORE_TOOL_PROFILES]);
+    for (const profile of ALWAYS_ON_PROFILES) assert.ok(classifyProfiles("").has(profile), profile);
+  });
+});
+
 describe("tool-profiles — filesystem search availability", () => {
   test("a code bug search offers the real grep_files tool", () => {
     const tools = toolsFor("find the auth bug in the code");
     assert.equal(tools.has("grep_files"), true);
   });
 
-  test("a generic web search does not load filesystem search", () => {
+  test("a generic web search does not load project scanning", () => {
     const tools = toolsFor("search the web for today's weather");
-    assert.equal(tools.has("grep_files"), false);
+    assert.equal(tools.has("scan_project"), false);
   });
 });
 
