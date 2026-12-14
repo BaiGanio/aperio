@@ -644,12 +644,16 @@ button.gfc-btn {
   font-size: inherit;
   background: transparent;
 }
-.fpm-frame {
+.fpm-frame,
+.fpm-pdf {
   width: 100%;
   height: 100%;
   border: 0;
   background: #fff;
   display: block;
+}
+.fpm-pdf[hidden] {
+  display: none;
 }
 
 @media (max-width: 780px) {

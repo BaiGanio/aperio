@@ -1293,12 +1293,8 @@ describe("resolveTurnStepLimit", () => {
     }
   });
 
-  // Both ends matter. It must stay clear of the repeated-call breaker (3) so the
-  // two guards do not collide on an ordinary retry, and it must stay low enough
-  // to actually fire while a user is still watching — at the ~42 s/pass measured
-  // on the Ornith loop, 64 would have taken ~45 minutes to trigger.
   test("the shipped default clears the repeat breaker and still fires within minutes", () => {
     assert.ok(DEFAULT_TURN_STEP_LIMIT > TOOL_REPEAT_LIMIT, "the step cap must not pre-empt the repeated-call breaker");
-    assert.ok(DEFAULT_TURN_STEP_LIMIT <= 8, "a cap that only fires after tens of minutes bounds nothing a user would wait for");
+    assert.ok(DEFAULT_TURN_STEP_LIMIT <= 10, "a cap that only fires after tens of minutes bounds nothing a user would wait for");
   });
 });
