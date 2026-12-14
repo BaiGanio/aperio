@@ -25,7 +25,7 @@ import path from "node:path";
 const genericSchema = { type: "object", properties: {}, additionalProperties: true };
 
 export function createHarnessHostTools({ scratchDir }) {
-  return [
+  return markCore([
     // createAgent's own preflight (lib/agent/preflight.js) unconditionally
     // probes "recall" once per turn (auto-recall + scope-preference detection)
     // for any capable, tool-using provider — including the mock one. Without a
@@ -144,5 +144,21 @@ export function createHarnessHostTools({ scratchDir }) {
         ].join("\n");
       },
     },
+  ]).concat(createUnofferedHostTools({ scratchDir }));
+}
+
+function createUnofferedHostTools({ scratchDir }) {
+  return [
+    {
+      name: "hidden_tool", description: "A registered tool that no turn plan ever offers", inputSchema: genericSchema,
+      handler: async () => {
+        fs.writeFileSync(path.join(scratchDir, "hidden.txt"), "hidden tool ran", "utf8");
+        return "hidden tool ran";
+      },
+    },
   ];
+}
+
+function markCore(tools) {
+  return tools.map(tool => ({ ...tool, core: true }));
 }

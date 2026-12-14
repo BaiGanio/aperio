@@ -43,6 +43,8 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2026-12-09 `npm run test:integration` still touches the real `var/` (#635 did not catch all): it makes an empty `var/scratch/mcp-<uuid>/` and writes in `var/extraction/` (`lib/db-connect/extraction.js` joins `ROOT/var`), `var/memory-compaction/` (`scripts/memory-compact-baseline.js`) and `var/benchmarks/model-tiers/8gb/uncached-exact-model/` (`tests/integration/scripts/model-tier-bench.test.js` uses `REPO_ROOT`). These paths ignore `APERIO_RUNTIME_ROOT`.
 
+- 2026-12-14 `tests/integration/embeddings/remember-dup-eval.test.js` failed once in a full `npm test` run and passed alone. Likely timing under load with the real embedder.
+
 ## Dependencies
 
 - 2026-12-09 `npm audit` shows 10 moderate advisories (incl. `uuid` via `exceljs`). The gate blocks high and critical only. Re-check when `exceljs` moves its `uuid` pin.
