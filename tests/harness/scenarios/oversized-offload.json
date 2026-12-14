@@ -4,7 +4,7 @@
   "userMessage": "Pull the full dataset and tell me how many rows it has.",
   "providerScript": [
     { "tool": "fetch_large_dataset", "args": {} },
-    { "tool": "read_artifact", "args": { "artifact_id": "$lastArtifactId", "offset": 0, "limit": 8192 } },
+    { "tool": "read_file", "args": { "path": "$lastArtifactPath", "offset": 0 } },
     { "text": "The dataset is large; I fetched it and retrieved the stored artifact." }
   ]
 }

@@ -55,7 +55,8 @@ describe("tool-result offloading", () => {
     assert.equal(out.artifacts.length, 1);
     assert.match(out.result, /HEAD-LINE/);
     assert.match(out.result, /TAIL-LINE/);
-    assert.match(out.result, /Artifact: artifact-1/);
+    assert.match(out.result, /Full result saved at artifact:\/\/artifact-1 \(\d+ lines/);
+    assert.match(out.result, /Use read_file with path "artifact:\/\/artifact-1" and offset/);
     assert.ok(out.result.length < original.length);
 
     const stored = artifactStore.read({
@@ -74,9 +75,9 @@ describe("tool-result offloading", () => {
     assert.equal(out.artifacts.length, 1);
     assert.match(out.result, /narrower recall/i);
     assert.match(out.result, /lower limit/i);
-    assert.match(out.result, /artifact retrieval only if/i);
+    assert.match(out.result, /full result only if/i);
     assert.ok(
-      out.result.search(/narrower recall/i) < out.result.search(/artifact retrieval only if/i),
+      out.result.search(/narrower recall/i) < out.result.search(/full result only if/i),
       "bounded retrieval guidance must precede full-artifact retrieval",
     );
   });
@@ -108,7 +109,7 @@ describe("tool-result offloading", () => {
     const out = offload(original, { ...context, toolName: "fetch_github_issue" });
 
     assert.equal(out.artifacts.length, 1);
-    assert.match(out.result[0].text, /Artifact: artifact-1/);
+    assert.match(out.result[0].text, /artifact:\/\/artifact-1/);
     assert.strictEqual(out.result[1], image);
     assert.equal(
       artifactStore.read({
@@ -163,7 +164,7 @@ describe("tool-result offloading", () => {
     const blocks = [{ type: "text", text: "large text ".repeat(300) }];
     const out = offload(blocks, context);
     assert.notStrictEqual(out.result, blocks);
-    assert.doesNotMatch(blocks[0].text, /Artifact:/);
+    assert.doesNotMatch(blocks[0].text, /artifact:\/\//);
   });
 });
 

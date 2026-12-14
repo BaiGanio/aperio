@@ -5,10 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createArtifactStore } from "../../../lib/context/artifactStore.js";
 import {
-  ARTIFACT_READ_TOOL_NAME,
   ARTIFACT_RETRIEVAL_LIMITS,
-  appendArtifactReadTool,
+  artifactLines,
+  artifactPath,
   createArtifactReader,
+  isArtifactPath,
 } from "../../../lib/context/artifactRetrieval.js";
 
 const roots = [];
@@ -28,51 +29,49 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-describe("chunked artifact retrieval", () => {
-  test("attaches provider schemas only after an artifact is offloaded", () => {
-    const base = [{ name: "recall" }];
-    assert.equal(appendArtifactReadTool(base, "mcp", false), base);
-    assert.deepEqual(
-      appendArtifactReadTool(base, "mcp", true).map(tool => tool.name),
-      ["recall", ARTIFACT_READ_TOOL_NAME],
-    );
-    assert.equal(
-      appendArtifactReadTool([], "anthropic", true)[0].name,
-      ARTIFACT_READ_TOOL_NAME,
-    );
-    assert.equal(
-      appendArtifactReadTool([], "openai", true)[0].function.name,
-      ARTIFACT_READ_TOOL_NAME,
-    );
-    assert.equal(
-      appendArtifactReadTool([{ functionDeclarations: [] }], "gemini", true)
-        [0].functionDeclarations[0].name,
-      ARTIFACT_READ_TOOL_NAME,
-    );
+describe("artifact reads with read_file", () => {
+  test("an artifact path names the artifact and is told apart from a file path", () => {
+    assert.equal(artifactPath("artifact-1"), "artifact://artifact-1");
+    assert.equal(isArtifactPath("artifact://artifact-1"), true);
+    assert.equal(isArtifactPath("/work/artifact-1"), false);
+    assert.equal(isArtifactPath(undefined), false);
   });
 
-  test("paginates content and reports end-of-content", () => {
+  test("pages by line with offset and says where to continue, like read_file", () => {
     const { store, readArtifact } = fixture();
     const metadata = store.put({
       scope: "session",
       ownerId: "session-1",
       sourceTool: "fetch_url",
-      content: "abcdefghij",
+      content: "a\nb\nc\nd\ne",
     });
     const owner = { scope: "session", ownerId: "session-1" };
+    const path = artifactPath(metadata.id);
 
-    const first = readArtifact({ artifact_id: metadata.id, offset: 0, limit: 4 }, owner);
-    assert.match(first, /Bytes: 0-4 of 10/);
-    assert.match(first, /Next offset: 4/);
-    assert.match(first, /End: false\n\nabcd$/);
+    const first = readArtifact({ path, offset: 0, max_lines: 2 }, owner);
+    assert.equal(first, `📄 ${path} (5 lines):\n\na\nb\n\n⚠️ Truncated at line 2. Use offset: 2 to continue.`);
 
-    const second = readArtifact({ artifact_id: metadata.id, offset: 4, limit: 20 }, owner);
-    assert.match(second, /Bytes: 4-10 of 10/);
-    assert.match(second, /End: true\n\nefghij$/);
+    const rest = readArtifact({ path, offset: 2 }, owner);
+    assert.equal(rest, `📄 ${path} (5 lines):\n\nc\nd\ne`);
 
-    const atEnd = readArtifact({ artifact_id: metadata.id, offset: 10 }, owner);
-    assert.match(atEnd, /Bytes: 10-10 of 10/);
-    assert.match(atEnd, /End: true\n\n$/);
+    assert.match(readArtifact({ path, offset: 6 }, owner), /offset is past the end \(5 lines\)/);
+  });
+
+  test("a very long line is split so every part can be reached and nothing is lost", () => {
+    const longLine = "x".repeat(ARTIFACT_RETRIEVAL_LIMITS.maxLineChars * 2 + 5);
+    const lines = artifactLines(`start\n${longLine}`);
+    assert.equal(lines.length, 4);
+    assert.equal(lines.slice(1).join(""), longLine);
+  });
+
+  test("one read stays under the byte cap and points to the next line", () => {
+    const { store, readArtifact } = fixture();
+    const line = "y".repeat(ARTIFACT_RETRIEVAL_LIMITS.maxLineChars);
+    const content = Array.from({ length: 40 }, () => line).join("\n");
+    const metadata = store.put({ scope: "run", ownerId: "run-1", sourceTool: "fetch_url", content });
+    const result = readArtifact({ path: artifactPath(metadata.id) }, { scope: "run", ownerId: "run-1" });
+    assert.ok(Buffer.byteLength(result, "utf8") < ARTIFACT_RETRIEVAL_LIMITS.maxResponseBytes + 200);
+    assert.match(result, /Use offset: \d+ to continue/);
   });
 
   test("returns the same denial for invalid and cross-session IDs", () => {
@@ -85,11 +84,11 @@ describe("chunked artifact retrieval", () => {
     });
 
     const invalid = readArtifact(
-      { artifact_id: "missing-artifact" },
+      { path: artifactPath("missing-artifact") },
       { scope: "session", ownerId: "session-a" },
     );
     const foreign = readArtifact(
-      { artifact_id: metadata.id },
+      { path: artifactPath(metadata.id) },
       { scope: "session", ownerId: "session-b" },
     );
     assert.equal(invalid, foreign);
@@ -97,16 +96,15 @@ describe("chunked artifact retrieval", () => {
     assert.doesNotMatch(foreign, /session-a|private result/);
   });
 
-  test("rejects invalid offsets and limits before reading", () => {
+  test("rejects bad paths, offsets and line counts before reading", () => {
     const { readArtifact } = fixture();
     const owner = { scope: "run", ownerId: "run-1" };
-    assert.match(readArtifact({ artifact_id: "artifact-1", offset: -1 }, owner), /offset/);
+    assert.match(readArtifact({ path: "/etc/passwd" }, owner), /artifact:\/\//);
+    assert.match(readArtifact({ path: artifactPath("artifact-1"), offset: -1 }, owner), /offset/);
     assert.match(
-      readArtifact({
-        artifact_id: "artifact-1",
-        limit: ARTIFACT_RETRIEVAL_LIMITS.maxChunkBytes + 1,
-      }, owner),
-      /limit/,
+      readArtifact({ path: artifactPath("artifact-1"), max_lines: ARTIFACT_RETRIEVAL_LIMITS.maxLines + 1 }, owner),
+      /max_lines/,
     );
+    assert.match(readArtifact({ path: artifactPath("../x") }, owner), /not found or is not accessible/);
   });
 });

@@ -862,19 +862,12 @@ describe("callToolHooked() — INJECT-01 provenance fencing + taint", () => {
     assert.doesNotMatch(logs[0], /external page/);
   });
 
-  test("enables owner-bound artifact reads only after an offload", async () => {
+  test("read_file on an artifact path goes to the owner-bound reader on any turn, and its text is fenced", async () => {
     const owners = [];
+    const mcpCalls = [];
     const factory = createToolHooks({
-      callTool: async () => "large result",
-      offloadToolResult: (result, context) => ({
-        result: "bounded preview",
-        artifacts: [{
-          id: "artifact-1",
-          scope: context.scope,
-          byteCount: result.length,
-          originalTokenCount: 3,
-        }],
-      }),
+      callTool: async (name) => { mcpCalls.push(name); return "mcp result"; },
+      offloadToolResult: (result) => ({ result, artifacts: [] }),
       readArtifact: (args, owner) => {
         owners.push({ args, owner });
         return "chunk";
@@ -893,28 +886,19 @@ describe("callToolHooked() — INJECT-01 provenance fencing + taint", () => {
       copyFileSync: noop,
       basename, join,
     });
-    const owner = { scope: "run", ownerId: "run-1", contextWindow: 8_000 };
+    const owner = { scope: "session", ownerId: "session-1", contextWindow: 8_000 };
     const hooks = factory({ send: noop }, Date.now(), owner);
 
-    assert.equal(hooks.hasOffloadedArtifacts(), false);
-    assert.equal(hooks.hasRetrievableOffloadedArtifacts(), false);
-    await hooks.callToolHooked("recall", { query: "Nimbus", limit: 10 });
-    assert.equal(hooks.hasOffloadedArtifacts(), true);
-    assert.equal(
-      hooks.hasRetrievableOffloadedArtifacts(),
-      false,
-      "queryable recall offloads must direct the model back to narrower recall",
-    );
-    await hooks.callToolHooked("fetch_url", {});
-    assert.equal(hooks.hasRetrievableOffloadedArtifacts(), true);
-    assert.equal(
-      await hooks.callToolHooked("read_artifact", { artifact_id: "artifact-1", offset: 4 }),
-      "chunk",
-    );
-    assert.deepEqual(owners, [{
-      args: { artifact_id: "artifact-1", offset: 4 },
-      owner,
-    }]);
+    const result = await hooks.callToolHooked("read_file", { path: "artifact://artifact-1", offset: 4 });
+
+    assert.match(result, /UNTRUSTED EXTERNAL CONTENT/);
+    assert.match(result, /chunk/);
+    assert.equal(hooks.taint.tainted, true);
+    assert.deepEqual(mcpCalls, []);
+    assert.deepEqual(owners, [{ args: { path: "artifact://artifact-1", offset: 4 }, owner }]);
+
+    await hooks.callToolHooked("read_file", { path: "/work/notes.md" });
+    assert.deepEqual(mcpCalls, ["read_file"]);
   });
 
   test("fails open with the fenced result when artifact storage fails", async () => {

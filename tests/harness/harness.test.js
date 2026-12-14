@@ -110,9 +110,12 @@ describe("Behavior checks — does the assistant's conversation loop still work 
     assert.ok(offloaded, "expected a tool_result_offloaded event");
     assert.equal(offloaded.name, "fetch_large_dataset");
     assert.ok(offloaded.artifactId);
-    const readArtifactResult = events.find(e => e.type === "tool_result" && e.name === "read_artifact");
-    assert.ok(readArtifactResult, "expected a read_artifact tool_result");
-    assert.equal(readArtifactResult.ok, true);
+    const readStart = events.find(e => e.type === "tool_start" && e.name === "read_file");
+    assert.ok(readStart, "expected a read_file tool_start");
+    assert.match(readStart.arguments.path, /^artifact:\/\//);
+    const readResult = events.find(e => e.type === "tool_result" && e.name === "read_file");
+    assert.ok(readResult, "expected a read_file tool_result");
+    assert.equal(readResult.ok, true);
   });
 
   // G0-3

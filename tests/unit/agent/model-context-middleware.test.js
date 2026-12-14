@@ -294,8 +294,7 @@ test("offloading a result clears the docgraph session dedup cache (round 14, P1)
   // large enough to be offloaded here, the model only receives the preview
   // (finalizeToolResult returns THIS middleware's `result`), yet the dedup
   // cache already claims the full document was "already read". Without
-  // invalidating it here, a later doc_batch for the same document (once
-  // read_artifact's turn-scoped exposure has expired) would return only the
+  // invalidating it here, a later doc_batch for the same document (a new turn) would return only the
   // dedup pointer, permanently withholding content the model never saw.
   const cleared = [];
   const runner = createLifecycleRunner([
