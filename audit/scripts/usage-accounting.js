@@ -131,6 +131,7 @@ import { getPricing } from "../../lib/pricing.js";
 import { isLocalProvider, isSubscriptionProvider } from "../../lib/providers/index.js";
 import { USAGE_SOURCES, DEFAULT_USAGE_SOURCE } from "./schema.js";
 import { readRunLedger, RUN_LEDGER_FILE } from "./ledger.js";
+import { braceBlock, functionBody } from "./source-blocks.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -744,28 +745,44 @@ function readIfPresent(rel) {
   }
 }
 
-/** Every provider-announce payload in a source file, in both shapes the repo
- *  uses — `send("provider", { … })` and `emitter.send({ type: "provider", … })`
- *  — brace-matched from its own opening brace so each announce is checked as
- *  one object. Same brace-walking approach provider-contract.js uses to bound a
- *  function body. */
+function arrowCallee(source, name) {
+  return source.match(new RegExp(`const\\s+${name}\\s*=\\s*\\([^)]*\\)\\s*=>\\s*(\\w+)\\(`))?.[1] ?? null;
+}
+
+function bindShorthands(object, body) {
+  const bindings = new Map([...body.matchAll(/const\s+(\w+)\s*=\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  return object.replace(/([{,]\s*)(\w+)(\s*)(?=[,}])/g, (all, lead, key, gap) =>
+    bindings.has(key) ? `${lead}${key}: ${bindings.get(key)}${gap}` : all);
+}
+
+function returnedObject(source, name, seen = new Set()) {
+  if (seen.has(name)) return null;
+  seen.add(name);
+  const callee = arrowCallee(source, name);
+  if (callee) return returnedObject(source, callee, seen);
+  const body = functionBody(source, name);
+  const ret = body.search(/return\s*\{/);
+  if (ret === -1) return null;
+  const object = braceBlock(body, body.indexOf("{", ret));
+  return object && bindShorthands(object, body);
+}
+
+function expandSpreads(payload, source) {
+  return payload.replace(/\.\.\.(\w+)\(\)/g, (all, name) => returnedObject(source, name) ?? all);
+}
+
 export function parseProviderAnnounces(source) {
   const payloads = [];
-  const re = /send\(\s*(?:["']provider["']\s*,\s*)?\{/g;
+  const re = /send\(\s*(["']provider["']\s*,\s*)?(?:(\w+)\(\)|\{)/g;
   let m;
   while ((m = re.exec(source))) {
-    const open = m.index + m[0].length - 1;
-    let depth = 0;
-    for (let i = open; i < source.length; i++) {
-      if (source[i] === "{") depth++;
-      else if (source[i] === "}" && --depth === 0) {
-        const payload = source.slice(open, i + 1);
-        // The object-literal shape is only an announce when it says so.
-        if (m[0].includes("provider") || /^\{\s*type:\s*["']provider["']/.test(payload)) {
-          payloads.push(payload);
-        }
-        break;
-      }
+    if (m[2]) {
+      if (m[1]) payloads.push(returnedObject(source, m[2]) ?? m[0]);
+      continue;
+    }
+    const payload = braceBlock(source, m.index + m[0].length - 1);
+    if (payload && (m[1] || /^\{\s*type:\s*["']provider["']/.test(payload))) {
+      payloads.push(expandSpreads(payload, source));
     }
   }
   return payloads;

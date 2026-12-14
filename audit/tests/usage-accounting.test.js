@@ -917,6 +917,28 @@ describe("audit/scripts/usage-accounting.js", () => {
     assert.deepStrictEqual(parseProviderAnnounces('send({ type: "status", text: "hi" });'), []);
   });
 
+  test("an announce built by a helper is read through the helper, and one the parser cannot " +
+    "follow is reported, not passed", () => {
+    const helper = [
+      "function payloadFor(p) {",
+      "  const local = isLocalProvider(p);",
+      "  return { name: p, local, subscription: isSubscriptionProvider(p) };",
+      "}",
+      "const payload = () => payloadFor(p);",
+    ].join("\n");
+    const spread = parseProviderAnnounces(`${helper}\nsend("provider", { ...payload(), extra: 1 });`);
+    const call = parseProviderAnnounces(`${helper}\nsend("provider", payload());`);
+    for (const [found] of [spread, call]) {
+      assert.match(found, /local: isLocalProvider\(p\)/);
+      assert.match(found, /subscription:\s*isSubscriptionProvider\(/);
+    }
+    assert.match(spread[0], /extra: 1/);
+
+    const file = "lib/emitters/handlers/wsHandler.js";
+    const unknown = checkProviderAnnounces({ sources: { [file]: 'send("provider", missing());' }, exemptions: {} });
+    assert.ok(unknown.some((e) => e.includes("omits the local flag")), JSON.stringify(unknown));
+  });
+
   test("every provider announce must carry both billing flags — with NO trigger " +
     "condition, because an announce that drops pricing and the flags together is " +
     "the case that leaves stale billing state on screen", () => {

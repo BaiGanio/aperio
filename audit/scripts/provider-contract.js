@@ -26,6 +26,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CONFIG } from "../../lib/config.js";
 import { isLocalProvider } from "../../lib/providers/index.js";
+import { functionBody } from "./source-blocks.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const REGISTRY_FILE = "lib/providers/index.js";
@@ -84,32 +85,6 @@ export function parseKnownProviders(source) {
   const table = source.match(/KNOWN_PROVIDERS\s*=\s*new Set\(Object\.keys\((\w+)\)\)/)?.[1];
   const body = source.match(new RegExp(`const ${table}\\s*=\\s*Object\\.freeze\\(\\{([^}]*)\\}`))?.[1] ?? "";
   return [...body.matchAll(/^\s*["']?([a-z0-9-]+)["']?\s*:/gm)].map((m) => m[1]);
-}
-
-/** Body of `export function <name>(…) { … }`, brace-matched from its own
- *  opening brace — so a `name:` in a neighbouring function can never be read
- *  as one of the resolver's return values. Deliberately not indentation-based:
- *  a nested or re-indented definition would slip past that. */
-function functionBody(source, name) {
-  const start = source.indexOf(`export function ${name}(`);
-  if (start === -1) return "";
-  // Walk past the parameter list first: a default-valued destructured
-  // parameter (`resolveProvider(overrides = {})`) puts a brace BEFORE the
-  // body, and matching from that one yields an empty body and a silent pass.
-  let parens = 0;
-  let i = source.indexOf("(", start);
-  for (; i < source.length; i++) {
-    if (source[i] === "(") parens++;
-    else if (source[i] === ")" && --parens === 0) break;
-  }
-  const open = source.indexOf("{", i);
-  if (open === -1) return "";
-  let depth = 0;
-  for (let i = open; i < source.length; i++) {
-    if (source[i] === "{") depth++;
-    else if (source[i] === "}" && --depth === 0) return source.slice(open, i + 1);
-  }
-  return source.slice(open);
 }
 
 /** Provider names resolveProvider() can actually return. */
