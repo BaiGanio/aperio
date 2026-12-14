@@ -12,6 +12,13 @@ describe("estimateLlamaCppFootprintGB", () => {
     });
     assert.ok(n > 0);
   });
+
+  test("sizes the KV cache with the perf profile's cache type", () => {
+    const env = { LLAMACPP_SERVE_CTX: "30146" };
+    const f16 = estimateLlamaCppFootprintGB("qwen3.5:9b", 30146, env);
+    const q8 = estimateLlamaCppFootprintGB("qwen3.5:9b", 30146, { ...env, APERIO_LOCAL_PERF_PROFILE: "fast-low-vram" });
+    assert.ok(q8 < f16);
+  });
 });
 
 describe("shouldEnableRoundtable", () => {

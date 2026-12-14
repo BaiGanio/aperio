@@ -46,10 +46,6 @@ function requireRelative(root, target) {
     : null;
 }
 
-/**
- * Admission-only checks. This must complete before an Aperio or llama.cpp
- * process is started, so a mismatch cannot become model-behaviour evidence.
- */
 export function preflightModelCandidate(model, {
   cacheRoot,
   findCached = findCachedGguf,

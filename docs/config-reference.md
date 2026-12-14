@@ -340,7 +340,7 @@ Hugging Face repo[:quant] for the main model (llama-server -hf format). Becomes 
 
 text · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
 
-JSON object keyed by HF repo path (with optional :quant suffix) overriding both cached GGUF inspection and the curated model_facts database catalog. Each value has { sizeGB, maxContext, kvBytesPerToken, architecture?, activeParams? }. Resolution order: configured override → cached GGUF → model_facts catalog → conservative generic facts.
+JSON object keyed by HF repo path (with optional :quant suffix) overriding both cached GGUF inspection and the curated model_facts database catalog. Each value has { sizeGB, maxContext, kvBytesPerToken, architecture?, activeParams?, diskBackedGB? }. Resolution order: configured override → cached GGUF → model_facts catalog → conservative generic facts.
 
 #### `LLAMACPP_CTX`
 
