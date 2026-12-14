@@ -10,7 +10,7 @@
 import { describe, test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, skillPinTurns, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, parsePinTurns, filterPreExecutedTools, isShellAllowedFor, ALWAYS_ON_PROFILES, BASELINE_PROFILES, CORE_TOOL_PROFILES } from "../../../lib/agent/tool-profiles.js";
+import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, skillPinTurns, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, filterPreExecutedTools, isShellAllowedFor, ALWAYS_ON_PROFILES, BASELINE_PROFILES, CORE_TOOL_PROFILES } from "../../../lib/agent/tool-profiles.js";
 import { CONFIRMABLE_TOOLS } from "../../../lib/helpers/confirmableTools.js";
 import { applyConfigToEnv, configSettingKey } from "../../../lib/config-resolver.js";
 
@@ -445,39 +445,6 @@ describe("capToolsForWindow", () => {
   });
 });
 
-// A P2 review finding on Step 2's first cut: Number(raw) || 3 silently
-// replaced an explicit APERIO_TOOL_PIN_TURNS=0 (a valid, meaningful "disable
-// follow-up pinning" value) with the default 3, since 0 is falsy.
-describe("parsePinTurns (APERIO_TOOL_PIN_TURNS)", () => {
-  test("preserves an explicit 0 (disables follow-up pinning)", () => {
-    assert.strictEqual(parsePinTurns("0"), 0);
-  });
-
-  test("parses a valid positive value", () => {
-    assert.strictEqual(parsePinTurns("5"), 5);
-  });
-
-  test("falls back to the default 8 when unset", () => {
-    assert.strictEqual(parsePinTurns(undefined), 8);
-    assert.strictEqual(parsePinTurns(""), 8);
-  });
-
-  test("falls back to the default 8 for a non-finite or negative value", () => {
-    assert.strictEqual(parsePinTurns("not-a-number"), 8);
-    assert.strictEqual(parsePinTurns("-1"), 8);
-    assert.strictEqual(parsePinTurns("NaN"), 8);
-  });
-
-  test("falls back to the default 8 for a fractional value (P2 review finding)", () => {
-    // sinceLastToolUse advances one whole turn at a time; a fractional
-    // TOOL_PIN_TURNS like 1.5 would silently pin 2 follow-up turns (both
-    // 0 < 1.5 and 1 < 1.5 hold), not the value actually configured.
-    assert.strictEqual(parsePinTurns("1.5"), 8);
-    assert.strictEqual(parsePinTurns("0.5"), 8);
-    assert.strictEqual(parsePinTurns("2.99"), 8);
-  });
-});
-
 const cacheBustToolProfiles = () =>
   import(`../../../lib/agent/tool-profiles.js?t=${Date.now()}_${Math.random().toString(36).slice(2)}`);
 const storeWith = (settings = {}) => ({ async getSettings() { return { ...settings }; } });
@@ -487,11 +454,11 @@ describe("tool-profile settings are read at call time", () => {
   beforeEach(() => { saved = { ...process.env }; });
   afterEach(() => { process.env = saved; });
 
-  test("a module imported BEFORE applyConfigToEnv still sees the DB pin-turns value", async () => {
-    delete process.env.APERIO_TOOL_PIN_TURNS;
+  test("a module imported BEFORE applyConfigToEnv still sees the DB skill pin-turns value", async () => {
+    delete process.env.APERIO_SKILL_PIN_TURNS;
     const mod = await cacheBustToolProfiles();
-    await applyConfigToEnv(storeWith({ [configSettingKey("APERIO_TOOL_PIN_TURNS")]: "7" }));
-    assert.strictEqual(mod.toolPinTurns(), 7);
+    await applyConfigToEnv(storeWith({ [configSettingKey("APERIO_SKILL_PIN_TURNS")]: "7" }));
+    assert.strictEqual(mod.skillPinTurns(), 7);
   });
 
   test("a skill pin set after import is used, and 0 turns it off", () => {

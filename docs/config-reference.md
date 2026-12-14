@@ -256,11 +256,11 @@ number · tier 1 (Settings UI, restart to apply) · default: `10` · advanced
 
 Maximum tools attached per turn on a small-window model (see APERIO_SMALL_WINDOW_TOKENS). The recall floor and the turn's intent tools are kept first.
 
-#### `APERIO_TOOL_PIN_TURNS`
+#### `APERIO_TOOL_SEARCH`
 
-number · tier 1 (Settings UI, restart to apply) · default: `8` · advanced
+boolean · tier 1 (Settings UI, restart to apply) · default: `on` · advanced
 
-After a turn whose assistant response calls a tool, keep the attached tool set stable (only ever adding, never dropping) for this many follow-up turns before re-classifying from scratch. Keeps llama.cpp's prompt/KV-cache prefix reusable across a multi-turn tool-using flow instead of invalidating it every turn.
+Let the model load more tools with tool_search. The model sees a short list of tool names, and loads the ones it needs; a loaded tool stays for the rest of the conversation. Set off to fall back to keyword-picked tools only.
 
 #### `APERIO_SKILL_PIN_TURNS`
 

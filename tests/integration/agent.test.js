@@ -355,7 +355,7 @@ describe("createAgent initialization", () => {
     assert.equal(agent.persona, "reviewer");
     assert.equal(agent.character, "security-engineer");
     assert.equal(agent.spec.toolAllowlist, null, "legacy callers keep unrestricted dynamic tools");
-    assert.deepEqual(agent.mcpTools.map(t => t.name), ["test_tool", "recall", "remember"]);
+    assert.deepEqual(agent.mcpTools.map(t => t.name), ["test_tool", "recall", "remember", "tool_search"]);
   });
 
   test("explicit AgentSpec overrides provider, persona, character, and identity prompt", async (t) => {
