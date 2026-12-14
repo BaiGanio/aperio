@@ -17,6 +17,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - size all shards of a split GGUF in the tier bench, and leave the on-disk lookup table out of its memory budget (#656)
 
 
+
+## [0.73.3] — 2026-12-14
+
+### Fixed
+- read provider announces through the shared payload helper
+- measure thinking from the model's chat template, not its name
+- measure thinking from the model's chat template, not its name
+
+---
+
 ## [0.73.2] — 2026-12-13
 
 ### Fixed
