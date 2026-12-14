@@ -9,6 +9,24 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.73.2] — 2026-12-13
+
+### Fixed
+- read the idle shutdown timeout when the watchdog starts (#630)
+- read the main model at call time (#630)
+- read tool-pin and small-window settings at call time (#630)
+- read the output cap and the shell switch at call time (#630)
+- read the request timeout at call time (#630)
+- read the health and request timeouts at call time (#630)
+- read the stream idle and thinking timeouts at call time (#630)
+- read the VLM timeout at call time, from one shared reader (#630)
+- read the xlsx row cap at call time (#630)
+- read chunk size and overlap at call time (#630)
+- read chunk size and overlap at call time (#630)
+
+---
+
 ### Fixed
 - read the document chunk size, chunk overlap and spreadsheet row limit each time a file is indexed, so a value saved in Settings is used (#630)
 - read the image (VLM) timeout each time an image is described, from one shared reader, so a value saved in Settings is used (#630)
