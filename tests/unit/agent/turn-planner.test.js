@@ -28,9 +28,6 @@ function writeSkill(name, { load = "on-demand", dependsOn = null, content = "Do 
 before(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "aperio-turn-planner-"));
   writeSkill("always-on-skill", { load: "always" });
-  // A name that appears verbatim in the test's user text so matchSkills'
-  // direct-name-match path (score: Infinity) fires deterministically,
-  // independent of the keyword-scoring threshold.
   writeSkill("widget-helper", { load: "on-demand" });
   writeSkill("forced-only-skill", { load: "on-demand" });
   skillIndex = loadSkillIndex(path.join(root, "skills"), path.join(root, "var", "skills"), []);
@@ -40,21 +37,12 @@ after(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe("planTurnTools — skills (forced > always-on; keyword matches are only suggested)", () => {
-  test("injects forced then always-on skills, and only suggests a keyword match", () => {
+describe("planTurnTools — skills (forced first, then always-on; nothing else)", () => {
+  test("injects forced then always-on skills, and nothing for a message that only mentions a skill", () => {
     const result = planTurnTools([], "please use the widget helper on this", {
       turnNum: 2, skillIndex, shellAllowed: true, pendingForcedSkillNames: ["forced-only-skill"],
     });
     assert.deepStrictEqual(result.skills.map(s => s.name), ["forced-only-skill", "always-on-skill"]);
-    assert.deepStrictEqual(result.matchedSkills.map(s => s.name), ["widget-helper"]);
-  });
-
-  test("a forced skill is not suggested again", () => {
-    const result = planTurnTools([], "please use the widget helper on this", {
-      turnNum: 2, skillIndex, shellAllowed: true, pendingForcedSkillNames: ["widget-helper"],
-    });
-    assert.deepStrictEqual(result.skills.map(s => s.name), ["widget-helper", "always-on-skill"]);
-    assert.deepStrictEqual(result.matchedSkills, []);
   });
 
   test("a forced skill name not present in the index is reported in notFound, not in skills", () => {
@@ -72,15 +60,15 @@ describe("planTurnTools — skills (forced > always-on; keyword matches are only
   });
 });
 
-describe("planTurnTools — tool profile classification", () => {
-  test("respects shellAllowed:false by omitting run_shell even when a shell-profile keyword matches", () => {
+describe("planTurnTools — shell and first-turn tools", () => {
+  test("respects shellAllowed:false by omitting run_shell", () => {
     const result = planTurnTools([], "run a shell command to check status", {
       turnNum: 1, skillIndex, shellAllowed: false, pendingForcedSkillNames: [],
     });
     assert.ok(!result.names.has("run_shell"));
   });
 
-  test("offers run_shell when shellAllowed:true and the text matches the shell profile", () => {
+  test("offers run_shell when shellAllowed:true", () => {
     const result = planTurnTools([], "run a shell command to check status", {
       turnNum: 1, skillIndex, shellAllowed: true, pendingForcedSkillNames: [],
     });
@@ -92,6 +80,59 @@ describe("planTurnTools — tool profile classification", () => {
       turnNum: 1, skillIndex, shellAllowed: true, pendingForcedSkillNames: [],
     });
     assert.ok(result.names.has("recall"));
+  });
+});
+
+describe("planTurnTools — fixed core plus loaded tools (#657)", () => {
+  const ticketMessages = [
+    "what are your thoughts on the design of docs/index.html?",
+    "where is docs/index.html? give me your thoughts on the design",
+    "can you look at docs/index.html and tell me what you think",
+    "read docs/index.html",
+  ];
+  const plan = (text, extra = {}) => planTurnTools([], text, {
+    turnNum: 2, skillIndex, shellAllowed: true, pendingForcedSkillNames: [], ...extra,
+  });
+
+  test("the four ticket messages all get read_file, grep_files, write_file and edit_file", () => {
+    for (const text of ticketMessages) {
+      const { names } = plan(text);
+      for (const name of ["read_file", "grep_files", "write_file", "edit_file"]) {
+        assert.ok(names.has(name), `${name} missing for: "${text}"`);
+      }
+    }
+  });
+
+  test("the words of a message never change the tool set", () => {
+    const base = [...plan("hi").names];
+    for (const text of [...ticketMessages, "search the web for github issues and query the database", "delete old.txt and index this folder"]) {
+      assert.deepStrictEqual([...plan(text).names], base, text);
+    }
+  });
+
+  test("tool_search and load_skill are always offered", () => {
+    const { names } = plan("hi");
+    assert.ok(names.has("tool_search"));
+    assert.ok(names.has("load_skill"));
+  });
+
+  test("run_shell is always offered while shell is on and never while it is off", () => {
+    for (const text of ["hello", "read docs/index.html"]) {
+      assert.ok(plan(text).names.has("run_shell"), text);
+      assert.ok(!plan(text, { shellAllowed: false }).names.has("run_shell"), text);
+    }
+  });
+
+  test("loaded tools join the plan", () => {
+    assert.ok(plan("hello", { loadedToolNames: ["db_query"] }).names.has("db_query"));
+  });
+
+  test("loading run_shell does not offer it while shell is off", () => {
+    assert.ok(!plan("hello", { shellAllowed: false, loadedToolNames: ["run_shell"] }).names.has("run_shell"));
+  });
+
+  test("delete_file stays out of the core", () => {
+    assert.ok(!plan("delete docs/index.html").names.has("delete_file"));
   });
 });
 

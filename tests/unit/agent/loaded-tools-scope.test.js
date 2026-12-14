@@ -45,10 +45,10 @@ describe("loaded tools are kept per conversation on one shared agent", () => {
     const agent = await makeAgent(t);
     const a = [];
     const b = [];
-    turn(agent, a, "search my documents for the invoice");
-    turn(agent, b, "now query the database schema");
-    turn(agent, a, "ok continue");
-    turn(agent, b, "ok continue");
+    turn(agent, a, "hello");
+    turn(agent, b, "hello");
+    agent.loadTools(a, ["doc_search"]);
+    agent.loadTools(b, ["db_query"]);
     const toolsA = turn(agent, a, "yes, do it");
     const toolsB = turn(agent, b, "yes, do it");
 
@@ -58,10 +58,11 @@ describe("loaded tools are kept per conversation on one shared agent", () => {
     assert.ok(!toolsB.includes("doc_search"));
   });
 
-  test("a tool picked by keywords stays offered long after the old 8-turn pin would have dropped it", async (t) => {
+  test("a loaded tool stays offered for the rest of the conversation", async (t) => {
     const agent = await makeAgent(t);
     const a = [];
-    turn(agent, a, "search my documents for the invoice");
+    turn(agent, a, "hello");
+    agent.loadTools(a, ["doc_search"]);
     let names = [];
     for (let i = 0; i < 12; i++) names = turn(agent, a, `thanks ${i}`);
     assert.ok(names.includes("doc_search"));

@@ -256,12 +256,6 @@ number · tier 1 (Settings UI, restart to apply) · default: `10` · advanced
 
 Maximum tools attached per turn on a small-window model (see APERIO_SMALL_WINDOW_TOKENS). The recall floor and the turn's intent tools are kept first.
 
-#### `APERIO_TOOL_SEARCH`
-
-boolean · tier 1 (Settings UI, restart to apply) · default: `on` · advanced
-
-Let the model load more tools with tool_search. The model sees a short list of tool names, and loads the ones it needs; a loaded tool stays for the rest of the conversation. Set off to fall back to keyword-picked tools only.
-
 ### Tool-call safety
 
 Tools treated as destructive get strict handling: malformed JSON arguments are never auto-repaired (a 'fixed' string could silently corrupt a file or row) and a failed call returns a plain error instead of a coercion hint. The built-in list (write_file, edit_file, db_execute, run_shell, …) can't be weakened; you can only extend it.
@@ -501,12 +495,6 @@ path · tier 1 (Settings UI, restart to apply) · default: `~/.cache/aperio/tran
 
 Local model cache directory for the transformers embedder.
 
-#### `APERIO_SKILL_SEMANTIC`
-
-boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
-
-Semantic skill-match rescue: when keyword matching finds no skill for a turn, fall back to embedding similarity so paraphrases still attach the right skill. Fills blanks only — never overrides a keyword match. Requires an embedder (EMBEDDING_PROVIDER). on to enable.
-
 #### `APERIO_REMEMBER_DUP_SCORE`
 
 number · tier 1 (Settings UI, restart to apply) · default: `0.85` · advanced
@@ -536,12 +524,6 @@ Code recall: lowest cosine similarity (0–1) a memory needs to be added. Measur
 number · tier 1 (Settings UI, restart to apply) · default: `800` · advanced
 
 Code recall: the most tokens (chars / 3) the memory block may add to one turn. The best match comes first; a memory that does not fit is left out.
-
-#### `APERIO_SKILL_SEMANTIC_FLOOR`
-
-number · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
-
-Cosine floor for the semantic skill rescue. Empty = per-provider default (transformers 0.54; voyage not yet calibrated — run skills/autotune/calibrate.mjs with your key and set this). Higher = fewer, more confident matches.
 
 ### Code & document graph
 

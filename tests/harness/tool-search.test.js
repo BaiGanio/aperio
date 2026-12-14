@@ -33,6 +33,8 @@ async function setupMock(t, { toolAllowlist = null } = {}) {
   const scratchDir = path.join(root, "scratch");
   fs.mkdirSync(scratchDir, { recursive: true });
   const script = [];
+  const prepared = [];
+  script.prepared = prepared;
   const agent = await createAgent({
     root,
     version: "1.0.0-harness",
@@ -45,13 +47,14 @@ async function setupMock(t, { toolAllowlist = null } = {}) {
     messages.push({ role: "user", content: userText });
     script.length = 0;
     script.push(...steps);
+    script.prepared = prepared;
     const sink = makeSinkEmitter();
     await runWithPaths([root], [root], scratchDir, () =>
       agent.runAgentLoop(messages, sink.emitter, {}, () => null, () => {}));
     return sink.events;
   }
 
-  return { agent, runTurn, scratchDir };
+  return { agent, runTurn, scratchDir, prepared };
 }
 
 const started = events => events.filter(e => e.type === "tool_start").map(e => e.name);
@@ -61,7 +64,6 @@ const toolResultText = (messages, toolUseId) => String(messages.flatMap(m => Arr
 
 describe("tool_search — the model loads a tool it was not given", () => {
   test("a refused tool works after tool_search loads it, and stays loaded on the next turn", async (t) => {
-    withEnv(t, { APERIO_TOOL_SEARCH: undefined });
     const { runTurn, scratchDir } = await setupMock(t);
     const messages = [];
     const first = await runTurn(messages, "Fetch the data for me.", [
@@ -84,7 +86,6 @@ describe("tool_search — the model loads a tool it was not given", () => {
   });
 
   test("the system prompt lists deferred tools by name, but not the always-on ones", async (t) => {
-    withEnv(t, { APERIO_TOOL_SEARCH: undefined });
     const { agent } = await setupMock(t);
     const prompt = agent.getSystemPrompt("hi", "en", "", []);
     assert.match(prompt, /MORE TOOLS:[\s\S]*- other \(other tools\): hidden_tool/);
@@ -92,7 +93,6 @@ describe("tool_search — the model loads a tool it was not given", () => {
   });
 
   test("the agent allowlist still wins: tool_search cannot find or load a tool outside it", async (t) => {
-    withEnv(t, { APERIO_TOOL_SEARCH: undefined });
     const { agent, runTurn } = await setupMock(t, { toolAllowlist: ["recall", "tool_search", "fetch_data"] });
     const messages = [];
     const events = await runTurn(messages, "Fetch the data for me.", [
@@ -106,17 +106,23 @@ describe("tool_search — the model loads a tool it was not given", () => {
     assert.doesNotMatch(agent.getSystemPrompt("hi", "en", "", []), /hidden_tool/);
   });
 
-  test("with APERIO_TOOL_SEARCH off there is no list and tool_search is not offered", async (t) => {
-    withEnv(t, { APERIO_TOOL_SEARCH: "off" });
-    const { agent, runTurn } = await setupMock(t);
-    assert.doesNotMatch(agent.getSystemPrompt("hi", "en", "", []), /MORE TOOLS:/);
-    const events = await runTurn([], "Fetch the data for me.", [
+  test("the tool list keeps one order: the same on every turn, and a load only adds at the end", async (t) => {
+    const { runTurn, prepared } = await setupMock(t);
+    const messages = [];
+    await runTurn(messages, "what are your thoughts on the design of docs/index.html?", [{ text: "ok" }]);
+    await runTurn(messages, "search the web and query the database and check github", [{ text: "ok" }]);
+    const names = p => p.tools.map(tool => tool.name);
+    assert.deepEqual(names(prepared[1]), names(prepared[0]), "the words of a message never change the tool list");
+    await runTurn(messages, "load it", [
       { tool: "tool_search", args: { query: "hidden_tool" } },
-      { text: "Tried." },
+      { text: "ok" },
     ]);
-    assert.deepEqual(started(events), []);
-    assert.equal(refusals(events), 1);
+    const before = names(prepared[2]);
+    const after = names(prepared[3]);
+    assert.deepEqual(after.slice(0, before.length), before, "every tool keeps its place");
+    assert.deepEqual(after.slice(before.length), ["hidden_tool"], "the loaded tool goes at the end");
   });
+
 });
 
 describe("tool_search — provider rules", () => {
@@ -132,7 +138,7 @@ describe("tool_search — provider rules", () => {
   }
 
   test("a cloud provider never sees self-memory tools, and run_shell is hidden while shell is off", async (t) => {
-    withEnv(t, { AI_PROVIDER: "anthropic", ANTHROPIC_API_KEY: "test-key", APERIO_ENABLE_SHELL: undefined, APERIO_TOOL_SEARCH: undefined });
+    withEnv(t, { AI_PROVIDER: "anthropic", ANTHROPIC_API_KEY: "test-key", APERIO_ENABLE_SHELL: undefined });
     stubWithTools(t);
     const agent = await createAgent({ root: "/fake/project", version: "1.0.0" });
     const prompt = agent.getSystemPrompt("hi", "en", "", []);
@@ -142,7 +148,7 @@ describe("tool_search — provider rules", () => {
   });
 
   test("a local provider sees self-memory tools as always-on, not deferred", async (t) => {
-    withEnv(t, { AI_PROVIDER: "llamacpp", LLAMACPP_MODEL: "tool-search-test-model", APERIO_TOOL_SEARCH: undefined });
+    withEnv(t, { AI_PROVIDER: "llamacpp", LLAMACPP_MODEL: "tool-search-test-model" });
     stubWithTools(t);
     const agent = await createAgent({ root: "/fake/project", version: "1.0.0" });
     const prompt = agent.getSystemPrompt("hi", "en", "", []);

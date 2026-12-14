@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
-  loadableSkills, formatSkillList, formatSkillHint, findSkills, formatLoadSkillResult, createLoadSkillTool, LOAD_SKILL_NAME,
+  loadableSkills, formatSkillList, findSkills, formatLoadSkillResult, createLoadSkillTool, LOAD_SKILL_NAME,
 } from "../../../lib/agent/host-tools/load-skill.js";
 import { skillScriptTools } from "../../../lib/workers/skills.js";
 
@@ -54,9 +54,11 @@ test("formatLoadSkillResult returns the instructions, the loaded tools, and what
   assert.match(text, /❌ No skill named "nope"\. Available skills: pdf, docx\./);
 });
 
-test("formatSkillHint names the suggested skills, or says nothing", () => {
-  assert.equal(formatSkillHint([]), "");
-  assert.match(formatSkillHint([{ name: "pdf" }, { name: "xlsx" }]), /^Skills that may fit this request: pdf, xlsx\. Call load_skill/);
+test("the file list for providers that read files themselves shows each skill's path", () => {
+  const text = formatSkillList([{ name: "pdf", description: "Read PDFs.", path: "/skills/pdf/SKILL.md" }], { withPaths: true });
+  assert.match(text, /read its SKILL\.md file/);
+  assert.match(text, /- pdf: Read PDFs\. \[\/skills\/pdf\/SKILL\.md\]/);
+  assert.doesNotMatch(text, /load_skill/);
 });
 
 test("skillScriptTools finds the script tools a skill's text uses", () => {

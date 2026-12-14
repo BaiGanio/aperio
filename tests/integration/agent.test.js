@@ -759,12 +759,7 @@ describe("deterministic document-index inventory", () => {
     const requestMessages = bodies[0]?.messages ?? [];
     assert.ok(requestMessages.some(message => message.role === "assistant" && message.tool_calls?.some(call => call.function?.name === "doc_repos")), "the provider sees the deterministic tool call");
     assert.ok(requestMessages.some(message => message.role === "tool" && message.content.includes('"folder":"/notes"')), "the provider receives the actual inventory result");
-    // llama.cpp renders the tools block at the very front of the prompt, so
-    // withholding a pre-executed schema mid-conversation would invalidate the
-    // whole KV cache prefix (measured 262s of prefill regression, WS2 T-G2.3
-    // gate, 2026-08-13) — filterPreExecutedTools' keepStable escape hatch
-    // keeps this provider's array stable instead. See tool-profiles.js.
-    assert.ok(bodies[0]?.tools?.some(tool => tool.function?.name === "doc_repos"), "llama.cpp keeps the schema to preserve KV-cache prefix stability, even though it was pre-executed");
+    assert.ok(!bodies[0]?.tools?.some(tool => tool.function?.name === "doc_repos"), "a pre-executed tool is not loaded into the tool list unless the model loads it");
   });
 });
 
@@ -1151,13 +1146,11 @@ describe("Agent Integration with Emitter", () => {
     assert.deepStrictEqual(tools, [], "a task-shaped but still-standalone visual request must be offered no tools at all");
   });
 
-  test("a mixed-intent visual request (explicit db/save language) keeps non-image tools but still drops image tools", async (t) => {
+  test("a mixed-intent visual request keeps loaded non-image tools but still drops loaded image tools", async (t) => {
     stubMcpTransport(t);
     const model = "harness-org/mixed-intent-vision-test-GGUF";
     useCachedVisionModel(t, model);
 
-    // The shared stub's tool list omits database tools — add them so the
-    // database profile has something real to offer.
     t.mock.method(Client.prototype, "listTools", async () => ({
       tools: [
         "read_image", "preprocess_image", "describe_image", "recall", "remember",
@@ -1181,11 +1174,12 @@ describe("Agent Integration with Emitter", () => {
       { type: "text", text: "[Image: receipt.png]" },
       { type: "image", source: { type: "base64", media_type: "image/png", data: "pixels" } },
     ] }];
+    agent.loadTools(imageTurn, ["read_image", "preprocess_image", "describe_image", "db_query", "db_execute"]);
     const tools = agent.getOpenAiTools(userText, imageTurn).map(t => t.function?.name);
     assert.ok(!tools.includes("read_image"), "still must not offer read_image for the inline image");
     assert.ok(!tools.includes("preprocess_image"), "still must not offer preprocess_image for the inline image");
     assert.ok(!tools.includes("describe_image"), "still must not offer describe_image for the inline image");
-    assert.ok(tools.includes("db_query") || tools.includes("db_execute"), "explicit database intent must still get database tools");
+    assert.ok(tools.includes("db_query") && tools.includes("db_execute"), "loaded database tools stay offered");
   });
 
   // Prompt-cache hygiene: the greeting is always a static, locale-aware
@@ -1849,7 +1843,7 @@ describe("persistAnswerArtifacts()", () => {
 // Run the tests with coverage
 // ---------------------------------------------------------------------------
 describe("main-process host tools", () => {
-  test("offers index_folder to the model and executes it without crossing the MCP boundary", async (t) => {
+  test("a loaded index_folder runs without crossing the MCP boundary", async (t) => {
     const toolSse = (delta) => "data: " + JSON.stringify({ choices: [{ delta, finish_reason: null }] }) + "\n";
     const done = "data: [DONE]\n";
     stubMcpTransport(t);
@@ -1902,10 +1896,9 @@ describe("main-process host tools", () => {
         handler: async (args) => { hostCalls.push(args); return "Indexing started. View progress in Code Graph."; },
       }],
     });
-    await agent.runAgentLoop(
-      [{ role: "user", content: "Index repository /work/repo" }],
-      { send: t.mock.fn() },
-    );
+    const messages = [{ role: "user", content: "Index repository /work/repo" }];
+    agent.loadTools(messages, ["index_folder"]);
+    await agent.runAgentLoop(messages, { send: t.mock.fn() });
 
     assert.deepEqual(hostCalls, [{ path: "/work/repo", target: "code" }]);
     assert.ok(!mcpCalls.includes("index_folder"));

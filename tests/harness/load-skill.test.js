@@ -72,20 +72,13 @@ describe("load_skill — skills arrive as tool results, not in the system prompt
     assert.doesNotMatch(prompt, /- always-skill:/);
   });
 
-  test("a matching message gets a hint on its own turn, and no skill is injected", async (t) => {
+  test("a message that names a skill gets no skill injected; the card shows only always-on skills", async (t) => {
     const { runTurn } = await setup(t);
     const messages = [];
     const events = await runTurn(messages, "please use the widget helper", [{ text: "ok" }]);
-    assert.match(messages[0][TURN_CONTEXT] ?? "", /Skills that may fit this request: widget-helper\./);
     const card = events.find(e => e.type === "skills_matched");
     assert.deepEqual(card?.skills.map(s => s.name) ?? [], ["always-skill"]);
-  });
-
-  test("a message that fits no skill gets no hint", async (t) => {
-    const { runTurn } = await setup(t);
-    const messages = [];
-    await runTurn(messages, "hello there", [{ text: "hi" }]);
-    assert.doesNotMatch(messages[0][TURN_CONTEXT] ?? "", /Skills that may fit/);
+    assert.doesNotMatch(String(messages[0][TURN_CONTEXT] ?? ""), /widget-helper/);
   });
 
   test("load_skill returns the instructions with their dependency, and loads the script tools the skill needs", async (t) => {
