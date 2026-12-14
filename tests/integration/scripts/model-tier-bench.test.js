@@ -664,6 +664,14 @@ test("tier configuration distinguishes target tier from physical host evidence",
   assert.equal(hardware.evidenceMode, "hardware-tier");
 });
 
+test("tier bench leaves an on-disk lookup table out of the memory budget", () => {
+  const facts = { sizeGB: 29.84, kvBytesPerToken: 22528, maxContext: 262144 };
+  assert.equal(evaluateTierAdmission(32, 32, facts).admission, "rejected");
+  const withTable = { ...facts, diskBackedGB: 10.73 };
+  assert.equal(evaluateTierAdmission(32, 32, withTable).admission, "accepted");
+  assert.ok(resolveTierConfiguration(24, 32, withTable).servedContext > resolveTierConfiguration(24, 32, facts).servedContext);
+});
+
 test("tier admission simulates a smaller tier on a larger host instead of rejecting it", () => {
   const decision = evaluateTierAdmission(16, 32, {
     sizeGB: 5.29,
