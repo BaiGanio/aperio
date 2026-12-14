@@ -10,6 +10,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 
+
+## [0.73.3] — 2026-12-14
+
+### Fixed
+- read provider announces through the shared payload helper
+- measure thinking from the model's chat template, not its name
+- measure thinking from the model's chat template, not its name
+
+---
+
 ## [0.73.2] — 2026-12-13
 
 ### Fixed
