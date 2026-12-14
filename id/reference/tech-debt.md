@@ -23,7 +23,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 - 2026-12-07 `machineCapacityPct` (`lib/providers/index.js`) and `mainPlusVlmFit` (`lib/helpers/llamacpp/vlm.js`) use the GGUF-header KV size. On gemma-4-E4B that is 10× the real figure: boot says 32% of RAM (real ~14%), and swap mode can start when both models fit.
 - 2026-12-11 `inferMemories` (`lib/workers/infer.js`) runs 90 s after boot and every 30 minutes on the one llama-server slot, also when a user waits. On the Pi it blocked the chat for about 3 minutes.
 - 2026-12-11 `warmLlamaCppCache` (`lib/agent/providers/llamacpp.js`) warms the prompt without the tool schemas, but a real turn sends them. On Qwen3.5-2B the warm-up cost 62 s and the next turn still read its whole ~6,200-token prompt.
-- 2026-12-08 After a trim, the skill pin (`turn-planner.js`) sees only kept turns. A skill used only in a dropped turn loses the pin (#610). The tool half went away with the tool pin (#657).
 
 ## Agent loop and tool calls
 

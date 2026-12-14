@@ -10,7 +10,7 @@
 import { describe, test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, skillPinTurns, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, filterPreExecutedTools, isShellAllowedFor, ALWAYS_ON_PROFILES, BASELINE_PROFILES, CORE_TOOL_PROFILES } from "../../../lib/agent/tool-profiles.js";
+import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, filterPreExecutedTools, isShellAllowedFor, ALWAYS_ON_PROFILES, BASELINE_PROFILES, CORE_TOOL_PROFILES } from "../../../lib/agent/tool-profiles.js";
 import { CONFIRMABLE_TOOLS } from "../../../lib/helpers/confirmableTools.js";
 import { applyConfigToEnv, configSettingKey } from "../../../lib/config-resolver.js";
 
@@ -388,12 +388,6 @@ describe("capToolsForWindow", () => {
     }
   });
 
-  // Step 2 of the llamacpp-multiturn-latency plan: pin-for-N-turns tool-set
-  // stability (turn-planner.js's computeStickyProfiles) can carry a stale
-  // profile's tools forward from earlier in a flow. Under a tight schema
-  // budget, this turn's OWN newly-relevant tools must never be silently
-  // truncated in favor of that stale carryover — the plan's locked decision
-  // that correctness of tool availability isn't traded for cache stability.
   test("prioritizes this turn's own tools over stale carried-over ones under a tight budget", () => {
     const schemaBudget = Math.floor(smallWin * TOOL_SCHEMA_BUDGET_RATIO);
     // Insertion order deliberately puts the stale tool FIRST, so a pass would
@@ -454,20 +448,11 @@ describe("tool-profile settings are read at call time", () => {
   beforeEach(() => { saved = { ...process.env }; });
   afterEach(() => { process.env = saved; });
 
-  test("a module imported BEFORE applyConfigToEnv still sees the DB skill pin-turns value", async () => {
-    delete process.env.APERIO_SKILL_PIN_TURNS;
+  test("a module imported BEFORE applyConfigToEnv still sees the DB small-window tool cap", async () => {
+    delete process.env.APERIO_SMALL_WINDOW_MAX_TOOLS;
     const mod = await cacheBustToolProfiles();
-    await applyConfigToEnv(storeWith({ [configSettingKey("APERIO_SKILL_PIN_TURNS")]: "7" }));
-    assert.strictEqual(mod.skillPinTurns(), 7);
-  });
-
-  test("a skill pin set after import is used, and 0 turns it off", () => {
-    process.env.APERIO_SKILL_PIN_TURNS = "2";
-    assert.strictEqual(skillPinTurns(), 2);
-    process.env.APERIO_SKILL_PIN_TURNS = "0";
-    assert.strictEqual(skillPinTurns(), 0);
-    process.env.APERIO_SKILL_PIN_TURNS = "1.5";
-    assert.strictEqual(skillPinTurns(), 4);
+    await applyConfigToEnv(storeWith({ [configSettingKey("APERIO_SMALL_WINDOW_MAX_TOOLS")]: "7" }));
+    assert.strictEqual(mod.smallWindowMaxTools(), 7);
   });
 
   test("a small-window tool cap set after import limits the tools", () => {

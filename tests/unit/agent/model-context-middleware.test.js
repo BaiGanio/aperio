@@ -87,16 +87,6 @@ test("composes the context stage, memory pointers, skills, and tool profiles in 
   assert.deepEqual(messages[1], { role: "assistant", content: "older" });
 });
 
-// P1 review finding (llamacpp-multiturn-latency.md Step 2, round 9):
-// ensureTurn's tool/skill selection was always fed the context-trimming
-// stage's own OUTPUT (request.messages, already trimmed by the time the
-// skill-injection/tool-profile-selection stages run) — turn-planner.js's
-// sticky pin/carry fold reconstructs purely by re-scanning whatever
-// `messages` it receives for historical tool-using turns, so a trimmed-away
-// turn was indistinguishable from "no tool used in a while," silently
-// resetting the pin (or, via countUserTurns, undercounting turnNum) with no
-// TOOL_PIN_TURNS gap ever having occurred. Fixed by threading the caller's
-// real, untrimmed conversation through as `untrimmedMessages`.
 test("ensureTurn's tool/skill selection uses untrimmedMessages when given, not the trimmed tail", async () => {
   const calls = [];
   const trimmedAwayMessages = [
@@ -176,16 +166,6 @@ test("falls back to request.messages (the trimmed tail) when untrimmedMessages i
   assert.deepEqual(calls, [["ensureTurn", prepared.request.messages, "current request"]]);
 });
 
-// P2 review finding: ensureTurn's `messages` arg is intentionally the FULL
-// untrimmed history (so the sticky pin/carry fold can see historical
-// tool-using turns the context-trimmer already shed — see the test above),
-// but planTurnTools' hasInlineImage/standaloneVision must NOT be derived from
-// that same untrimmed array — an image old enough to have fallen out of the
-// trimmed, model-facing context is no longer visible to the model, so it must
-// not still classify an unrelated later turn as standalone vision. Both
-// call sites in this middleware must pass the TRIMMED request.messages as
-// ensureTurn's third (imageMessages) argument, distinct from the untrimmed
-// first argument.
 test("threads the trimmed request.messages as ensureTurn's imageMessages argument, separate from the untrimmed messages argument", async () => {
   const calls = [];
   const trimmedTail = [

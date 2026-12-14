@@ -285,15 +285,15 @@ describe("audit/scripts/registry-contract.js", () => {
   });
 
   test("current real state — every mcp/tools module is wired into mcp/index.js, " +
-    "and the internal catalog is the standalone catalog plus index_folder and tool_search", async () => {
+    "and the internal catalog is the standalone catalog plus the host-only tools", async () => {
     const result = await checkToolRegistryContract();
     assert.strictEqual(result.ok, true, JSON.stringify(result.errors, null, 2));
 
     assert.deepStrictEqual(result.catalog.modules.sort(), listToolModules());
-    assert.deepStrictEqual([...result.catalog.hostOnly].sort(), ["index_folder", "tool_search"]);
+    assert.deepStrictEqual([...result.catalog.hostOnly].sort(), ["index_folder", "load_skill", "tool_search"]);
     assert.deepStrictEqual(
       result.catalog.internal,
-      [...result.catalog.standalone, "index_folder", "tool_search"].sort()
+      [...result.catalog.standalone, "index_folder", "load_skill", "tool_search"].sort()
     );
     // Every profile-reachable tool resolves in the internal catalog.
     for (const name of profileToolNames()) {
@@ -301,7 +301,7 @@ describe("audit/scripts/registry-contract.js", () => {
     }
     // index_folder is the one internal/standalone divergence on record, and no
     // module is exempted from registration.
-    assert.deepStrictEqual(Object.keys(REVIEWED_INTERNAL_ONLY_TOOLS), ["index_folder", "tool_search"]);
+    assert.deepStrictEqual(Object.keys(REVIEWED_INTERNAL_ONLY_TOOLS), ["index_folder", "load_skill", "tool_search"]);
     assert.deepStrictEqual(Object.keys(REVIEWED_UNREGISTERED_MODULES), []);
   });
 });

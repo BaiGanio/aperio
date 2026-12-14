@@ -262,12 +262,6 @@ boolean · tier 1 (Settings UI, restart to apply) · default: `on` · advanced
 
 Let the model load more tools with tool_search. The model sees a short list of tool names, and loads the ones it needs; a loaded tool stays for the rest of the conversation. Set off to fall back to keyword-picked tools only.
 
-#### `APERIO_SKILL_PIN_TURNS`
-
-number · tier 1 (Settings UI, restart to apply) · default: `4` · advanced
-
-Keep a matched skill attached for this many follow-up turns while the flow keeps using tools. Skill keywords describe how a user OPENS a topic ("how much did I spend..."), not how they follow it up ("finish saving them now"), so without this a multi-turn workflow loses its own instructions after the first turn. Set 0 to disable and match every turn independently.
-
 ### Tool-call safety
 
 Tools treated as destructive get strict handling: malformed JSON arguments are never auto-repaired (a 'fixed' string could silently corrupt a file or row) and a failed call returns a plain error instead of a coercion hint. The built-in list (write_file, edit_file, db_execute, run_shell, …) can't be weakened; you can only extend it.

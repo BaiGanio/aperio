@@ -355,7 +355,7 @@ describe("createAgent initialization", () => {
     assert.equal(agent.persona, "reviewer");
     assert.equal(agent.character, "security-engineer");
     assert.equal(agent.spec.toolAllowlist, null, "legacy callers keep unrestricted dynamic tools");
-    assert.deepEqual(agent.mcpTools.map(t => t.name), ["test_tool", "recall", "remember", "tool_search"]);
+    assert.deepEqual(agent.mcpTools.map(t => t.name), ["test_tool", "recall", "remember", "tool_search", "load_skill"]);
   });
 
   test("explicit AgentSpec overrides provider, persona, character, and identity prompt", async (t) => {
@@ -436,7 +436,9 @@ describe("createAgent initialization", () => {
 
       assert.ok(agent.bundle);
       assert.match(agent.getSystemPrompt("please audit this", "en", "", [{ role: "user", content: "please audit this" }]), /BUNDLE IDENTITY PROMPT/);
-      assert.match(agent.getSystemPrompt("please audit this", "en", "", [{ role: "user", content: "please audit this" }]), /BUNDLE AUDIT SKILL BODY/);
+      const prompt = agent.getSystemPrompt("please audit this", "en", "", [{ role: "user", content: "please audit this" }]);
+      assert.match(prompt, /- audit: Audit generated code/);
+      assert.doesNotMatch(prompt, /BUNDLE AUDIT SKILL BODY/);
       assert.ok(agent.getSkillList().some(s => s.name === "audit"));
     } finally {
       fs.rmSync(root, { recursive: true, force: true });

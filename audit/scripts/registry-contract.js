@@ -38,6 +38,7 @@ import { fileURLToPath } from "node:url";
 import { TOOL_PROFILES, HOST_TOOL_PROFILES, FIRST_TURN_TOOLS } from "../../lib/agent/tool-profiles.js";
 import { createArtifactGeneratorTools } from "../../lib/agent/host-tools/artifact-generators.js";
 import { createToolSearchTool } from "../../lib/agent/host-tools/tool-search.js";
+import { createLoadSkillTool } from "../../lib/agent/host-tools/load-skill.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const MCP_INDEX = "mcp/index.js";
@@ -57,6 +58,12 @@ export const REVIEWED_INTERNAL_ONLY_TOOLS = {
     reason:
       "queues a code/document watcher owned by the web process (lib/server.js's folderIndexer); " +
       "the MCP child has no indexer to queue against, so it is deliberately host-only",
+    hostOnly: true,
+  },
+  load_skill: {
+    reason:
+      "returns a SKILL.md from the agent's own skill index and loads its script tools into the agent's turn plan (lib/agent/load-skill-runtime.js); " +
+      "the MCP child has no skill index or turn plan, so it is deliberately host-only",
     hostOnly: true,
   },
   tool_search: {
@@ -158,7 +165,7 @@ export function hostToolDescriptors() {
     name: m[1],
     override: /override:\s*true/.test(source),
   }));
-  const factoryTools = [...createArtifactGeneratorTools(), createToolSearchTool(() => "")];
+  const factoryTools = [...createArtifactGeneratorTools(), createToolSearchTool(() => ""), createLoadSkillTool(() => "")];
   return [...factoryTools.map((t) => ({ name: t.name, override: t.override === true })), ...indexFolder];
 }
 
