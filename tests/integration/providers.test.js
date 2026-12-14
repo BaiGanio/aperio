@@ -61,6 +61,16 @@ describe("residentFootprintGB", () => {
   test("uses the conservative fallback KV cost for invalid facts", () => {
     assert.equal(residentFootprintGB({ sizeGB: 2, kvBytesPerToken: 0 }, 1024), 3.140625);
   });
+
+  test("leaves out a lookup table the engine reads from disk", () => {
+    const facts = { sizeGB: 30, kvBytesPerToken: 1024 ** 2 };
+    assert.equal(residentFootprintGB({ ...facts, diskBackedGB: 11 }, 1024), residentFootprintGB(facts, 1024) - 11);
+  });
+
+  test("scales only the KV cache by the cache-type factor", () => {
+    const footprint = residentFootprintGB({ sizeGB: 6, kvFixedGB: 0.5, kvBytesPerToken: 1024 ** 2 }, 1024, { kvScale: 0.5 });
+    assert.equal(footprint, 6 + (0.5 + 1) * 0.5 + 1);
+  });
 });
 
 // ── Provider locality classification ──────────────────────────────────────────
@@ -87,6 +97,15 @@ describe("isLocalProvider / isCloudProvider", () => {
 
 // ── machineCapacityPct — estimated model + KV footprint as % of RAM ───────────
 describe("machineCapacityPct", () => {
+  test("drops when the model keeps a lookup table on disk", () => {
+    const facts = { sizeGB: 30, kvBytesPerToken: 1024, maxContext: 262144 };
+    const env = table => ({
+      LLAMACPP_SERVE_CTX: "16384",
+      APERIO_MODEL_FACTS_OVERRIDES: JSON.stringify({ "org/Engram-GGUF": { ...facts, diskBackedGB: table } }),
+    });
+    assert.ok(machineCapacityPct("org/Engram-GGUF", env(11)) < machineCapacityPct("org/Engram-GGUF", env(0)));
+  });
+
   test("returns null when the served window is unknown", () => {
     assert.equal(machineCapacityPct("custom/unknown", {}), null);
   });
