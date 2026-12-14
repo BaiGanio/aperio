@@ -102,6 +102,23 @@ describe("load_skill — skills arrive as tool results, not in the system prompt
     assert.match(loaded, /Skill "widget-helper" loaded[\s\S]*WIDGET BODY/);
     assert.match(loaded, /Skill "child-skill" loaded[\s\S]*BASE BODY[\s\S]*CHILD BODY/);
     assert.match(loaded, /Tools loaded with this skill: run_node_script\./);
+
+    const cards = events.filter(e => e.type === "skills_matched");
+    const loadCard = cards.find(card => card.skills.some(s => s.name === "widget-helper"));
+    assert.ok(loadCard, "loading a skill shows it on the skill card");
+    assert.deepEqual(loadCard.skills.map(s => s.name), ["widget-helper", "child-skill"]);
+    const child = loadCard.skills.find(s => s.name === "child-skill");
+    assert.ok(child.tokens > 0 && child.bytes >= Buffer.byteLength("BASE BODY\n\n---\n\nCHILD BODY"), "the card counts the dependency text the model received");
+    assert.equal(loadCard.turn, 1);
+  });
+
+  test("a load that finds no skill shows no card", async (t) => {
+    const { runTurn } = await setup(t);
+    const events = await runTurn([], "load it", [
+      { tool: "load_skill", args: { name: "nope" } },
+      { text: "No." },
+    ]);
+    assert.ok(!events.some(e => e.type === "skills_matched" && e.skills.some(s => s.name !== "always-skill")));
   });
 
   test("a disabled skill cannot be loaded", async (t) => {
