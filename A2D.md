@@ -84,3 +84,5 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 - 2026-12-08 `docs/evaluate/coding-assistant.html` Task 5 asks the model to add a code comment. This conflicts with the no-comments rule.
 - 2026-12-08 `docs/tours/model-small-local.html:44` has three junk nav items.
 - 2026-12-08 `docs/guides/k8s.html` is written for "webhook off". Revert steps A/C when the notify step comes back.
+- 2026-12-15 Navbar on `docs/index.html` is 48 px left of center (links center between logo and controls) and wraps to 3 rows near 1100 px wide. A two-level layout fixed both in preview, but the developer wants the navbar as it is for now.
+- 2026-12-15 Site moved to `https://www.aperio.live`. Old `baiganio.github.io/aperio` links still redirect, but update them: `README.md`, `public/help.html`, `public/index.html`, `public/scripts/db-connections-panel.js`, `db/memory-seed-lite.js`.
