@@ -9,6 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.74.0] — 2026-12-15
+
+### Added
+- deferred tools and skills with tool_search and load_skill (#657) (#666)
+- serve site at www.aperio.live with a sign-in button
+
+---
+
 ### Added
 
 - `tool_search`: the model sees the other tools by name only and loads the ones it needs; a loaded tool stays for the rest of the conversation (#657)

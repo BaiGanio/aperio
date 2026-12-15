@@ -1,6 +1,6 @@
 {
   "name": "Aperio",
-  "version": "0.73.4",
+  "version": "0.74.0",
   "description": "Personal AI memory layer — Postgres + MCP + Claude",
   "type": "module",
   "license": "MIT",
