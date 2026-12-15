@@ -128,9 +128,7 @@ and gemma-4-26B's pass (whose INSERT really did carry `EUR`×3) is unchanged.
 **Cache reuse: schema stability is necessary but not sufficient.** The
 tool-schema *count* changes turn to turn (38→40→38) even when the logged
 `profiles=[…]` labels stay identical, and each shift collapses `sim_best` from
-~0.99 to ~0.2–0.3, forcing a near-full reprocess of a growing conversation. The
-sticky tool-pin fix (`6331e7a8`) pins within a turn's tool-selection call, not
-across turns. Root-caused via `APERIO_LOG_CACHE_FINGERPRINT` on a real
+~0.99 to ~0.2–0.3, forcing a near-full reprocess of a growing conversation. Root-caused via `APERIO_LOG_CACHE_FINGERPRINT` on a real
 conversation — the synthetic probe could not see it. Open: tech-debt →
 "Tool profiles / schema budgeting".
 

@@ -1,26 +1,9 @@
-// tests/lib/agent/tool-profiles.test.js
-//
-// Regression test for issue #125: "extract data from docx into xlsx" produced a
-// spreadsheet full of hallucinated content. Root cause — read_docx (the only
-// on-disk .docx reader; read_file rejects the .docx extension) was registered
-// as an MCP tool but absent from every TOOL_PROFILE, so the profile→tool filter
-// never offered it to the model. A docx→xlsx prompt classified as file-generate
-// got generate_xlsx but no docx reader, leaving the model to fabricate the data.
-
 import { describe, test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { classifyProfiles, TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, filterToolsForIntent, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, skillPinTurns, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, parsePinTurns, filterPreExecutedTools, isShellAllowedFor } from "../../../lib/agent/tool-profiles.js";
+import { TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, filterPreExecutedTools, isShellAllowedFor, ALWAYS_ON_PROFILES, BASELINE_PROFILES, CORE_TOOL_PROFILES } from "../../../lib/agent/tool-profiles.js";
 import { CONFIRMABLE_TOOLS } from "../../../lib/helpers/confirmableTools.js";
 import { applyConfigToEnv, configSettingKey } from "../../../lib/config-resolver.js";
-
-function toolsFor(text) {
-  const profiles = classifyProfiles(text);
-  return new Set([...profiles].flatMap((p) => [
-    ...(TOOL_PROFILES[p] ?? []),
-    ...(HOST_TOOL_PROFILES[p] ?? []),
-  ]));
-}
 
 describe("tool-profiles — confirm tool lists are the same object", () => {
   test("CONFIRM_TOOLS === CONFIRMABLE_TOOLS", () => {
@@ -31,152 +14,20 @@ describe("tool-profiles — confirm tool lists are the same object", () => {
   });
 });
 
-describe("tool-profiles — extraction availability (Document Intelligence WS3, review finding P1)", () => {
-  // Registering mcp/tools/extraction.js with the MCP child alone does not
-  // make the tools reachable from the web agent — planTurnTools() only
-  // attaches names present in TOOL_PROFILES via classifyProfiles(). This
-  // whole describe block is the regression guard for that gap; the coverage
-  // bijection test (tests/integration/mcp/tool-profile-coverage.test.js)
-  // would also fail loudly if TOOL_PROFILES.extraction went missing again.
-
-  test("CONFIRM_TOOLS recognizes the propose tool by its PUBLIC name", () => {
-    // The tool-hook checks the name the MODEL calls (extraction_template_
-    // propose), not the interrupt's internal toolName — those must be the
-    // same string or the self-confirmation guard never triggers (review
-    // finding P1, "Route template proposals through the confirmation gate").
-    assert.ok(CONFIRM_TOOLS.has("extraction_template_propose"));
+describe("tool-profiles — always-on profiles (#657)", () => {
+  test("the core file group holds only the basic file tools", () => {
+    assert.deepEqual([...TOOL_PROFILES["file-core"]].sort(), ["edit_file", "grep_files", "read_file", "write_file"]);
   });
 
-  test("a document-aggregation turn surfaces extraction tools alongside docgraph, not instead of it", () => {
-    const tools = toolsFor("how much did I spend on utilities last month across my indexed documents?");
-    assert.ok(tools.has("doc_manifest"), "sanity check: this is the existing docgraph-triggering phrasing");
-    assert.ok(tools.has("extraction_apply"));
-    assert.ok(tools.has("extraction_template_match"));
-    assert.ok(tools.has("extraction_template_propose"));
-    assert.ok(tools.has("extraction_log_record"));
-  });
-
-  test("an explicit template/extraction request surfaces extraction tools without any aggregate language", () => {
-    const tools = toolsFor("learn a template from this invoice so future ones extract automatically");
-    assert.ok(tools.has("extraction_template_propose"));
-  });
-
-  test("extraction intent always loads database too — the documented persistence/dedup follow-up is otherwise unreachable in the same turn (review finding P1)", () => {
-    // extraction_apply's own results are useless without a same-turn
-    // db_execute to write them, and extraction_log_record (round 3's fix)
-    // requires a genuine db_execute_token — neither phrasing below mentions
-    // SQL/database/table at all, so database's own separate keyword regex
-    // would never have added it on its own.
-    for (const text of [
-      "how much did I spend on utilities last month across my indexed documents?",
-      "learn a template from this invoice so future ones extract automatically",
-    ]) {
-      const tools = toolsFor(text);
-      assert.ok(tools.has("db_execute"), `db_execute must load alongside extraction for: "${text}"`);
-      assert.ok(tools.has("db_query"));
-    }
-  });
-
-  test("a plain document-search question does not drag in extraction tools uninvited", () => {
-    const tools = toolsFor("search my documents for the Q3 planning notes");
-    assert.ok(!tools.has("extraction_apply"));
-    assert.ok(!tools.has("extraction_template_propose"));
-  });
-
-  test("bare 'run'/'execute'/'verify' alongside SQL/database intent does not add shell (2026-08-13 live finding)", () => {
-    // Recorded live during a document-intelligence WS2 provenance run: "run
-    // SELECT category, currency, SUM(amount) GROUP BY category, currency
-    // against the extraction table" matched the shell profile's bare \brun\b
-    // keyword, adding run_shell's schema to a plain SQL follow-up turn — this
-    // perturbed the tool-schema set turn to turn and defeated llama.cpp
-    // prompt-cache reuse (the same mechanism behind the open "Tool profiles /
-    // schema budgeting" cache-reuse tech debt). classifyProfiles now narrows
-    // `shell` for database-intent text the same way it already did for
-    // docGraph intent — only an unambiguous shell/QA signal keeps it.
-    for (const text of [
-      "run SELECT category, currency, SUM(amount) GROUP BY category, currency against the extraction table now and give me the resulting breakdown and total",
-      "execute the query against the extraction table",
-      "verify the total by querying the database",
-    ]) {
-      const profiles = classifyProfiles(text);
-      assert.ok(profiles.has("database"), `expected database intent for: "${text}"`);
-      assert.ok(!profiles.has("shell"), `unexpected shell profile for: "${text}"`);
-    }
-  });
-
-  test("an unambiguous shell/QA signal still keeps shell even alongside database intent", () => {
-    const profiles = classifyProfiles("run this SQL script from the terminal against the database");
-    assert.ok(profiles.has("database"));
-    assert.ok(profiles.has("shell"));
-  });
-
-  test("bare 'run'/'test'/'verify' with no database intent still triggers shell as before", () => {
-    const profiles = classifyProfiles("run the tests and verify they pass");
-    assert.ok(profiles.has("shell"));
+  test("always-on is the baseline plus the core, and the core offers tool_search, load_skill and run_shell", () => {
+    assert.deepEqual([...ALWAYS_ON_PROFILES], [...BASELINE_PROFILES, ...CORE_TOOL_PROFILES]);
+    const core = new Set(CORE_TOOL_PROFILES.flatMap(p => [...(TOOL_PROFILES[p] ?? []), ...(HOST_TOOL_PROFILES[p] ?? [])]));
+    for (const name of ["tool_search", "load_skill", "run_shell", "read_file"]) assert.ok(core.has(name), name);
+    assert.ok(!core.has("delete_file"));
   });
 });
 
-describe("tool-profiles — read_docx availability (issue #125)", () => {
-  test("docx→xlsx conversion prompt surfaces read_docx", () => {
-    const tools = toolsFor("extract the data from 3a12f719-Aperio_Summary.docx into an xlsx file");
-    assert.ok(tools.has("read_docx"), "model must be able to read the source .docx");
-    assert.ok(tools.has("generate_xlsx"), "model must be able to write the .xlsx");
-  });
-
-  test("reading a .docx on disk surfaces read_docx", () => {
-    assert.ok(toolsFor("read this .docx file on disk and summarize it").has("read_docx"));
-    assert.ok(toolsFor("convert /tmp/report.docx to a spreadsheet").has("read_docx"));
-  });
-});
-
-// Docgraph tools (doc_search, …) were registered as MCP tools but absent from
-// every TOOL_PROFILE, so the profile→tool filter never offered them. A
-// "use the doc_search tool…" prompt issued a native call to a tool the model
-// was never given, which failed name recovery and surfaced the honest "couldn't
-// issue the call correctly" fallback.
-describe("tool-profiles — docgraph availability", () => {
-  test("naming doc_search surfaces the docgraph tools", () => {
-    const tools = toolsFor('use the doc_search tool to search for "LETTER OF CREDIT"');
-    assert.ok(tools.has("doc_search"), "the named tool must be offered");
-  });
-
-  test("document-corpus retrieval phrasing surfaces doc_search", () => {
-    assert.ok(toolsFor("search my documents for the invoice").has("doc_search"));
-    assert.ok(toolsFor("find where I wrote about budgets in my notes").has("doc_search"));
-    assert.ok(toolsFor("check this PDF and find me similar documents with a Customer ID field").has("doc_search"));
-  });
-
-  test("natural doc-search wording surfaces docgraph instead of web search", () => {
-    for (const prompt of [
-      "could you use your doc search tools to find me the document?",
-      'search some documents with this criteria "Merchant: Café du Terminal Aéroport de Paris-Roissy CDG"',
-    ]) {
-      const tools = toolsFor(prompt);
-      assert.ok(tools.has("doc_search"), `doc_search must be offered for: ${prompt}`);
-      assert.ok(!tools.has("web_search"), `web_search must not compete for: ${prompt}`);
-    }
-  });
-
-  test("document-index inventory wording surfaces doc_repos, never code_repos", () => {
-    const prompt = "What folders do you have indexed? For each folder, tell me how many documents it contains and what file types are in it.";
-    const tools = toolsFor(prompt);
-    assert.ok(tools.has("doc_repos"), "doc_repos must be offered for a document-index inventory");
-    assert.ok(!tools.has("code_repos"), "bare 'indexed' must not misroute the request to codegraph");
-    assert.ok(!tools.has("scan_project"), "document folders must not compete with filesystem scanning");
-  });
-
-  test("the recent-turn window does not let quoted receipt data add competing search scopes", () => {
-    const prompt = [
-      'search some documents with this criteria "Merchant: Café du Terminal Aéroport de Paris-Roissy CDG"',
-      "What folders do you have indexed? For each folder, tell me how many documents it contains and what file types are in it.",
-    ].join(" ");
-    const tools = toolsFor(prompt);
-    assert.ok(tools.has("doc_repos"));
-    for (const name of ["code_repos", "scan_project", "web_search", "run_shell"]) {
-      assert.ok(!tools.has(name), `${name} must not compete with doc_repos`);
-    }
-  });
-
+describe("document intent helpers (used by the document preflight)", () => {
   test("detects explicit document-index inventory intent in either word order", () => {
     for (const prompt of [
       "What folders do you have indexed?",
@@ -189,28 +40,6 @@ describe("tool-profiles — docgraph availability", () => {
       "Scan this project folder",
       "Search the web for document indexing tools",
     ]) assert.equal(isDocRepoInventoryIntent(prompt), false, prompt);
-  });
-
-  test("a generic web search does not load docgraph", () => {
-    assert.ok(!toolsFor("search the web for letter of credit").has("doc_search"));
-  });
-
-  test("bare aggregation questions surface the manifest-first retrieval tools", () => {
-    for (const prompt of [
-      "How much did I pay for utilities last month?",
-      "What was the total I spent in the household folder last month?",
-      // Regression (T-R5.2, 2026-07-24): "spending" (gerund) fell through the
-      // money regex's exact "spend"/"spent" alternatives, so this realistic
-      // phrasing never triggered the doc_manifest/doc_batch preflight
-      // shortcut — the model saw no document tools at all and gave up.
-      "What's my total spending this month, broken down by category?",
-    ]) {
-      assert.equal(isDocumentAggregationIntent(prompt), true, prompt);
-      const tools = toolsFor(prompt);
-      assert.ok(tools.has("doc_manifest"), `manifest must be offered for: ${prompt}`);
-      assert.ok(tools.has("doc_batch"), `batch must be offered for: ${prompt}`);
-      assert.ok(!tools.has("web_search"), `web search must not compete for: ${prompt}`);
-    }
   });
 
   test("money+aggregate language without a personal or corpus cue is NOT a document question", () => {
@@ -235,234 +64,62 @@ describe("tool-profiles — docgraph availability", () => {
       assert.equal(isDocumentAggregationIntent(prompt), true, prompt);
     }
   });
-
-  test("explicit mentions of the new doc_manifest/doc_batch tools activate docgraph", () => {
-    for (const prompt of [
-      "Use doc_manifest to inspect my corpus",
-      "Call doc_batch on these candidates",
-    ]) {
-      const tools = toolsFor(prompt);
-      assert.ok(tools.has("doc_manifest"), `docgraph tools must activate for: ${prompt}`);
-      assert.ok(tools.has("doc_batch"), `docgraph tools must activate for: ${prompt}`);
-    }
-  });
 });
 
-describe("tool-profiles — filesystem search availability", () => {
-  test("a code bug search offers the real grep_files tool", () => {
-    const tools = toolsFor("find the auth bug in the code");
-    assert.equal(tools.has("grep_files"), true);
-  });
-
-  test("a generic web search does not load filesystem search", () => {
-    const tools = toolsFor("search the web for today's weather");
-    assert.equal(tools.has("grep_files"), false);
-  });
-});
-
-describe("tool-profiles — conversational folder indexing", () => {
-  test("explicit indexing requests surface only the mutation tool needed for the action", () => {
-    for (const prompt of [
-      "Index this folder /srv/notes",
-      "Index repository ~/Projects/aperio",
-      "Please reindex the documents in /data/contracts",
-      "Start indexing the folder /srv/archive",
-    ]) {
-      assert.ok(toolsFor(prompt).has("index_folder"), prompt);
-    }
-  });
-
-  test("questions about already indexed content do not surface the mutation tool", () => {
-    for (const prompt of [
-      "Which code repositories are indexed?",
-      "Search my indexed documents for the invoice",
-    ]) {
-      assert.ok(!toolsFor(prompt).has("index_folder"), prompt);
-    }
-  });
-});
-
-// The self-memory quad is always available (like the user-memory quad) so the
-// agent can keep its own continuity on any turn. The provider gate that strips
-// these on cloud lives in lib/agent/index.js, not in classifyProfiles.
-describe("tool-profiles — self-memory always offered", () => {
-  test("an ordinary prompt surfaces the self_* quad", () => {
-    const tools = toolsFor("help me think through this");
-    for (const t of ["self_remember", "self_recall", "self_update", "self_forget"]) {
-      assert.ok(tools.has(t), `${t} must always be offered`);
-    }
-  });
-});
-
-// capToolsForWindow: a tiny served window (e.g. gemma4:12b at ~6k) can't hold
-// the full re-sent schema set plus a tool result, so cap the attached tools.
 describe("capToolsForWindow", () => {
   const bigWin = smallWindowTokens() + 1;
   const smallWin = 8191;
+  const baseline = [...TOOL_PROFILES.memory, ...TOOL_PROFILES.self, ...TOOL_PROFILES.data];
 
-  test("applies schema-token budget to a large window (no tool-count cap)", () => {
-    // A large window no longer passes through uncapped. With a 20% schema-token
-    // ratio, a very large set of tools should be reduced while the recall floor
-    // and intent tools survive.
-    const core = [...TOOL_PROFILES.memory, ...TOOL_PROFILES.self, ...TOOL_PROFILES.data];
-    const names = new Set([...core, "fetch_github_issue", "web_search", "read_file", "write_file", "grep_files"]);
-    const capped = capToolsForWindow(names, bigWin);
-    // The large window must still be capped by the schema-token budget when
-    // the set is too large to fit within the 20% ratio.
-    assert.ok(capped.size >= 2, "recall floor + intent tools survive");
-    assert.ok(capped.has("recall"), "recall floor survives on large windows");
-    assert.ok(capped.has("fetch_github_issue"), "intent tools survive on large windows");
-  });
-
-  test("leaves a large small-like window untouched when schema budget is sufficient", () => {
-    const names = new Set(["recall", "remember", "fetch_github_issue", "fetch_url", "read_file", "scan_project", "code_search", "doc_search", "db_query", "web_search", "export_data", "import_data"]);
-    assert.equal(capToolsForWindow(names, bigWin), names, "returns the same set unchanged");
-  });
-
-  test("leaves a small window untouched when already within budget", () => {
-    const names = new Set(["recall", "remember", "fetch_github_issue"]);
+  test("returns the same set when everything fits", () => {
+    const names = new Set(["recall", "read_file", "db_query"]);
+    assert.equal(capToolsForWindow(names, bigWin), names);
     assert.equal(capToolsForWindow(names, smallWin), names);
   });
 
-  test("caps to the budget on a small window", () => {
+  test("a small window caps the tool count", () => {
     const names = new Set(Array.from({ length: 20 }, (_, i) => `t${i}`).concat("recall"));
-    const capped = capToolsForWindow(names, smallWin);
-    assert.equal(capped.size, smallWindowMaxTools());
+    assert.equal(capToolsForWindow(names, smallWin).size, smallWindowMaxTools());
   });
 
-  test("keeps recall (the memory floor) and the turn's intent tools over baseline", () => {
-    // 12 memory/self/data baseline names + recall + an intent tool. On a small
-    // window the intent tool and recall must survive the cap.
-    const core = [...TOOL_PROFILES.memory, ...TOOL_PROFILES.self, ...TOOL_PROFILES.data];
-    const names = new Set([...core, "fetch_github_issue"]);
-    const capped = capToolsForWindow(names, smallWin);
-    assert.ok(capped.has("recall"), "recall floor survives");
-    assert.ok(capped.has("fetch_github_issue"), "the turn's intent tool survives the cap");
+  test("keeps recall, then the core tools, then the baseline, before any loaded tool", () => {
+    const schemaBudget = Math.floor(bigWin * TOOL_SCHEMA_BUDGET_RATIO);
+    const names = new Set(["loaded_tool", ...baseline, "read_file", "tool_search"]);
+    const schemaTokenCosts = new Map([...names].map(name => [name, 10]));
+    schemaTokenCosts.set("loaded_tool", schemaBudget);
+    const capped = capToolsForWindow(names, bigWin, { schemaTokenCosts });
+    assert.ok(!capped.has("loaded_tool"), "the loaded tool that does not fit is left out");
+    for (const name of ["recall", "read_file", "tool_search", ...baseline]) assert.ok(capped.has(name), name);
   });
 
-  test("caps schema tokens dynamically for 11k and 16k local windows", () => {
-    const names = new Set([
-      "recall", "wiki_write", "wiki_get", "wiki_search", "wiki_list", "propose_wiki",
-      ...TOOL_PROFILES.memory, ...TOOL_PROFILES.self, ...TOOL_PROFILES.data,
-    ]);
-    const schemaTokenCosts = new Map([...names].map(name => [name, 400]));
-
-    const at11k = capToolsForWindow(names, 11_264, { schemaTokenCosts });
-    const at16k = capToolsForWindow(names, 16_384, { schemaTokenCosts });
-
-    assert.ok(at11k.size < names.size, "11k window must not receive the full schema set");
-    assert.ok(at16k.size < names.size, "16k window must retain headroom for chained tool results");
-    for (const required of ["recall", "wiki_write", "wiki_search"]) {
-      assert.ok(at11k.has(required), `${required} survives the 11k schema budget`);
-      assert.ok(at16k.has(required), `${required} survives the 16k schema budget`);
-    }
+  test("loading a new tool never pushes out a tool that was already kept", () => {
+    const before = new Set(["recall", "read_file", "web_search", "db_query"]);
+    const schemaTokenCosts = new Map([["recall", 100], ["read_file", 300], ["web_search", 500], ["db_query", 700], ["github_tool", 900]]);
+    const keptBefore = capToolsForWindow(before, smallWin, { schemaTokenCosts });
+    const keptAfter = capToolsForWindow(new Set([...before, "github_tool"]), smallWin, { schemaTokenCosts });
+    for (const name of keptBefore) assert.ok(keptAfter.has(name), `${name} must stay after a new load`);
   });
 
-  test("does not replace an over-budget intent tool with a cheaper core tool", () => {
-    for (const contextWindow of [smallWin, bigWin]) {
-      const schemaBudget = Math.floor(contextWindow * TOOL_SCHEMA_BUDGET_RATIO);
-      const names = new Set(["recall", "fetch_github_issue", "remember"]);
-      const schemaTokenCosts = new Map([
-        ["recall", 100],
-        ["fetch_github_issue", schemaBudget],
-        ["remember", 1],
-      ]);
-
-      const capped = capToolsForWindow(names, contextWindow, { schemaTokenCosts });
-
-      assert.ok(capped.has("recall"), `recall floor survives at ${contextWindow} tokens`);
-      assert.ok(!capped.has("fetch_github_issue"), `over-budget intent is excluded at ${contextWindow} tokens`);
-      assert.ok(!capped.has("remember"), `lower-priority core cannot leapfrog intent at ${contextWindow} tokens`);
-    }
-  });
-
-  // Step 2 of the llamacpp-multiturn-latency plan: pin-for-N-turns tool-set
-  // stability (turn-planner.js's computeStickyProfiles) can carry a stale
-  // profile's tools forward from earlier in a flow. Under a tight schema
-  // budget, this turn's OWN newly-relevant tools must never be silently
-  // truncated in favor of that stale carryover — the plan's locked decision
-  // that correctness of tool availability isn't traded for cache stability.
-  test("prioritizes this turn's own tools over stale carried-over ones under a tight budget", () => {
+  test("a loaded tool that does not fit is skipped, and a later one that fits is still kept", () => {
     const schemaBudget = Math.floor(smallWin * TOOL_SCHEMA_BUDGET_RATIO);
-    // Insertion order deliberately puts the stale tool FIRST, so a pass would
-    // only happen by genuinely consulting currentTurnNames, not by accident.
-    const names = new Set(["recall", "stale_carried_tool", "new_pivot_tool"]);
-    const schemaTokenCosts = new Map([
-      ["recall", 100],
-      ["stale_carried_tool", 1500],
-      ["new_pivot_tool", 1500],
-    ]);
-    const currentTurnNames = new Set(["new_pivot_tool"]);
-
-    const capped = capToolsForWindow(names, smallWin, { schemaTokenCosts, currentTurnNames });
-
-    assert.ok(capped.has("recall"), "recall floor survives");
-    assert.ok(capped.has("new_pivot_tool"), "this turn's own newly-relevant tool survives the budget");
-    assert.ok(!capped.has("stale_carried_tool"), "a stale carried-over tool loses out to the current turn's own tool");
-    assert.ok(schemaBudget > 0, "sanity: budget is non-trivial at this window size");
+    const names = new Set(["recall", "huge_tool", "small_tool"]);
+    const schemaTokenCosts = new Map([["recall", 100], ["huge_tool", schemaBudget], ["small_tool", 50]]);
+    const capped = capToolsForWindow(names, smallWin, { schemaTokenCosts });
+    assert.deepEqual([...capped], ["recall", "small_tool"]);
   });
 
-  test("falls back to plain insertion order when currentTurnNames is not given", () => {
-    const names = new Set(["recall", "first_tool", "second_tool"]);
-    const schemaTokenCosts = new Map([
-      ["recall", 100],
-      ["first_tool", 1500],
-      ["second_tool", 1500],
-    ]);
-
-    const capped = capToolsForWindow(names, smallWin, { schemaTokenCosts });
-
-    assert.ok(capped.has("first_tool"), "insertion order wins without currentTurnNames");
-    assert.ok(!capped.has("second_tool"), "second candidate is still budget-truncated");
+  test("keeps the order it was given", () => {
+    const names = new Set(["db_query", "recall", "read_file", "huge_tool"]);
+    const schemaTokenCosts = new Map([["huge_tool", Math.floor(smallWin * TOOL_SCHEMA_BUDGET_RATIO) + 1]]);
+    assert.deepEqual([...capToolsForWindow(names, smallWin, { schemaTokenCosts })], ["db_query", "recall", "read_file"]);
   });
 
   test("keeps non-llama.cpp provider tool contracts unchanged", () => {
-    const names = new Set([
-      "recall", "wiki_write", "wiki_get", "wiki_search", "wiki_list", "propose_wiki",
-      ...TOOL_PROFILES.memory, ...TOOL_PROFILES.self, ...TOOL_PROFILES.data,
-    ]);
+    const names = new Set(["recall", "wiki_write", "wiki_get", "wiki_search", "wiki_list", "propose_wiki", ...baseline]);
     const schemaTokenCosts = new Map([...names].map(name => [name, 400]));
-
     for (const name of ["anthropic", "deepseek", "gemini", "claude-code", "codex"]) {
-      assert.strictEqual(
-        capToolsForProvider(names, { name, contextWindow: 11_264 }, { schemaTokenCosts }),
-        names,
-        `${name} keeps its complete selected tool set`,
-      );
+      assert.strictEqual(capToolsForProvider(names, { name, contextWindow: 11_264 }, { schemaTokenCosts }), names, name);
     }
-  });
-});
-
-// A P2 review finding on Step 2's first cut: Number(raw) || 3 silently
-// replaced an explicit APERIO_TOOL_PIN_TURNS=0 (a valid, meaningful "disable
-// follow-up pinning" value) with the default 3, since 0 is falsy.
-describe("parsePinTurns (APERIO_TOOL_PIN_TURNS)", () => {
-  test("preserves an explicit 0 (disables follow-up pinning)", () => {
-    assert.strictEqual(parsePinTurns("0"), 0);
-  });
-
-  test("parses a valid positive value", () => {
-    assert.strictEqual(parsePinTurns("5"), 5);
-  });
-
-  test("falls back to the default 8 when unset", () => {
-    assert.strictEqual(parsePinTurns(undefined), 8);
-    assert.strictEqual(parsePinTurns(""), 8);
-  });
-
-  test("falls back to the default 8 for a non-finite or negative value", () => {
-    assert.strictEqual(parsePinTurns("not-a-number"), 8);
-    assert.strictEqual(parsePinTurns("-1"), 8);
-    assert.strictEqual(parsePinTurns("NaN"), 8);
-  });
-
-  test("falls back to the default 8 for a fractional value (P2 review finding)", () => {
-    // sinceLastToolUse advances one whole turn at a time; a fractional
-    // TOOL_PIN_TURNS like 1.5 would silently pin 2 follow-up turns (both
-    // 0 < 1.5 and 1 < 1.5 hold), not the value actually configured.
-    assert.strictEqual(parsePinTurns("1.5"), 8);
-    assert.strictEqual(parsePinTurns("0.5"), 8);
-    assert.strictEqual(parsePinTurns("2.99"), 8);
   });
 });
 
@@ -475,20 +132,11 @@ describe("tool-profile settings are read at call time", () => {
   beforeEach(() => { saved = { ...process.env }; });
   afterEach(() => { process.env = saved; });
 
-  test("a module imported BEFORE applyConfigToEnv still sees the DB pin-turns value", async () => {
-    delete process.env.APERIO_TOOL_PIN_TURNS;
+  test("a module imported BEFORE applyConfigToEnv still sees the DB small-window tool cap", async () => {
+    delete process.env.APERIO_SMALL_WINDOW_MAX_TOOLS;
     const mod = await cacheBustToolProfiles();
-    await applyConfigToEnv(storeWith({ [configSettingKey("APERIO_TOOL_PIN_TURNS")]: "7" }));
-    assert.strictEqual(mod.toolPinTurns(), 7);
-  });
-
-  test("a skill pin set after import is used, and 0 turns it off", () => {
-    process.env.APERIO_SKILL_PIN_TURNS = "2";
-    assert.strictEqual(skillPinTurns(), 2);
-    process.env.APERIO_SKILL_PIN_TURNS = "0";
-    assert.strictEqual(skillPinTurns(), 0);
-    process.env.APERIO_SKILL_PIN_TURNS = "1.5";
-    assert.strictEqual(skillPinTurns(), 4);
+    await applyConfigToEnv(storeWith({ [configSettingKey("APERIO_SMALL_WINDOW_MAX_TOOLS")]: "7" }));
+    assert.strictEqual(mod.smallWindowMaxTools(), 7);
   });
 
   test("a small-window tool cap set after import limits the tools", () => {
@@ -498,158 +146,6 @@ describe("tool-profile settings are read at call time", () => {
     assert.equal(capToolsForWindow(names, 2048).size, 3);
   });
 });
-
-describe("tool-profiles — wiki authoring", () => {
-  test("wiki writes do not also attach filesystem edit tools", () => {
-    const profiles = classifyProfiles("Write a wiki article summarizing everything we know about Nimbus");
-    assert.ok(profiles.has("wiki"));
-    assert.ok(!profiles.has("file-edit"));
-  });
-
-  test("an explicit wiki export path still attaches filesystem edit tools", () => {
-    const profiles = classifyProfiles("Write a wiki article and save it to a markdown file");
-    assert.ok(profiles.has("wiki"));
-    assert.ok(profiles.has("file-edit"));
-  });
-
-  test("an explicit wiki write keeps wiki_write but removes propose_wiki", () => {
-    const text = "Write a wiki article summarizing everything we know about Nimbus";
-    const tools = filterToolsForIntent(toolsFor(text), text);
-
-    assert.ok(tools.has("wiki_write"));
-    assert.ok(!tools.has("propose_wiki"));
-  });
-
-  test("unsolicited synthesis and explicit proposal requests keep propose_wiki", () => {
-    for (const text of [
-      "I noticed several memories form a recurring topic; use the wiki if appropriate",
-      "Propose a wiki article about Nimbus for my review",
-    ]) {
-      assert.ok(filterToolsForIntent(toolsFor(text), text).has("propose_wiki"));
-    }
-  });
-});
-
-describe("tool-profiles — generic transformation intent (issue #301 finding #3)", () => {
-  test("generate without a file target does not surface file-edit tools", () => {
-    assert.ok(!classifyProfiles("generate a poem about the sea").has("file-edit"));
-  });
-
-  test("export without a file target does not surface file-edit tools", () => {
-    assert.ok(!classifyProfiles("which countries export the most coffee?").has("file-edit"));
-  });
-
-  test("convert without a file target does not surface file-edit tools", () => {
-    assert.ok(!classifyProfiles("convert 10 kilometers to miles").has("file-edit"));
-  });
-});
-
-describe("tool-profiles — code delivery is not implicit file intent", () => {
-  test("bare write/create code requests do not surface filesystem edit tools", () => {
-    for (const text of [
-      "Keep it minimal, but write a function that parses a numeric config value.",
-      "Write me a helper for turning a title into a URL slug.",
-      "Create a JavaScript function that validates an email address.",
-    ]) {
-      assert.ok(!classifyProfiles(text).has("file-edit"), `unexpected file-edit profile for: ${text}`);
-    }
-  });
-
-  test("named-file and explicit persistence requests still surface filesystem edit tools", () => {
-    for (const text of [
-      "Write the numeric config helper to parseConfigValue.js.",
-      "Create a JavaScript file named parseConfigValue.js.",
-      "Save this helper locally.",
-      "Modify the existing helper to reject NaN.",
-    ]) {
-      assert.ok(classifyProfiles(text).has("file-edit"), `missing file-edit profile for: ${text}`);
-    }
-  });
-});
-
-// ─── CSV vs XLSX classification — issue #300 ──────────────────────────────────
-// Plain CSV requests must not activate the heavy file-generate profile or
-// offer generate_xlsx. They should use file-edit (write_file) instead.
-// CSV + Excel intent should still offer generate_xlsx.
-describe("tool-profiles — CSV classification (issue #300)", () => {
-  test("plain CSV creation does NOT surface generate_xlsx but DOES surface write_file", () => {
-    const profiles = classifyProfiles("create a csv file with the data");
-    assert.ok(!profiles.has("file-generate"), "plain CSV must not activate file-generate");
-    assert.ok(profiles.has("file-edit"), "plain CSV should activate file-edit for write_file");
-  });
-
-  test("plain CSV write without Excel terms does NOT surface generate_xlsx", () => {
-    const profiles = classifyProfiles("write this data as a csv");
-    assert.ok(!profiles.has("file-generate"));
-    assert.ok(profiles.has("file-edit"));
-  });
-
-  test("plain CSV analysis does NOT surface generate_xlsx", () => {
-    const profiles = classifyProfiles("analyze this csv data and summarize it");
-    assert.ok(!profiles.has("file-generate"), "analysis alone must not load file-generate");
-  });
-
-  test("CSV + Excel intent DOES surface generate_xlsx", () => {
-    for (const prompt of [
-      "convert this csv to an xlsx file",
-      "import this csv into an excel spreadsheet",
-      "open this csv in excel and format it",
-    ]) {
-      const profiles = classifyProfiles(prompt);
-      assert.ok(profiles.has("file-generate"), `file-generate must activate for: ${prompt}`);
-    }
-  });
-
-  test("CSV + spreadsheet pairing surfaces generate_xlsx", () => {
-    const profiles = classifyProfiles("turn this csv into a formatted spreadsheet with formulas");
-    assert.ok(profiles.has("file-generate"));
-  });
-
-  test("reading a csv for inspection does NOT surface generate_xlsx", () => {
-    const profiles = classifyProfiles("read this csv file and show me the first 10 rows");
-    assert.ok(!profiles.has("file-generate"));
-    assert.ok(profiles.has("file-read"));
-  });
-
-  test("\"generate a CSV\" routes to file-edit instead of file-generate", () => {
-    const profiles = classifyProfiles("generate a CSV file with the data");
-    assert.ok(!profiles.has("file-generate"), "\"generate a CSV\" must not activate file-generate");
-    assert.ok(profiles.has("file-edit"), "\"generate a CSV\" must activate file-edit for write_file");
-  });
-
-  test("export as CSV surfaces file-edit for write_file", () => {
-    const profiles = classifyProfiles("export this data as CSV");
-    assert.ok(!profiles.has("file-generate"), "plain CSV export must not activate file-generate");
-    assert.ok(profiles.has("file-edit"), "CSV export must activate file-edit for write_file");
-  });
-
-  test("\"generate a chart\" still surfaces file-generate", () => {
-    const profiles = classifyProfiles("generate a chart from this data");
-    assert.ok(profiles.has("file-generate"), "\"generate a chart\" must still activate file-generate");
-  });
-
-  test("CSV to non-Excel conversion surfaces file-edit for read+write", () => {
-    for (const prompt of [
-      "convert this CSV to a JSON file",
-      "convert this tsv to a markdown file",
-      "convert this csv into yaml",
-    ]) {
-      const profiles = classifyProfiles(prompt);
-      assert.ok(!profiles.has("file-generate"), `CSV→non-Excel must not activate file-generate: ${prompt}`);
-      assert.ok(profiles.has("file-edit"), `CSV→non-Excel must activate file-edit: ${prompt}`);
-    }
-  });
-});
-
-// isCapableModel / needsRecallScaffold (issue #188 capability-gate doctrine)
-// were deleted 2026-08-26: every model now gets tools + the memory pointer,
-// and the model-name-list recall scaffold this described is gone with them.
-// See model-capabilities.test.js for the measured-from-the-GGUF replacement.
-
-// ---------------------------------------------------------------------------
-// Phase 5a (issue #307): pure category-2 helpers extracted from the inline
-// logic in lib/agent/index.js's ensureTurn()/resolveToolNamesForTurn().
-// ---------------------------------------------------------------------------
 
 describe("computeSchemaTokenCosts", () => {
   test("estimates cost from a tool's serialized openai schema", () => {
@@ -730,6 +226,7 @@ describe("filterSelfMemoryTools", () => {
 // is a 40→38 shift in a tools block the chat template renders at the front of
 // the prompt, which cost a measured 262s of prefill on the 2026-08-13 WS2
 // T-G2.3 gate and failed the run on the per-turn ceiling.
+
 describe("filterPreExecutedTools", () => {
   const anthropic = [{ name: "doc_batch" }, { name: "doc_manifest" }, { name: "db_query" }];
   const preExecuted = new Set(["doc_manifest", "doc_batch"]);

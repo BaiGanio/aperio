@@ -20,26 +20,19 @@
 //                                                   a text preamble with tool
 //                                                   calls.
 //
-// A string arg value of "$lastArtifactId" is substituted with the artifact ID
-// parsed out of the immediately preceding tool call's raw result text (the
-// offload preview always embeds "Artifact: <id> ..." — see
-// lib/context/toolResultOffload.js's previewText()) so a scenario can round-trip
-// through an offloaded result without the harness needing a side channel into
-// the emitter's event stream.
-//
 // resolveProvider() (lib/providers/index.js) already refuses to resolve this
 // provider name outside NODE_ENV=test, so this module only ever runs under
 // `node --test`.
 
 const zeroUsage = () => ({ input_tokens: 0, output_tokens: 0, thinking_tokens: 0 });
-const ARTIFACT_ID_RE = /Artifact:\s*([^\s·]+)/;
+const ARTIFACT_PATH_RE = /(artifact:\/\/[^\s"(),]+)/;
 
 function resolvePlaceholders(args, lastResultText) {
   if (!args || typeof args !== "object") return args;
   const resolved = {};
   for (const [key, value] of Object.entries(args)) {
-    if (value === "$lastArtifactId") {
-      const match = typeof lastResultText === "string" ? lastResultText.match(ARTIFACT_ID_RE) : null;
+    if (value === "$lastArtifactPath") {
+      const match = typeof lastResultText === "string" ? lastResultText.match(ARTIFACT_PATH_RE) : null;
       resolved[key] = match ? match[1] : value;
     } else {
       resolved[key] = value;

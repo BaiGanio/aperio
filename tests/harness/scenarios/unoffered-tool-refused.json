@@ -1,0 +1,18 @@
+{
+  "id": "unoffered-tool-refused",
+  "title": "A tool the model was not offered this turn is refused, not run",
+  "userMessage": "Fetch the data for me.",
+  "providerScript": [
+    {
+      "tool": "hidden_tool",
+      "args": {}
+    },
+    {
+      "tool": "fetch_data",
+      "args": {}
+    },
+    {
+      "text": "Here is the data."
+    }
+  ]
+}

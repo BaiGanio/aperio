@@ -315,7 +315,11 @@ function buildAttachmentCard(att) {
 
 // ── File preview modal ────────────────────────────────────────
 function ensureFileModal() {
-  if (document.getElementById("file-preview-modal")) return;
+  const existing = document.getElementById("file-preview-modal");
+  if (existing) {
+    hidePdfFrame(existing);
+    return;
+  }
 
   const overlay = document.createElement("div");
   overlay.id = "file-preview-modal";
@@ -354,6 +358,7 @@ function ensureFileModal() {
       </div>
       <div class="fpm-body">
         <iframe class="fpm-frame" sandbox="allow-scripts" title="Rendered preview"></iframe>
+        <iframe class="fpm-pdf" title="PDF preview" hidden></iframe>
         <pre class="fpm-pre"><code class="fpm-code"></code></pre>
         <div class="fpm-sheet-preview" hidden>
           <div class="fpm-sheet-formula"><span class="fpm-cell-address">A1</span><span class="fpm-formula-value"></span></div>
@@ -518,6 +523,7 @@ function closeFileModal() {
     URL.revokeObjectURL(modal.dataset.blobUrl);
     delete modal.dataset.blobUrl;
   }
+  hidePdfFrame(modal);
   modal?.classList.remove("open");
 }
 
@@ -551,11 +557,25 @@ async function openGeneratedFileModal(url, name) {
   renderFileModal(name, text, { artifactUrl: url });
 }
 
-// Generated PDF preview. Browsers render PDFs natively when navigated to
-// directly, so — unlike openGeneratedFileModal — this points the iframe at
-// the artifact URL instead of fetching and decoding the bytes as text (which
-// would just show binary garbage for a PDF).
-function openGeneratedPdfModal(url, name) {
+function hidePdfFrame(modal) {
+  const pdfEl = modal?.querySelector(".fpm-pdf");
+  if (!pdfEl) return;
+  pdfEl.hidden = true;
+  pdfEl.removeAttribute("src");
+}
+
+async function pdfObjectUrl(url) {
+  if (!url || url.startsWith("blob:")) return url || null;
+  try {
+    const res = await fetch(url, { credentials: "same-origin" });
+    if (!res.ok) return null;
+    return URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: "application/pdf" }));
+  } catch (_) {
+    return null;
+  }
+}
+
+async function openGeneratedPdfModal(url, name) {
   ensureFileModal();
   const modal = document.getElementById("file-preview-modal");
   if (typeof resetSpreadsheetModal === "function") resetSpreadsheetModal(modal);
@@ -565,14 +585,12 @@ function openGeneratedPdfModal(url, name) {
 
   const frameEl = modal.querySelector(".fpm-frame");
   frameEl.removeAttribute("srcdoc");
-  frameEl.src = url || "";
-  frameEl.style.display = "block";
+  frameEl.removeAttribute("src");
+  frameEl.style.display = "none";
   modal.querySelector(".fpm-pre").style.display = "none";
   modal.querySelector(".fpm-view-tabs").hidden = true;
   modal.querySelector(".fpm-copy-btn").hidden = true;
 
-  // A data:/blob: URL (e.g. a user-uploaded attachment) has no server-side file
-  // and can't be reopened as a browser tab, so those actions only apply to real files.
   const isLocalUrl = !url || url.startsWith("data:") || url.startsWith("blob:");
   modal.dataset.artifactUrl = isLocalUrl ? "" : url;
   const browserBtn = modal.querySelector(".fpm-browser-btn");
@@ -581,6 +599,19 @@ function openGeneratedPdfModal(url, name) {
   browserBtn.title = "Open this file in the browser";
   modal.querySelector(".fpm-folder-btn").hidden = isLocalUrl;
   modal.classList.add("open");
+
+  const objectUrl = await pdfObjectUrl(url);
+  if (!objectUrl) return;
+  if (objectUrl !== url) {
+    if (!modal.classList.contains("open")) {
+      URL.revokeObjectURL(objectUrl);
+      return;
+    }
+    modal.dataset.blobUrl = objectUrl;
+  }
+  const pdfEl = modal.querySelector(".fpm-pdf");
+  pdfEl.src = objectUrl;
+  pdfEl.hidden = false;
 }
 
 // Open an HTML string directly in the rendered preview modal (used for code

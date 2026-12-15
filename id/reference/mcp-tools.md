@@ -99,13 +99,20 @@ source can never be used to falsely mark a different document "already extracted
 `extraction_apply`'s own description tells the model to include `sourceHash` as an
 INSERT column value for exactly this reason.
 
-Reachable from the web agent via `TOOL_PROFILES.extraction` in
-`lib/agent/tool-profiles.js`, loaded alongside `docgraph` and `database` on the same
-`isDocumentAggregationIntent` signal that already unlocks document-aggregation
-turns — extraction's own persistence/dedup follow-up needs `db_execute` in the same
-turn, so `database` is loaded whenever `extraction` is. MCP registration alone does
-not make a tool reachable here; `tests/integration/mcp/tool-profile-coverage.test.js`
-enforces a strict registered⇔reachable bijection across every MCP tool in the repo.
+In the web agent these tools are the `extraction` group in `TOOL_PROFILES`
+(`lib/agent/tool-profiles.js`). The model loads the group with `tool_search`; it
+also needs the `database` group for `db_execute`.
+`tests/integration/mcp/tool-profile-coverage.test.js` checks that every registered
+MCP tool belongs to a group, so `tool_search` can find it.
+
+## How the web agent offers tools
+
+- **Core tools, on every turn:** the `memory`, `self` and `data` groups, `read_file`, `grep_files`, `write_file`, `edit_file`, `run_shell` (only when `APERIO_ENABLE_SHELL` is on), `tool_search` and `load_skill`.
+- **Every other tool is deferred.** The system prompt lists it by name under its group. The model calls `tool_search` with a tool name, a group name or keywords; the matching tools load at once and stay for the rest of the conversation.
+- **Order:** core tools first, then each loaded tool at the end. A tool that was already sent is never pushed out; on a small llama.cpp window a new tool that does not fit is left out, and `tool_search` says so.
+- **Gate:** a call to a tool that was not offered in the turn is refused before it runs (`lib/agent/tool-gate.js`).
+- **Rules that still apply after a load:** the agent `toolAllowlist`, self-memory tools only on local providers, the vision rules, and the destructive-tool confirm step.
+- `tool_search` and `load_skill` are host tools in the web process, not MCP tools. Claude-code gets every tool natively and has no `tool_search`; Codex uses its own MCP child.
 
 ## Tool Context (`ctx`)
 

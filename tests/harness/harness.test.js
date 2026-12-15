@@ -110,9 +110,12 @@ describe("Behavior checks — does the assistant's conversation loop still work 
     assert.ok(offloaded, "expected a tool_result_offloaded event");
     assert.equal(offloaded.name, "fetch_large_dataset");
     assert.ok(offloaded.artifactId);
-    const readArtifactResult = events.find(e => e.type === "tool_result" && e.name === "read_artifact");
-    assert.ok(readArtifactResult, "expected a read_artifact tool_result");
-    assert.equal(readArtifactResult.ok, true);
+    const readStart = events.find(e => e.type === "tool_start" && e.name === "read_file");
+    assert.ok(readStart, "expected a read_file tool_start");
+    assert.match(readStart.arguments.path, /^artifact:\/\//);
+    const readResult = events.find(e => e.type === "tool_result" && e.name === "read_file");
+    assert.ok(readResult, "expected a read_file tool_result");
+    assert.equal(readResult.ok, true);
   });
 
   // G0-3
@@ -151,6 +154,45 @@ describe("Behavior checks — does the assistant's conversation loop still work 
     assert.equal(exhausted.length, 1);
     assert.deepEqual(exhausted[0].kinds, ["repeatedCall"]);
     assert.equal(finalText, scenario.providerScript.at(-1).text);
+  });
+});
+
+describe("Tool access checks — can the assistant only use the tools it was given?", () => {
+  test("calling a tool that was not offered this turn is refused before it runs, and the turn goes on", async (t) => {
+    const scenario = loadScenario("unoffered-tool-refused");
+    const { events, scratchDir, messages, finalText } = await runScenario(t, scenario);
+
+    const starts = events.filter(e => e.type === "tool_start").map(e => e.name);
+    assert.deepEqual(starts, ["fetch_data"]);
+    assert.equal(fs.existsSync(path.join(scratchDir, "hidden.txt")), false, "the refused tool must not run");
+
+    const failures = events.filter(e => e.type === "tool_failure");
+    assert.equal(failures.length, 1);
+    assert.equal(failures[0].kind, "unofferedTool");
+    assert.match(failures[0].detail, /hidden_tool/);
+
+    const refusal = messages.flatMap(m => Array.isArray(m.content) ? m.content : [])
+      .find(b => b.type === "tool_result" && b.tool_use_id === "mock_tool_1");
+    assert.match(String(refusal.content), /not available in this turn/);
+    assert.equal(finalText, scenario.providerScript.at(-1).text);
+  });
+
+  test("three refused calls use up the turn's tool budget", async (t) => {
+    const scenario = {
+      ...loadScenario("unoffered-tool-refused"),
+      providerScript: [
+        { tool: "hidden_tool", args: { attempt: 1 } },
+        { tool: "hidden_tool", args: { attempt: 2 } },
+        { tool: "hidden_tool", args: { attempt: 3 } },
+        { tool: "fetch_data", args: {} },
+        { text: "I stopped." },
+      ],
+    };
+    const { events } = await runScenario(t, scenario);
+    assert.equal(events.filter(e => e.type === "tool_start").length, 0);
+    const exhausted = events.filter(e => e.type === "tool_budget_exhausted");
+    assert.equal(exhausted.length, 1);
+    assert.deepEqual(exhausted[0].kinds, ["unofferedTool", "unofferedTool", "unofferedTool"]);
   });
 });
 

@@ -70,7 +70,7 @@ describe("tool-profile coverage — registered ⇔ reachable bijection", () => {
       [],
       `These tools are registered but in NO TOOL_PROFILE (FIRST_TURN_TOOLS), so the ` +
         `agent can never offer them to the model: ${stranded.join(", ")}. ` +
-        `Add each to a profile in lib/agent/tool-profiles.js and a classifyProfiles branch.`
+        `Add each to a profile in lib/agent/tool-profiles.js.`
     );
   });
 

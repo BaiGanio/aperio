@@ -256,18 +256,6 @@ number · tier 1 (Settings UI, restart to apply) · default: `10` · advanced
 
 Maximum tools attached per turn on a small-window model (see APERIO_SMALL_WINDOW_TOKENS). The recall floor and the turn's intent tools are kept first.
 
-#### `APERIO_TOOL_PIN_TURNS`
-
-number · tier 1 (Settings UI, restart to apply) · default: `8` · advanced
-
-After a turn whose assistant response calls a tool, keep the attached tool set stable (only ever adding, never dropping) for this many follow-up turns before re-classifying from scratch. Keeps llama.cpp's prompt/KV-cache prefix reusable across a multi-turn tool-using flow instead of invalidating it every turn.
-
-#### `APERIO_SKILL_PIN_TURNS`
-
-number · tier 1 (Settings UI, restart to apply) · default: `4` · advanced
-
-Keep a matched skill attached for this many follow-up turns while the flow keeps using tools. Skill keywords describe how a user OPENS a topic ("how much did I spend..."), not how they follow it up ("finish saving them now"), so without this a multi-turn workflow loses its own instructions after the first turn. Set 0 to disable and match every turn independently.
-
 ### Tool-call safety
 
 Tools treated as destructive get strict handling: malformed JSON arguments are never auto-repaired (a 'fixed' string could silently corrupt a file or row) and a failed call returns a plain error instead of a coercion hint. The built-in list (write_file, edit_file, db_execute, run_shell, …) can't be weakened; you can only extend it.
@@ -292,9 +280,9 @@ Store a complete tool result outside model context when its redacted UTF-8 conte
 
 #### `APERIO_TURN_MAX_TOOL_STEPS`
 
-number · tier 1 (Settings UI, restart to apply) · default: `6` · advanced
+number · tier 1 (Settings UI, restart to apply) · default: `10` · advanced
 
-Maximum tool-calling passes allowed in one reply for the built-in provider loops (llama.cpp, DeepSeek, Anthropic, Gemini). At the limit the tools are withdrawn for one pass and the model must answer, which guarantees the turn ends — the repeated-call breaker only catches the SAME call issued over and over, not a model alternating between different tools. Nothing else bounds a turn's total length, so this is the only stop. 6 is set on the premise that a model still lost after 3-4 passes is rarely one pass from success, so a higher ceiling only buys a longer wait for the same failure (~4 minutes here on a slow local model). Raise it if your workload genuinely needs deeper chains — the deepest document flow runs about 5 passes; set to 0 to disable. (Codex has its own equivalent: CODEX_TURN_MAX_TOOL_CALLS.)
+Maximum tool-calling passes allowed in one reply for the built-in provider loops (llama.cpp, DeepSeek, Anthropic, Gemini). At the limit the tools are withdrawn for one pass and the model must answer, which guarantees the turn ends — the repeated-call breaker only catches the SAME call issued over and over, not a model alternating between different tools. Nothing else bounds a turn's total length, so this is the only stop. 10 leaves room for multi-step work such as making a document (load the skill, write a script, run it, fix it, run it again). Lower it to stop a lost model sooner; set to 0 to disable. (Codex has its own equivalent: CODEX_TURN_MAX_TOOL_CALLS.)
 
 ### llama.cpp (local) extras
 
@@ -507,12 +495,6 @@ path · tier 1 (Settings UI, restart to apply) · default: `~/.cache/aperio/tran
 
 Local model cache directory for the transformers embedder.
 
-#### `APERIO_SKILL_SEMANTIC`
-
-boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
-
-Semantic skill-match rescue: when keyword matching finds no skill for a turn, fall back to embedding similarity so paraphrases still attach the right skill. Fills blanks only — never overrides a keyword match. Requires an embedder (EMBEDDING_PROVIDER). on to enable.
-
 #### `APERIO_REMEMBER_DUP_SCORE`
 
 number · tier 1 (Settings UI, restart to apply) · default: `0.85` · advanced
@@ -542,12 +524,6 @@ Code recall: lowest cosine similarity (0–1) a memory needs to be added. Measur
 number · tier 1 (Settings UI, restart to apply) · default: `800` · advanced
 
 Code recall: the most tokens (chars / 3) the memory block may add to one turn. The best match comes first; a memory that does not fit is left out.
-
-#### `APERIO_SKILL_SEMANTIC_FLOOR`
-
-number · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
-
-Cosine floor for the semantic skill rescue. Empty = per-provider default (transformers 0.54; voyage not yet calibrated — run skills/autotune/calibrate.mjs with your key and set this). Higher = fewer, more confident matches.
 
 ### Code & document graph
 

@@ -82,7 +82,7 @@ Ask before changing any of these:
 - `lib/routes/paths.js`: security boundary; run path tests and manually cover `..`, symlinks, and absolute paths.
 - `mcp/index.js` context: its `store`, `generateEmbedding`, `vectorEnabled()`, `embeddingQueue`, and `providerIsLocal` shape is shared by every MCP tool; run memory and affected tool tests.
 
-Remember the main coupling paths: agent orchestrator ↔ context/providers/skill matcher; MCP tools → shared MCP context; path validation → all file operations; mirrored migrations ↔ both stores; config registry → generated environment docs; server → handlers → agent over an informal WebSocket protocol. Locally clever changes can have system-wide effects.
+Remember the main coupling paths: agent orchestrator ↔ context/providers/skill loader; MCP tools → shared MCP context; path validation → all file operations; mirrored migrations ↔ both stores; config registry → generated environment docs; server → handlers → agent over an informal WebSocket protocol. Locally clever changes can have system-wide effects.
 
 ## Plans, Changes, and Verification
 
