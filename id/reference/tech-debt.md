@@ -14,21 +14,12 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Storage
 
-- 2026-12-13 Postgres docgraph `sweepMissingFiles` never deletes: `indexed_at` keeps microseconds, the JS `Date` round trip keeps milliseconds, so `IS NOT DISTINCT FROM` never matches. Deleted files stay indexed on Postgres; the mock-pool tests miss it (`lib/docgraph/backends/postgres.js`).
-- 2026-12-08 `SQLITE_PATH` defaults to `./.sqlite/aperio.db` against the working folder (`db/sqlite/store.js:79`). A standalone MCP client started from another folder opens a new empty DB. Until fixed, the manual must set an absolute `SQLITE_PATH` or `cwd`.
 - 2026-08-04 `splitStatements()` (`lib/db-connect/classify.js`) uses one comment grammar for all SQL dialects. No reachable effect: drivers run with multi-statement off.
-
-## llama.cpp
-
-- 2026-12-07 `machineCapacityPct` (`lib/providers/index.js`) and `mainPlusVlmFit` (`lib/helpers/llamacpp/vlm.js`) use the GGUF-header KV size. On gemma-4-E4B that is 10× the real figure: boot says 32% of RAM (real ~14%), and swap mode can start when both models fit.
-- 2026-12-11 `inferMemories` (`lib/workers/infer.js`) runs 90 s after boot and every 30 minutes on the one llama-server slot, also when a user waits. On the Pi it blocked the chat for about 3 minutes.
-- 2026-12-11 `warmLlamaCppCache` (`lib/agent/providers/llamacpp.js`) warms the prompt without the tool schemas, but a real turn sends them. On Qwen3.5-2B the warm-up cost 62 s and the next turn still read its whole ~6,200-token prompt.
 
 ## Agent loop and tool calls
 
 - 2026-08-22 Live checks still owed: `extractPipeAngleToolCall()` (gemma) and `extractAngleToolCall()` (Ornith) in `lib/tools/executor.js`, the repeat breaker and `APERIO_TURN_MAX_TOOL_STEPS` are proven only on recorded strings and scripted loops.
 - 2026-08-18 Ornith-1.0-9B-MTP repeats the same tool call until the cap stops it. Cause unknown: sampling/penalty in the llama.cpp adapter, or `ctx-size 131072`.
-- 2026-08-26 `AgentSpec.filesystem`/`.memoryScopes` are never checked at tool-execution time (F-R3-04). Latent: `spawnChild`/`spawnParallel` (`lib/agent/spawn.js`) have no live caller. Report: `audit/runs/run-003/A18/report.md`.
 
 ## Codegraph
 
@@ -39,8 +30,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 - 2026-08-15 T7 (journeys) and T9 (closeout, deltas) of `trash/plans/aperio-continuous-audit/aperio-continuous-audit-tests.md` are not built. T1–T6 and T8 are in `audit/scripts/`.
 
 ## Tests
-
-- 2026-12-09 `npm run test:integration` still touches the real `var/` (#635 did not catch all): it makes an empty `var/scratch/mcp-<uuid>/` and writes in `var/extraction/` (`lib/db-connect/extraction.js` joins `ROOT/var`), `var/memory-compaction/` (`scripts/memory-compact-baseline.js`) and `var/benchmarks/model-tiers/8gb/uncached-exact-model/` (`tests/integration/scripts/model-tier-bench.test.js` uses `REPO_ROOT`). These paths ignore `APERIO_RUNTIME_ROOT`.
 
 - 2026-12-14 `tests/integration/embeddings/remember-dup-eval.test.js` failed once in a full `npm test` run and passed alone. Likely timing under load with the real embedder.
 
