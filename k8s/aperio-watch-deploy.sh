@@ -15,3 +15,4 @@ fi
 
 k3s kubectl -n aperio rollout restart deploy/aperio
 k3s kubectl -n aperio rollout status deploy/aperio --timeout=10m
+k3s crictl images --no-trunc | awk -v repo="${image%:*}" '$1 == repo && $2 == "<none>" { print $3 }' | xargs -r k3s crictl rmi || echo "Old Aperio images were not removed. The deploy itself is done."

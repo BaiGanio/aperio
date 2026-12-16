@@ -102,6 +102,7 @@ Push to `master`. The rest is automatic:
 3. GitHub's webhook (Settings → Webhooks, event **Workflow runs**) calls `https://hook.baiganio.io/hooks/aperio-deploy`.
 4. The Pi checks the signature, and that `(cd) K3s Deploy` ended with success.
 5. The Pi downloads the image **first**, then restarts Aperio. If the image is not new, it does nothing.
+6. When the new pod is up, the Pi deletes the old Aperio images that have no tag (`<none>`). If the deploy fails, they stay.
 
 | File | Job |
 |---|---|
@@ -115,6 +116,14 @@ Push to `master`. The rest is automatic:
 **Why is there a short break?** The Deployment uses `Recreate`. Two pods must not share `/app/var`: the document extraction lock cannot see a second pod.
 
 **Why are downloads small?** `docker/Dockerfile` packs `node_modules` once, and the build cache (`aperio:buildcache` on ghcr.io) keeps it the same while the libraries do not change. Then a deploy is about 30 MB. With new libraries it is about 470 MB. Do not add `chown -R /app`: it doubles the image.
+
+**Why delete old images?** k3s deletes unused images only when the disk is 85 % full. Before step 6, 50 old images filled 83 GB (2026-12-16, baiganio-platform#23). To roll back, pull the commit tag from ghcr.io; you do not need an old copy on the Pi:
+
+```bash
+kubectl -n aperio set image deploy/aperio seed-identity=ghcr.io/baiganio/aperio:<sha> aperio=ghcr.io/baiganio/aperio:<sha>
+```
+
+Set both back to `:latest` afterwards; until then a deploy restarts the old commit.
 
 **The webhook does not apply `k8s/*.yaml`.** After a change there, on the Pi:
 
