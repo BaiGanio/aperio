@@ -68,7 +68,7 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 - 2026-12-11 `docs/guides/k8s.html` describes the old webhook setup. Now: `id/reference/aperio-live.md`.
 - 2026-12-11 Local Aperio runs on port 31337 (`npm run start:local`), but the dev Keycloak realm and `docs/briefs/accounts.md` know only `http://localhost:3000`. Ask the platform to add `http://localhost:31337/auth/callback`; until then a dev-realm reset loses it.
-- 2026-12-11 BGAPI calls `/api/vision/extract` and `/api/documents/resolve`, but Aperio has no such routes.
+- 2026-12-16 Build `POST /api/vision/extract` and `POST /api/documents/resolve`, the scoped `APERIO_SERVICE_TOKEN`, and the read-only `/intake` mount. Contract: `docs/briefs/bgapi-aperio.md`.
 - 2026-12-09 Many users on one server need one memory store per user. Today all logged-in users share one memory. Out of scope in `docs/briefs/accounts.md`, so it needs its own platform plan before aperio.live opens to more than the owner.
 
 ## Test dashboards
