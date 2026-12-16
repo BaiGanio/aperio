@@ -9,6 +9,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.75.0] — 2026-12-16
+
+### Added
+- route image reading to local, any OpenAI-compatible cloud, or off
+
+---
+
 ### Added
 
 - `VISION_PROVIDER` picks which model reads images when the chat model cannot: `local` (the llama.cpp vision model, the default), `cloud` (any OpenAI-compatible API, set with `VISION_BASE_URL`, `VISION_API_KEY` and `VISION_MODEL`) or `off`. With `cloud`, images go to that provider
