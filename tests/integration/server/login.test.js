@@ -1,12 +1,12 @@
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { request as httpRequest } from "node:http";
 import express from "express";
 import { createAuthGuard } from "../../../lib/helpers/authGuard.js";
 import { createNetGuard, buildAllowedHosts } from "../../../lib/helpers/netGuard.js";
 import { readLoginConfig } from "../../../lib/auth/loginConfig.js";
 import { createOidcClient } from "../../../lib/auth/oidcClient.js";
 import { startFakeOidc } from "../../helpers/fake-oidc.js";
+import { jar, loginClient, RETRIED } from "../../helpers/login-client.js";
 import logger from "../../../lib/helpers/logger.js";
 
 const SECRET = "fake-client-secret";
@@ -52,27 +52,7 @@ beforeEach(async () => {
 });
 afterEach(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
 
-function call(path, { method = "GET", headers = {} } = {}) {
-  return new Promise((resolve, reject) => {
-    const req = httpRequest({ port, host: "127.0.0.1", path, method, headers: { host: "aperio.test", ...headers } }, (res) => {
-      let body = "";
-      res.on("data", (chunk) => { body += chunk; });
-      res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body, cookies: res.headers["set-cookie"] ?? [] }));
-    });
-    req.on("error", reject);
-    req.end();
-  });
-}
-
-const jar = (cookies) => cookies.map((c) => c.split(";")[0]).filter((c) => !c.endsWith("=")).join("; ");
-
-const RETRIED = "; __Host-aperio_login-retry=1";
-
-async function signIn(path = "/", approval) {
-  const start = await call(path);
-  const callback = await call(idp.approve(start.headers.location, approval), { headers: { cookie: jar(start.cookies) + RETRIED } });
-  return { start, callback, cookie: jar(callback.cookies) };
-}
+const { call, signIn } = loginClient({ idp: () => idp, port: () => port });
 
 describe("without a login", () => {
   test("a page goes to the login server with state, nonce and PKCE", async () => {
