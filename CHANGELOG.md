@@ -9,6 +9,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- `VISION_PROVIDER` picks which model reads images when the chat model cannot: `local` (the llama.cpp vision model, the default), `cloud` (any OpenAI-compatible API, set with `VISION_BASE_URL`, `VISION_API_KEY` and `VISION_MODEL`) or `off`. With `cloud`, images go to that provider
+- a test that signing out mid-answer cuts the chat socket, stops the answer and saves the chat
+
+### Changed
+
+- DeepSeek starts the local vision model only when `VISION_PROVIDER=local`; with `off`, an image turn says vision is off instead of waiting for a download
+- the chat names the model that read the image (`local VLM` or `cloud VLM`)
+
 
 ## [0.74.0] — 2026-12-15
 

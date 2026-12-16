@@ -89,7 +89,10 @@ const imageMessages = () => [{
   ],
 }];
 
-afterEach(() => { spawnCalls = []; });
+afterEach(() => {
+  spawnCalls = [];
+  delete process.env.VISION_PROVIDER;
+});
 
 describe("runDeepSeekLoop — ensureVisionEngine wiring", () => {
   test("standard Flash uses the already-running local bridge without spawning another engine", async (t) => {
@@ -130,4 +133,24 @@ describe("runDeepSeekLoop — ensureVisionEngine wiring", () => {
     assert.match(sentText, /Vision not available/i);
     assert.match(sentText, /local vision model could not start/i);
   });
+
+  for (const [route, notice] of [["cloud", null], ["off", /vision is off/i]]) {
+    test(`VISION_PROVIDER=${route} never starts or checks the local engine`, async (t) => {
+      process.env.VISION_PROVIDER = route;
+      const urls = [];
+      t.mock.method(globalThis, "fetch", async (url) => {
+        urls.push(String(url));
+        return { ok: true, status: 200, body: sseStream(textSSEChunks("Done.")), text: async () => "" };
+      });
+      const emitter = { send: mock.fn() };
+      const ctx = baseCtx();
+      assert.equal(await runDeepSeekLoop(imageMessages(), emitter, {}, undefined, () => {}, ctx), "Done.");
+      assert.equal(spawnCalls.length, 0);
+      assert.ok(!urls.some((u) => u.endsWith("/health") || u.endsWith("/v1/models")), urls.join(", "));
+      assert.equal(ctx.callTool.mock.callCount(), 1, "the image still goes through describe_image");
+      const sentText = emitter.send.mock.calls.map((c) => c.arguments[0]?.text ?? "").join("");
+      if (notice) assert.match(sentText, notice);
+      else assert.doesNotMatch(sentText, /Starting the local vision model/);
+    });
+  }
 });

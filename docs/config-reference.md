@@ -461,6 +461,36 @@ boolean · tier 1 (Settings UI, restart to apply) · default: `true` · advanced
 
 Only honored for llamacpp: start the vendored llama-server on first refresh if down.
 
+### Vision (reading images)
+
+Which model reads images when the chat model cannot (DeepSeek, or a local model without vision). local = a llama.cpp vision model on this machine; cloud = any OpenAI-compatible API (Gemini, OpenAI, OpenRouter, Mistral, a remote llama-server…); off = no image reading. With cloud, every image goes to that provider.
+
+#### `VISION_PROVIDER`
+
+select · tier 1 (Settings UI, restart to apply) · default: `local` · options: `local | cloud | off` · advanced
+
+local → start the local llama.cpp vision model on demand (needs several GB of RAM and a download).
+cloud → send images to VISION_BASE_URL with VISION_MODEL.
+off → never read images; answer fast that no vision model is set. Use it on a small server such as a Raspberry Pi with no cloud vision.
+
+#### `VISION_BASE_URL`
+
+text · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
+
+OpenAI-compatible base URL, without /chat/completions. Examples: https://api.openai.com/v1, https://openrouter.ai/api/v1, https://generativelanguage.googleapis.com/v1beta/openai. Only for VISION_PROVIDER=cloud.
+
+#### `VISION_API_KEY`
+
+secret · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
+
+API key for VISION_BASE_URL, sent as a Bearer token. Leave empty for a server with no key.
+
+#### `VISION_MODEL`
+
+text · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
+
+A model at VISION_BASE_URL that reads images, e.g. gemini-2.5-flash, gpt-4.1-mini, or an OpenRouter id. Only for VISION_PROVIDER=cloud.
+
 ### Embeddings
 
 transformers (local, no key) or voyage (cloud). EMBEDDING_DIMS must match the model — changing it needs a fresh DB.

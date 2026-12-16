@@ -487,6 +487,25 @@ describe("bridgeImagesToVLM()", () => {
     assert.ok(messages[0].content.some(b => b.text.includes(CURATED_VLM_MODEL)), "description should mention model");
   });
 
+  test("names the cloud vision model, not the local one, when VISION_PROVIDER=cloud", async () => {
+    const saved = { provider: process.env.VISION_PROVIDER, model: process.env.VISION_MODEL };
+    process.env.VISION_PROVIDER = "cloud";
+    process.env.VISION_MODEL = "gemini-2.5-flash";
+    try {
+      const messages = [{ role: "user", content: [{ type: "image", source: { data: "imgdata" } }] }];
+      const emitter = makeEmitter();
+      await imageBridge.bridgeImagesToVLM(messages, makeSuccessCallTool("a description"), emitter);
+      assert.ok(emitter._sends.some(s => s.text.includes("describing with cloud VLM (gemini-2.5-flash)")));
+      assert.ok(messages[0].content.some(b => b.text.includes("described by cloud VLM (gemini-2.5-flash)")));
+      assert.ok(!messages[0].content.some(b => b.text.includes(CURATED_VLM_MODEL)));
+    } finally {
+      for (const [key, value] of [["VISION_PROVIDER", saved.provider], ["VISION_MODEL", saved.model]]) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
   test("does not mutate message when callTool throws on the first image but proceeds for others", async () => {
     const messages = [
       { role: "user", content: [

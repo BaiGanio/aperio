@@ -27,6 +27,7 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Local models
 
+- 2026-12-16 With `VISION_PROVIDER=cloud` or `off`, a llama.cpp main model still loads the local VLM next to it. Skip the VLM in the preset when vision is not local (`lib/helpers/llamacpp/preset.js`).
 - 2026-12-13 `listCachedModelRepos` does not look in quant subfolders, so the setup wizard does not list models like `unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS` (`lib/helpers/modelCache.js`).
 
 ## Performance

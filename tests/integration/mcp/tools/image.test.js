@@ -465,6 +465,84 @@ describe("describeImageHandler — real MCP handler (engine-state-driven gate/al
   });
 });
 
+describe("describeImageHandler — VISION_PROVIDER routes", () => {
+  const KEYS = ["VISION_PROVIDER", "VISION_BASE_URL", "VISION_API_KEY", "VISION_MODEL"];
+  const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
+  after(() => {
+    for (const key of KEYS) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  });
+  const useRoute = (env) => {
+    for (const key of KEYS) delete process.env[key];
+    Object.assign(process.env, env);
+  };
+  const recordFetch = (reply = "Total: 42.10 BGN") => {
+    const calls = [];
+    const restore = mock.method(globalThis, "fetch", async (url, opts) => {
+      calls.push({ url: String(url), headers: opts?.headers ?? {}, body: opts?.body ? JSON.parse(opts.body) : null });
+      return { ok: true, json: async () => ({ choices: [{ message: { content: reply } }] }) };
+    });
+    return { calls, restore: () => restore.mock.restore() };
+  };
+  const cloud = { VISION_PROVIDER: "cloud", VISION_BASE_URL: "https://vision.example/v1/", VISION_API_KEY: "sk-vision", VISION_MODEL: "any-vision-model" };
+
+  test("cloud sends one OpenAI-style request to the configured provider and never asks the local engine", async () => {
+    useRoute(cloud);
+    const net = recordFetch();
+    try {
+      const result = await describeImageHandler({ data: MINIMAL_PNG_B64, prompt: "Read the total", model: "unsloth/gemma-4-E4B-it-qat-GGUF:Q4_K_XL" });
+      assert.equal(result.content[0].text, "Total: 42.10 BGN");
+      assert.equal(net.calls.length, 1);
+      const [call] = net.calls;
+      assert.equal(call.url, "https://vision.example/v1/chat/completions");
+      assert.equal(call.headers.Authorization, "Bearer sk-vision");
+      assert.equal(call.body.model, "any-vision-model");
+      assert.equal(call.body.messages[0].content[0].text, "Read the total");
+      assert.match(call.body.messages[0].content[1].image_url.url, /^data:image\/png;base64,/);
+      assert.equal(call.body.chat_template_kwargs, undefined);
+    } finally {
+      net.restore();
+    }
+  });
+
+  test("cloud without a key sends no Authorization header", async () => {
+    useRoute({ ...cloud, VISION_API_KEY: "" });
+    const net = recordFetch();
+    try {
+      await describeImageHandler({ data: MINIMAL_PNG_B64 });
+      assert.equal(net.calls[0].headers.Authorization, undefined);
+    } finally {
+      net.restore();
+    }
+  });
+
+  test("cloud with a missing setting names it and sends nothing", async () => {
+    useRoute({ VISION_PROVIDER: "cloud", VISION_API_KEY: "sk-vision" });
+    const net = recordFetch();
+    try {
+      const result = await describeImageHandler({ data: MINIMAL_PNG_B64 });
+      assert.match(result.content[0].text, /VISION_BASE_URL and VISION_MODEL/);
+      assert.equal(net.calls.length, 0);
+    } finally {
+      net.restore();
+    }
+  });
+
+  test("off answers at once and sends nothing", async () => {
+    useRoute({ VISION_PROVIDER: "off" });
+    const net = recordFetch();
+    try {
+      const result = await describeImageHandler({ data: MINIMAL_PNG_B64 });
+      assert.match(result.content[0].text, /vision is off/);
+      assert.equal(net.calls.length, 0);
+    } finally {
+      net.restore();
+    }
+  });
+});
+
 describe("isDegenerateVlmOutput", () => {
   test("rejects long single-character output", () => {
     assert.equal(isDegenerateVlmOutput("@".repeat(512)), true);

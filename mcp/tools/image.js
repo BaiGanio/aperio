@@ -22,6 +22,7 @@ import { DEFAULT_LOCAL_MODEL as CURATED_LOCAL_MODEL } from "../../lib/providers/
 import { fetchServerModels }                    from "../../lib/helpers/llamacpp/models.js";
 import { LLAMACPP_BASE_URL, vlmTimeoutMs }      from "../../lib/helpers/llamacpp/constants.js";
 import { chatCompletionText } from "../../lib/helpers/chatCompletion.js";
+import { missingCloudVisionSettings, visionRoute } from "../../lib/helpers/visionRoute.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -42,6 +43,7 @@ const mainModel = () => process.env.LLAMACPP_MODEL || "";
 // a safety bound rather than a quality tuning knob: 512 tokens is ample for a
 // grounded caption/OCR summary and keeps a runaway request finite.
 const VLM_RESPONSE_TOKEN_LIMIT = 512;
+const CLOUD_VISION_TOKEN_LIMIT = 4096;
 
 export function resolveDescribeModel(vlmModel, configuredVlmModel = LLAMACPP_VLM_MODEL, configuredMainModel = mainModel(), mainAliasEligible = false) {
   return vlmModel === configuredVlmModel && mainAliasEligible && modelCapabilitiesSync(configuredMainModel).vision
@@ -84,11 +86,33 @@ export async function describeImageViaLlamaCpp(base64, prompt, model, mainAliasE
   const vlmModel = model || LLAMACPP_VLM_MODEL;
   const eligible = mainAliasEligible ?? (await livePresetVisionState()).mainAliasEligible;
   const targetModel = resolveDescribeModel(vlmModel, LLAMACPP_VLM_MODEL, mainModel(), eligible);
-  const r = await fetch(`${LLAMACPP_BASE_URL}/v1/chat/completions`, {
+  const r = await postVisionRequest(`${LLAMACPP_BASE_URL}/v1`, {
+    model: targetModel,
+    prompt,
+    base64,
+    maxTokens: VLM_RESPONSE_TOKEN_LIMIT,
+    extra: { chat_template_kwargs: { enable_thinking: false } },
+  });
+  return chatCompletionText(r, "llama.cpp");
+}
+
+export async function describeImageViaCloud(base64, prompt, route) {
+  const r = await postVisionRequest(route.baseUrl, {
+    apiKey: route.apiKey,
+    model: route.model,
+    prompt,
+    base64,
+    maxTokens: CLOUD_VISION_TOKEN_LIMIT,
+  });
+  return chatCompletionText(r, "vision provider");
+}
+
+function postVisionRequest(baseUrl, { apiKey = "", model, prompt, base64, maxTokens, extra = {} }) {
+  return fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
     body: JSON.stringify({
-      model: targetModel,
+      model,
       messages: [{
         role: "user",
         content: [
@@ -96,13 +120,24 @@ export async function describeImageViaLlamaCpp(base64, prompt, model, mainAliasE
           { type: "image_url", image_url: { url: `data:image/png;base64,${base64}` } },
         ],
       }],
-      max_tokens: VLM_RESPONSE_TOKEN_LIMIT,
-      chat_template_kwargs: { enable_thinking: false },
+      max_tokens: maxTokens,
+      ...extra,
       stream: false,
     }),
     signal: AbortSignal.timeout(vlmTimeoutMs()),
   });
-  return chatCompletionText(r, "llama.cpp");
+}
+
+function pickVisionCall(route, base64, prompt, model) {
+  if (route.kind === "off") {
+    return { error: "❌ describe_image: vision is off on this server (VISION_PROVIDER=off). No model can read images." };
+  }
+  if (route.kind === "cloud") {
+    const missing = missingCloudVisionSettings(route);
+    if (missing.length) return { error: `❌ describe_image: VISION_PROVIDER=cloud needs ${missing.join(" and ")}.` };
+    return { actualModel: route.model, describe: () => describeImageViaCloud(base64, prompt, route) };
+  }
+  return { local: true, model: model || LLAMACPP_VLM_MODEL };
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -243,17 +278,24 @@ export async function describeImageHandler({
     return textOut(`❌ Image preprocessing failed: ${err.message}`);
   }
 
-  const { servesVlmAlias, mainAliasEligible } = await livePresetVisionState();
-  if (!servesVlmAlias && !mainAliasEligible) {
-    return { content: [{ type: "text", text: `❌ describe_image: the local vision engine (${LLAMACPP_BASE_URL}) is not currently serving a vision-capable model.` }] };
-  }
-
-  const vlmModel  = model  || LLAMACPP_VLM_MODEL;
-  const actualModel = resolveDescribeModelId(vlmModel, LLAMACPP_VLM_MODEL, mainModel(), mainAliasEligible);
   const vlmPrompt = prompt || "Describe this image in detail.";
+  let call = pickVisionCall(visionRoute(), base64, vlmPrompt, model);
+  if (call.error) return textOut(call.error);
+  if (call.local) {
+    const localModel = call.model;
+    const { servesVlmAlias, mainAliasEligible } = await livePresetVisionState();
+    if (!servesVlmAlias && !mainAliasEligible) {
+      return textOut(`❌ describe_image: the local vision engine (${LLAMACPP_BASE_URL}) is not currently serving a vision-capable model.`);
+    }
+    call = {
+      actualModel: resolveDescribeModelId(localModel, LLAMACPP_VLM_MODEL, mainModel(), mainAliasEligible),
+      describe: () => describeImageViaLlamaCpp(base64, vlmPrompt, localModel, mainAliasEligible),
+    };
+  }
+  const { actualModel } = call;
   try {
     logger.info(`🤖 describe_image → ${actualModel} (${Math.round(base64.length * 0.75 / 1024)}KB image)`);
-    const description = await describeImageViaLlamaCpp(base64, vlmPrompt, vlmModel, mainAliasEligible);
+    const description = await call.describe();
     if (!description.trim()) {
       throw new Error(`VLM "${actualModel}" returned no visual evidence.`);
     }
@@ -341,14 +383,13 @@ export function register(server, _ctx) {
     "describe_image",
     {
       description:
-        "Send an image to the local llama.cpp vision model (VLM) and get back " +
+        "Send an image to the configured vision model (VLM) and get back " +
         "a text description. " +
         "The image is automatically preprocessed to 896×896 RGB PNG before being sent. " +
         "Provide either a local file path OR base64 data. " +
         "Use this when you need to understand what's in an image — text, objects, layout, " +
         "diagrams, screenshots, handwriting, etc.\n\n" +
-        "The llama.cpp engine is already managed by Aperio, so there is no per-call start/stop step. " +
-        "Requires the local llama.cpp engine to be running with a vision-capable model loaded.",
+        "Aperio manages the vision model, so there is no per-call start/stop step.",
       inputSchema: z.object({
         path: z.string().optional().describe(
           "Absolute (or ~-prefixed) path to a local image file."

@@ -24,6 +24,7 @@ graph LR
 | Aperio + Postgres | k3s on the Raspberry Pi 5, namespace `aperio`, files in `k8s/` |
 | Login server | Keycloak, realm `baiganio`, client `aperio-web`, client role `aperio-user` |
 | AI model | DeepSeek (cloud). A local model on the Pi works too, but it is too slow: see "Local or cloud". |
+| Image reading | DeepSeek cannot read images. Set `VISION_PROVIDER=cloud` with a cloud model, or `off`. The local vision model is too big for the Pi. |
 | Public access | Cloudflare Tunnel `3i-atlas` |
 
 Everyone who signs in shares **one** memory. So only the owner has the role `aperio-user`.
@@ -37,6 +38,7 @@ Everyone who signs in shares **one** memory. So only the owner has the role `ape
 | Keycloak client secret | k8s Secret `aperio-oidc`, key `client-secret`. `deploy.sh` asks for it once. | no |
 | Postgres password | k8s Secret `aperio-secrets`. `deploy.sh` makes it. | no |
 | `DEEPSEEK_API_KEY`, `TAVILY_API_KEY` | Aperio → Config (saved in the database on the Pi) | no |
+| `VISION_PROVIDER`, `VISION_BASE_URL`, `VISION_API_KEY`, `VISION_MODEL` | Aperio → Config → Advanced, category Provider (saved in the database on the Pi). Restart to apply. | no |
 | Webhook secret | `/etc/aperio-webhook.json` on the Pi, and GitHub → Settings → Webhooks | no |
 | Tunnel host names | `~/.cloudflared/config.yml` on the Pi | no |
 | DNS records | Cloudflare zones `aperio.live` and `baiganio.io` | no |
