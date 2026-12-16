@@ -10,6 +10,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 
+
+## [0.75.1] — 2026-12-16
+
+### Fixed
+- remove old untagged Aperio images after a good deploy
+
+---
+
 ## [0.75.0] — 2026-12-16
 
 ### Added
