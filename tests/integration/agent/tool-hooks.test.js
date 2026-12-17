@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { basename, join } from "node:path";
 
 import { createToolHooks } from "../../../lib/agent/tool-hooks.js";
+import { buildWorkflowSuggestion } from "../../../lib/agent/workflow-detection.js";
 import { TOOL_SAFETY_MIDDLEWARE_NAMES } from "../../../lib/agent/tool-safety-middleware.js";
 
 const noop = () => {};
@@ -1150,13 +1151,14 @@ describe("callToolHooked() — workflow and search-scope heuristics", () => {
     return { hooks, seenArgs };
   }
 
-  test("tracks successful meaningful actions but excludes failures and ordinary reads", async () => {
+  test("records every successful call in order, leaves out failures, and only meaningful actions trigger a suggestion", async () => {
     const { hooks } = makeHeuristicHooks(name => name === "write_file" ? "❌ failed" : "ok");
     await hooks.callToolHooked("recall", { query: "x" });
     await hooks.callToolHooked("read_file", { path: "/project/a.js" });
     await hooks.callToolHooked("write_file", { path: "/project/a.js", content: "x" });
     await hooks.callToolHooked("edit_file", { path: "/project/a.js", old_string: "x", new_string: "y" });
-    assert.deepEqual(hooks.workflowSequence.map(call => call.name), ["edit_file"]);
+    assert.deepEqual(hooks.workflowSequence.map(call => call.name), ["recall", "read_file", "edit_file"]);
+    assert.equal(buildWorkflowSuggestion(hooks.workflowSequence), null, "one meaningful action is not a workflow");
   });
 
   test("scopes grep_files from the original user query and keeps one valid path", async () => {
@@ -1167,7 +1169,7 @@ describe("callToolHooked() — workflow and search-scope heuristics", () => {
     ], "find the auth bug");
     await hooks.callToolHooked("grep_files", { pattern: "OAuthCallback", path: "providers" });
     assert.equal(seenArgs[0].args.path, "/project/auth/providers");
-    assert.equal(hooks.workflowSequence.length, 0, "searches are not meaningful workflow actions");
+    assert.equal(buildWorkflowSuggestion(hooks.workflowSequence), null, "searches are not meaningful workflow actions");
   });
 
   test("a grep pattern match takes precedence over another query trigger", async () => {

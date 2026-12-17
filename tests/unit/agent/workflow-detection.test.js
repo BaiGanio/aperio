@@ -1,9 +1,11 @@
-import { describe, test } from "node:test";
+import { describe, test, mock } from "node:test";
 import assert from "node:assert/strict";
 
 import {
   buildWorkflowSuggestion,
   isMeaningfulWorkflowTool,
+  saveWorkflowMemory,
+  workflowMemoryContent,
 } from "../../../lib/agent/workflow-detection.js";
 
 describe("workflow detection", () => {
@@ -23,20 +25,35 @@ describe("workflow detection", () => {
 
     assert.equal(buildWorkflowSuggestion([]), null);
     assert.equal(buildWorkflowSuggestion([first]), null);
-    assert.deepEqual(buildWorkflowSuggestion([first, second]), {
+    assert.equal(buildWorkflowSuggestion([first, { name: "read_file", summary: "a.js" }]), null);
+    assert.deepEqual(buildWorkflowSuggestion([first, second], 2, "check a.js"), {
       type: "workflow_suggestion",
       tools: [first, second],
       names: ["write_file", "syntax_check"],
+      steps: ["write_file a.js", "syntax_check a.js"],
+      request: "check a.js",
     });
   });
 
-  test("preserves repeated meaningful calls while deduplicating display names", () => {
-    const calls = [
-      { name: "edit_file", summary: "a.js" },
-      { name: "edit_file", summary: "b.js" },
-    ];
-    const suggestion = buildWorkflowSuggestion(calls);
-    assert.equal(suggestion.tools.length, 2);
-    assert.deepEqual(suggestion.names, ["edit_file"]);
+  test("steps keep every call in order, with file names instead of full paths, and skip memory lookups", () => {
+    const suggestion = buildWorkflowSuggestion([
+      { name: "recall", summary: '"notes"' },
+      { name: "write_file", summary: "/Users/x/var/scratch/abc/todo.md" },
+      { name: "read_file", summary: "/Users/x/var/scratch/abc/todo.md" },
+      { name: "write_file", summary: "/Users/x/var/scratch/abc/todo.md" },
+    ]);
+    assert.deepEqual(suggestion.steps, ["write_file todo.md", "read_file todo.md", "write_file todo.md"]);
+    assert.deepEqual(suggestion.names, ["write_file"]);
+  });
+
+  test("the saved memory is a workflow with the request and numbered steps", async () => {
+    const callTool = mock.fn(async () => "saved");
+    await saveWorkflowMemory(callTool, { title: "add-notes", request: "Write todo.md with 3 lines, then add a 4th line.", steps: ["write_file todo.md", "read_file todo.md", "write_file todo.md"] });
+    const [name, args] = callTool.mock.calls[0].arguments;
+    assert.equal(name, "remember");
+    assert.equal(args.type, "workflow");
+    assert.equal(args.title, "add-notes");
+    assert.equal(args.content, workflowMemoryContent({ request: "Write todo.md with 3 lines, then add a 4th line.", steps: ["write_file todo.md", "read_file todo.md", "write_file todo.md"] }));
+    assert.equal(args.content, "Request: Write todo.md with 3 lines, then add a 4th line.\nSteps:\n1. write_file todo.md\n2. read_file todo.md\n3. write_file todo.md");
   });
 });

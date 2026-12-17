@@ -73,6 +73,7 @@ const CLI_EVENT_POLICY = {
   generated_file: HANDLED,
   workflow_suggestion: HANDLED,
   workflow_replay: HANDLED,
+  workflow_saved: HANDLED,
   tool_failure: [INTERNAL, "tool-safety-middleware bookkeeping; the user-facing form is tool_result (ok:false)"],
   tool_result_offloaded: [INTERNAL, "consumed by lib/emitters/sinkEmitter.js to swap in the artifact pointer"],
 
@@ -125,9 +126,9 @@ const CLI_EVENT_POLICY = {
   discuss_declined: [WEB_ONLY, "same staged flow — #539 Phase 2"],
 
   // ── planning (#320), parked pending #498 ──────────────────────────────────
-  plan_created: [INTERNAL, "#320 plan events, held until #498 is decided"],
-  plan_step: [INTERNAL, "#320 plan events, held until #498 is decided"],
-  plan_drift: [INTERNAL, "#320 plan events, held until #498 is decided"],
+  plan_created: HANDLED,
+  plan_step: HANDLED,
+  plan_drift: HANDLED,
 
   // ── sub-agent spawn ───────────────────────────────────────────────────────
   spawn_refused: [INTERNAL, "lib/agent/spawn.js is unreleased and may be removed; no UI consumes it"],
@@ -149,6 +150,7 @@ const PROXY_INBOUND_POLICY = {
   get_self_memories: "sends",
   delete_memory: "sends",
   confirm_action: "sends",
+  save_workflow: "sends",
   interrupt_decision: "sends",
   stop: ["other", "sent by the SIGINT handler in lib/terminal/signals.js, not by a command"],
   set_paths: [WEB_ONLY, "allowed folders are edited in Settings; the CLI reads them at boot"],

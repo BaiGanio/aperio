@@ -26,6 +26,7 @@ const CLIENT_SAMPLES = Object.freeze({
   handoff: { type: "handoff", focus: "the auth bug" },
   branch_conversation: { type: "branch_conversation" },
   save_suggestions: { type: "save_suggestions", items: [{ text: "The user likes tea." }] },
+  save_workflow: { type: "save_workflow", title: "add-notes", request: "Write todo.md", steps: ["write_file todo.md"] },
   confirm_action: { type: "confirm_action", token: "wr_abc123", tool: "write_file" },
   interrupt_decision: { type: "interrupt_decision", id: "wr_abc123", decision: "edit", editedArguments: { path: "/x" }, response: "ok" },
   resume_session: { type: "resume_session", id: "2026-12-08-abc" },

@@ -400,3 +400,29 @@ describe("proxy /discuss capability", () => {
     await endTurn("ok");
   });
 });
+
+describe("proxy /save-workflow", () => {
+  test("sends the last suggested steps to the server and shows the saved receipt", async () => {
+    const suggested = watch();
+    serverSend({
+      type: "workflow_suggestion",
+      tools: [{ name: "write_file", summary: "todo.md" }, { name: "write_file", summary: "todo.md" }],
+      names: ["write_file"],
+      steps: ["write_file todo.md", "read_file todo.md", "write_file todo.md"],
+      request: "Write todo.md with 3 lines, then add a 4th line.",
+    });
+    await endTurn();
+    await waitFor(suggested, "/save-workflow <name>", "the save hint");
+
+    received = [];
+    const seen = watch();
+    stdin.write("/save-workflow add-notes\n");
+    const sent = await frame("save_workflow");
+    assert.equal(sent.title, "add-notes");
+    assert.deepEqual(sent.steps, ["write_file todo.md", "read_file todo.md", "write_file todo.md"]);
+    assert.equal(sent.request, "Write todo.md with 3 lines, then add a 4th line.");
+
+    serverSend({ type: "workflow_saved", title: "add-notes", steps: sent.steps });
+    await waitFor(seen, 'saved workflow "add-notes"', "the saved receipt");
+  });
+});

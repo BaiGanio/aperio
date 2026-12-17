@@ -362,3 +362,36 @@ describe("runStandalone turn boundaries", () => {
     assert.equal(turnsStarted - before, 1, "one line must start one turn, not one per mid-turn stream_end");
   });
 });
+
+describe("runStandalone /save-workflow", () => {
+  test("with nothing to save, it says so and saves nothing", async () => {
+    toolCalls = [];
+    await type("/save-workflow add-notes", "nothing to save yet");
+    assert.equal(toolCalls.length, 0);
+  });
+
+  test("without a name, it shows how to use it", async () => {
+    await type("/save-workflow", "usage: /save-workflow <name>");
+  });
+
+  test("after a multi-step task, it saves the steps as a workflow memory without the model", async () => {
+    nextTurnEvents = [{
+      type: "workflow_suggestion",
+      tools: [{ name: "write_file", summary: "todo.md" }, { name: "write_file", summary: "todo.md" }],
+      names: ["write_file"],
+      steps: ["write_file todo.md", "read_file todo.md", "write_file todo.md"],
+      request: "Write todo.md with 3 lines, then add a 4th line.",
+    }];
+    await type("Write todo.md with 3 lines, then add a 4th line.", "/save-workflow <name>");
+    toolCalls = [];
+    const before = turnsStarted;
+    const seen = await type("/save-workflow add-notes", 'saved workflow "add-notes"');
+    assert.match(seen, /1\. write_file todo\.md[\s\S]*2\. read_file todo\.md[\s\S]*3\. write_file todo\.md/);
+    assert.equal(turnsStarted, before, "saving does not ask the model");
+    assert.equal(toolCalls.length, 1);
+    assert.equal(toolCalls[0].name, "remember");
+    assert.equal(toolCalls[0].args.type, "workflow");
+    assert.equal(toolCalls[0].args.title, "add-notes");
+    assert.match(toolCalls[0].args.content, /^Request: Write todo\.md/);
+  });
+});

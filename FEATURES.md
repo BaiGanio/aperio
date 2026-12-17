@@ -14,7 +14,7 @@ Last reconciled: 2026-07-17 · Version: 0.67.4
 - Delete by ID (`forget`)
 - Generate embeddings for memories missing one (`backfill_embeddings`)
 - Find and merge near-duplicates by cosine similarity (`deduplicate_memories`)
-- **Workflow detection**: after a turn with 2+ successful meaningful action calls, emits a `workflow_suggestion` event prompting the model/user to save the sequence as a `workflow` memory; background reads, recall, and searches are excluded
+- **Workflow detection**: after a turn with 2+ successful meaningful action calls, emits a `workflow_suggestion` event prompting the model/user to save the sequence as a `workflow` memory; background reads, recall, and searches are excluded from the trigger. In the terminal, `/save-workflow <name>` saves every step of that turn (file names, not full paths) plus the user's request as a `workflow` memory directly, with no model involved (`save_workflow` WS message for the server-connected terminal)
 - **Workflow replay**: before each turn, the best-matching saved `workflow` memory (one row, `APERIO_RECALL_MIN_SCORE`, off with `APERIO_AUTO_RECALL=off`) goes into the user turn as a suggested plan, never the system prompt, so the prompt cache stays valid. Planning turns on for that turn only, even with `APERIO_AGENT_PLANNING` off. If the model adopts it, `plan_created` carries `workflowId`, a `workflow_replay` event fires (the terminal prints `⚡ replaying workflow: <title>`), and drift is tracked as usual (`lib/agent/workflow-replay.js`)
 - **Scope preferences**: preferences tagged `scope:<term>` (e.g. `scope:auth`) inject a system-prompt hint and safely scope `grep_files` from either the original user query or the eventual search pattern
 
