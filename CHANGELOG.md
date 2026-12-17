@@ -9,6 +9,25 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.76.0] — 2026-12-17
+
+### Added
+- stop and retry a background job when a chat turn starts
+- hold background jobs while a chat turn runs
+- background slot and session-independent system prompt
+- ignore a duplicate approval instead of stopping the running turn
+- no second copy of searched tools, cache-safe thinking retries
+- keep the system prompt fixed for the whole session
+- keep the prompt cache when tools load mid-session
+- continue the agent after a confirmed action
+- /save-workflow saves the last task's steps; fix replay plan handling, spinner, and help layout
+- /save-workflow saves the last task's steps; fix replay plan handling and the vanishing spinner
+- one input line starts one turn; prompt waits for the real turn end
+- replay saved workflow memories as plans
+
+---
+
 ### Added
 - llama.cpp: loading a tool mid-session no longer makes the model read the whole prompt again. Aperio patches the model's chat template at start-up (Qwen4, Qwen3.5/Ornith, Gemma 4) so loaded tools appear inside the chat, not at the top. Measured on Qwen4: a tool load went from a 69 s full re-read to 8.7 s
 - llama.cpp: the system prompt stays the same for the whole session; matched skills, the plan request and image hints now ride on the turn's user message. The warm-up sends the same system prompt, tools and thinking setting as the first turn, so the first turn reads only its own message
