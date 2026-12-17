@@ -386,8 +386,18 @@ describe("startSpinner / stopSpinner", () => {
     cap = captureStdout();
     stopSpinner();
     cap.restore();
-    // stopSpinner writes spaces to clear the line
-    assert.ok(cap.output.includes(" ".repeat(50)));
+    assert.ok(cap.output.includes("\r\x1b[2K"), "the whole line is erased");
+  });
+
+  test("every spinner redraw erases the line first, so a shorter label leaves no letters behind", () => {
+    const cap = captureStdout();
+    startSpinner("this may take a moment");
+    startSpinner("writing");
+    stopSpinner();
+    cap.restore();
+    const draws = cap.output.split("\r").filter(s => s.includes("writing"));
+    assert.ok(draws.length > 0);
+    assert.ok(draws.every(d => d.startsWith("\x1b[2K")));
   });
 
   test("stopSpinner resets tracked status so the next redraw shows 'ready'", () => {

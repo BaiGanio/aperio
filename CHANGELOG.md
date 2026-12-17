@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - terminal: `/approve` of a pending write failed with "required param path is missing"; it now approves through the saved interrupt, the same way the server does
 - terminal: the "thinking" indicator stays on screen until the answer is printed, also while the model thinks or writes
 - replay: a plan written over many lines is hidden from the chat, and its first step is no longer run as a real tool call (the 4th line was never written)
+- terminal: the spinner no longer leaves old letters behind when its label gets shorter; `/help` columns fit `/save-workflow <name>`; `/help save-workflow` has its own page; `/help <unknown>` no longer says "unknown command: /help"
 - terminal: `/save-workflow <name>` saves the steps of the last multi-step task as a workflow memory, without asking the model; the hint after such a task now says how
 - replay: no false "drift" when the model sends its plan and first step together; plan events and planning logs no longer print into the terminal chat; no "save as workflow?" hint right after a saved workflow was used
 - terminal: the per-call `[tokens]` and `[tools]` log lines no longer print into the chat (debug level now)
