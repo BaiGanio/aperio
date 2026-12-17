@@ -339,6 +339,7 @@ body::before {
     animation:mascot-bob 6s ease-in-out infinite;
 }
 .hero-stage { position:relative;width:max-content;margin:0 auto; }
+.hero-stage .hero-mascot { cursor:pointer; }
 .hero-recall { position:absolute;right:calc(100% + 4px);top:8%;width:300px;text-align:right; }
 .hero-recall q { display:block;font-family:var(--font-ui);font-size:21px;line-height:1.4;color:var(--text);min-height:2.8em; }
 .hero-recall q:empty::before,.hero-recall q:empty:not(.typing)::after { content:none; }

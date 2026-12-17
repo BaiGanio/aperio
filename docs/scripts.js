@@ -180,32 +180,54 @@ document.querySelectorAll('.flip-card').forEach(card => {
 })();
 
 (() => {
-  const items = document.querySelectorAll(".hero-recall [data-quote]");
+  const items = [...document.querySelectorAll(".hero-recall [data-quote]")];
   if (!items.length) return;
-  const pick = items[Math.floor(Math.random() * items.length)];
-  const quote = pick.querySelector("q");
-  const by = pick.querySelector("cite");
-  const key = quote.dataset.i18n;
-  delete quote.dataset.i18n;
-  quote.textContent = "";
-  pick.hidden = false;
-  const finish = () => {
-    quote.dataset.i18n = key;
-    quote.textContent = t(key);
-    quote.classList.remove("typing");
-    by.classList.add("on");
-  };
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
-  setTimeout(() => {
+  const mascot = document.querySelector(".hero-stage .hero-mascot");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const parts = items.map((item) => {
+    const quote = item.querySelector("q");
+    const key = quote.dataset.i18n;
+    delete quote.dataset.i18n;
+    return { item, quote, by: item.querySelector("cite"), key };
+  });
+  let current = -1;
+  let timer = 0;
+  const show = (index) => {
+    clearTimeout(timer);
+    clearInterval(timer);
+    parts.forEach(({ item, quote, by }) => {
+      item.hidden = true;
+      delete quote.dataset.i18n;
+      quote.classList.remove("typing");
+      by.classList.remove("on");
+    });
+    current = index;
+    const { item, quote, by, key } = parts[index];
+    quote.textContent = "";
+    item.hidden = false;
+    const finish = () => {
+      quote.dataset.i18n = key;
+      quote.textContent = t(key);
+      quote.classList.remove("typing");
+      by.classList.add("on");
+    };
+    if (still) return finish();
     const text = t(key);
     let i = 0;
     quote.classList.add("typing");
-    const timer = setInterval(() => {
+    timer = setInterval(() => {
       quote.textContent = text.slice(0, ++i);
       if (i >= text.length) {
         clearInterval(timer);
-        setTimeout(finish, 600);
+        timer = setTimeout(finish, 600);
       }
     }, 45);
-  }, 900);
+  };
+  const next = () => {
+    let index = Math.floor(Math.random() * parts.length);
+    if (parts.length > 1 && index === current) index = (index + 1) % parts.length;
+    show(index);
+  };
+  timer = setTimeout(next, still ? 0 : 900);
+  if (mascot) mascot.addEventListener("click", next);
 })();

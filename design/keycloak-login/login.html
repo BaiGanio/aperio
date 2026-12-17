@@ -95,7 +95,11 @@ button.go:hover{background:#6c70ff}button.go:active{transform:translateY(1px)}
 <footer class="bottom"><span>Secured by BaiGanio Account</span><span>auth.baiganio.io</span></footer>
 <script>
 const u=document.getElementById('u');u.onfocus=()=>document.body.classList.add('attend');u.onblur=()=>document.body.classList.remove('attend');
-const quotes=[["All inquiry and all learning is but recollection.","Plato, Meno 81d"],["This invention will produce forgetfulness in the minds of those who learn to use it.","Plato, Phaedrus 275a"],["Memory is the treasury and guardian of all things.","Cicero, De Oratore I.18"],["Great is this power of memory, exceedingly great, O my God.","Augustine, Confessions X.8"],["Memory, the mother of the Muses.","Plato, Theaetetus 191d"]],[text,by]=quotes[Math.floor(Math.random()*quotes.length)],bot=document.getElementById('bot'),rq=document.getElementById('rq'),rc=document.getElementById('rc');rc.textContent=by;
-if(matchMedia('(prefers-reduced-motion:reduce)').matches){rq.textContent=text;rc.classList.add('on')}
-else setTimeout(()=>{bot.classList.add('live');rq.classList.add('typing');let i=0;const t=setInterval(()=>{rq.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(t);setTimeout(()=>{bot.classList.remove('live');rq.classList.remove('typing');rc.classList.add('on')},600)}},45)},600);
+const quotes=[["All inquiry and all learning is but recollection.","Plato, Meno 81d"],["This invention will produce forgetfulness in the minds of those who learn to use it.","Plato, Phaedrus 275a"],["Memory is the treasury and guardian of all things.","Cicero, De Oratore I.18"],["Great is this power of memory, exceedingly great, O my God.","Augustine, Confessions X.8"],["Memory, the mother of the Muses.","Plato, Theaetetus 191d"]],bot=document.getElementById('bot'),me=bot.querySelector('.me'),rq=document.getElementById('rq'),rc=document.getElementById('rc'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let current=-1,timer=0;
+function show(n){clearTimeout(timer);clearInterval(timer);current=n;const[text,by]=quotes[n];rc.classList.remove('on');rc.textContent=by;rq.textContent='';
+if(still){rq.textContent=text;rc.classList.add('on');return}
+bot.classList.add('live');rq.classList.add('typing');let i=0;timer=setInterval(()=>{rq.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(timer);timer=setTimeout(()=>{bot.classList.remove('live');rq.classList.remove('typing');rc.classList.add('on')},600)}},45)}
+function next(){let n=Math.floor(Math.random()*quotes.length);if(quotes.length>1&&n===current)n=(n+1)%quotes.length;show(n)}
+timer=setTimeout(next,still?0:600);me.style.cursor='pointer';me.addEventListener('click',next);
 </script></body></html>
