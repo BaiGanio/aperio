@@ -11,6 +11,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 
 
+
+## [0.78.0] — 2026-12-17
+
+### Added
+- stream answers word by word, like the web UI
+
+---
+
 ## [0.77.0] — 2026-12-17
 
 ### Added
