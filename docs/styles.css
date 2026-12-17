@@ -431,9 +431,8 @@ h2.section-heading {
 }
 
 .copy-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  float: right;
+  margin: -6px -8px 6px 12px;
   font-size: 11px;
   padding: 2px 8px;
   cursor: pointer;
@@ -599,7 +598,7 @@ h2.section-heading {
     font-family:var(--font-ui);font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;
     color:var(--muted);display:inline-flex;align-items:center;gap:6px;transition:color 0.2s;
 }
-.flip-card:hover .flip-hint{color:var(--purple);}
+.flip-card:hover .flip-hint,a.flip-hint:hover{color:var(--purple);}
 .flip-hint i{transition:transform 0.3s;}
 .flip-card:hover .flip-hint i{transform:rotate(180deg);}
 
