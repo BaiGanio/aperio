@@ -1,6 +1,8 @@
 # llama.cpp stable tool catalog — tests
 
 Plan: `trash/plans/llamacpp-stable-tool-catalog/llamacpp-stable-tool-catalog.md`.
+
+> **Replaced 2026-12-17 by plan A (late tools in the chat template), not built.** The stub catalog below was dropped. What shipped: `ed39375d`, `dc689658`, `cf21b3fa`. Spike: `spike-a.md`. Live check: `results.md`. Design: `id/reference/architecture.md` → "llama.cpp prompt cache".
 Run red first: every G1–G6 test is written before the code and must fail on master.
 
 ## 1. Coverage map

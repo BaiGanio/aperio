@@ -1503,6 +1503,12 @@ describe("runLlamaCppLoop — late tools layout", () => {
     assert.deepEqual(bodies[1].tools.map(t => t.function.name), ["recall", "read_file", "db_query"]);
   });
 
+  test("chat requests always use the chat slot", async () => {
+    const bodies = captureLlamaCppBody();
+    await runLlamaCppLoop([{ role: "user", content: "hi" }], { send: makeEmittersend() }, {}, undefined, () => {}, baseCtx("gemma4:e4b"));
+    assert.equal(bodies[0].id_slot, 0);
+  });
+
   test("a toolless model sends no layout", async () => {
     const bodies = captureLlamaCppBody();
     const prepareModelContext = async ({ messages }) => ({

@@ -202,12 +202,12 @@ describe("buildModelsPreset", () => {
 
   test("emits a [*] global section with jinja enabled", async () => {
     const ini = await buildModelsPreset({}, {});
-    assert.match(ini, /^\[\*\]\njinja = true\nparallel = 1/);
+    assert.match(ini, /^\[\*\]\njinja = true\nparallel = 2\nkv-unified = true/);
   });
 
   test("LLAMACPP_THREADS writes a global threads line; unset or invalid leaves llama.cpp's own pick", async () => {
     const ini = await buildModelsPreset({ LLAMACPP_THREADS: "3" }, {});
-    assert.match(ini, /^\[\*\]\njinja = true\nparallel = 1\nthreads = 3\n/);
+    assert.match(ini, /^\[\*\]\njinja = true\nparallel = 2\nkv-unified = true\nthreads = 3\n/);
     assert.equal(ini.match(/^threads = /gm)?.length, 1, "global only, not repeated per model");
     for (const bad of [undefined, "", "0", "-2", "2.5", "abc", "3 cores"]) {
       const out = await buildModelsPreset(bad === undefined ? {} : { LLAMACPP_THREADS: bad }, {});
@@ -398,7 +398,7 @@ describe("buildModelsPreset — perf profiles", () => {
 
   test("fast-low-vram: emits models-max=1 and flash-attn in the global section", async () => {
     const ini = await buildModelsPreset({ APERIO_LOCAL_PERF_PROFILE: "fast-low-vram" }, { totalRamGB: 64 });
-    assert.match(ini, /^\[\*\]\njinja = true\nparallel = 1\nmodels-max = 1\nflash-attn = true\n/);
+    assert.match(ini, /^\[\*\]\njinja = true\nparallel = 2\nkv-unified = true\nmodels-max = 1\nflash-attn = true\n/);
   });
 
   test("fast-low-vram: emits quantized KV cache flags on every model section", async () => {

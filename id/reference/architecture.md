@@ -234,11 +234,16 @@ of the prompt stays the same for the whole session:
   note inside the chat. A tool whose full schema is still in a kept `tool_search`
   result gets no note. An unknown template is not patched and keeps the old order.
 - **System prompt.** Only the fixed parts go there: base prompt, deferred-tool
-  list, skill list, memory pointers, provider tag and the session's workspace
-  note. Turn parts (matched skills, the plan request, image hints) go into the
-  turn's user message (`appendTurnContext` in `lib/agent/user-turn.js`), once.
+  list, skill list, memory pointers and provider tag. It is the same for every
+  session. The session's workspace note and the turn parts (matched skills, the
+  plan request, image hints) go into the user message (`appendTurnContext` in
+  `lib/agent/user-turn.js`), once per kept history.
 - **Warm-up.** `warmCache` sends the same system prompt, base tools and thinking
   setting as the first real request, so the first turn reads only its own message.
+- **Slots.** llama-server runs 2 slots sharing one KV pool (`parallel = 2`,
+  `kv-unified = true`). Chat requests use slot 0; background `complete()` calls
+  (memory insights, extraction, agent jobs, wiki refresh) use slot 1, so they
+  never push the chat out of the cache.
 - **Retries.** A retry that must stop the model thinking sends
   `thinking_budget_tokens: 0`, not `enable_thinking: false`: the template flag
   changes the first line of the prompt on Qwen4 and Gemma 4, the budget does not.

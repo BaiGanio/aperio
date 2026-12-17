@@ -1,7 +1,30 @@
 import { describe, test, mock } from "node:test";
 import assert from "node:assert/strict";
 
-import { completeWithCodex } from "../../../lib/helpers/completion.js";
+import { complete, completeWithCodex } from "../../../lib/helpers/completion.js";
+import { backgroundSlotFields, LLAMACPP_BACKGROUND_SLOT, LLAMACPP_CHAT_SLOT } from "../../../lib/helpers/llamacpp/constants.js";
+
+describe("background completions on llama.cpp", () => {
+  test("go to the background slot, never the chat slot", () => {
+    assert.notEqual(LLAMACPP_BACKGROUND_SLOT, LLAMACPP_CHAT_SLOT);
+    assert.deepEqual(backgroundSlotFields("llamacpp"), { id_slot: LLAMACPP_BACKGROUND_SLOT });
+    assert.deepEqual(backgroundSlotFields("deepseek"), {});
+  });
+
+  test("complete() sends id_slot to llama.cpp", async (t) => {
+    const saved = { AI_PROVIDER: process.env.AI_PROVIDER, LLAMACPP_MODEL: process.env.LLAMACPP_MODEL };
+    t.after(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
+    process.env.AI_PROVIDER = "llamacpp";
+    process.env.LLAMACPP_MODEL = "test/model-GGUF:Q4_K_M";
+    let body = null;
+    t.mock.method(globalThis, "fetch", async (_url, opts) => {
+      body = JSON.parse(opts.body);
+      return { ok: true, json: async () => ({ choices: [{ message: { content: "[]" } }] }) };
+    });
+    assert.equal(await complete([{ role: "user", content: "x" }]), "[]");
+    assert.equal(body.id_slot, LLAMACPP_BACKGROUND_SLOT);
+  });
+});
 
 describe("completeWithCodex", () => {
   test("runs an ephemeral read-only completion and returns the final message", async () => {

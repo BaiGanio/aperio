@@ -1297,7 +1297,7 @@ describe("Agent Integration with Emitter", () => {
 
       const agent = await createAgent({ root: FAKE_ROOT, version: "1.0.0", providerConfig: { name: "llamacpp", model: "qwen2.5:3b" } });
       const extraSystem = "WORKSPACE: /scratch/session-1";
-      await agent.warmCache("en", () => null, () => {}, { force: true, extraSystem });
+      await agent.warmCache("en", () => null, () => {}, { force: true });
       const messages = [{ role: "user", content: "hello" }];
       await agent.runAgentLoop(messages, { send: t.mock.fn() }, { extraSystem });
       messages.push({ role: "user", content: "and now?" });
@@ -1307,9 +1307,12 @@ describe("Agent Integration with Emitter", () => {
       assert.ok(turns.length >= 2);
       for (const body of turns) {
         assert.equal(body.messages[0].content, warm.messages[0].content, "the system prompt never changes");
-        assert.match(body.messages[0].content, /WORKSPACE: \/scratch\/session-1/);
+        assert.doesNotMatch(body.messages[0].content, /WORKSPACE/, "the session's workspace note stays out of the system prompt");
         assert.deepEqual(body.chat_template_kwargs.aperio_tools.base, warm.chat_template_kwargs.aperio_tools.base, "the base tool list never changes");
       }
+      const userTexts = turns.at(-1).messages.filter(m => m.role === "user").map(m => typeof m.content === "string" ? m.content : m.content.map(p => p.text ?? "").join(""));
+      assert.match(userTexts[0], /^WORKSPACE: \/scratch\/session-1/, "the first user message carries the workspace note");
+      assert.equal(userTexts.filter(text => text.includes("WORKSPACE")).length, 1, "the note is sent once, not on every turn");
     });
   });
 
