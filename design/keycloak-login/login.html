@@ -38,6 +38,7 @@ body.attend .eye{opacity:.75}
 @keyframes wave{0%{opacity:0}30%{opacity:.9}100%{opacity:0}}
 .recall{position:absolute;z-index:2;right:calc(33% + 62px);top:calc(5% - 64px);width:290px;text-align:right}
 .recall q{display:block;font-family:Electrolize,sans-serif;font-size:21px;line-height:1.4;color:var(--cream);quotes:"“" "”";min-height:2.8em}
+.recall q:empty::before,.recall q:empty:not(.typing)::after{content:none}
 .recall q.typing::after{content:"";display:inline-block;width:2px;height:1em;margin-left:3px;vertical-align:-2px;background:var(--signal);animation:blink 1s steps(1) infinite}
 .recall cite{display:block;margin-top:8px;font-style:normal;font-size:13px;color:var(--muted);opacity:0;transition:opacity .6s}
 .recall cite.on{opacity:1}

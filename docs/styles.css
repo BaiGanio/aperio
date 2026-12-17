@@ -341,6 +341,7 @@ body::before {
 .hero-stage { position:relative;width:max-content;margin:0 auto; }
 .hero-recall { position:absolute;right:calc(100% + 4px);top:8%;width:300px;text-align:right; }
 .hero-recall q { display:block;font-family:var(--font-ui);font-size:21px;line-height:1.4;color:var(--text);min-height:2.8em; }
+.hero-recall q:empty::before,.hero-recall q:empty:not(.typing)::after { content:none; }
 .hero-recall q.typing::after { content:"";display:inline-block;width:2px;height:1em;margin-left:3px;vertical-align:-2px;background:var(--purple);animation:recall-blink 1s steps(1) infinite; }
 .hero-recall cite { display:block;margin-top:8px;font-style:normal;font-family:var(--font-sans);font-size:13px;color:var(--muted);opacity:0;transition:opacity .6s; }
 .hero-recall cite.on { opacity:1; }
