@@ -1703,7 +1703,7 @@
     </div>
 
     <!-- ── Three install methods · overview ── -->
-    <div class="steps-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:44px">
+    <div class="steps-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:44px">
       <div class="step-card reveal">
         <div class="step-title"><i class="bi bi-mouse me-1"></i> <span data-i18n="setup_method_lite">1 · Aperio-lite</span></div>
         <div class="code-block" style="font-family:var(--font-sans);font-size:12.5px;line-height:1.9">
@@ -1716,7 +1716,7 @@
         <div class="code-block" style="position:relative">
           <button class="copy-btn" data-target=".s" data-i18n="copy">Copy</button>
           <div class="c" data-i18n="setup_comment_clone_release"># clones the release branch → starts Aperio</div>
-          <div class="s">curl -fsSL https://raw.githubusercontent.com/BaiGanio/aperio/release/.github/lite/install.sh | bash</div>
+          <div class="s" style="overflow-wrap:anywhere">curl -fsSL https://raw.githubusercontent.com/BaiGanio/aperio/release/.github/lite/install.sh | bash</div>
           <div>&nbsp;</div>
           <div class="c" data-i18n="setup_comment_rerun"># re-run anytime to update in place —</div>
           <div class="c" data-i18n="setup_comment_preserved"># your memory database is preserved</div>
