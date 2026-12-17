@@ -178,3 +178,31 @@ document.querySelectorAll('.flip-card').forEach(card => {
   modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
   document.getElementById("wallpaperModalClose").addEventListener("click", () => modal.close());
 })();
+
+(() => {
+  const items = document.querySelectorAll(".hero-recall [data-quote]");
+  if (!items.length) return;
+  const pick = items[Math.floor(Math.random() * items.length)];
+  const quote = pick.querySelector("q");
+  const by = pick.querySelector("cite");
+  pick.hidden = false;
+  const finish = () => {
+    quote.textContent = t(quote.dataset.i18n);
+    quote.classList.remove("typing");
+    by.classList.add("on");
+  };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
+  quote.textContent = "";
+  setTimeout(() => {
+    const text = t(quote.dataset.i18n);
+    let i = 0;
+    quote.classList.add("typing");
+    const timer = setInterval(() => {
+      quote.textContent = text.slice(0, ++i);
+      if (i >= text.length) {
+        clearInterval(timer);
+        setTimeout(finish, 600);
+      }
+    }, 45);
+  }, 900);
+})();

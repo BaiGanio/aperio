@@ -73,7 +73,7 @@ button.go:hover{background:#6c70ff}button.go:active{transform:translateY(1px)}
 <div class="stage"><main class="sky"><div class="scene">
   <div class="bot" id="bot">
     <svg class="signal" viewBox="0 0 46 46"><path d="M8 14a10 10 0 0 1 0 14"/><path d="M16 8a18 18 0 0 1 0 26"/><path d="M24 2a26 26 0 0 1 0 38"/></svg>
-    <div class="recall"><q id="rq"></q><cite id="rc">Plato, Meno 81d</cite></div>
+    <div class="recall"><q id="rq"></q><cite id="rc"></cite></div>
     <img class="me" src="../../docs/assets/mascot/robot-aurora-512.png" alt="Aperio's robot">
     <i class="eye l"></i><i class="eye r"></i>
     <img class="mirror" src="../../docs/assets/mascot/robot-aurora-512.png" alt="">
@@ -94,7 +94,7 @@ button.go:hover{background:#6c70ff}button.go:active{transform:translateY(1px)}
 <footer class="bottom"><span>Secured by BaiGanio Account</span><span>auth.baiganio.io</span></footer>
 <script>
 const u=document.getElementById('u');u.onfocus=()=>document.body.classList.add('attend');u.onblur=()=>document.body.classList.remove('attend');
-const text='All inquiry and all learning is but recollection.',bot=document.getElementById('bot'),rq=document.getElementById('rq'),rc=document.getElementById('rc');
+const quotes=[["All inquiry and all learning is but recollection.","Plato, Meno 81d"],["This invention will produce forgetfulness in the minds of those who learn to use it.","Plato, Phaedrus 275a"],["Memory is the treasury and guardian of all things.","Cicero, De Oratore I.18"],["Great is this power of memory, exceedingly great, O my God.","Augustine, Confessions X.8"],["Memory, the mother of the Muses.","Plato, Theaetetus 191d"]],[text,by]=quotes[Math.floor(Math.random()*quotes.length)],bot=document.getElementById('bot'),rq=document.getElementById('rq'),rc=document.getElementById('rc');rc.textContent=by;
 if(matchMedia('(prefers-reduced-motion:reduce)').matches){rq.textContent=text;rc.classList.add('on')}
 else setTimeout(()=>{bot.classList.add('live');rq.classList.add('typing');let i=0;const t=setInterval(()=>{rq.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(t);setTimeout(()=>{bot.classList.remove('live');rq.classList.remove('typing');rc.classList.add('on')},600)}},45)},600);
 </script></body></html>
