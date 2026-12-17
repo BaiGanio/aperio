@@ -1971,27 +1971,52 @@
 
 <!-- ── Footer ─────────────────────────────────────────────────── -->
 <footer>
-  <!-- Wallpapers: labelled by resolution only, so the strip needs no translation. -->
+  <div class="wallpaper-note" data-i18n="wallpaper_note">Free goodies · wallpapers, avatar, sticker · click to preview, yours to keep</div>
   <div class="wallpaper-strip">
     <a href="assets/mascot/wallpaper-1920x1080.jpg" download>
       <img src="assets/mascot/wallpaper-1920x1080-thumb.webp" alt="" aria-hidden="true" loading="lazy" />
-      <span>1920 × 1080</span>
+      <b class="wallpaper-kind"><span data-i18n="wallpaper_desktop">Desktop</span> · HD</b>
+      <span class="wallpaper-size">1920 × 1080</span>
     </a>
     <a href="assets/mascot/wallpaper-2560x1440.jpg" download>
       <img src="assets/mascot/wallpaper-2560x1440-thumb.webp" alt="" aria-hidden="true" loading="lazy" />
-      <span>2560 × 1440</span>
+      <b class="wallpaper-kind"><span data-i18n="wallpaper_desktop">Desktop</span> · 2K</b>
+      <span class="wallpaper-size">2560 × 1440</span>
     </a>
     <a href="assets/mascot/wallpaper-3840x2160.jpg" download>
       <img src="assets/mascot/wallpaper-3840x2160-thumb.webp" alt="" aria-hidden="true" loading="lazy" />
-      <span>3840 × 2160</span>
+      <b class="wallpaper-kind"><span data-i18n="wallpaper_desktop">Desktop</span> · 4K</b>
+      <span class="wallpaper-size">3840 × 2160</span>
     </a>
     <a class="is-phone" href="assets/mascot/wallpaper-phone-1170x2532.jpg" download>
       <img src="assets/mascot/wallpaper-phone-1170x2532-thumb.webp" alt="" aria-hidden="true" loading="lazy" />
-      <span>1170 × 2532</span>
+      <b class="wallpaper-kind"><span data-i18n="wallpaper_phone">Phone</span></b>
+      <span class="wallpaper-size">1170 × 2532</span>
+    </a>
+    <a class="is-cutout" href="assets/mascot/robot-aurora-head.png" download>
+      <img src="assets/mascot/avatar-head-thumb.webp" alt="" aria-hidden="true" loading="lazy" />
+      <b class="wallpaper-kind"><span data-i18n="wallpaper_avatar">Avatar</span></b>
+      <span class="wallpaper-size">750 × 750</span>
+    </a>
+    <a class="is-cutout" href="assets/mascot/robot-aurora-1024.png" download>
+      <img src="assets/mascot/body-256.webp" alt="" aria-hidden="true" loading="lazy" />
+      <b class="wallpaper-kind"><span data-i18n="wallpaper_sticker">Sticker</span></b>
+      <span class="wallpaper-size">838 × 1047</span>
     </a>
   </div>
   <div class="footer-warning" data-i18n="footer_warning">⚠️ Warning: Excessive use of AI agents may cause your brain to atrophy, leading to irreversible stupidity. Use responsibly.</div>
 </footer>
+
+<dialog class="wallpaper-modal" id="wallpaperModal">
+  <div class="wallpaper-modal-head">
+    <span id="wallpaperModalTitle"></span>
+    <button class="langmap-close" id="wallpaperModalClose" title="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <img src="" alt="" />
+  <div class="wallpaper-modal-foot">
+    <a class="btn-primary-aurora" id="wallpaperModalDownload" href="" download><i class="bi bi-download"></i> <span data-i18n="wallpaper_download">Download</span></a>
+  </div>
+</dialog>
 
 <!-- Language map overlay: world map framed on Europe; countries whose language
      the page speaks glow, planned ones render dashed. Logic in lang-map.js;

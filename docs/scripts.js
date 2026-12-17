@@ -153,3 +153,28 @@ document.querySelectorAll('.flip-card').forEach(card => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
   });
 });
+
+(() => {
+  const modal = document.getElementById("wallpaperModal");
+  if (!modal) return;
+  const img = modal.querySelector("img");
+  const title = document.getElementById("wallpaperModalTitle");
+  const download = document.getElementById("wallpaperModalDownload");
+  let wanted = "";
+  document.querySelectorAll(".wallpaper-strip a").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      wanted = link.href;
+      img.src = link.querySelector("img").src;
+      title.textContent = link.querySelector(".wallpaper-kind").textContent + "  ·  " + link.querySelector(".wallpaper-size").textContent;
+      download.href = link.href;
+      modal.classList.toggle("is-cutout", link.classList.contains("is-cutout"));
+      const full = new Image();
+      full.onload = () => { if (wanted === full.src) img.src = full.src; };
+      full.src = link.href;
+      modal.showModal();
+    });
+  });
+  modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
+  document.getElementById("wallpaperModalClose").addEventListener("click", () => modal.close());
+})();
