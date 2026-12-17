@@ -761,6 +761,37 @@ describe("message type: confirm_action", () => {
     assert.strictEqual(sentOf(ws, "turn_complete").at(-1).status, "completed");
   });
 
+  test("a duplicate approval does not interrupt the running continuation turn", async (t) => {
+    const ws = makeWs(t);
+    let calls = 0;
+    const callTool = t.mock.fn(async () => {
+      calls += 1;
+      if (calls > 1) throw new Error("token already used");
+      return "Wrote 1 row.";
+    });
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    let signal;
+    const runAgentLoop = t.mock.fn(async (_msgs, _emitter, _opts, _getAbort, setAbort) => {
+      const controller = new AbortController();
+      setAbort(controller);
+      signal = controller.signal;
+      await held;
+      return "";
+    });
+    makeHandler({ callTool, runAgentLoop })(ws);
+
+    const first = ws.emit({ type: "confirm_action", token: "db_918ap8", tool: "db_execute" });
+    while (runAgentLoop.mock.calls.length === 0) await new Promise(resolve => setImmediate(resolve));
+    await ws.emit({ type: "confirm_action", token: "db_918ap8", tool: "db_execute" });
+
+    assert.strictEqual(signal.aborted, false, "the duplicate must not abort the running turn");
+    release();
+    await first;
+    assert.strictEqual(runAgentLoop.mock.calls.length, 1);
+    assert.deepStrictEqual(sentOf(ws, "turn_complete").map(m => m.status), ["completed"]);
+  });
+
   test("an invalid confirmation does not continue the agent", async (t) => {
     const ws = makeWs(t);
     const runAgentLoop = t.mock.fn(async () => "");

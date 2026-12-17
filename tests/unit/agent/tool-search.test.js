@@ -76,6 +76,16 @@ describe("formatToolSearchResult", () => {
     assert.match(text, /Not available in this turn .*: db_schema\./);
   });
 
+  test("with schemaOf, a ready tool carries its full description and parameter schema", () => {
+    const schema = { type: "object", properties: { sql: { type: "string" } }, required: ["sql"] };
+    const text = formatToolSearchResult({
+      query: "db_query", matched: ["db_query"], offered: new Set(["db_query"]), describe: () => "Run a read-only SQL query. Returns rows.", groupNames: [],
+      schemaOf: () => schema,
+    });
+    assert.match(text, /- db_query: Run a read-only SQL query\. Returns rows\.\n  parameters: /);
+    assert.deepEqual(JSON.parse(text.split("parameters: ")[1]), schema);
+  });
+
   test("no match lists the groups to try", () => {
     const text = formatToolSearchResult({ query: "zzz", matched: [], offered: new Set(), describe: describe_, groupNames: ["web", "github"] });
     assert.match(text, /No tool matches "zzz"\. Try a group name: web, github\./);

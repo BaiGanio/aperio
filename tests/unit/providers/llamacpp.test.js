@@ -1097,7 +1097,7 @@ describe("warmLlamaCppCache", () => {
 
   const provider = () => baseCtx("qwen2.5-coder:7b").provider;
 
-  test("sends a minimal request: max_tokens 1, no tools, thinking suppressed, carrying the given system prompt", async () => {
+  test("without a tool layout: max_tokens 1, no tools, thinking as configured, carrying the given system prompt", async () => {
     let capturedBody = null;
     mock.method(globalThis, "fetch", async (url, opts) => {
       capturedBody = JSON.parse(opts.body);
@@ -1107,10 +1107,24 @@ describe("warmLlamaCppCache", () => {
     await warmLlamaCppCache(provider(), "SYSTEM PROMPT TEXT", () => null, () => {});
 
     assert.equal(capturedBody.max_tokens, 1);
-    assert.equal(capturedBody.chat_template_kwargs.enable_thinking, false);
-    assert.equal(capturedBody.tools, undefined, "warm-up must not offer tools");
+    assert.equal(capturedBody.chat_template_kwargs, undefined, "thinking is not forced off: the first real request keeps it on");
+    assert.equal(capturedBody.tools, undefined);
     assert.equal(capturedBody.messages[0].role, "system");
     assert.equal(capturedBody.messages[0].content, "SYSTEM PROMPT TEXT");
+  });
+
+  test("with a tool layout: sends the base tools and the same aperio_tools a first real request sends", async () => {
+    let capturedBody = null;
+    mock.method(globalThis, "fetch", async (url, opts) => {
+      capturedBody = JSON.parse(opts.body);
+      return { ok: true, status: 200, text: async () => "" };
+    });
+    const base = [{ type: "function", function: { name: "recall", description: "Search memories.", parameters: { type: "object", properties: {} } } }];
+
+    await warmLlamaCppCache(provider(), "sys", () => null, () => {}, { base, late: [] });
+
+    assert.deepEqual(capturedBody.tools, base);
+    assert.deepEqual(capturedBody.chat_template_kwargs, { aperio_tools: { base, late: [] } });
   });
 
   test("registers its controller via setAbort", async () => {
@@ -1454,6 +1468,48 @@ describe("runLlamaCppLoop — pinned request body (#644)", () => {
       t.assert.snapshot(bodies[0].messages);
     });
   }
+});
+
+describe("runLlamaCppLoop — late tools layout", () => {
+  afterEach(() => { reset(); mock.restoreAll(); });
+
+  const decl = name => ({ type: "function", function: { name, description: `${name} tool.`, parameters: { type: "object", properties: {} } } });
+  const hostTool = name => ({ name, description: `${name} tool.`, inputSchema: { type: "object", properties: {} } });
+
+  test("base tools stay fixed and a keyword-loaded tool stays before its own user message across turns", async () => {
+    const bodies = captureLlamaCppBody();
+    let selected = ["recall", "read_file"];
+    const prepareModelContext = async ({ messages }) => ({
+      messages: [...messages],
+      systemPrompt: "You are a helpful assistant.",
+      tools: selected.map(hostTool),
+      toolLayout: { baseNames: ["recall"], declOf: decl },
+    });
+    const messages = [{ role: "user", content: "read my notes" }];
+    const ctx = baseCtx("gemma4:e4b", { prepareModelContext });
+
+    await runLlamaCppLoop(messages, { send: makeEmittersend() }, {}, undefined, () => {}, ctx);
+    messages.push({ role: "user", content: "now query the db" });
+    selected = ["recall", "read_file", "db_query"];
+    await runLlamaCppLoop(messages, { send: makeEmittersend() }, {}, undefined, () => {}, ctx);
+
+    const [first, second] = bodies.map(body => body.chat_template_kwargs.aperio_tools);
+    assert.deepEqual(first.base, [decl("recall")]);
+    assert.deepEqual(second.base, first.base);
+    assert.deepEqual(first.late, [{ at: 1, tool: decl("read_file") }]);
+    assert.deepEqual(second.late, [{ at: 1, tool: decl("read_file") }, { at: 3, tool: decl("db_query") }]);
+    assert.deepEqual(bodies[1].tools.map(t => t.function.name), ["recall", "read_file", "db_query"]);
+  });
+
+  test("a toolless model sends no layout", async () => {
+    const bodies = captureLlamaCppBody();
+    const prepareModelContext = async ({ messages }) => ({
+      messages: [...messages], systemPrompt: "sys", tools: [], toolLayout: { baseNames: ["recall"], declOf: decl },
+    });
+    await runLlamaCppLoop([{ role: "user", content: "hi" }], { send: makeEmittersend() }, {}, undefined, () => {},
+      baseCtx("gemma4:e4b", { prepareModelContext, state: { noTools: true, thinks: false } }));
+    assert.equal(bodies[0].chat_template_kwargs, undefined);
+  });
 });
 
 describe("runLlamaCppLoop — failure events (#644)", () => {
