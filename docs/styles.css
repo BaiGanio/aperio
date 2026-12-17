@@ -745,8 +745,7 @@ td.col-aperio{background:rgba(124,58,237,0.04);}
 .code-block .c{color:var(--dim);} .code-block .s{color:var(--green);} .code-block .k{color:var(--indigo);} .code-block .v{color:var(--amber);}
 
 .setup-cta-box {
-    max-width: 85%;
-    margin: 40px auto 0;
+    margin: 40px 0 0;
     background: var(--bg-raised);
     border: 1px solid var(--border-hi);
     border-radius: 0;
