@@ -36,7 +36,7 @@ import { PassThrough, Writable } from "node:stream";
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, "").replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
 
 let root, attachPath, prevPrefs, prevRealWrite;
-let runStandalone, stopSpinner;
+let runStandalone, stopSpinner, SYNTHETIC_USER;
 
 /** Everything printed, from either stream. */
 let captured = [];
@@ -50,6 +50,7 @@ let nextTurnEvents = [];
 let nextTurnScript = null;
 /** How many turns the fake agent has started. */
 let turnsStarted = 0;
+let lastLoopMessages = [];
 
 const output = () => plain(captured.join(""));
 
@@ -83,6 +84,7 @@ function makeFakeAgent() {
     },
     async runAgentLoop(messages, emitter) {
       turnsStarted++;
+      lastLoopMessages = [...messages];
       if (nextTurnScript) {
         const script = nextTurnScript;
         nextTurnScript = null;
@@ -135,6 +137,7 @@ before(async () => {
 
   ({ runStandalone } = await import("../../../lib/terminal/standalone.js"));
   ({ stopSpinner } = await import("../../../lib/utils/chat-utils.js"));
+  ({ SYNTHETIC_USER } = await import("../../../lib/agent/tool-profiles.js"));
 
   // ui.js / chat-utils.js still print to process.stdout. Capture that too, and
   // keep forwarding so the test runner's own reporter output survives.
@@ -291,11 +294,17 @@ describe("runStandalone confirmations", () => {
     assert.match(seen, /wr_abc123/);
   });
 
-  test("/approve runs the tool with the confirmation token — no model round-trip", async () => {
+  test("/approve runs the tool with the confirmation token, then the agent continues", async () => {
     toolCalls = [];
-    const seen = await type("/approve", /write_file/);
+    const before = turnsStarted;
+    const seen = await type("/approve", "FAKE-ANSWER");
     assert.deepEqual(toolCalls, [{ name: "write_file", args: { confirmation_token: "wr_abc123" } }]);
     assert.match(seen, /wrote 12 bytes/);
+    assert.equal(turnsStarted - before, 1, "one approval starts exactly one continuation turn");
+    const note = lastLoopMessages.at(-1);
+    assert.equal(note.role, "user");
+    assert.match(note.content, /approved the pending `write_file` action/);
+    assert.equal(note[SYNTHETIC_USER], true);
   });
 
   test("the approved action does not stay pending", async () => {
@@ -303,6 +312,7 @@ describe("runStandalone confirmations", () => {
   });
 
   test("/reject drops the proposal and runs nothing", async () => {
+    const turnsBefore = turnsStarted;
     nextTurnEvents = [{
       type: "action_confirm_pending",
       token: "del_xyz789",
@@ -316,6 +326,7 @@ describe("runStandalone confirmations", () => {
     const seen = await type("/reject", /rejected/);
     assert.match(seen, /delete_file did not run/);
     assert.deepEqual(toolCalls, [], "rejecting must not call the tool");
+    assert.equal(turnsStarted - turnsBefore, 1, "a rejection must not start a continuation turn");
     await type("/pending", "nothing is awaiting a decision");
   });
 
@@ -382,7 +393,7 @@ describe("runStandalone /save-workflow", () => {
       steps: ["write_file todo.md", "read_file todo.md", "write_file todo.md"],
       request: "Write todo.md with 3 lines, then add a 4th line.",
     }];
-    await type("Write todo.md with 3 lines, then add a 4th line.", "/save-workflow <name>");
+    await type("Write todo.md with 3 lines, then add a 4th line.", /\/save-workflow <name>[\s\S]*You:/);
     toolCalls = [];
     const before = turnsStarted;
     const seen = await type("/save-workflow add-notes", 'saved workflow "add-notes"');

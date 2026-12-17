@@ -141,6 +141,44 @@ test("Interrupt tests", async (t) => {
     assert.equal(badDecision.status, 404, "Unknown interrupt ID returns 404");
   });
 
+  await t.test("G2b: approving over the socket continues the agent in the same session", async () => {
+    const path = targetPath(`e2e-continue-${randomUUID().slice(0, 8)}.txt`);
+    const ws = new WebSocket(`ws://127.0.0.1:${fixture.port}`);
+    const frames = [];
+    ws.on("message", (raw) => frames.push(JSON.parse(raw.toString())));
+    t.after(() => ws.close());
+    const until = async (check, label, timeoutMs = 10_000) => {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        const hit = frames.find(check);
+        if (hit) return hit;
+        await new Promise(r => setTimeout(r, 20));
+      }
+      throw new Error(`Timeout waiting for ${label}; saw: ${frames.map(f => f.type).join(", ")}`);
+    };
+    await until(f => f.type === "session_created", "session_created");
+
+    ws.send(JSON.stringify({
+      type: "chat",
+      text: `__e2e_call_tool__:write_file:${JSON.stringify({ path, content: "continued", __tainted: true })}`,
+      turnId: "g2b-propose",
+    }));
+    await until(f => f.type === "turn_complete" && f.turnId === "g2b-propose", "the proposing turn");
+    const listRes = await request(fixture, "/api/interrupts?status=pending");
+    const interrupt = listRes.json.interrupts.find(i => i.arguments?.path === path);
+    assert.ok(interrupt, "the write is pending");
+
+    const from = frames.length;
+    ws.send(JSON.stringify({ type: "interrupt_decision", id: interrupt.id, decision: "approve" }));
+    await until(f => frames.indexOf(f) >= from && f.type === "turn_complete", "the continuation turn");
+
+    const after = frames.slice(from);
+    assert.equal(readFileSync(path, "utf8"), "continued", "the approved write ran");
+    const continued = after.find(f => f.type === "stream_end" && /approved the pending `write_file` action/.test(f.text ?? ""));
+    assert.ok(continued, `the agent ran a continuation turn: ${JSON.stringify(after.map(f => f.type))}`);
+    assert.equal(after.filter(f => f.type === "turn_complete").length, 1, "one decision ends in exactly one turn_complete");
+  });
+
   await t.test("G3: reject interrupt discards the write", async () => {
     const path = targetPath(`e2e-reject-${randomUUID().slice(0, 8)}.txt`);
     await callToolViaSentinel(fixture, "write_file", {

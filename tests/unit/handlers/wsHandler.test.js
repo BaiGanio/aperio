@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import os from "os";
 import { makeWsHandler } from "../../../lib/emitters/handlers/wsHandler.js";
 import logger from "../../../lib/helpers/logger.js";
+import { SYNTHETIC_USER } from "../../../lib/agent/tool-profiles.js";
 
 // Suppress llama-server session log creation during tests. beginSessionLog()
 // guards against this env var so tests never write {uuid}.log files to the
@@ -742,6 +743,35 @@ describe("message type: confirm_action", () => {
     assert.strictEqual(sentOf(ws, "stream_end").at(-1).text, "✅ Authorized and indexing started.");
   });
 
+  test("an approved action continues the agent with a synthetic note, then ends the turn", async (t) => {
+    const ws = makeWs(t);
+    const callTool = t.mock.fn(async () => "Wrote 1 row.");
+    const seen = [];
+    const runAgentLoop = t.mock.fn(async (msgs) => { seen.push([...msgs]); return ""; });
+    makeHandler({ callTool, runAgentLoop })(ws);
+
+    await ws.emit({ type: "confirm_action", token: "db_918ap8", tool: "db_execute" });
+
+    assert.strictEqual(runAgentLoop.mock.calls.length, 1);
+    const [result, note] = seen[0].slice(-2);
+    assert.deepStrictEqual(result, { role: "assistant", content: "Wrote 1 row." });
+    assert.strictEqual(note.role, "user");
+    assert.match(note.content, /approved the pending `db_execute` action/);
+    assert.strictEqual(note[SYNTHETIC_USER], true);
+    assert.strictEqual(sentOf(ws, "turn_complete").at(-1).status, "completed");
+  });
+
+  test("an invalid confirmation does not continue the agent", async (t) => {
+    const ws = makeWs(t);
+    const runAgentLoop = t.mock.fn(async () => "");
+    makeHandler({ runAgentLoop })(ws);
+
+    await ws.emit({ type: "confirm_action", token: "xx_918ap8", tool: "db_execute" });
+
+    assert.strictEqual(runAgentLoop.mock.calls.length, 0);
+    assert.strictEqual(sentOf(ws, "turn_complete").at(-1).status, "completed");
+  });
+
   test("rejects an unknown tool as an invalid confirmation request", async (t) => {
     const ws = makeWs(t);
     const callTool = t.mock.fn(async () => "OK");
@@ -787,8 +817,9 @@ describe("message type: interrupt_decision", () => {
       completed_at: null,
       expires_at: null,
     });
+    const runAgentLoop = t.mock.fn(async () => "");
     const handler = makeWsHandler({
-      agent: makeAgent(),
+      agent: makeAgent({ runAgentLoop }),
       store,
       varRoot: TEST_DIR,
     });
@@ -798,6 +829,7 @@ describe("message type: interrupt_decision", () => {
     assert.strictEqual(sentOf(ws, "interrupts").at(-1).interrupts.length, 1);
 
     await ws.emit({ type: "interrupt_decision", id: "wr_reject1", decision: "reject", response: "wrong target" });
+    assert.strictEqual(runAgentLoop.mock.calls.length, 0, "a rejection must not continue the agent");
 
     const decided = sentOf(ws, "interrupt_decided").at(-1);
     assert.strictEqual(decided.interrupt.status, "rejected");

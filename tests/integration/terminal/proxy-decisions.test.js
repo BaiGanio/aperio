@@ -237,6 +237,31 @@ describe("proxy confirmations", () => {
     await waitFor(seen, "nothing is awaiting a decision", "the empty listing");
   });
 
+  test("after /approve the prompt waits for turn_complete, not the first stream_end", async () => {
+    const proposed = watch();
+    serverSend({
+      type: "action_confirm_pending",
+      token: "wr_p3", tool: "write_file", label: "Write next.md",
+      summary: "Target: /tmp/next.md", destructive: false,
+    });
+    await endTurn();
+    await waitFor(proposed, "wr_p3", "the proposal");
+
+    received = [];
+    stdin.write("/approve\n");
+    await frame("confirm_action");
+    const seen = watch();
+    serverSend({ type: "stream_end", text: "wrote 3 bytes" });
+    serverSend({ type: "stream_start" });
+    serverSend({ type: "token", text: "CONTINUED" });
+    serverSend({ type: "stream_end", text: "CONTINUED" });
+    await waitFor(seen, "CONTINUED", "the continuation answer");
+    await new Promise(r => setTimeout(r, 150));
+    assert.doesNotMatch(seen(), /You:/, "no prompt while the continuation turn runs");
+    serverSend({ type: "turn_complete", turnId: null, status: "completed" });
+    await waitFor(seen, "You:", "the prompt after turn_complete");
+  });
+
   test("/reject on a live proposal runs nothing and sends nothing", async () => {
     const proposed = watch();
     serverSend({

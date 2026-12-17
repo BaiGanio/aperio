@@ -18,6 +18,8 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Agent loop and tool calls
 
+- 2026-12-17 Qwen4 chat template renders `tools` first, before Aperio's system prompt. Each mid-session tool load (append in `lib/agent/loaded-tools.js`) changes that block, so llama.cpp re-reads the whole prompt (hybrid model, no partial reuse): 48–109 s per break, 3 breaks in one exam session.
+- 2026-12-17 `warmLlamaCppCache()` sends `enable_thinking:false` and no tools, so with the Qwen4 template its prefix (`effort off`) never matches a real request — the warm-up is wasted (`lib/agent/providers/llamacpp.js`).
 - 2026-08-22 Live checks still owed: `extractPipeAngleToolCall()` (gemma) and `extractAngleToolCall()` (Ornith) in `lib/tools/executor.js`, the repeat breaker and `APERIO_TURN_MAX_TOOL_STEPS` are proven only on recorded strings and scripted loops.
 - 2026-08-18 Ornith-1.0-9B-MTP repeats the same tool call until the cap stops it. Cause unknown: sampling/penalty in the llama.cpp adapter, or `ctx-size 131072`.
 
