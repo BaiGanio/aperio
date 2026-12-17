@@ -90,9 +90,18 @@ chmod +x "$DIR/launch-hidden.sh" 2>/dev/null || true
 if [ "$OS" = "Darwin" ]; then
     if command -v osacompile >/dev/null 2>&1; then
         app="$HOME/Desktop/Aperio.app"; rm -rf "$app"
-        osacompile -o "$app" -e "do shell script \"cd \\\"$DIR\\\" && ./launch-hidden.sh\"" >/dev/null 2>&1 \
-            && ok "Added 'Aperio' to your Desktop (opens with no terminal window)" \
-            || warn "Could not create the Desktop app (not critical)."
+        if osacompile -o "$app" -e "do shell script \"cd \\\"$DIR\\\" && ./launch-hidden.sh\"" >/dev/null 2>&1; then
+            if [ -f "$DIR/assets/aperio.icns" ]; then
+                cp "$DIR/assets/aperio.icns" "$app/Contents/Resources/applet.icns"
+                /usr/libexec/PlistBuddy -c "Delete :CFBundleIconName" "$app/Contents/Info.plist" >/dev/null 2>&1
+                rm -f "$app/Contents/Resources/Assets.car"
+                codesign --force --sign - "$app" >/dev/null 2>&1
+                touch "$app"
+            fi
+            ok "Added 'Aperio' to your Desktop (opens with no terminal window)"
+        else
+            warn "Could not create the Desktop app (not critical)."
+        fi
     else
         f="$HOME/Desktop/Aperio.command"
         printf '#!/bin/bash\ncd "%s" || exit 1\nexec ./START.sh\n' "$DIR" > "$f" && chmod +x "$f" \
@@ -101,7 +110,7 @@ if [ "$OS" = "Darwin" ]; then
 elif [ "$OS" = "Linux" ]; then
     mkdir -p "$HOME/Desktop"
     f="$HOME/Desktop/Aperio.desktop"
-    printf '[Desktop Entry]\nType=Application\nName=Aperio\nExec=%s/launch-hidden.sh\nPath=%s\nTerminal=false\n' "$DIR" "$DIR" > "$f" \
+    printf '[Desktop Entry]\nType=Application\nName=Aperio\nExec=%s/launch-hidden.sh\nPath=%s\nIcon=%s/assets/aperio.png\nTerminal=false\n' "$DIR" "$DIR" "$DIR" > "$f" \
         && chmod +x "$f" && ok "Added an 'Aperio' launcher to your Desktop (no terminal window)"
 fi
 

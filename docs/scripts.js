@@ -164,14 +164,14 @@ document.querySelectorAll('.flip-card').forEach(card => {
   document.querySelectorAll(".wallpaper-strip a").forEach((link) => {
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      wanted = link.href;
       img.src = link.querySelector("img").src;
       title.textContent = link.querySelector(".wallpaper-kind").textContent + "  ·  " + link.querySelector(".wallpaper-size").textContent;
       download.href = link.href;
       modal.classList.toggle("is-cutout", link.classList.contains("is-cutout"));
       const full = new Image();
       full.onload = () => { if (wanted === full.src) img.src = full.src; };
-      full.src = link.href;
+      full.src = link.dataset.full || link.href;
+      wanted = full.src;
       modal.showModal();
     });
   });

@@ -105,6 +105,8 @@ try {
     $sc.Arguments        = """$vbs"""
     $sc.WorkingDirectory = $AppRoot
     $sc.Description       = 'Launch Aperio (no window)'
+    $icon = Join-Path $AppRoot 'assets\aperio.ico'
+    if (Test-Path $icon) { $sc.IconLocation = "$icon,0" }
     $sc.Save()
     Ok "Added an 'Aperio' shortcut to your Desktop (opens with no window)"
 } catch { Warn "Could not create a Desktop shortcut (not critical)." }
