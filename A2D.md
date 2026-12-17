@@ -39,6 +39,11 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 - 2026-10-30 `SqliteStore.init()` (`db/sqlite/store.js`) is a separate lifecycle concern. Move it to `db/sqlite/bootstrap.js` as its own step, with the contract suite on both backends.
 - 2026-10-24 `lib/terminal/ui.js` and `lib/utils/chat-utils.js` still write to `process.stdout` directly. Thread the injectable `out` through them (~40 call sites).
 
+## Agent
+
+- 2026-12-17 Save workflow steps as structured data (tool names + purposes), not free text, so replay does not depend on the model reading prose (`lib/agent/workflow-detection.js`, `lib/agent/workflow-replay.js`).
+- 2026-12-17 The web UI shows no `workflow_suggestion`, `workflow_replay` or `plan_*` event; only the terminal shows the first two. Needs a standalone preview first (`public/scripts/`).
+
 ## UX
 
 - 2026-12-04 Two separate controls: "model thinks" (`LLAMACPP_THINKING`) and "show thinking" (display only). Today users read the reasoning button as the first. Needs a standalone UI preview first.

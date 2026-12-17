@@ -72,6 +72,7 @@ const CLI_EVENT_POLICY = {
   tool_step_limit: HANDLED,
   generated_file: HANDLED,
   workflow_suggestion: HANDLED,
+  workflow_replay: HANDLED,
   tool_failure: [INTERNAL, "tool-safety-middleware bookkeeping; the user-facing form is tool_result (ok:false)"],
   tool_result_offloaded: [INTERNAL, "consumed by lib/emitters/sinkEmitter.js to swap in the artifact pointer"],
 

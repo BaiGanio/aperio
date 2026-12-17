@@ -9,6 +9,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- replay saved workflow memories: when a request matches a saved `workflow` memory, the model gets it as a suggested plan for that turn, even with `APERIO_AGENT_PLANNING` off; the `APERIO_PLAN:` line is hidden from the chat
 
 
 ## [0.75.1] — 2026-12-16

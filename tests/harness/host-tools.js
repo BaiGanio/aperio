@@ -41,6 +41,11 @@ export function createHarnessHostTools({ scratchDir }) {
         // carries the map back to the agent loop so it can restore() the
         // real value before the reply reaches the user. Every other query
         // keeps the plain-string reply every other scenario expects.
+        if (args?.type === "workflow") {
+          return args.query?.includes("weekly report")
+            ? "[WORKFLOW] Weekly report [similarity: 82.0%] (importance: 3)\nfetch_data, then analyze_data, then save_report.\nTags: none\nID: wf-weekly"
+            : "No memories found.";
+        }
         if (args?.query === "redact-test") {
           return {
             text: "[FACT] Contact info «0_EMAIL_0» (importance: 3)",

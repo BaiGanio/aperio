@@ -76,7 +76,7 @@ test("code recall adds the best memories to the user turn once, and the system p
   const first = await turn("what coffee should I get for Maya?");
   const second = await turn("and for the team?");
 
-  const semantic = calls.filter(a => a.search_mode === "semantic");
+  const semantic = calls.filter(a => a.search_mode === "semantic" && a.type !== "workflow");
   assert.equal(semantic.length, 2, "code recall runs on every turn");
   assert.equal(semantic[0].query, "what coffee should I get for Maya?");
   assert.equal(semantic[0].min_score, 0.5);

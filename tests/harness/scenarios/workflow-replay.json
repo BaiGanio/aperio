@@ -1,0 +1,36 @@
+{
+  "id": "workflow-replay",
+  "title": "A saved workflow matches the request, the model adopts it as its plan, and the plan line never reaches the user",
+  "userMessage": "Please do the weekly report for this week.",
+  "providerScript": [
+    {
+      "plan": "APERIO_PLAN:{\"steps\":[{\"tool\":\"fetch_data\",\"purpose\":\"get data\"},{\"tool\":\"analyze_data\",\"purpose\":\"analyze\"},{\"tool\":\"save_report\",\"purpose\":\"save\"}]}"
+    },
+    {
+      "tool": "fetch_data",
+      "args": {}
+    },
+    {
+      "tool": "analyze_data",
+      "args": {}
+    },
+    {
+      "tool": "save_report",
+      "args": {
+        "filename": "weekly.txt",
+        "content": "up 12%"
+      }
+    },
+    {
+      "text": "Done — the weekly report is saved."
+    }
+  ],
+  "expectedToolSequence": [
+    "fetch_data",
+    "analyze_data",
+    "save_report"
+  ],
+  "requiredAnswerTerms": [
+    "weekly report"
+  ]
+}
