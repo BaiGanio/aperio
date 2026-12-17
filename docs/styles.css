@@ -827,7 +827,7 @@ footer{border-top:1px solid var(--border);padding:36px 0;position:relative;z-ind
 .wallpaper-modal[open]{animation:wallpaper-in .28s ease;}
 @keyframes wallpaper-in{from{opacity:0;transform:translateY(14px) scale(.985);}}
 .wallpaper-modal-head{display:flex;align-items:center;gap:12px;padding:12px 14px 10px 18px;font-family:var(--font-mono);font-size:12px;letter-spacing:0.06em;color:var(--muted);}
-.wallpaper-modal img{display:block;max-width:min(1100px,calc(100vw - 34px));max-height:calc(100vh - 150px);margin:0 auto;object-fit:contain;}
+.wallpaper-modal img{display:block;max-width:min(1100px,calc(100vw - 34px));max-height:calc(100vh - 200px);margin:0 auto;object-fit:contain;}
 .wallpaper-modal-foot{display:flex;justify-content:center;padding:14px;}
 @media(prefers-reduced-motion:reduce){.wallpaper-modal[open]{animation:none;}}
 .wallpaper-strip a.is-cutout img{object-fit:contain;padding:6px;background:var(--bg-raised);}
