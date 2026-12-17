@@ -112,6 +112,7 @@ MCP tool belongs to a group, so `tool_search` can find it.
 - **Order:** core tools first, then each loaded tool at the end. A tool that was already sent is never pushed out; on a small llama.cpp window a new tool that does not fit is left out, and `tool_search` says so.
 - **Gate:** a call to a tool that was not offered in the turn is refused before it runs (`lib/agent/tool-gate.js`).
 - **Rules that still apply after a load:** the agent `toolAllowlist`, self-memory tools only on local providers, the vision rules, and the destructive-tool confirm step.
+- **llama.cpp prompt cache:** the start of the prompt stays the same for the whole session. Only the core tools sit at the top, in a fixed order. A tool loaded later is shown inside the chat: before the user message of the turn it was loaded in, or, when `tool_search` loaded it mid-turn, before the next user message. On local models `tool_search` returns each loaded tool's full description and parameter schema, so the model can call it in the same turn. This needs the chat template Aperio patches at start-up (Qwen4, Qwen3.5, Gemma 4); other models keep the old order.
 - `tool_search` and `load_skill` are host tools in the web process, not MCP tools. Claude-code gets every tool natively and has no `tool_search`; Codex uses its own MCP child.
 
 ## Tool Context (`ctx`)

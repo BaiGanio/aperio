@@ -1279,6 +1279,38 @@ describe("Agent Integration with Emitter", () => {
       assert.equal(capturedBody.messages[0].content, agent.getSystemPrompt("", "en", "", []),
         "warm-up must carry the real system prompt, not a placeholder");
     });
+
+    test("the warm-up and every turn share one system prompt and one base tool list", async (t) => {
+      stubMcpTransport(t);
+      t.mock.method(Client.prototype, "callTool", async () => ({ content: [{ type: "text", text: "No memories found." }] }));
+      const sse = (delta) => "data: " + JSON.stringify({ choices: [{ delta, finish_reason: null }] }) + "\n";
+      const bodies = [];
+      t.mock.method(globalThis, "fetch", async (url, opts) => {
+        const tag = String(url);
+        if (tag.includes("/health")) return { ok: true, status: 200, text: async () => "" };
+        if (tag.includes("/chat/completions")) {
+          bodies.push(JSON.parse(opts.body));
+          return createMockResponseStream([sse({ content: "Done." }), "data: [DONE]\n"]);
+        }
+        return { ok: false, status: 404, text: async () => "" };
+      });
+
+      const agent = await createAgent({ root: FAKE_ROOT, version: "1.0.0", providerConfig: { name: "llamacpp", model: "qwen2.5:3b" } });
+      const extraSystem = "WORKSPACE: /scratch/session-1";
+      await agent.warmCache("en", () => null, () => {}, { force: true, extraSystem });
+      const messages = [{ role: "user", content: "hello" }];
+      await agent.runAgentLoop(messages, { send: t.mock.fn() }, { extraSystem });
+      messages.push({ role: "user", content: "and now?" });
+      await agent.runAgentLoop(messages, { send: t.mock.fn() }, { extraSystem });
+
+      const [warm, ...turns] = bodies;
+      assert.ok(turns.length >= 2);
+      for (const body of turns) {
+        assert.equal(body.messages[0].content, warm.messages[0].content, "the system prompt never changes");
+        assert.match(body.messages[0].content, /WORKSPACE: \/scratch\/session-1/);
+        assert.deepEqual(body.chat_template_kwargs.aperio_tools.base, warm.chat_template_kwargs.aperio_tools.base, "the base tool list never changes");
+      }
+    });
   });
 
   test("buildGreeting handles no memories gracefully", async (t) => {

@@ -214,8 +214,33 @@ load-bearing — changing one side without the other breaks things in non-obviou
 | `lib/config.js` → `scripts/gen-env-example.js` | The config registry is the single source of truth; `gen-env-example.js` walks it to regenerate both the slim `.env.example` (only `envTemplate` keys) and the full `docs/config-reference.md`. Adding a config key without running the generator breaks CI (`gen:env:check` gates both files). |
 | `public/scripts/settings-overlay.js` → `paths-panel.js`, `db-connections-panel.js`, `github-triage-panel.js` | The Settings overlay owns the configuration navigation while the specialized modules retain their existing path, connection CRUD, secret masking, and triage behavior. Their DOM is mounted as overlay category views; do not duplicate those controls in the Settings drawer. |
 | `lib/agent/index.js` ↔ `lib/workers/skills.js` | The skill list in the system prompt and `load_skill` read the skill index. Skill behavior changes propagate to every conversation. |
-| `lib/agent/index.js` ↔ `lib/agent/loaded-tools.js` / `tool-search-runtime.js` | Each conversation's loaded tools, in load order, decide the tool list of every turn. The list must only grow and keep its order, or llama.cpp re-reads the whole prompt. |
+| `lib/agent/index.js` ↔ `lib/agent/loaded-tools.js` / `tool-search-runtime.js` | Each conversation's loaded tools, in load order, decide the tool list of every turn. On llama.cpp the core tools at the top must stay the same; loaded tools go into the chat through `lib/agent/providers/llamacpp-tool-layout.js`. |
+| `lib/helpers/llamacpp/lateToolsTemplate.js` ↔ `lib/agent/providers/llamacpp-tool-layout.js` | The patched chat template reads the `aperio_tools` template kwarg that the layout builds (`base` tools, `late` tools with a message index). Change the kwarg shape in both or neither. |
 | `server.js` → `lib/handlers/` → `lib/agent/index.js` | The Express/WS server routes messages through handlers into the agent orchestrator. The WebSocket message protocol between `public/index.js` and `lib/handlers/` has no formal schema — both sides must agree on message shapes. |
+
+## llama.cpp prompt cache
+
+llama.cpp reuses its cache only for the part of the prompt that did not change.
+Hybrid models (Qwen4, Qwen3.5/Ornith) cannot reuse part of it: any change near
+the start means the whole prompt is read again. So on a local provider the start
+of the prompt stays the same for the whole session:
+
+- **Tools.** At start-up `lib/helpers/llamacpp/preset.js` reads the main model's
+  chat template from its GGUF, patches it (`lateToolsTemplate.js`, families
+  Qwen4, Qwen3.5, Gemma 4) and passes it as `chat-template-file`. Each request
+  sends `chat_template_kwargs.aperio_tools`: `base` (the core tools, fixed) and
+  `late` (loaded tools, each with the index of the user message it goes before).
+  The template renders `base` at the top and each late tool as a short system
+  note inside the chat. An unknown template is not patched and keeps the old order.
+- **System prompt.** Only the fixed parts go there: base prompt, deferred-tool
+  list, skill list, memory pointers, provider tag and the session's workspace
+  note. Turn parts (matched skills, the plan request, image hints) go into the
+  turn's user message (`appendTurnContext` in `lib/agent/user-turn.js`), once.
+- **Warm-up.** `warmCache` sends the same system prompt, base tools and thinking
+  setting as the first real request, so the first turn reads only its own message.
+
+Check it with `APERIO_LOG_CACHE_FINGERPRINT=on`: `sysHash` and `layoutBaseHash`
+must not change within a session.
 
 ## Vector store lifecycle
 

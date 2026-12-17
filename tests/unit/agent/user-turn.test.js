@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   RECALL_HEADER, TURN_CONTEXT,
-  attachTurnContext, buildRecallBlock, recalledIdsIn, renderTurnContext, withTrailingNudge, withTurnContext,
+  appendTurnContext, attachTurnContext, buildRecallBlock, recalledIdsIn, renderTurnContext, withTrailingNudge, withTurnContext,
 } from "../../../lib/agent/user-turn.js";
 import { estimateTokens } from "../../../lib/memory/tokenCount.js";
 
@@ -50,6 +50,27 @@ describe("turn context", () => {
     assert.equal(rendered.content[0], image);
     assert.equal(rendered.content[1].text, "CTX\n\nwhat is this?");
     assert.equal(message.content[1].text, "what is this?");
+  });
+
+  test("appendTurnContext adds turn parts after an earlier context", () => {
+    const message = { role: "user", content: "use the skill" };
+    attachTurnContext(message, ["RECALL"]);
+    assert.equal(appendTurnContext(message, ["SKILL", "", "SKILL"]), true);
+    assert.equal(withTurnContext(message).content, "RECALL\n\nSKILL\n\nuse the skill");
+    assert.equal(appendTurnContext(message, ["SKILL"]), false, "the same part is never added twice");
+  });
+
+  test("appendTurnContext skips parts an earlier kept message already carries", () => {
+    const earlier = { role: "user", content: "one" };
+    const later = { role: "user", content: "two" };
+    appendTurnContext(earlier, ["SKILL"]);
+    assert.equal(appendTurnContext(later, ["SKILL", "PLAN"], [earlier, later]), true);
+    assert.equal(withTurnContext(later).content, "PLAN\n\ntwo");
+  });
+
+  test("appendTurnContext without fresh parts or a message does nothing", () => {
+    assert.equal(appendTurnContext({ role: "user", content: "x" }, ["", null]), false);
+    assert.equal(appendTurnContext(undefined, ["A"]), false);
   });
 
   test("renderTurnContext returns the same array when no message has context", () => {
