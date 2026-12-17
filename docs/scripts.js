@@ -185,16 +185,19 @@ document.querySelectorAll('.flip-card').forEach(card => {
   const pick = items[Math.floor(Math.random() * items.length)];
   const quote = pick.querySelector("q");
   const by = pick.querySelector("cite");
+  const key = quote.dataset.i18n;
+  delete quote.dataset.i18n;
+  quote.textContent = "";
   pick.hidden = false;
   const finish = () => {
-    quote.textContent = t(quote.dataset.i18n);
+    quote.dataset.i18n = key;
+    quote.textContent = t(key);
     quote.classList.remove("typing");
     by.classList.add("on");
   };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
-  quote.textContent = "";
   setTimeout(() => {
-    const text = t(quote.dataset.i18n);
+    const text = t(key);
     let i = 0;
     quote.classList.add("typing");
     const timer = setInterval(() => {
