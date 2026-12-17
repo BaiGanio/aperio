@@ -111,7 +111,7 @@ const CLI_EVENT_POLICY = {
   self_memories: [INTERCEPTED, "proxy.js reads it directly to print /self, before the emitter"],
   session_branched: [WEB_ONLY, "/branch is #539 Phase 2; the terminal has no branch command yet"],
   model_status: [WEB_ONLY, "boot download/load progress; the CLI prints its own llama.cpp boot lines"],
-  turn_complete: [INTERNAL, "turn bookkeeping for the agent harness (lib/helpers/modelTierBench.js)"],
+  turn_complete: HANDLED,
 
   // ── round table ───────────────────────────────────────────────────────────
   roundtable_phase: HANDLED,

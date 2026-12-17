@@ -94,16 +94,11 @@ async function frame(type_, timeoutMs = 5000) {
   return received.find(f => f.type === type_);
 }
 
-/**
- * End the turn as the server would.
- *
- * The proxy arms `rl.once("line")` from promptUser(), which the emitter calls on
- * stream_end. A line typed before that is emitted with no listener attached and
- * is silently lost — which is exactly what made this suite hang the first time.
- * Every step that leaves the proxy waiting must close the turn.
- */
-function endTurn(text = "") {
+async function endTurn(text = "") {
+  const seen = watch();
   serverSend({ type: "stream_end", text });
+  serverSend({ type: "turn_complete", turnId: null, status: "completed" });
+  await until(() => seen().includes("You:"), "the prompt after the turn");
 }
 
 const PROVIDER_FRAME = {
@@ -209,7 +204,7 @@ describe("proxy confirmations", () => {
       summary: "Target: /tmp/report.md",
       destructive: false,
     });
-    endTurn();
+    await endTurn();
     await waitFor(seen, "confirmation required", "the confirmation banner");
     assert.match(seen(), /tool:\s*write_file/);
     assert.match(seen(), /Write report\.md/);
@@ -231,7 +226,7 @@ describe("proxy confirmations", () => {
       interrupt: { id: "wr_p1", tool: "write_file" },
       result: "wrote 12 bytes",
     });
-    endTurn("wrote 12 bytes");
+    await endTurn("wrote 12 bytes");
     await waitFor(seen, "approved", "the approval receipt");
     assert.match(seen(), /write_file/);
   });
@@ -249,7 +244,7 @@ describe("proxy confirmations", () => {
       token: "del_p2", tool: "delete_file", label: "Delete old.md",
       summary: "Target: /tmp/old.md", destructive: true,
     });
-    endTurn();
+    await endTurn();
     await waitFor(proposed, "del_p2", "the second proposal");
 
     received = [];
@@ -292,7 +287,7 @@ describe("proxy durable interrupts", () => {
   async function replay(rows, expect) {
     const seen = watch();
     serverSend({ type: "interrupts", interrupts: rows });
-    endTurn();
+    await endTurn();
     await waitFor(seen, expect, "the restored list");
     return seen;
   }
@@ -318,7 +313,7 @@ describe("proxy durable interrupts", () => {
     assert.equal(sent.id, ROWS[0].id);
     assert.equal(sent.decision, "respond");
     assert.equal(sent.response, "use the other path");
-    endTurn("Response recorded. Nothing was executed.");
+    await endTurn("Response recorded. Nothing was executed.");
   });
 
   test("/edit sends the parsed arguments", async () => {
@@ -328,7 +323,7 @@ describe("proxy durable interrupts", () => {
     const sent = await frame("interrupt_decision");
     assert.equal(sent.decision, "edit");
     assert.deepEqual(sent.editedArguments, { path: "/tmp/elsewhere.md" });
-    endTurn("Done.");
+    await endTurn("Done.");
   });
 
   test("/edit is refused on a row that does not allow it", async () => {
@@ -348,7 +343,7 @@ describe("proxy durable interrupts", () => {
     const sent = await frame("interrupt_decision");
     assert.equal(sent.id, ROWS[1].id);
     assert.equal(sent.decision, "reject");
-    endTurn("Action rejected. Nothing was executed.");
+    await endTurn("Action rejected. Nothing was executed.");
   });
 });
 
@@ -370,7 +365,7 @@ describe("proxy /discuss capability", () => {
     stdin.write("just a normal question\n");
     const sent = await frame("chat");
     assert.equal(sent.roundtable, undefined, "the turn must not claim a round table");
-    endTurn("ok");
+    await endTurn("ok");
   });
 
   test("/discuss on is accepted once the server says it is available", async () => {
@@ -391,7 +386,7 @@ describe("proxy /discuss capability", () => {
     stdin.write("deliberate on this\n");
     const sent = await frame("chat");
     assert.equal(sent.roundtable, true);
-    endTurn("ok");
+    await endTurn("ok");
   });
 
   test("losing the capability mid-session turns the mode off with the reason", async () => {
@@ -402,6 +397,6 @@ describe("proxy /discuss capability", () => {
     stdin.write("another question\n");
     const sent = await frame("chat");
     assert.equal(sent.roundtable, undefined, "a mode the server dropped must not ride along");
-    endTurn("ok");
+    await endTurn("ok");
   });
 });

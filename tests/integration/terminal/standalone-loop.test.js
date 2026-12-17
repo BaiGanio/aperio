@@ -46,6 +46,10 @@ let injected = [];
 let toolCalls = [];
 /** Pushed into the next turn's emitter by the fake agent. */
 let nextTurnEvents = [];
+/** Replaces the fake agent's next turn when set: a list of events, no final answer. */
+let nextTurnScript = null;
+/** How many turns the fake agent has started. */
+let turnsStarted = 0;
 
 const output = () => plain(captured.join(""));
 
@@ -78,6 +82,16 @@ function makeFakeAgent() {
       return `wrote 12 bytes to ${args?.confirmation_token ?? "?"}`;
     },
     async runAgentLoop(messages, emitter) {
+      turnsStarted++;
+      if (nextTurnScript) {
+        const script = nextTurnScript;
+        nextTurnScript = null;
+        for (const ev of script) {
+          emitter.send(ev);
+          await new Promise(r => setTimeout(r, 20));
+        }
+        return "";
+      }
       emitter.send({ type: "stream_start" });
       for (const ev of nextTurnEvents) emitter.send(ev);
       nextTurnEvents = [];
@@ -318,5 +332,33 @@ describe("runStandalone confirmations", () => {
 
   test("/approve with nothing pending is refused, not silently ignored", async () => {
     await type("/approve", "Nothing is awaiting a decision");
+  });
+});
+
+describe("runStandalone turn boundaries", () => {
+  const toolPass = [
+    { type: "stream_start" },
+    { type: "stream_end", text: "" },
+  ];
+
+  test("a turn that stops at a confirmation shows it when the turn ends", async () => {
+    nextTurnScript = [
+      ...toolPass,
+      ...toolPass,
+      { type: "action_confirm_pending", token: "wr_turn01", tool: "write_file", label: "Overwrite notes.md", summary: "Target: notes.md", destructive: false },
+    ];
+    const seen = await type("add a 4th line", /confirmation required/);
+    assert.match(seen, /token:\s*wr_turn01/);
+    await type("/reject", /reject/i);
+  });
+
+  test("one typed line starts exactly one turn, even after a turn with several tool passes", async () => {
+    nextTurnScript = [...toolPass, ...toolPass, ...toolPass, { type: "stream_start" }, { type: "token", text: "PASSES-DONE" }, { type: "stream_end", text: "PASSES-DONE" }];
+    await type("do three tool steps", "PASSES-DONE");
+    await new Promise(r => setTimeout(r, 100));
+    const before = turnsStarted;
+    await type("next question", "FAKE-ANSWER");
+    await new Promise(r => setTimeout(r, 100));
+    assert.equal(turnsStarted - before, 1, "one line must start one turn, not one per mid-turn stream_end");
   });
 });

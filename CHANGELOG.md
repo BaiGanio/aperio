@@ -10,6 +10,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
+- terminal: one typed line now starts one turn; the prompt waits until the turn really ends, so a pending confirmation shows at once and the chat stops for /approve or /reject
+- terminal: the per-call `[tokens]` and `[tools]` log lines no longer print into the chat (debug level now)
 - replay saved workflow memories: when a request matches a saved `workflow` memory, the model gets it as a suggested plan for that turn, even with `APERIO_AGENT_PLANNING` off; the `APERIO_PLAN:` line is hidden from the chat
 
 
