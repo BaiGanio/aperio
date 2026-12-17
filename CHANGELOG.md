@@ -10,6 +10,24 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 
+
+## [0.77.0] — 2026-12-17
+
+### Added
+- eight more memory quotes for the hero robot
+- click the hero robot to hear another quote
+- no empty quote marks before the robot starts typing
+- hide the hero quote until the robot types it
+- keep space under the Download button for tall goodies previews
+- the hero robot types a random memory quote, like the login page
+- Aperio mascot icon for the Desktop launcher and the goodies strip
+- keep the setup Tip box inside the section, same width as the cards
+- stop the Copy button covering code and restyle the lite-guide link
+- keep the three install cards the same width
+- preview wallpapers in a modal and label each download
+
+---
+
 ## [0.76.0] — 2026-12-17
 
 ### Added
