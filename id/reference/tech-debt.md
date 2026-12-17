@@ -18,7 +18,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Agent loop and tool calls
 
-- 2026-12-17 Background llama.cpp jobs now wait while a chat turn runs (`lib/helpers/llamacpp/chatActivity.js`), but a job that starts in the gap between two turns still runs beside the next turn: on Ornith the next turn's prompt read went from 1.1 s to 3.2 s. Fix idea: abort the running background job when a turn starts and retry it after. The MCP-side extraction tool (`mcp/tools/extraction.js`) runs in another process and is not held.
 - 2026-08-22 Live checks still owed: `extractPipeAngleToolCall()` (gemma) and `extractAngleToolCall()` (Ornith) in `lib/tools/executor.js`, the repeat breaker and `APERIO_TURN_MAX_TOOL_STEPS` are proven only on recorded strings and scripted loops.
 - 2026-08-18 Ornith-1.0-9B-MTP repeats the same tool call until the cap stops it. Cause unknown: sampling/penalty in the llama.cpp adapter, or `ctx-size 131072`.
 

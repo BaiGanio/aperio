@@ -244,8 +244,11 @@ of the prompt stays the same for the whole session:
   `kv-unified = true`). Chat requests use slot 0; background `complete()` calls
   (memory insights, extraction, agent jobs, wiki refresh) use slot 1, so they
   never push the chat out of the cache. While a chat turn runs, those calls wait
-  (`lib/helpers/llamacpp/chatActivity.js`, at most 2 minutes), so they do not
-  slow the chat down. Extraction runs in the MCP child process and does not wait.
+  (`lib/helpers/llamacpp/chatActivity.js`, at most 2 minutes); a call already
+  running when a turn starts is stopped and retried after the turn (at most 3
+  tries). The MCP `extraction_apply` fallback is not held: it runs only inside a
+  chat turn, while the model waits for its result, so it never overlaps chat
+  generation.
 - **Retries.** A retry that must stop the model thinking sends
   `thinking_budget_tokens: 0`, not `enable_thinking: false`: the template flag
   changes the first line of the prompt on Qwen4 and Gemma 4, the budget does not.
