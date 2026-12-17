@@ -828,7 +828,9 @@ describe("runLlamaCppLoop — empty-completion retry", () => {
     assert.equal(chatCalls, 2, "should have retried exactly once");
     assert.equal(result, "Recovered");
     assert.equal(bodies[0].chat_template_kwargs, undefined, "first attempt keeps thinking");
-    assert.deepEqual(bodies[1].chat_template_kwargs, { enable_thinking: false }, "retry suppresses thinking");
+    assert.equal(bodies[0].thinking_budget_tokens, undefined);
+    assert.equal(bodies[1].thinking_budget_tokens, 0, "retry suppresses thinking with a zero budget");
+    assert.equal(bodies[1].chat_template_kwargs, undefined, "the retry keeps the template flags, so the prompt start does not change");
   });
 
   test("LLAMACPP_THINKING=off suppresses thinking on the first request too", async () => {

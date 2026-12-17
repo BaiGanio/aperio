@@ -7,7 +7,8 @@ const decl = name => ({ type: "function", function: { name, description: name, p
 const user = text => ({ role: "user", content: text });
 const reply = text => ({ role: "assistant", content: text });
 const call = id => ({ role: "assistant", content: [{ type: "tool_use", id, name: "tool_search", input: { query: "x" } }] });
-const result = id => ({ role: "user", content: [{ type: "tool_result", tool_use_id: id, content: "ok" }] });
+const result = (id, content = "ok") => ({ role: "user", content: [{ type: "tool_result", tool_use_id: id, content }] });
+const searchResult = (id, name) => result(id, `Loaded 1 tool(s). You can call them now:\n- ${name}: Read a file.\n  parameters: {"type":"object"}`);
 const baseNames = ["recall", "tool_search"];
 const layoutOf = (messages, offered) => buildToolLayout({ messages, openaiMessages: toOpenAIMessages(messages, "sys", false), offered, baseNames, declOf: decl });
 const lateAt = layout => layout.late.map(l => [l.tool.function.name, l.at]);
@@ -57,6 +58,21 @@ describe("buildToolLayout", () => {
     assert.deepEqual(layoutOf(messages, offered).late, []);
     messages.push(reply("done"), user("two"));
     assert.deepEqual(lateAt(layoutOf(messages, offered)), [["read_file", 5]]);
+  });
+
+  test("a tool whose full schema came back in a kept tool_search result gets no second copy", () => {
+    const messages = [user("one"), call("a"), searchResult("a", "read_file")];
+    const offered = recordOfferedTools(messages, ["read_file"]);
+    messages.push(reply("done"), user("two"));
+    assert.deepEqual(layoutOf(messages, offered).late, []);
+  });
+
+  test("once that tool_search result is trimmed, the tool comes back as a note", () => {
+    const messages = [user("one"), call("a"), searchResult("a", "read_file")];
+    const offered = recordOfferedTools(messages, ["read_file"]);
+    messages.push(reply("done"), user("two"));
+    messages.splice(0, 4);
+    assert.deepEqual(lateAt(layoutOf(messages, offered)), [["read_file", 1]]);
   });
 
   test("the place of a late tool does not move when the chat grows", () => {

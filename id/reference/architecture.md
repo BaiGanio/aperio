@@ -231,13 +231,17 @@ of the prompt stays the same for the whole session:
   sends `chat_template_kwargs.aperio_tools`: `base` (the core tools, fixed) and
   `late` (loaded tools, each with the index of the user message it goes before).
   The template renders `base` at the top and each late tool as a short system
-  note inside the chat. An unknown template is not patched and keeps the old order.
+  note inside the chat. A tool whose full schema is still in a kept `tool_search`
+  result gets no note. An unknown template is not patched and keeps the old order.
 - **System prompt.** Only the fixed parts go there: base prompt, deferred-tool
   list, skill list, memory pointers, provider tag and the session's workspace
   note. Turn parts (matched skills, the plan request, image hints) go into the
   turn's user message (`appendTurnContext` in `lib/agent/user-turn.js`), once.
 - **Warm-up.** `warmCache` sends the same system prompt, base tools and thinking
   setting as the first real request, so the first turn reads only its own message.
+- **Retries.** A retry that must stop the model thinking sends
+  `thinking_budget_tokens: 0`, not `enable_thinking: false`: the template flag
+  changes the first line of the prompt on Qwen4 and Gemma 4, the budget does not.
 
 Check it with `APERIO_LOG_CACHE_FINGERPRINT=on`: `sysHash` and `layoutBaseHash`
 must not change within a session.

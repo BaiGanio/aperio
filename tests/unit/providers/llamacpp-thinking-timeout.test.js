@@ -133,7 +133,8 @@ describe("runLlamaCppLoop — thinking-timeout guardrail wiring", () => {
     assert.equal(result, "Recovered", "the retry must actually recover a real answer, not just fall back to a generic message");
     assert.equal(cancel.mock.calls.length, 1, "the timed-out reader must be cancelled, not just abandoned");
     assert.equal(bodies[0].chat_template_kwargs, undefined, "first attempt keeps thinking on");
-    assert.deepEqual(bodies[1].chat_template_kwargs, { enable_thinking: false }, "retry after the cutoff suppresses thinking");
+    assert.equal(bodies[1].thinking_budget_tokens, 0, "retry after the cutoff suppresses thinking with a zero budget");
+    assert.equal(bodies[1].chat_template_kwargs, undefined, "the retry keeps the template flags, so the prompt start does not change");
 
     const types = emitter.send.mock.calls.map(c => c.arguments[0].type);
     const doneIdx = types.indexOf("reasoning_done");

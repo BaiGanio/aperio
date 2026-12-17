@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - llama.cpp: loading a tool mid-session no longer makes the model read the whole prompt again. Aperio patches the model's chat template at start-up (Qwen4, Qwen3.5/Ornith, Gemma 4) so loaded tools appear inside the chat, not at the top. Measured on Qwen4: a tool load went from a 69 s full re-read to 8.7 s
 - llama.cpp: the system prompt stays the same for the whole session; matched skills, the plan request and image hints now ride on the turn's user message. The warm-up sends the same system prompt, tools and thinking setting as the first turn, so the first turn reads only its own message
 - `tool_search` on local models returns each loaded tool's full description and parameter schema
+- llama.cpp: a tool loaded by `tool_search` is no longer sent a second time on the next turn; a retry that stops the model thinking no longer changes the prompt start (it sends `thinking_budget_tokens: 0`)
 - terminal: one typed line now starts one turn; the prompt waits until the turn really ends, so a pending confirmation shows at once and the chat stops for /approve or /reject
 - terminal: `/approve` of a pending write failed with "required param path is missing"; it now approves through the saved interrupt, the same way the server does
 - terminal: the "thinking" indicator stays on screen until the answer is printed, also while the model thinks or writes
