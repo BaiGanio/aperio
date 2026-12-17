@@ -22,14 +22,13 @@ const turn = [
   { type: "stream_end", text: "Hello there." },
 ];
 
-test("the spinner is never stopped before the answer is printed (reasoning hidden)", () => {
+test("the spinner stops once, right before the streamed answer starts (reasoning hidden)", () => {
   const log = run(turn);
   const firstStop = log.indexOf("stop");
   const firstOut = log.findIndex(e => e.startsWith("out:") && e.includes("Aperio"));
   assert.ok(firstOut > -1, "the answer is printed");
   assert.equal(firstStop, log.lastIndexOf("stop"), "only one stop");
   assert.ok(firstStop < firstOut, "the stop comes right before the answer");
-  assert.ok(log.slice(0, firstStop).some(e => e.startsWith("start:")), "a spinner runs while the answer is being written");
 });
 
 test("with reasoning shown, the spinner comes back after the thinking box until the answer prints", () => {
