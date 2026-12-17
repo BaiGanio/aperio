@@ -1503,6 +1503,30 @@ describe("runLlamaCppLoop — late tools layout", () => {
     assert.deepEqual(bodies[1].tools.map(t => t.function.name), ["recall", "read_file", "db_query"]);
   });
 
+  test("background jobs wait while a chat turn runs, and go once it ends", async () => {
+    const { whenChatIdle } = await import("../../../lib/helpers/llamacpp/chatActivity.js");
+    let idleDuringTurn = null;
+    mock.method(globalThis, "fetch", async (url) => {
+      const tag = String(url);
+      if (tag.includes("/health")) return { ok: true, status: 200, text: async () => "" };
+      if (tag.includes("/chat/completions")) {
+        let done = false;
+        whenChatIdle({ maxWaitMs: 1000 }).then(() => { done = true; });
+        await new Promise(resolve => setImmediate(resolve));
+        idleDuringTurn = done;
+        return { ok: true, status: 200, text: async () => "", body: sseStream([
+          'data: {"choices":[{"index":0,"delta":{"content":"Hi"},"finish_reason":null}]}\n\n',
+          'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"input_tokens":1,"output_tokens":1}}\n\n',
+          'data: [DONE]\n\n',
+        ]) };
+      }
+      return { ok: false, status: 404, text: async () => "Not found" };
+    });
+    await runLlamaCppLoop([{ role: "user", content: "hi" }], { send: makeEmittersend() }, {}, undefined, () => {}, baseCtx("gemma4:e4b"));
+    assert.equal(idleDuringTurn, false, "a background job must not start while the turn runs");
+    assert.equal(await whenChatIdle({ maxWaitMs: 50 }), true, "after the turn the gate is open");
+  });
+
   test("chat requests always use the chat slot", async () => {
     const bodies = captureLlamaCppBody();
     await runLlamaCppLoop([{ role: "user", content: "hi" }], { send: makeEmittersend() }, {}, undefined, () => {}, baseCtx("gemma4:e4b"));

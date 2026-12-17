@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - llama.cpp: the system prompt stays the same for the whole session; matched skills, the plan request and image hints now ride on the turn's user message. The warm-up sends the same system prompt, tools and thinking setting as the first turn, so the first turn reads only its own message
 - `tool_search` on local models returns each loaded tool's full description and parameter schema
 - llama.cpp: the session's workspace note moved from the system prompt to the first user message, so the system prompt is the same for every session and the start-up warm-up is reused (Gemma 4 E4B: one session's prompt reading 56.5 s → 12 s)
+- llama.cpp: background jobs wait while a chat turn runs, so they no longer slow the chat down (Ornith: an overlapped request 18.4 s → 10.3 s)
 - llama.cpp: background jobs (memory insights, extraction, agent jobs, wiki refresh) use a second llama.cpp slot, so they no longer push the chat out of the cache (Ornith: next turn 10.5 s → 1.1 s; about +0.5 GB RAM)
 - llama.cpp: a tool loaded by `tool_search` is no longer sent a second time on the next turn; a retry that stops the model thinking no longer changes the prompt start (it sends `thinking_budget_tokens: 0`)
 - terminal: one typed line now starts one turn; the prompt waits until the turn really ends, so a pending confirmation shows at once and the chat stops for /approve or /reject

@@ -24,6 +24,26 @@ describe("background completions on llama.cpp", () => {
     assert.equal(await complete([{ role: "user", content: "x" }]), "[]");
     assert.equal(body.id_slot, LLAMACPP_BACKGROUND_SLOT);
   });
+
+  test("complete() waits for a running chat turn before it calls llama.cpp", async (t) => {
+    const { holdBackgroundJobs } = await import("../../../lib/helpers/llamacpp/chatActivity.js");
+    const saved = { AI_PROVIDER: process.env.AI_PROVIDER, LLAMACPP_MODEL: process.env.LLAMACPP_MODEL };
+    t.after(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
+    process.env.AI_PROVIDER = "llamacpp";
+    process.env.LLAMACPP_MODEL = "test/model-GGUF:Q4_K_M";
+    let calls = 0;
+    t.mock.method(globalThis, "fetch", async () => {
+      calls++;
+      return { ok: true, json: async () => ({ choices: [{ message: { content: "ok" } }] }) };
+    });
+    const release = holdBackgroundJobs();
+    const pending = complete([{ role: "user", content: "x" }]);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(calls, 0, "no call while the chat turn runs");
+    release();
+    assert.equal(await pending, "ok");
+    assert.equal(calls, 1);
+  });
 });
 
 describe("completeWithCodex", () => {
