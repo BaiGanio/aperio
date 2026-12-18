@@ -9,6 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.78.1] — 2026-12-18
+
+### Fixed
+- open the startup breakdown on the first click; add skill list "more…"
+- align the reasoning block and step feed with the AI bubble
+
+---
+
 ### Changed
 - shorter agent identity: `id/whoami.md` keeps only what any user needs, so the identity loaded at startup drops from ~7.3K to ~1.15K tokens
 - the old long developer identity moves to `id/reference/whoami-old.md` and is no longer loaded
