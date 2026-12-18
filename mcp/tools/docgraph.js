@@ -33,7 +33,7 @@ const createBoundHandlers = (ctx) => ({
 const TOOLS = [
   {
     name: "doc_search",
-    description: "Search the pre-indexed document graph (notes, reports, plain text — NOT code; use code_search for code) for passages by meaning or keyword. Hybrid FTS + semantic when embeddings are available. Returns ranked hits, each with {document, section, snippet, score}; use the document path + section.id with doc_context to fetch the surrounding text. Prefer this over read_file for 'where did I write about X' across an indexed folder.",
+    description: "Search the pre-indexed document graph (notes, reports, plain text — NOT code; use code_search for code) for passages by meaning or keyword. Hybrid FTS + semantic when embeddings are available. Returns ranked hits, each with {document, section, snippet, score}; use the document path + section.id with doc_context to fetch the surrounding text. Prefer this over read_file for 'where did I write about X' across an indexed folder. For curated facts about the user, use recall.",
     schema: {
       query:  z.string().describe("What to look for — natural language or keywords."),
       folder: z.string().optional().describe("Substring of an indexed folder's path. Omit to search all. Call doc_repos to see what's indexed."),

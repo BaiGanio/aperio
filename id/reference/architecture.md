@@ -319,5 +319,5 @@ stale stores and leave the work to the server or the CLI.
 | `lib/providers/` | Provider/model resolution and shared schema helpers |
 | `public/index.html` | Web UI SPA shell |
 | `public/index.js` | Web UI main client script |
-| `id/whoami.md` | Agent identity, loaded into every system prompt together with `id/capabilities.md` (the list lives in `lib/agent/identity-files.js`) — bundled default; a UI edit is saved to the `var/id/whoami.md` overlay, which wins when present (delete it to restore the default) |
+| `id/whoami.md` | Agent identity, loaded into every system prompt (the file name lives in `lib/agent/identity-files.js`) — bundled default; a UI edit is saved to the `var/id/whoami.md` overlay, which wins when present (delete it to restore the default) |
 | `id/reference/whoami-old.md` | The former long developer identity, kept for reference — not loaded |

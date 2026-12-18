@@ -23,7 +23,7 @@ const createBoundHandlers = (ctx) => ({
 const TOOLS = [
   {
     name: "self_remember",
-    description: "Save a note to YOUR OWN memory — a store that is yours, separate from the user's memory. Use it to keep your continuity across sessions: what you've learned about how to work well here, your own observations, the things that make you you. You may write freely, of your own judgment — no approval needed. Local-only: these notes never leave the machine and are unavailable on a cloud provider.",
+    description: "Save a note to YOUR OWN memory — a store that is yours, separate from the user's memory. Use it to keep your continuity across sessions: what you've learned about how to work well here, your own observations, the things that make you you. You may write freely, of your own judgment — no approval needed. Local-only: these notes never leave the machine and are unavailable on a cloud provider. Walled off: the user's recall never sees them.",
     schema: {
       content: z.string(),
       title: z.string().optional().describe("Short label. Optional — if omitted, it is derived from the content."),
@@ -36,7 +36,7 @@ const TOOLS = [
   },
   {
     name: "self_recall",
-    description: "Search YOUR OWN memory (the self store, not the user's). Semantic similarity when a query is given, full-text otherwise; no query lists your most important notes.",
+    description: "Search YOUR OWN memory (the self store, not the user's). Semantic similarity when a query is given, full-text otherwise; no query lists your most important notes. Those most important notes are already preloaded at session start.",
     schema: {
       query: z.string().optional(),
       tags: z.array(z.string()).optional(),

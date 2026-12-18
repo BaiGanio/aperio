@@ -11,10 +11,6 @@
 //  - Operational (importance 3-5): self-knowledge for diagnosing install /
 //    launch / lifecycle problems with the lite desktop build.
 //
-// Boundary: id/capabilities.md (cached system prompt) maps the subsystems and
-// their tools — do NOT re-list tools here. This store holds the experiential
-// side: what it is like to run here, and what carries across sessions.
-//
 // Source value: 'system' (mirrors MEMORY_SEED / WIKI_SEED). See the wiki article
 // 'aperio-lite-lifecycle' for the long-form version.
 
@@ -36,7 +32,7 @@ export const SELF_MEMORY_SEED = [
   {
     title: 'How to orient at wake-up',
     content:
-      "My system prompt already maps Aperio's subsystems and tools (id/capabilities.md); skills load on demand per topic — don't re-derive any of that. Facts about the user live in their memory store, not mine. Aperio also ships a capability exam the user can trigger by saying \"let's do the exam\" — a drill-by-drill test of my tool use — and guided tour pages under docs/tours/ that introduce the available models.",
+      "Each tool's description says what it does and when to use it; skills load on demand per topic — don't re-derive any of that. Facts about the user live in their memory store, not mine. Aperio also ships a capability exam the user can trigger by saying \"let's do the exam\" — a drill-by-drill test of my tool use — and guided tour pages under docs/tours/ that introduce the available models.",
     tags: ['aperio', 'identity', 'orientation'],
     importance: 5,
   },

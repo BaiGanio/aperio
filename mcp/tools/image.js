@@ -389,7 +389,8 @@ export function register(server, _ctx) {
         "Provide either a local file path OR base64 data. " +
         "Use this when you need to understand what's in an image — text, objects, layout, " +
         "diagrams, screenshots, handwriting, etc.\n\n" +
-        "Aperio manages the vision model, so there is no per-call start/stop step.",
+        "Aperio manages the vision model, so there is no per-call start/stop step. " +
+        "It runs on the local llama.cpp vision model, so the image does not leave the machine.",
       inputSchema: z.object({
         path: z.string().optional().describe(
           "Absolute (or ~-prefixed) path to a local image file."

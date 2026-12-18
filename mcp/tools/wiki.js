@@ -70,7 +70,7 @@ const TOOLS = [
   {
     name: "wiki_get",
     description:
-      "Fetch a wiki article by slug. The first line of the result is a breadcrumb of the form " +
+      "Fetch a wiki article by slug. A wiki article is a derived view of memories: the memories are the source of truth, so trust them when the two disagree. The first line of the result is a breadcrumb of the form " +
       "`🔖 From wiki: [[slug]] (rev N · status · updated YYYY-MM-DD)` — if you use this article to answer " +
       "the user, copy that breadcrumb verbatim to the top of your reply so the user knows the wiki was consulted. " +
       "If allow_stale=false, refuses to serve stale articles so the caller knows to regenerate via wiki_write. " +

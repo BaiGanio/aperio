@@ -30,7 +30,7 @@ const createBoundHandlers = (ctx) => ({
 const TOOLS = [
   {
     name: "remember",
-    description: "Save a new memory to Aperio. Automatically generates embeddings for semantic search. For time-sensitive information, propose a TTL via expires_at: 1–7 days for session/today context (current task, meeting agenda, temp credentials), 7–30 days for sprint or phase info, 30–90 days for temporary project decisions. Omit expires_at for stable facts, long-term preferences, and permanent knowledge.",
+    description: "Save a new memory to Aperio. Automatically generates embeddings for semantic search. For time-sensitive information, propose a TTL via expires_at: 1–7 days for session/today context (current task, meeting agenda, temp credentials), 7–30 days for sprint or phase info, 30–90 days for temporary project decisions. Omit expires_at for stable facts, long-term preferences, and permanent knowledge. Only facts about the user and their work belong here; notes about yourself go to self_remember.",
     schema: {
       type: memoryType().optional().describe("Category of the memory. Defaults to 'fact' when omitted — don't interrogate the user for it; pick the best fit or let it default."),
       title: z.string(),
@@ -62,7 +62,7 @@ const TOOLS = [
   },
   {
     name: "recall",
-    description: "Search memories. Uses semantic similarity when a query is provided, falls back to full-text.",
+    description: "Search memories — the user's source of truth. Uses semantic similarity when a query is provided, falls back to full-text. The most important memories are preloaded at session start; call this when you need more.",
     schema: {
       query: z.string().optional(),
       type: memoryType().optional(),
