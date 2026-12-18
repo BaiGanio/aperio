@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import dotenv from "dotenv";
+import { IDENTITY_FILES } from "../lib/agent/identity-files.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const envPath = resolve(ROOT, ".env");
@@ -19,7 +20,7 @@ function parseArgs(argv) {
 }
 
 function defaultSystem() {
-  return ["whoami.md", "capabilities.md", "self-nature.md"]
+  return IDENTITY_FILES
     .map((f) => resolve(ROOT, "id", f))
     .filter(existsSync)
     .map((p) => readFileSync(p, "utf-8"))
