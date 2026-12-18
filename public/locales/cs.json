@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Dovednost neustále k dispozici: {name}",
   "startup_bd_memory_pointer":"Index paměti (vyvolání na vyžádání)",
   "startup_bd_tools":         "Schémata nástrojů",
+  "startup_bd_skill_list":    "Seznam dovedností",
   "startup_bd_other":         "Konverzační lešení",
   "startup_bd_note":          "Schémata dovedností a nástrojů jsou znovu zasílána na každém kroku – LLM API jsou bezstavová, takže jde o náklady na kontext, nikoli na duplikaci.",
   "startup_bd_more": "více…",

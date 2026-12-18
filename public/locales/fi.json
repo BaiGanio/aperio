@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Aina käytössä oleva taito: {name}",
   "startup_bd_memory_pointer":"Muistiindeksi (palautus pyynnöstä)",
   "startup_bd_tools":         "Työkalukaaviot",
+  "startup_bd_skill_list":    "Taitoluettelo",
   "startup_bd_other":         "Keskustelutelineet",
   "startup_bd_note":          "Taidot ja työkalumallit lähetetään uudelleen joka käänteessä – LLM-sovellusliittymät ovat tilattomia, joten tämä on kontekstin hinta, ei päällekkäisyyttä.",
   "startup_bd_more": "lisää…",

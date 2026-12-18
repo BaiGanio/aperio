@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Habilidad siempre activa: {name}",
   "startup_bd_memory_pointer":"Índice de memoria (recuperación bajo demanda)",
   "startup_bd_tools":         "Esquemas de herramientas",
+  "startup_bd_skill_list":    "Lista de habilidades",
   "startup_bd_other":         "Andamio de conversación",
   "startup_bd_note":          "Los esquemas de habilidades y herramientas se reenvían en cada turno: las API de LLM no tienen estado, por lo que este es el costo del contexto, no la duplicación.",
   "startup_bd_more": "más…",

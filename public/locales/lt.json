@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Visada įgūdžiai: {name}",
   "startup_bd_memory_pointer":"Atminties indeksas (atsišaukimas pagal poreikį)",
   "startup_bd_tools":         "Įrankių schemos",
+  "startup_bd_skill_list":    "Įgūdžių sąrašas",
   "startup_bd_other":         "Pokalbių pastoliai",
   "startup_bd_note":          "Įgūdžių ir įrankių schemos iš naujo siunčiamos kiekvieną kartą – LLM API neturi būsenos, todėl tai yra konteksto, o ne dubliavimo kaina.",
   "startup_bd_more": "daugiau…",

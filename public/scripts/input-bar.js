@@ -154,7 +154,11 @@ function acceptAttachment(file) {
   return true;
 }
 
+let previewUrls = [];
+
 function renderPreviews() {
+  for (const url of previewUrls) URL.revokeObjectURL(url);
+  previewUrls = [];
   attachPreview.innerHTML = '';
   attachedFiles.forEach((file, i) => {
     const chip = document.createElement('div');
@@ -163,7 +167,9 @@ function renderPreviews() {
 
     if (isImage) {
       const img = document.createElement('img');
-      img.src = URL.createObjectURL(file);
+      const url = URL.createObjectURL(file);
+      previewUrls.push(url);
+      img.src = url;
       chip.appendChild(img);
     }
 

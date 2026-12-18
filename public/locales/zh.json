@@ -147,6 +147,7 @@
     "startup_bd_skill_named":   "常驻技能：{name}",
     "startup_bd_memory_pointer":"记忆索引（按需召回）",
     "startup_bd_tools":         "工具模式",
+    "startup_bd_skill_list":    "技能列表",
     "startup_bd_other":         "对话框架",
     "startup_bd_note":          "技能和工具模式每轮都会重新发送 — LLM API 是无状态的，因此这是上下文的成本，而非重复。",
     "startup_bd_more": "更多…",

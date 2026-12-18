@@ -1,7 +1,7 @@
 import { describe, test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, filterPreExecutedTools, isShellAllowedFor, ALWAYS_ON_PROFILES, BASELINE_PROFILES, CORE_TOOL_PROFILES } from "../../../lib/agent/tool-profiles.js";
+import { TOOL_PROFILES, HOST_TOOL_PROFILES, CONFIRM_TOOLS, capToolsForWindow, capToolsForProvider, smallWindowTokens, smallWindowMaxTools, TOOL_SCHEMA_BUDGET_RATIO, isDocRepoInventoryIntent, isDocumentAggregationIntent, computeSchemaTokenCosts, filterVisionTools, filterSelfMemoryTools, filterPreExecutedTools, isShellAllowedFor, alwaysOnToolNames, BASELINE_TOOLS, CORE_TOOL_PROFILES } from "../../../lib/agent/tool-profiles.js";
 import { CONFIRMABLE_TOOLS } from "../../../lib/helpers/confirmableTools.js";
 import { applyConfigToEnv, configSettingKey } from "../../../lib/config-resolver.js";
 
@@ -20,10 +20,16 @@ describe("tool-profiles — always-on profiles (#657)", () => {
   });
 
   test("always-on is the baseline plus the core, and the core offers tool_search, load_skill and run_shell", () => {
-    assert.deepEqual([...ALWAYS_ON_PROFILES], [...BASELINE_PROFILES, ...CORE_TOOL_PROFILES]);
     const core = new Set(CORE_TOOL_PROFILES.flatMap(p => [...(TOOL_PROFILES[p] ?? []), ...(HOST_TOOL_PROFILES[p] ?? [])]));
+    assert.deepEqual([...alwaysOnToolNames()].sort(), [...new Set([...BASELINE_TOOLS, ...core])].sort());
     for (const name of ["tool_search", "load_skill", "run_shell", "read_file"]) assert.ok(core.has(name), name);
     assert.ok(!core.has("delete_file"));
+  });
+
+  test("the baseline keeps only everyday memory tools; the rest load on demand", () => {
+    const always = alwaysOnToolNames();
+    for (const name of ["recall", "remember", "propose_memory", "update_memory", "forget", "self_recall", "self_remember"]) assert.ok(always.has(name), name);
+    for (const name of ["backfill_embeddings", "deduplicate_memories", "export_data", "import_data", "self_update", "self_forget", "self_wiki_write", "self_wiki_get"]) assert.ok(!always.has(name), name);
   });
 });
 

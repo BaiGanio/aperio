@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Mindig aktív készség: {name}",
   "startup_bd_memory_pointer":"Memória index (igény szerint visszahívható)",
   "startup_bd_tools":         "Eszközsémák",
+  "startup_bd_skill_list":    "Készséglista",
   "startup_bd_other":         "Beszélgetési állványzat",
   "startup_bd_note":          "A készségek és az eszközsémák minden körben újraküldésre kerülnek – az LLM API-k állapot nélküliek, tehát ez a kontextus költsége, nem pedig az ismétlés.",
   "startup_bd_more": "több…",

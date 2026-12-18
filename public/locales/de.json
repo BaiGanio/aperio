@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Immer aktiver Skill: {name}",
   "startup_bd_memory_pointer":"Speicherindex (Abruf bei Bedarf)",
   "startup_bd_tools":         "Werkzeugschemata",
+  "startup_bd_skill_list":    "Skill-Liste",
   "startup_bd_other":         "Gesprächsgerüst",
   "startup_bd_note":          "Skills- und Tool-Schemata werden jedes Mal neu gesendet – LLM-APIs sind zustandslos, daher entstehen Kosten für den Kontext und nicht für Duplikate.",
   "startup_bd_more": "mehr…",

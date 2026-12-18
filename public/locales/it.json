@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Abilità sempre attiva: {name}",
   "startup_bd_memory_pointer":"Indice di memoria (richiamo su richiesta)",
   "startup_bd_tools":         "Schemi di strumenti",
+  "startup_bd_skill_list":    "Elenco delle abilità",
   "startup_bd_other":         "Impalcatura di conversazione",
   "startup_bd_note":          "Gli schemi di competenze e strumenti vengono reinviati ogni volta: le API LLM sono stateless, quindi questo è il costo del contesto, non della duplicazione.",
   "startup_bd_more": "altro…",

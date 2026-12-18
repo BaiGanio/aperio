@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Ħila dejjem fuq: {name}",
   "startup_bd_memory_pointer":"Indiċi tal-memorja (recall on demand)",
   "startup_bd_tools":         "Skemi tal-għodda",
+  "startup_bd_skill_list":    "Lista tal-ħiliet",
   "startup_bd_other":         "Armar tal-konversazzjoni",
   "startup_bd_note":          "Il-ħiliet u l-iskemi tal-għodda jerġgħu jintbagħtu kull dawra — LLM APIs huma mingħajr stat, għalhekk din hija l-ispiża tal-kuntest, mhux id-duplikazzjoni.",
   "startup_bd_more": "aktar…",

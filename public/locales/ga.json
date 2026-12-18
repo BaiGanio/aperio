@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Scil i gcónaí: {name}",
   "startup_bd_memory_pointer":"Innéacs cuimhne (aisghairm ar éileamh)",
   "startup_bd_tools":         "Scéimeanna uirlisí",
+  "startup_bd_skill_list":    "Liosta scileanna",
   "startup_bd_other":         "Scafall comhrá",
   "startup_bd_note":          "Athsheoltar scéimre scileanna & uirlisí gach uair – tá API LLM gan stát, mar sin is é seo an costas comhthéacs, ní dúbailt.",
   "startup_bd_more": "tuilleadh…",

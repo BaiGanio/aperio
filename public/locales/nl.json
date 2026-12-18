@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Altijd actieve vaardigheid: {name}",
   "startup_bd_memory_pointer":"Geheugenindex (oproep op aanvraag)",
   "startup_bd_tools":         "Gereedschapsschema's",
+  "startup_bd_skill_list":    "Lijst met vaardigheden",
   "startup_bd_other":         "Gespreksteigers",
   "startup_bd_note":          "Vaardigheden en toolschema's worden elke beurt opnieuw verzonden - LLM API's zijn staatloos, dus dit zijn de kosten van context, niet van duplicatie.",
   "startup_bd_more": "meer…",

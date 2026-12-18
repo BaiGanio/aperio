@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Vedno aktualna spretnost: {name}",
   "startup_bd_memory_pointer":"Indeks pomnilnika (priklic na zahtevo)",
   "startup_bd_tools":         "Sheme orodij",
+  "startup_bd_skill_list":    "Seznam spretnosti",
   "startup_bd_other":         "Pogovorni oder",
   "startup_bd_note":          "Veščine in sheme orodij se vsakič znova pošljejo – API-ji LLM so brez stanja, zato je to strošek konteksta, ne podvajanja.",
   "startup_bd_more": "več…",

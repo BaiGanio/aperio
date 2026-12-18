@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Abilitate permanentă: {name}",
   "startup_bd_memory_pointer":"Index de memorie (rechemare la cerere)",
   "startup_bd_tools":         "Scheme de instrumente",
+  "startup_bd_skill_list":    "Lista de abilități",
   "startup_bd_other":         "Schela de conversație",
   "startup_bd_note":          "Abilitățile și schemele de instrumente sunt retrimise la fiecare pas — API-urile LLM sunt apatride, deci acesta este costul contextului, nu al duplicației.",
   "startup_bd_more": "mai mult…",

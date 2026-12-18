@@ -662,7 +662,7 @@ export function register(server) {
   server.registerTool(
     "run_shell",
     {
-      description: `Run allowlisted programs directly and return stdout/stderr. ⚠️ Enabling run_shell (APERIO_ENABLE_SHELL=1) grants host-level process execution as the Aperio user — the cwd check is NOT an OS sandbox. For one command or a pipeline, pass command. For safe sequential chaining, pass structured steps [{ program, args }]; steps stop at the first failure unless stop_on_error is false. Programs are spawned directly without sh, so shell expansion and control operators (; && || & < > backticks, $(), and newlines) are unavailable. To create a script, call write_file first—never use echo > file—then use run_node_script/run_python_script or a structured step. Pipes ('|') remain available in command. Allowed programs: ${[...ALLOWED_CMDS].join(", ")}. Interpreters cannot run inline code; file arguments must resolve inside allowed paths; use fetch_url instead of curl. git: read-only subcommands, plus init/add/commit/push/pull/fetch/clone against a local filesystem path — named remotes (origin) and ssh URLs are always rejected. push/pull/fetch/clone MAY also target a bare https://github.com/<owner>/<repo>.git URL with no embedded credentials — the token is added automatically from GITHUB_TOKEN when it is set in .env.`,
+      description: `Run allowlisted programs directly and return stdout/stderr. This is host-level execution as the Aperio user; the cwd check is not a sandbox. Pass command for one command or a pipeline ('|' works), or steps [{ program, args }] to run in order (stops at the first failure unless stop_on_error is false). There is no shell: ; && || & < > backticks $() and newlines do not work. To create a script, call write_file, then run it with run_node_script or run_python_script. Interpreters cannot run inline code; file arguments must be inside allowed paths; use fetch_url instead of curl. Allowed programs: ${[...ALLOWED_CMDS].join(", ")}. git: read-only subcommands, plus init/add/commit/push/pull/fetch/clone with a local path or a bare https://github.com/<owner>/<repo>.git URL without credentials (GITHUB_TOKEN is added for you); named remotes and ssh URLs are rejected.`,
       inputSchema: z.object({
         command: z.string().max(16_000).optional().describe('One command or pipeline, e.g. node /abs/path/read.js out.pptx | grep -iE "lorem|ipsum"'),
         steps: z.array(z.object({
@@ -670,7 +670,7 @@ export function register(server) {
           args: z.array(z.string()).max(100).optional().describe("Exact argv values; no shell quoting or expansion"),
         })).min(1).max(MAX_SHELL_STEPS).optional().describe("Sequential commands. Use this instead of &&, ||, or ;"),
         stop_on_error: z.boolean().optional().describe("Stop after the first failed step (default true)"),
-        cwd: z.string().optional().describe("Working directory (must be within an allowed write path). Defaults to the project root, or the session scratch workspace once files have been generated there."),
+        cwd: z.string().optional().describe("Working directory inside an allowed path. Defaults to the project root, or the session workspace once files are generated there."),
       }).refine(value => (value.command == null) !== (value.steps == null), {
         message: "Provide exactly one of command or steps",
       }),

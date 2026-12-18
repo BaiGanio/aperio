@@ -204,6 +204,7 @@ const TRANSLATIONS = {
     startup_bd_skill_named:   "Always-on skill: {name}",
     startup_bd_memory_pointer: "Memory index (recall on demand)",
     startup_bd_tools:         "Tool schemas",
+    startup_bd_skill_list:    "Skill list",
     startup_bd_other:         "Conversation scaffolding",
     startup_bd_note:          "Skills & tool schemas are re-sent every turn — LLM APIs are stateless, so this is the cost of context, not duplication.",
     startup_bd_more:          "more…",

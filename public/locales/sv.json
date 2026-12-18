@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Alltid på skicklighet: {name}",
   "startup_bd_memory_pointer":"Minnesindex (återkalla på begäran)",
   "startup_bd_tools":         "Verktygsscheman",
+  "startup_bd_skill_list":    "Lista över färdigheter",
   "startup_bd_other":         "Samtalsställningar",
   "startup_bd_note":          "Färdigheter och verktygsscheman skickas om varje tur – LLM API:er är tillståndslösa, så detta är kostnaden för sammanhanget, inte duplicering.",
   "startup_bd_more": "mer…",

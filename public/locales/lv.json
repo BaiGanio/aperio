@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Vienmēr iemaņas: {name}",
   "startup_bd_memory_pointer":"Atmiņas indekss (atsaukt pēc pieprasījuma)",
   "startup_bd_tools":         "Instrumentu shēmas",
+  "startup_bd_skill_list":    "Iemaņu saraksts",
   "startup_bd_other":         "Sarunu sastatnes",
   "startup_bd_note":          "Prasmju un rīku shēmas tiek sūtītas atkārtoti ik pēc kārtas — LLM API ir bezvalsts, tāpēc tās ir konteksta izmaksas, nevis dublēšanās.",
   "startup_bd_more": "vairāk…",

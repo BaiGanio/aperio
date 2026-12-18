@@ -147,6 +147,7 @@
     "startup_bd_skill_named":   "常時オンのスキル：{name}",
     "startup_bd_memory_pointer":"メモリーインデックス（必要に応じて呼び出し）",
     "startup_bd_tools":         "ツールスキーマ",
+    "startup_bd_skill_list":    "スキル一覧",
     "startup_bd_other":         "会話の枠組み",
     "startup_bd_note":          "スキルとツールスキーマは毎ターン再送信されます — LLM API はステートレスであるため、これは重複ではなくコンテキストのコストです。",
     "startup_bd_more": "もっと見る…",

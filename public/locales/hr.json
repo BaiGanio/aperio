@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Uvijek aktivna vještina: {name}",
   "startup_bd_memory_pointer":"Indeks memorije (poziv na zahtjev)",
   "startup_bd_tools":         "Sheme alata",
+  "startup_bd_skill_list":    "Popis vještina",
   "startup_bd_other":         "Skele za razgovor",
   "startup_bd_note":          "Sheme vještina i alata ponovno se šalju svaki put — LLM API-ji nemaju status, tako da je to cijena konteksta, a ne dupliciranja.",
   "startup_bd_more": "više…",

@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Alati kasutuses olevad oskused: {name}",
   "startup_bd_memory_pointer":"Mäluindeks (tagasi kutsumine nõudmisel)",
   "startup_bd_tools":         "Tööriistade skeemid",
+  "startup_bd_skill_list":    "Oskuste loend",
   "startup_bd_other":         "Vestlustellingud",
   "startup_bd_note":          "Oskuste ja tööriistade skeemid saadetakse igal sammul uuesti – LLM-i API-d on olekuta, nii et see on konteksti, mitte dubleerimise hind.",
   "startup_bd_more": "veel…",

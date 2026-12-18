@@ -45,7 +45,7 @@ export function register(server, ctx) {
   server.registerTool(
     "grep_files",
     {
-      description: "Search code and text files under one allowed path and return matching lines with relative file paths and line numbers. Uses literal matching, skips secrets, symlinks, dependencies, build output, and files over 500KB.",
+      description: "Find literal text in code and text files under one allowed path. Returns matching lines with relative paths and line numbers. Skips secrets, symlinks, dependencies, build output and files over 500KB.",
       inputSchema: z.object({
         pattern: z.string().min(1).describe("Literal text to find"),
         path: z.string().describe("One file or directory to search"),
@@ -59,11 +59,11 @@ export function register(server, ctx) {
   server.registerTool(
     "write_file",
     {
-      description: "Write content to a file on disk. Creates the file if it doesn't exist, overwrites if it does. Do NOT call this just to persist a small code answer (a single short function or snippet) that already fits in your reply — answer inline instead. Only write to disk when the user asks to save/export/persist it, names a target file, or the output is genuinely multi-file or substantial (more than one function/module). Confirm-before-write: a write outside the session workspace (or after reading untrusted content) is proposed for the user to confirm — just call once and end your turn; do NOT fabricate confirmation_token.",
+      description: "Write a file, creating or overwriting it. Write only when the user asks to save or export, names a file, or the output is large or multi-file; put a short snippet in your reply instead. A write outside the session workspace, or after reading untrusted content, is proposed for the user to confirm: call once, then end your turn. Never set confirmation_token.",
       inputSchema: z.object({
         path:        z.string().describe("Absolute or ~ path to the file to write"),
-        content:     z.string().optional().describe("Full content to write to the file"),
-        create_dirs: z.boolean().optional().describe("Create parent directories if they don't exist. Default true."),
+        content:     z.string().optional().describe("Full file content"),
+        create_dirs: z.boolean().optional().describe("Create parent folders. Default true."),
         confirmation_token: z.string().optional().describe("RESERVED for the confirm flow — leave empty when proposing."),
       }).passthrough(),
     },

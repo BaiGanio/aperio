@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Altid-på færdighed: {name}",
   "startup_bd_memory_pointer":"Hukommelsesindeks (genkaldelse efter behov)",
   "startup_bd_tools":         "Værktøjsskemaer",
+  "startup_bd_skill_list":    "Liste over færdigheder",
   "startup_bd_other":         "Samtalestillads",
   "startup_bd_note":          "Færdigheds- og værktøjsskemaer sendes igen hver tur - LLM API'er er statsløse, så dette er omkostningerne ved kontekst, ikke duplikering.",
   "startup_bd_more": "mere…",

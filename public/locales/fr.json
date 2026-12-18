@@ -147,6 +147,7 @@
   "startup_bd_skill_named":   "Compétence toujours active : {name}",
   "startup_bd_memory_pointer":"Index mémoire (rappel sur demande)",
   "startup_bd_tools":         "Schémas d'outils",
+  "startup_bd_skill_list":    "Liste des compétences",
   "startup_bd_other":         "Échafaudage de conversation",
   "startup_bd_note":          "Les schémas de compétences et d'outils sont renvoyés à chaque tour : les API LLM sont sans état, il s'agit donc du coût du contexte, pas de la duplication.",
   "startup_bd_more": "plus…",

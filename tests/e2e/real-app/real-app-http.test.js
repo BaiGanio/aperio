@@ -106,6 +106,7 @@ test("T19: Helmet security headers are present", async (t) => {
   assert.match(csp, /script-src[^;]*'self'/);
   assert.match(csp, /style-src[^;]*'unsafe-inline'/);
   assert.match(csp, /connect-src[^;]*wss:/);
+  assert.match(csp, /img-src[^;]*blob:/, "attachment thumbnails load from blob: URLs");
   assert.ok(
     !csp.includes("upgrade-insecure-requests"),
     "upgrade-insecure-requests is absent on the plain-HTTP listener " +
