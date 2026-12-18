@@ -41,7 +41,8 @@ Read state; never mutate the filesystem, a database, or the outside world.
   — `lib/routes/paths.js:225`, called at `mcp/tools/files.js:145`.
 - Everything read from the outside world (`fetch_url`, `fetch_github_issue`,
   `read_file` on files Aperio didn't write, `scan_project`) is wrapped as
-  **untrusted data, never instructions** — `id/whoami.md:26` (the explicit fence).
+  **untrusted data, never instructions** — `lib/agent/tool-safety-middleware.js:22`
+  (the explicit fence, explained to the agent in `id/whoami.md`).
   A turn that reads such content is marked `__tainted`, which escalates any
   *subsequent write* in the same turn to Ring 2 (see below).
 

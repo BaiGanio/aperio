@@ -9,6 +9,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Changed
+- shorter agent identity: `id/whoami.md` keeps only what any user needs, so the identity loaded at startup drops from ~7.3K to ~3.5K tokens
+- the old long developer identity moves to `id/reference/whoami-old.md` and is no longer loaded
+- `id/self-nature.md` is folded into `id/whoami.md`
+
+### Fixed
+- center the Lite download box on the landing page
 
 
 ## [0.77.0] — 2026-12-17
