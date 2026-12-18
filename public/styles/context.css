@@ -2,7 +2,7 @@
     .reasoning-wrap {
       width: 100%;
       max-width: 1100px;
-      padding-left: 38px;
+      padding-left: var(--ai-gutter);
       box-sizing: border-box;
       animation: fadeUp .2s ease;
     }

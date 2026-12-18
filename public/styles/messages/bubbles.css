@@ -1,6 +1,11 @@
 /* public/styles/messages/bubbles.css — chat message bubbles: avatars, layout, glow/float, prism token colors, markdown, memory-suggestion, buttons. */
 
-    /* ── Chat area ───────────────────────────────────────────── */
+    :root {
+      --ai-avatar: 124px;
+      --msg-gap: 16px;
+      --ai-gutter: calc(var(--ai-avatar) + var(--msg-gap));
+    }
+
     .chat-area {
       display: flex;
       flex-direction: column;
@@ -23,7 +28,7 @@
     .message {
       display: flex;
       align-items: flex-start;
-      gap: 16px;
+      gap: var(--msg-gap);
       width: 100%;
       max-width: 1100px;
       animation: fadeUp .2s ease;
@@ -48,12 +53,8 @@
       margin-top: 2px;
     }
 
-    /* The AI speaker is the mascot. Every renderer (chat, sessions, deliverables,
-       round-table) still writes a letter into this node; it stays in the DOM for
-       assistive tech and is masked visually, so the robot arrives everywhere
-       without touching five JS call sites. */
     .avatar.ai {
-      width: 124px; height: 124px;
+      width: var(--ai-avatar); height: var(--ai-avatar);
       margin-top: 0;
       border-radius: 0;
       background: transparent center/contain no-repeat;
@@ -313,7 +314,7 @@
       flex-direction: column;
       gap: 5px;
       padding: 8px 12px;
-      margin: 4px 0 4px 36px;
+      margin: 4px 0 4px var(--ai-gutter);
       border-left: 2px solid #ef4444;
       background: var(--bg-hover);
       border-radius: 0 6px 6px 0;
@@ -357,14 +358,12 @@
       color: #fff;
     }
 
-    /* Generic confirm-before-write (e.g. GitHub issue create/update) — accent,
-       not destructive-red like delete. */
     .action-confirm-wrap {
       display: flex;
       flex-direction: column;
       gap: 6px;
       padding: 8px 12px;
-      margin: 4px 0 4px 36px;
+      margin: 4px 0 4px var(--ai-gutter);
       border-left: 2px solid var(--accent);
       background: var(--bg-hover);
       border-radius: 0 6px 6px 0;

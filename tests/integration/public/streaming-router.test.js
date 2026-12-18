@@ -284,3 +284,45 @@ test("a retract drops the streamed bubble and its buffered text", () => {
   assert.equal(vm.runInContext("streamingBubble", context), null);
   assert.equal(vm.runInContext("streamingText", context), "");
 });
+
+test("a later turn's thinking count never lands on an earlier turn's reasoning block", () => {
+  const { context, doc, messagesEl } = loadApp();
+  doc.createTextNode = (text) => ({ textContent: text });
+  const store = new Map();
+  context.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  messagesEl.querySelectorAll = (sel) => sel === ".reasoning-wrap"
+    ? messagesEl.appended.filter(el => el.className === "reasoning-wrap")
+    : [];
+  context.createStreamingBubble = () => ({ wrap: new FakeElement(), bubble: new FakeElement() });
+  context.finalizeStreamingBubble = () => {};
+  context.addThinking = () => {};
+  context.removeThinking = () => {};
+  context.removeToolIndicator = () => {};
+  context.setStatus = () => {};
+  context.settleTurnTimer = () => {};
+  context.updateContextBar = () => {};
+  context._scheduleStreamRender = () => {};
+  context._refineStartupBanner = () => {};
+  context.chatInput = new FakeElement();
+  context.sendBtn = new FakeElement();
+  context.stopBtn = new FakeElement();
+  const turn = (thinking) => {
+    context.handleMessage({ type: "thinking" });
+    context.handleMessage({ type: "reasoning_start" });
+    context.handleMessage({ type: "reasoning_token", text: "short thought" });
+    context.handleMessage({ type: "reasoning_done" });
+    context.handleMessage({ type: "stream_start" });
+    context.handleMessage({ type: "token", text: "Hello." });
+    context.handleMessage({ type: "stream_end", usage: { output_tokens: 8, thinking_tokens: thinking, input_tokens: 100 } });
+  };
+
+  turn(314);
+  store.set("aperio-reasoning", "false");
+  turn(434);
+  turn(135);
+
+  const wraps = messagesEl.appended.filter(el => el.className === "reasoning-wrap");
+  assert.equal(wraps.length, 1, "only the first turn showed a reasoning block");
+  const chips = wraps[0].querySelector(".reasoning-flat-label").appended.map(el => el.textContent);
+  assert.deepEqual(chips, ["🧠 +314"]);
+});

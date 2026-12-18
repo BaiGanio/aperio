@@ -33,9 +33,8 @@
   .sidebar-footer #version-display { flex-basis: 100%; }
 
   .messages { padding: 16px 12px; }
-  .message { gap: 8px; }
+  :root { --ai-avatar: 36px; --msg-gap: 8px; }
   .message.user { padding-right: 0; }
-  .avatar.ai { width: 36px; height: 36px; }
   .bubble { overflow-wrap: anywhere; min-width: 0; }
 
   .input-bar { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }

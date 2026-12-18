@@ -49,7 +49,7 @@ onStreamEvent("reasoning_start", () => {
     reasoningBubble = null;
     reasoningText = "";
   }
-  // Display-only: the model still thinks either way, this just hides the bubble.
+  lastReasoningWrapForTok = null;
   if (localStorage.getItem("aperio-reasoning") === "false") return;
   removeThinking();
   removeToolIndicator();
@@ -74,6 +74,7 @@ onStreamEvent("reasoning_start", () => {
   messagesEl.appendChild(wrap);
   scrollToBottom();
   reasoningBubble = { wrap, pre, details, statusSpan, bubble };
+  lastReasoningWrapForTok = wrap;
 });
 
 onStreamEvent("reasoning_token", (msg) => {
@@ -111,14 +112,12 @@ onStreamEvent("reasoning_done", () => {
       reasoningBubble.statusSpan.style.animation = "none";
       reasoningBubble.statusSpan.style.opacity = "0.4";
     }
-    lastReasoningWrapForTok = reasoningBubble.wrap;
     reasoningBubble = null;
   }
-  const lastWrap = [...messagesEl.querySelectorAll(".reasoning-wrap")].at(-1);
-  if (!lastReasoningWrapForTok) lastReasoningWrapForTok = lastWrap || null;
-  if (lastWrap) {
-    const details = lastWrap.querySelector("details");
-    const span = lastWrap.querySelector(".reasoning-bubble summary span");
+  const turnWrap = lastReasoningWrapForTok;
+  if (turnWrap) {
+    const details = turnWrap.querySelector("details");
+    const span = turnWrap.querySelector(".reasoning-bubble summary span");
     if (details) details.removeAttribute("open");
     if (span) { span.textContent = t("msg_reasoning_done"); span.style.animation = "none"; span.style.opacity = "0.4"; }
   }
@@ -127,7 +126,7 @@ onStreamEvent("reasoning_done", () => {
   document.getElementById("preparing-answer")?.remove();
   const prep = document.createElement("div");
   prep.id = "preparing-answer";
-  prep.style.cssText = "padding:6px 0 0 38px;font-size:11px;font-family:var(--font-mono);color:var(--text-muted);opacity:0.6;animation:labelFade 1.8s ease infinite";
+  prep.style.cssText = "padding:6px 0 0 var(--ai-gutter);font-size:11px;font-family:var(--font-mono);color:var(--text-muted);opacity:0.6;animation:labelFade 1.8s ease infinite";
   prep.textContent = t("msg_preparing_answer");
   messagesEl.appendChild(prep);
   scrollToBottom();
@@ -312,6 +311,7 @@ onStreamEvent("stream_end", (msg) => {
 });
 
 onStreamEvent("error", (msg) => {
+  lastReasoningWrapForTok = null;
   removeThinking();
   removeToolIndicator();
   isThinking = false;

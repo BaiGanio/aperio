@@ -102,8 +102,8 @@ function _annotateTokenBadges(inputTok, thinkTok) {
     const flatLabel = lastReasoningWrapForTok.querySelector(".reasoning-flat-label");
     const summary   = lastReasoningWrapForTok.querySelector("summary");
     (flatLabel || summary)?.appendChild(tok);
-    lastReasoningWrapForTok = null;
   }
+  lastReasoningWrapForTok = null;
 }
 
 function toggleReasoning() {
