@@ -31,7 +31,7 @@ function _startupBannerInner(bd, realTotal) {
   // gets no button at all.
   const items = [[t("startup_bd_identity"), bd.identity || 0, "identity"]];
   for (const s of (bd.skills || [])) items.push([t("startup_bd_skill_named", { name: s.name }), s.tokens || 0]);
-  if (bd.skillList)    items.push([t("startup_bd_skill_list"), bd.skillList]);
+  if (bd.skillList)    items.push([t("startup_bd_skill_list"), bd.skillList, "skills"]);
   if (bd.toolSchemas)  items.push([t("startup_bd_tools"), bd.toolSchemas, "tools"]);
   if (bd.memoryTokens) items.push([t("startup_bd_memory_pointer"), bd.memoryTokens, "memory"]);
   if (realTotal) {

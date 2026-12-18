@@ -189,7 +189,7 @@ const actionHandlers = {
   removeBanner: (_event, el) => el.closest(".ctx-banner")?.remove(),
   toggleBannerBody: (_event, el) => {
     const body = el.closest(".ctx-banner")?.querySelector(".ctx-bd");
-    if (body) body.style.display = body.style.display === "none" ? "block" : "none";
+    if (body) body.style.display = getComputedStyle(body).display === "none" ? "block" : "none";
   },
   toggleSessionCard: (_event, el) => window.toggleSessionCard?.(el),
   expandSession: (event, el) => window.expandSession?.(event, el.dataset.sessionId),

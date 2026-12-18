@@ -1,16 +1,10 @@
-// public/scripts/identity-info-modal.js
-// Each expandable row of the startup banner (Identity, Tool schemas, Memory
-// index) carries its own "more..." button — clicking one opens a modal
-// scoped to just that row, not a single combined dialog. Identity
-// (id/whoami.md) is editable in place — saving PUTs to /api/identity/whoami,
-// which re-reads the file into the running agent's system prompt so the
-// change lands on the very next turn.
 (() => {
   let overlay = null;
 
   const SECTION_TITLE = {
     identity: () => t("idm_identity_heading"),
     tools:    () => t("idm_tools_heading"),
+    skills:   () => t("startup_bd_skill_list"),
     memory:   () => t("idm_memory_heading"),
   };
 
@@ -41,6 +35,9 @@
           `</section>` +
           `<section class="idm-section" data-section="tools">` +
             `<div class="idm-tool-list" id="idmTools"><span class="idm-empty">…</span></div>` +
+          `</section>` +
+          `<section class="idm-section" data-section="skills">` +
+            `<div class="idm-tool-list" id="idmSkills"><span class="idm-empty">…</span></div>` +
           `</section>` +
           `<section class="idm-section" data-section="memory">` +
             `<p class="idm-memory-summary" id="idmMemory"></p>` +
@@ -112,23 +109,23 @@
     }
   }
 
-  async function loadTools() {
-    const list = overlay.querySelector("#idmTools");
+  async function loadNamedList(listId, url, key, emptyText) {
+    const list = overlay.querySelector(listId);
     list.innerHTML = `<span class="idm-empty">…</span>`;
-    let tools = [];
+    let items = [];
     try {
-      const res = await fetch("/api/tools");
+      const res = await fetch(url);
       if (!res.ok) throw new Error(String(res.status));
-      tools = (await res.json()).tools || [];
+      items = (await res.json())[key] || [];
     } catch {
       list.innerHTML = `<span class="idm-empty">${t("idm_load_error")}</span>`;
       return;
     }
-    if (!tools.length) {
-      list.innerHTML = `<span class="idm-empty">${t("idm_tools_empty")}</span>`;
+    if (!items.length) {
+      list.innerHTML = `<span class="idm-empty">${emptyText}</span>`;
       return;
     }
-    list.innerHTML = tools.map(tool =>
+    list.innerHTML = items.map(tool =>
       `<div class="idm-tool-row">` +
         `<span class="idm-tool-name">${window.escapeHtml(tool.name)}</span>` +
         `<span class="idm-tool-desc">${window.escapeHtml(tool.description || "")}</span>` +
@@ -144,15 +141,14 @@
       : t("startup_bd_memory_pointer");
   }
 
-  // Called via data-action="openStartupInfoModal" data-action-arg="identity|tools|memory"
-  // from a single row's own "more..." button — opens straight to that section.
   window.openStartupInfoModal = async function (_event, el) {
     const section = el?.dataset?.actionArg || "identity";
     const modal = ensureModal();
     showOnly(section);
     modal.classList.add("open");
     if (section === "identity") await loadIdentity();
-    else if (section === "tools") await loadTools();
+    else if (section === "tools") await loadNamedList("#idmTools", "/api/tools", "tools", t("idm_tools_empty"));
+    else if (section === "skills") await loadNamedList("#idmSkills", "/api/skills", "skills", "—");
     else if (section === "memory") loadMemory();
   };
 })();
