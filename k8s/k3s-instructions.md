@@ -310,7 +310,7 @@ sudo kubectl -n aperio exec deploy/aperio -c aperio -- grep "eval time" /app/var
 
 #### Short identity
 
-Aperio's bundled identity (`id/whoami.md`) is ~1,150 tokens. `k8s/identity-compact/` holds a
+Aperio's bundled identity (`id/whoami.md`) is ~1,150 tokens. `k8s/identity-compact/whoami.md` holds a
 ~600-token version for small local models.
 
 `deploy.sh` builds the `aperio-identity` ConfigMap from it. Before Aperio starts, the `seed-identity` init container
