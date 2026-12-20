@@ -141,6 +141,7 @@ export async function startRealApp(t, options = {}) {
     APERIO_BENCHMARK_RUN: "1",
     ...env,
     APERIO_E2E_ROOT: runtimeRoot,
+    APERIO_RUNTIME_ROOT: runtimeRoot,
   };
 
   const child = spawn(process.execPath, [FIXTURE], {

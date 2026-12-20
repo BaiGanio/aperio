@@ -23,9 +23,10 @@
 import { isLite } from '../../lib/config.js';
 import Database from 'better-sqlite3';
 import { loadVectorExtension, fallbackVecTableSql, reconcileVecSidecars } from './vecSupport.js';
+import { sqlitePath } from './path.js';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, existsSync } from 'fs';
-import { dirname, resolve } from 'path';
+import { dirname } from 'path';
 import { runSqliteMigrations } from '../migrate-sqlite.js';
 import logger, { logError } from '../../lib/helpers/logger.js';
 import { recordRebuiltVectorStores } from '../../lib/helpers/vecMeta.js';
@@ -93,7 +94,7 @@ const SqliteStoreBase = composeStore(
 );
 
 const EMBED_DIMS = parseInt(process.env.EMBEDDING_DIMS || '1024', 10);
-const DEFAULT_PATH = process.env.SQLITE_PATH || './.sqlite/aperio.db';
+const DEFAULT_PATH = sqlitePath();
 // The database file plus every sidecar SQLite may put beside it. All of them
 // carry the same rows, so all of them get the same 0600 treatment.
 const DB_FILE_SUFFIXES = ['', '-wal', '-shm', '-journal'];
@@ -141,7 +142,7 @@ export class SqliteStore extends SqliteStoreBase {
 
   static async init() {
     const memory = DEFAULT_PATH === ':memory:';
-    const dbPath = memory ? ':memory:' : resolve(DEFAULT_PATH);
+    const dbPath = DEFAULT_PATH;
     if (!memory) mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 });
 
     if (!memory && !isEncryptionEnabled() && existsSync(dbPath) && !isPlaintextSqlite(dbPath)) {

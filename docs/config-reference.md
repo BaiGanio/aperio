@@ -866,7 +866,7 @@ Default: auto-detect — Postgres if Docker is running, else SQLite.
 
 path · tier 0 (bootstrap — .env only) · default: `./.sqlite/aperio.db`
 
-Where SQLite stores data (default shown).
+Where SQLite stores data (default shown). A relative path starts from the Aperio folder, or from APERIO_RUNTIME_ROOT when it is set, never from the folder Aperio was started in.
 
 #### `APERIO_DB_ENCRYPT`
 
