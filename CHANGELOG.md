@@ -9,6 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.79.1] — 2026-12-20
+
+### Fixed
+- time out settings saves and keep Escape from opening Settings (#682, #681)
+- enforce AgentSpec filesystem and memory scopes for spawned agents (#677)
+
+---
+
 ### Fixed
 - a Settings save that the server never answers now stops after 8 seconds with a "server is busy" message, and the Save button works again; save errors are no longer hidden by the unsaved-count text (#682)
 - pressing Escape no longer opens the Settings panel when it was never opened (#681)
