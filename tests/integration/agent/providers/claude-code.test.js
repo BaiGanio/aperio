@@ -38,6 +38,7 @@ after(() => {
 // ─── Dynamic import of provider ───────────────────────────────────────────
 
 import { SYNTHETIC_USER } from "../../../../lib/agent/tool-profiles.js";
+import { sandboxAskTrailer } from "../../../../lib/helpers/sandboxAsk.js";
 
 let runClaudeCodeLoop;
 let TOOL_RESULT_NUDGE;
@@ -624,5 +625,43 @@ describe("runClaudeCodeLoop — reasoning parity (group D)", () => {
 
     const end = emitter.send.mock.calls.map(c => c.arguments[0]).find(e => e.type === "stream_end");
     assert.equal(end.usage.thinking_tokens, 0);
+  });
+});
+
+describe("runClaudeCodeLoop — Aperio's sandbox, not the SDK's own tools (#690 Step 5)", () => {
+  afterEach(() => { reset(); });
+
+  const run = async (callTool) => {
+    const ctx = baseCtx({
+      callTool: mock.fn(callTool ?? (async () => "Tool result")),
+      mcpTools: [{ name: "run_node_script", description: "Run a script" }],
+    });
+    await runClaudeCodeLoop([{ role: "user", content: "Hi" }], { send: mock.fn() }, {}, null, () => {}, ctx);
+    const { options } = __getLastQueryArgs();
+    const bridge = options.mcpServers.aperio.tools.find((t) => t.name === "run_node_script");
+    return { options, bridge };
+  };
+
+  test("the SDK's built-in tools (Bash, Read, Write, WebFetch, …) are all turned off", async () => {
+    const { options } = await run();
+    assert.deepEqual(options.tools, []);
+    assert.equal(options.settingSources.length, 0);
+  });
+
+  test("a blocked file reaches the model as plain text, without the card token", async () => {
+    const trailer = sandboxAskTrailer({ token: "sbx_0123456789ab", paths: [{ path: "/Users/u/.config/x", write: false }], folder: null });
+    const { bridge } = await run(async () => `BLOCKED EPERM${trailer}`);
+    const text = (await bridge.handler({ script: "/s/a.js" })).content[0].text;
+    assert.match(text, /BLOCKED EPERM/);
+    assert.match(text, /outside the allowed folders/);
+    assert.doesNotMatch(text, /sbx_|APERIO_SANDBOX_ASK/);
+  });
+
+  test("with no OS sandbox (Windows), a script is not run and the model is told why", async () => {
+    const trailer = sandboxAskTrailer({ token: "sbx_0123456789ab", paths: [], folder: null, kind: "run", target: "/s/a.js" });
+    const { bridge } = await run(async () => `⏸️ Nothing ran yet${trailer}`);
+    const text = (await bridge.handler({ script: "/s/a.js" })).content[0].text;
+    assert.match(text, /Not run/);
+    assert.doesNotMatch(text, /sbx_/);
   });
 });
