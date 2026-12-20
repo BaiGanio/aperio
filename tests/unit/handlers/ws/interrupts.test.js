@@ -236,3 +236,28 @@ describe("handleConfirmAction — sandbox ask", () => {
     assert.equal(sandboxDecision.mock.calls.length, 0);
   });
 });
+
+describe("handleSandboxNetAnswer", () => {
+  const id = "net_0123456789ab";
+  const deps = (sandboxNetworkAnswer) => ({ sandboxNetworkAnswer, send: mock.fn(), sessionLogger: { error: mock.fn() } });
+
+  test("passes the answer to the tools process and tells the UI", async () => {
+    const mod = await import("../../../../lib/emitters/handlers/ws/interrupts.js");
+    const answer = mock.fn(async () => ({ ok: true, host: "pypi.org" }));
+    const d = deps(answer);
+    await mod.handleSandboxNetAnswer({ id, choice: "always" }, d);
+    assert.deepEqual(answer.mock.calls[0].arguments, [id, "always"]);
+    assert.deepEqual(d.send.mock.calls[0].arguments, ["sandbox_net_answered", { id, choice: "always", ok: true, host: "pypi.org" }]);
+  });
+
+  test("refuses a bad id or choice without calling the tools process", async () => {
+    const mod = await import("../../../../lib/emitters/handlers/ws/interrupts.js");
+    for (const bad of [{ id: "sbx_0123456789ab", choice: "once" }, { id, choice: "folder" }]) {
+      const answer = mock.fn();
+      const d = deps(answer);
+      await mod.handleSandboxNetAnswer(bad, d);
+      assert.equal(answer.mock.calls.length, 0);
+      assert.equal(d.send.mock.calls[0].arguments[0], "error");
+    }
+  });
+});

@@ -15,7 +15,7 @@ import { basename, join } from "node:path";
 import { createToolHooks } from "../../../lib/agent/tool-hooks.js";
 import { buildWorkflowSuggestion } from "../../../lib/agent/workflow-detection.js";
 import { TOOL_SAFETY_MIDDLEWARE_NAMES } from "../../../lib/agent/tool-safety-middleware.js";
-import { sandboxAskTrailer } from "../../../lib/helpers/sandboxAsk.js";
+import { NET_ASK_MARK, sandboxAskTrailer } from "../../../lib/helpers/sandboxAsk.js";
 
 const noop = () => {};
 const silentLogger = { info: noop, warn: noop, error: noop };
@@ -1280,5 +1280,30 @@ describe("sandbox ask — a script blocked outside the allowed folders", () => {
     const { callToolHooked, events } = makeHooks({ callTool: async () => blocked, summarizeResult: summarized });
     await callToolHooked("read_file", { path: "/scratch/a.txt" });
     assert.equal(events.some((e) => e.type === "action_confirm_pending"), false);
+  });
+});
+
+describe("network ask — a sandboxed script asks for a website", () => {
+  test("a progress message from the tool shows the network card", async () => {
+    const message = NET_ASK_MARK + JSON.stringify({ id: "net_0123456789ab", host: "pypi.org", port: 443 });
+    let options;
+    const callTool = async (_name, _input, _meta, opts) => {
+      options = opts;
+      opts.onProgress({ progress: 1, message });
+      opts.onProgress({ progress: 2, message: "waiting for the user" });
+      return "✅ Exit 0";
+    };
+    const { callToolHooked, events } = makeHooks({ callTool, summarizeResult: () => ({ ok: true, summary: "" }) });
+    await callToolHooked("run_shell", { command: "python3 -m pip install x" });
+    const cards = events.filter((e) => e.type === "sandbox_net_ask");
+    assert.deepEqual(cards, [{ type: "sandbox_net_ask", id: "net_0123456789ab", host: "pypi.org", port: 443, tool: "run_shell" }]);
+    assert.equal(typeof options.onProgress, "function");
+  });
+
+  test("other tools do not listen for network asks", async () => {
+    let options;
+    const { callToolHooked } = makeHooks({ callTool: async (_n, _i, _m, opts) => { options = opts; return "ok"; }, summarizeResult: () => ({ ok: true, summary: "" }) });
+    await callToolHooked("read_file", { path: "/scratch/a.txt" });
+    assert.equal(options.onProgress, undefined);
   });
 });

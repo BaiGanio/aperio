@@ -19,6 +19,14 @@ onStreamEvent("action_confirm_pending", (msg) => {
   else _renderActionConfirmButton(msg.token, msg.label, msg.summary, msg.tool);
 });
 
+onStreamEvent("sandbox_net_ask", (msg) => {
+  _renderSandboxNetAsk(msg);
+});
+
+onStreamEvent("sandbox_net_answered", (msg) => {
+  _sandboxNetAnswered(msg);
+});
+
 onStreamEvent("interrupts", (msg) => {
   _renderPendingInterrupts(msg.interrupts || []);
 });

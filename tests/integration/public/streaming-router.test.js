@@ -34,7 +34,7 @@ const EXPECTED_TYPES = [
   "tool_repeat_break", "tool_step_limit",
   // tools + confirmations
   "tool_start", "tool_result", "delete_confirm_pending", "action_confirm_pending",
-  "interrupts", "interrupt_decided",
+  "interrupts", "interrupt_decided", "sandbox_net_ask", "sandbox_net_answered",
   // round table + discuss
   "roundtable_phase", "roundtable_agreed", "roundtable_no_agreement", "roundtable_error",
   "discuss_summary", "discuss_staged", "discuss_declined",

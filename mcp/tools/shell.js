@@ -9,6 +9,7 @@ import { ALLOWED_CMDS, parsePipeline, validatePipeline, withGithubToken } from "
 import { scriptChildEnv } from "./shell/childEnv.js";
 import { launchSpec, sandboxReport, shellAllowed } from "./shell/sandbox.js";
 import { offerSandboxAsk } from "./shell/sandboxAsk.js";
+import { netAskPending, withNetAsk } from "./shell/netAsk.js";
 
 const outputCap = () => {
   const max = parseInt(process.env.APERIO_SHELL_MAX_OUTPUT_BYTES || "48000", 10);
@@ -225,6 +226,18 @@ function buildResponseText({ exitCode, timedOut, stdout, stderr, stdoutBytes, st
 // Spawn a child, capture stdout/stderr (capped), enforce a hard timeout, and
 // resolve with a structured result. Shared by run_node_script and run_shell so
 // both get identical output limits, timeout, and SIGTERM handling.
+const HOLD_RECHECK_MS = 2_000;
+
+function expiryTimer(timeoutMs, onExpire) {
+  let timer;
+  const check = () => {
+    if (netAskPending()) timer = setTimeout(check, HOLD_RECHECK_MS);
+    else onExpire();
+  };
+  timer = setTimeout(check, timeoutMs);
+  return () => clearTimeout(timer);
+}
+
 export function collectOutput(child, label, timeoutMs = TIMEOUT_MS) {
   return new Promise((res) => {
     const outBuf = makeTailBiasedSink();
@@ -234,15 +247,15 @@ export function collectOutput(child, label, timeoutMs = TIMEOUT_MS) {
     child.stdout.on("data", (chunk) => outBuf.push(chunk));
     child.stderr.on("data", (chunk) => errBuf.push(chunk));
 
-    const timer = setTimeout(() => {
+    const stopTimer = expiryTimer(timeoutMs, () => {
       timedOut = true;
       try { child.kill("SIGTERM"); } catch (err) {
         logger.error(`[${label}] SIGTERM failed: ${err.message}`);
       }
-    }, timeoutMs);
+    });
 
     child.on("close", (code) => {
-      clearTimeout(timer);
+      stopTimer();
       res({
         exitCode: code,
         timedOut,
@@ -254,7 +267,7 @@ export function collectOutput(child, label, timeoutMs = TIMEOUT_MS) {
     });
 
     child.on("error", (err) => {
-      clearTimeout(timer);
+      stopTimer();
       res({ spawnError: err });
     });
   });
@@ -426,7 +439,7 @@ function collectPipeline(launches, cwd, timeoutMs, githubToken) {
     const finish = (extra = {}) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      stopTimer();
       resolveResult({
         exitCode: exitCodes.find(code => code !== null && code !== 0) ?? exitCodes.at(-1) ?? null,
         timedOut,
@@ -438,12 +451,12 @@ function collectPipeline(launches, cwd, timeoutMs, githubToken) {
       });
     };
 
-    const timer = setTimeout(() => {
+    const stopTimer = expiryTimer(Math.max(1, timeoutMs), () => {
       timedOut = true;
       for (const child of children) {
         try { child.kill("SIGTERM"); } catch { /* best effort */ }
       }
-    }, Math.max(1, timeoutMs));
+    });
 
     try {
       for (let i = 0; i < launches.length; i++) {
@@ -644,8 +657,8 @@ export async function syntaxCheckHandler({ path: filePath }) {
 }
 
 function askWhenBlocked(tool, handler) {
-  return async (args) => {
-    const result = await handler(args);
+  return async (args, extra) => {
+    const result = await withNetAsk(extra, () => handler(args));
     const [first, ...rest] = result?.content ?? [];
     if (first?.type !== "text" || !first.text.includes("<sandbox_violations>")) return result;
     return { ...result, content: [{ ...first, text: await offerSandboxAsk({ tool, args, handler, text: first.text }) }, ...rest] };

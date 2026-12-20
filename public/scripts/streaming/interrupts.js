@@ -221,3 +221,65 @@ function _renderSandboxAsk({ token, label, summary, tool, sandbox }) {
   messagesEl.appendChild(wrap);
   scrollToBottom();
 }
+
+const SANDBOX_NET_ASK_MS = 120_000;
+
+function _sandboxNetCard(id) {
+  return document.querySelector(`.action-confirm-wrap[data-net-ask-id="${CSS.escape(id || "")}"]`);
+}
+
+function _sandboxNetAnswered({ id, choice, ok, host }) {
+  const card = _sandboxNetCard(id);
+  if (!card) return;
+  const done = document.createElement("div");
+  done.className = "action-confirm-summary";
+  done.textContent = !ok
+    ? "This request had already ended."
+    : choice === "deny"
+      ? `Blocked ${host}. The script gets a connection error.`
+      : choice === "always"
+        ? `${host} was added to the allowed sites. The script goes on.`
+        : `Allowed ${host} once. The script goes on.`;
+  card.replaceWith(done);
+}
+
+function _renderSandboxNetAsk({ id, host, tool }) {
+  if (_sandboxNetCard(id)) return;
+  const wrap = document.createElement("div");
+  wrap.className = "action-confirm-wrap";
+  wrap.dataset.netAskId = id;
+
+  const head = document.createElement("div");
+  head.className = "action-confirm-header";
+  const icon = document.createElement("i");
+  icon.className = "bi bi-globe2";
+  const name = document.createElement("code");
+  name.textContent = host;
+  head.append(icon, " A script wants to connect to ", name);
+  wrap.appendChild(head);
+
+  const meta = document.createElement("div");
+  meta.className = "action-confirm-summary";
+  meta.textContent = `Tool: ${tool}\nThe script is waiting for your answer.`;
+  wrap.appendChild(meta);
+
+  const answer = (choice) => () => {
+    wrap.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    safeSend(JSON.stringify({ type: "sandbox_net_answer", id, choice }));
+  };
+  const row = document.createElement("div");
+  row.className = "action-confirm-row";
+  row.appendChild(_sandboxAskButton("Allow once", "bi-check2-circle", false, answer("once")));
+  row.appendChild(_sandboxAskButton(`Always allow ${host}`, "bi-shield-check", false, answer("always")));
+  row.appendChild(_sandboxAskButton("No", "bi-x-circle", true, answer("deny")));
+  wrap.appendChild(row);
+
+  const note = document.createElement("div");
+  note.className = "action-confirm-summary";
+  note.textContent = "No answer in 2 minutes counts as No.";
+  wrap.appendChild(note);
+
+  messagesEl.appendChild(wrap);
+  scrollToBottom();
+  setTimeout(() => _sandboxNetAnswered({ id, choice: "deny", ok: false, host }), SANDBOX_NET_ASK_MS);
+}

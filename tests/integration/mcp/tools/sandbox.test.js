@@ -13,7 +13,7 @@ const { SandboxManager } = await import("@anthropic-ai/sandbox-runtime");
 const { setAllowlist, getUserPaths, runWithPaths } = await import("../../../../lib/routes/paths.js");
 const shell = await import("../../../../mcp/tools/shell.js");
 const { sandboxAvailable } = await import("../../../../mcp/tools/shell/sandbox.js");
-const { readSandboxAsk } = await import("../../../../lib/helpers/sandboxAsk.js");
+const { readSandboxAsk, readNetAsk } = await import("../../../../lib/helpers/sandboxAsk.js");
 const available = await sandboxAvailable();
 const skip = available.ok ? false : `OS sandbox not available: ${available.reason}`;
 
@@ -279,6 +279,61 @@ describe("ask when a script is blocked (macOS)", { skip: skip || (process.platfo
     const path = script("read-secret.js", `try { require("fs").readFileSync(${JSON.stringify(join(outside, ".env"))}); } catch (e) { console.log("BLOCKED " + e.code); }`);
     const r = await inPaths(() => handlers.run_node_script({ script: path }));
     assert.equal(readSandboxAsk(text(r)), null, text(r));
+  });
+});
+
+describe("network ask (real)", { skip }, () => {
+  const handlers = {};
+  const host = "aperio-test.invalid";
+  let net;
+
+  before(async () => {
+    shell.register({ registerTool: (name, _config, handler) => { handlers[name] = handler; } });
+    net = await import("../../../../mcp/tools/shell/netAsk.js");
+  });
+
+  after(() => net?.resetNetAsk());
+
+  const fetchRun = async (choice) => {
+    const asks = [];
+    const extra = {
+      _meta: { progressToken: 1 },
+      sendNotification: async (notification) => {
+        const ask = readNetAsk(notification.params.message);
+        if (!ask) return;
+        asks.push(ask);
+        setImmediate(() => net.answerNetworkAsk(ask.id, choice));
+      },
+    };
+    const path = script(`fetch-${choice}.js`, `(async () => { try { const r = await fetch("http://${host}/"); console.log("STATUS " + r.status); } catch (e) { console.log("FAILED " + (e.cause?.code || e.message)); } })();`);
+    const r = await inPaths(() => handlers.run_node_script({ script: path }, extra));
+    return { asks, out: text(r) };
+  };
+
+  test("No blocks the site, and the user was asked about it", async () => {
+    const { asks, out } = await fetchRun("deny");
+    assert.equal(asks.length, 1, out);
+    assert.equal(asks[0].host, host);
+    assert.match(out, /STATUS 403/);
+  });
+
+  test("Allow once lets the waiting request through the filter", async () => {
+    const { asks, out } = await fetchRun("once");
+    assert.equal(asks.length, 1, out);
+    assert.doesNotMatch(out, /STATUS 403/);
+  });
+
+  test("Always allow remembers the site for the next run", async () => {
+    const saved = process.env.APERIO_SANDBOX_ALLOWED_DOMAINS;
+    try {
+      const first = await fetchRun("always");
+      assert.doesNotMatch(first.out, /STATUS 403/);
+      const second = await fetchRun("deny");
+      assert.equal(second.asks.length, 0, second.out);
+      assert.doesNotMatch(second.out, /STATUS 403/);
+    } finally {
+      process.env.APERIO_SANDBOX_ALLOWED_DOMAINS = saved;
+    }
   });
 });
 

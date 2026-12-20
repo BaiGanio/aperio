@@ -10,6 +10,7 @@ import { VENV_DIR } from "../../../lib/helpers/capabilities.js";
 import { getActivePaths, getWritablePaths, realpathSafe, secretPathPatterns } from "../../../lib/routes/paths.js";
 import { scriptChildEnv } from "./childEnv.js";
 import { gitCreateLaunch } from "./gitCreate.js";
+import { askNetwork } from "./netAsk.js";
 import logger from "../../../lib/helpers/logger.js";
 
 export const HOME_SECRET_DIRS = [".ssh", ".aws", ".gnupg", ".config/gh", ".kube", ".docker", "Library/Keychains"];
@@ -132,7 +133,7 @@ function startSandbox() {
     await SandboxManager.initialize({
       network: { allowedDomains: allowedDomains(), deniedDomains: [] },
       filesystem: { denyRead: [], allowWrite: [], denyWrite: [] },
-    }, undefined, true);
+    }, askNetwork, true);
     await probeSandbox();
   })().catch(async (err) => {
     started = null;

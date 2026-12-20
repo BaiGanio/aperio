@@ -179,6 +179,19 @@ export async function startServer(opts = {}) {
     return decideSandboxAsk(request.params.id, request.params.choice);
   });
 
+  const SandboxNetworkAnswerRequestSchema = RequestSchema.extend({
+    method: z.literal("aperio/sandboxNetworkAnswer"),
+    params: z.object({ id: z.string(), choice: z.enum(["once", "always", "deny"]), token: z.string() }).passthrough(),
+  });
+  server.server.setRequestHandler(SandboxNetworkAnswerRequestSchema, async (request) => {
+    if (!isAuthorizedForRedactionMap(request.params.token)) {
+      logger.warn("[mcp] rejected aperio/sandboxNetworkAnswer: missing or invalid auth token");
+      return { ok: false, text: "Not authorized." };
+    }
+    const { answerNetworkAsk } = await import("./tools/shell/netAsk.js");
+    return answerNetworkAsk(request.params.id, request.params.choice, { store: ctx.store });
+  });
+
   const transport = opts.transport || new StdioServerTransport();
   await server.connect(transport);  
   

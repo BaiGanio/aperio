@@ -81,6 +81,8 @@ const CLI_EVENT_POLICY = {
   action_confirm_pending: HANDLED,
   interrupts: HANDLED,
   interrupt_decided: HANDLED,
+  sandbox_net_ask: [WEB_ONLY, "the network card answers while the script waits; the terminal has no card, so the ask times out to No after 2 minutes (#690)"],
+  sandbox_net_answered: [WEB_ONLY, "replaces the browser's network card; nothing to show in the terminal (#690)"],
 
   // ── context pressure ──────────────────────────────────────────────────────
   context_warning: HANDLED,
@@ -152,6 +154,7 @@ const PROXY_INBOUND_POLICY = {
   confirm_action: "sends",
   save_workflow: "sends",
   interrupt_decision: "sends",
+  sandbox_net_answer: [WEB_ONLY, "sent by the browser's network card while a script waits; the terminal has no card yet (#690)"],
   stop: ["other", "sent by the SIGINT handler in lib/terminal/signals.js, not by a command"],
   set_paths: [WEB_ONLY, "allowed folders are edited in Settings; the CLI reads them at boot"],
   save_suggestions: [WEB_ONLY, "#539 Phase 2; `remember that …` is the terminal's route today"],
