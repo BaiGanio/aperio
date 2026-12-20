@@ -75,6 +75,7 @@ for (const backend of BACKENDS) describe(`${backend.name}`, () => {
   describe("the shell switch applies at once when saved in Settings (#647)", () => {
     test("off saved in Settings takes run_shell out of the tool list, and removing it brings the env value back", async () => {
       const { isShellAllowedFor } = await import("../../../lib/agent/tool-profiles.js");
+      delete process.env[PREC];
       process.env[SHELL] = "on";
       process.env.APERIO_SANDBOX = "off";
       assert.equal(isShellAllowedFor(), true);
