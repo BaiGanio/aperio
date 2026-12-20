@@ -39,7 +39,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `run_shell` no longer accepts git options that can run any program: `--upload-pack`, `--receive-pack`, `--exec`, `--config` (#690)
 - the Kubernetes pod no longer mounts a service account token (#690)
 
+---
 
+## [0.78.1] — 2026-12-18
+
+### Fixed
+- open the startup breakdown on the first click; add skill list "more…"
+- align the reasoning block and step feed with the AI bubble
+
+---
 
 ## [0.78.0] — 2026-12-17
 
