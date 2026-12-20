@@ -90,6 +90,7 @@ export async function startServer(opts = {}) {
     { register: registerWeb },
     { register: registerImage },
     { register: registerShell },
+    { register: registerOffice },
     { register: registerWiki },
     { register: registerCodegraph },
     { register: registerDocgraph },
@@ -107,6 +108,7 @@ export async function startServer(opts = {}) {
     import("./tools/web.js"),
     import("./tools/image.js"),
     import("./tools/shell.js"),
+    import("./tools/office.js"),
     import("./tools/wiki.js"),
     import("./tools/codegraph.js"),
     import("./tools/docgraph.js"),
@@ -127,6 +129,7 @@ export async function startServer(opts = {}) {
   registerWeb(server, ctx);
   registerImage(server, ctx);
   registerShell(server);
+  registerOffice(server);
   registerWiki(server, ctx);
   registerCodegraph(server, ctx);
   registerDocgraph(server, ctx);

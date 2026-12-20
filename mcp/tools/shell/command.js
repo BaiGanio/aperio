@@ -6,7 +6,7 @@ import { isReadPathAllowed, isScriptPathAllowed, isWritePathAllowed } from "../.
 // for the backwards-compatible `command` string and supports quoting + pipes.
 export const ALLOWED_CMDS = new Set([
   "node", "npm", "git", "mkdir", "ls", "cat", "grep", "rg", "find", "head", "tail", "wc",
-  "python3", "soffice", "pdftoppm",
+  "python3", "pdftoppm",
 ]);
 
 const READ_UTILS   = new Set(["cat", "head", "tail", "grep", "rg", "wc", "ls"]);
@@ -270,18 +270,6 @@ export async function validateCommand(program, args, cwd) {
       if (error) return error;
     }
     return null;
-  }
-
-  if (program === "soffice") {
-    for (let i = 0; i < args.length; i++) {
-      if (args[i] === "--outdir" && args[i + 1]) {
-        const error = await pathError(program, args[++i], "write", cwd);
-        if (error) return error;
-      } else if (!args[i].startsWith("-") && looksLikePath(args[i])) {
-        const error = await pathError(program, args[i], "read", cwd);
-        if (error) return error;
-      }
-    }
   }
 
   if (program === "pdftoppm" && args.length) {

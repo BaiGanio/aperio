@@ -18,8 +18,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 - center the Lite download box on the landing page
 
+### Added
+- `APERIO_SANDBOX` (`off` | `auto` | `on`, default `off`): run scripts and shell commands in an OS sandbox on macOS and Linux (#690)
+- `APERIO_SANDBOX_ALLOWED_DOMAINS`: the hosts a sandboxed script may reach (default `github.com`)
+
 ### Security
 - scripts and shell commands no longer get API keys, tokens or other secrets from Aperio's environment (#690)
+- with the sandbox on, scripts cannot read your home folder or secret files, cannot write outside the allowed folders or into git hooks, and cannot reach other hosts (#690)
 
 
 

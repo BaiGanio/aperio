@@ -1,12 +1,8 @@
 #!/usr/bin/env node
-/**
- * Create a thumbnail grid from a PPTX file using soffice + pdftoppm + sharp.
- * Usage: node scripts/thumbnail.js input.pptx [output_prefix] [--cols N]
- */
 
 import { spawnSync } from 'child_process';
 import { mkdirSync, readdirSync, existsSync, rmSync } from 'fs';
-import { resolve, join, basename } from 'path';
+import { resolve, join, extname } from 'path';
 import { tmpdir } from 'os';
 import sharp from 'sharp';
 import { runScript, requireArg, assertExists, emitResult, emitSkip, isMissingBinary, installHint } from './_lib.js';
@@ -26,34 +22,23 @@ runScript('thumbnail', async () => {
     else outputPrefix = args[i];
   }
 
-  requireArg(inputFile, 'Usage: node scripts/thumbnail.js <input.pptx> [output_prefix] [--cols N]');
-  const absInput = assertExists(inputFile, 'pptx');
+  requireArg(inputFile, 'Usage: node scripts/thumbnail.js <input.pdf> [output_prefix] [--cols N]');
+  const pdfPath = assertExists(inputFile, 'pdf');
+  if (extname(pdfPath).toLowerCase() !== '.pdf') {
+    const err = new Error('thumbnail.js takes a PDF. Make one first with office_convert, job "to_pdf".');
+    err.code = 'NEEDS_PDF';
+    throw err;
+  }
 
   cols = Math.min(cols, MAX_COLS);
   const tempDir = join(tmpdir(), `pptx-thumb-${Date.now()}`);
   mkdirSync(tempDir, { recursive: true });
 
   try {
-    const pdfBase = basename(absInput, '.pptx');
-    const r1 = spawnSync('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', tempDir, absInput], {
-      env: { ...process.env, SAL_USE_VCLPLUGIN: 'svp' },
-      stdio: 'pipe',
-    });
-    if (isMissingBinary(r1)) {
-      return emitSkip('thumbnail', installHint('soffice'), { source: absInput, missing: 'soffice' });
-    }
-    const pdfPath = join(tempDir, `${pdfBase}.pdf`);
-    if (r1.status !== 0 || !existsSync(pdfPath)) {
-      const stderr = r1.stderr?.toString() || '';
-      const err = new Error(`soffice PDF conversion failed (exit ${r1.status}). stderr: ${stderr.slice(0, 500)}`);
-      err.code = 'SOFFICE_FAILED';
-      throw err;
-    }
-
     const slidePrefix = join(tempDir, 'slide');
     const r2 = spawnSync('pdftoppm', ['-jpeg', '-r', '100', pdfPath, slidePrefix], { stdio: 'pipe' });
     if (isMissingBinary(r2)) {
-      return emitSkip('thumbnail', installHint('pdftoppm'), { source: absInput, missing: 'pdftoppm' });
+      return emitSkip('thumbnail', installHint('pdftoppm'), { source: pdfPath, missing: 'pdftoppm' });
     }
     if (r2.status !== 0) {
       const stderr = r2.stderr?.toString() || '';
@@ -95,7 +80,7 @@ runScript('thumbnail', async () => {
       .jpeg({ quality: 95 })
       .toFile(outputFile);
 
-    emitResult('thumbnail', outputFile, { slides: slideImages.length, source: absInput });
+    emitResult('thumbnail', outputFile, { slides: slideImages.length, source: pdfPath });
   } finally {
     try { rmSync(tempDir, { recursive: true, force: true }); } catch (cleanupErr) {
       process.stderr.write(`⚠️ tempDir cleanup failed: ${cleanupErr.message}\n`);

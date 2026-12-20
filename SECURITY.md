@@ -62,10 +62,25 @@ and is meant to run on a machine you trust.
   CA-certificate and Windows system variables only. Provider API keys, tokens
   and other secrets in Aperio's environment do not reach it (`run_shell` adds
   `GITHUB_TOKEN` to a `git` command line only, for a bare github.com URL).
-  Secret files on disk, such as `~/.aws` or `.env`, are still readable; the
-  OS sandbox that closes this is tracked in #690. Once running, the script is a
-  normal process: it can open sockets, read any file the OS lets your user
-  read, and spawn further programs.
+  With `APERIO_SANDBOX=off` (the default for now), secret files on disk, such
+  as `~/.aws` or `.env`, are still readable, and the script is a normal
+  process: it can open sockets, read any file the OS lets your user read, and
+  spawn further programs.
+- **OS sandbox for scripts and the shell (#690).** With `APERIO_SANDBOX=on`
+  (or `auto` on macOS and Linux outside a container), `run_node_script`,
+  `run_python_script` and every `run_shell` command run inside an OS sandbox
+  (`mcp/tools/shell/sandbox.js`, built on `@anthropic-ai/sandbox-runtime`:
+  Seatbelt on macOS, bubblewrap on Linux). The child can read only the allowed
+  folders, system files and the Node/Python install folders. It cannot read
+  the home folder, Aperio's `var/` data, `~/.ssh`, `~/.aws`, `~/.gnupg`,
+  `~/.kube`, `~/.docker`, or secret files such as `.env` and keys, even
+  inside an allowed folder. It can write only in the allowed folders, and never
+  to `.git/hooks` or `.git/config` of a repo there. Network goes only to the
+  hosts in `APERIO_SANDBOX_ALLOWED_DOMAINS` (default `github.com`). The
+  policy is rebuilt before each run, so a newly allowed folder works at once.
+  If the sandbox should be on but cannot start, nothing runs and the model is
+  told why (fail closed). Not yet covered: Windows, and containers, where the
+  container itself is the boundary.
 - **The model can create the script it then executes, with no confirmation.**
   `write_file` / `edit_file` / `append_file` run directly for any target inside
   the allowed write paths; the confirm flow (`mcp/tools/files/interrupt.js`)

@@ -6,10 +6,10 @@ When using an existing presentation as a template:
 
 1. **Analyze existing slides**:
    ```bash
-   node scripts/thumbnail.js template.pptx
+   node scripts/thumbnail.js template.pdf
    node scripts/read.js template.pptx
    ```
-   Review `thumbnails.jpg` to see layouts, and read output to see placeholder text.
+   Make `template.pdf` first with `office_convert` (`job: "to_pdf"`). Review `thumbnails.jpg` to see layouts, and read output to see placeholder text.
 
 2. **Plan slide mapping**: For each content section, choose a template slide.
 
@@ -53,7 +53,6 @@ When using an existing presentation as a template:
 | `pack.js` | Repack PPTX |
 | `thumbnail.js` | Create visual grid of slides |
 | `read.js` | Extract text from PPTX |
-| `soffice.js` | LibreOffice wrapper |
 
 ### unpack.js
 
@@ -91,12 +90,12 @@ Condenses XML, restores smart quotes, re-zips into a valid PPTX.
 ### thumbnail.js
 
 ```bash
-node scripts/thumbnail.js input.pptx [output_prefix] [--cols N]
+node scripts/thumbnail.js input.pdf [output_prefix] [--cols N]
 ```
 
-Creates `thumbnails.jpg` with slide grid. Default 3 columns, max 6 per row.
+Takes the PDF that `office_convert` (`to_pdf`) makes from the deck. Creates `thumbnails.jpg` with slide grid. Default 3 columns, max 6 per row.
 
-**Use for template analysis only** (choosing layouts). For visual QA, use `soffice` + `pdftoppm` to create full-resolution individual slide images—see SKILL.md.
+**Use for template analysis only** (choosing layouts). For visual QA, use `office_convert` + `pdftoppm` to create full-resolution individual slide images—see SKILL.md.
 
 ---
 

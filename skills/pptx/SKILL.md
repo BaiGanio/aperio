@@ -104,8 +104,8 @@ The bundled `scripts/` directory contains read/edit/pack/QA helpers, not a gener
 # Text extraction
 node scripts/read.js presentation.pptx
 
-# Visual overview
-node scripts/thumbnail.js presentation.pptx
+# Visual overview: office_convert job "to_pdf" first, then
+node scripts/thumbnail.js presentation.pdf
 
 # Raw XML (unpack for editing)
 node scripts/unpack.js presentation.pptx unpacked/
@@ -117,7 +117,7 @@ node scripts/unpack.js presentation.pptx unpacked/
 
 **Read [editing.md](editing.md) for full details.**
 
-1. Analyze template with `node scripts/thumbnail.js`
+1. Analyze template: `office_convert` (`to_pdf`), then `node scripts/thumbnail.js template.pdf`
 2. Unpack → manipulate slides → edit content → clean → pack
 
 ---
@@ -223,7 +223,7 @@ Don't pick colors here from memory or default to generic blue. The themes live i
 
 **Assume there are problems. Your job is to find them.**
 
-QA has two layers. **Always required** (pure Node, works on every OS): `verify.js` (structural gate) + `read.js` (content check). **When available** (needs LibreOffice + poppler, run via `run_shell`): the visual render pass. Never block declaring success on the visual pass when those binaries are absent.
+QA has two layers. **Always required** (pure Node, works on every OS): `verify.js` (structural gate) + `read.js` (content check). **When available** (needs LibreOffice + poppler): the visual render pass, with `office_convert` and `run_shell`. Never block declaring success on the visual pass when those binaries are absent.
 
 Your first render is almost never correct. Approach QA as a bug hunt, not a confirmation step. If you found zero issues on first inspection, you weren't looking hard enough.
 
@@ -266,7 +266,7 @@ If grep returns results, fix them before declaring success. (If `run_shell` is d
 
 ### Visual QA (when available)
 
-Visual QA renders the deck to images via LibreOffice (`soffice`) + poppler (`pdftoppm`), run through `run_shell`. These are **optional system dependencies** — not every machine has them. If `node scripts/thumbnail.js` prints a `skipped` marker (`"skipped":true`, exit 0), or `run_shell` reports the binary was **not found** (`⚠️ Command not found`), visual QA is unavailable on this machine. That is **not a failure**: the deck was still generated and structurally verified. Report it to the user as "visual QA skipped — LibreOffice not installed" and treat the pure-Node `verify.js` + `read.js` checks as your QA. Then stop — do not retry the render.
+Visual QA renders the deck to a PDF with `office_convert` (LibreOffice), then to images with poppler (`pdftoppm`) through `run_shell`. These are **optional system dependencies** — not every machine has them. If `office_convert` says LibreOffice is not installed, `node scripts/thumbnail.js` prints a `skipped` marker (`"skipped":true`, exit 0), or `run_shell` reports the binary was **not found** (`⚠️ Command not found`), visual QA is unavailable on this machine. That is **not a failure**: the deck was still generated and structurally verified. Report it to the user as "visual QA skipped — LibreOffice not installed" and treat the pure-Node `verify.js` + `read.js` checks as your QA. Then stop — do not retry the render.
 
 When the binaries **are** present, do the full visual pass below.
 
@@ -314,10 +314,12 @@ Report ALL issues found, including minor ones.
 
 ## Converting to Images
 
-Convert presentations to individual slide images for visual inspection, using `run_shell` (one command per call). **Requires the optional LibreOffice + poppler binaries** — if either command returns `⚠️ Command not found`, they aren't installed; skip visual QA (see [Visual QA](#visual-qa-when-available)).
+Convert presentations to individual slide images for visual inspection. **Requires the optional LibreOffice + poppler binaries** — if `office_convert` says LibreOffice is not installed, or `run_shell` returns `⚠️ Command not found`, skip visual QA (see [Visual QA](#visual-qa-when-available)).
+
+1. `office_convert` with `job: "to_pdf"` and `input: "<absolute path to output.pptx>"` → `output.pdf` next to it.
+2. `run_shell`:
 
 ```bash
-soffice --headless --convert-to pdf output.pptx
 pdftoppm -jpeg -r 150 output.pdf slide
 ```
 
@@ -345,9 +347,9 @@ All Node.js packages are in the project's `package.json` (already installed) —
 Optional packages (install with `npm install <pkg>` from the Aperio root if a deck actually needs them — don't add them speculatively):
 - `react`, `react-dom`, `react-icons` — only needed for the icon-rendering path
 
-**Optional system CLIs — only needed for the visual QA render pass, invoked via `run_shell`.** Generation, `verify.js`, and `read.js` work without them. If absent, `run_shell` returns `⚠️ Command not found` (and `thumbnail.js` emits a `"skipped":true` marker) — not a failure; report visual QA as skipped and rely on the pure-Node checks.
+**Optional system programs — only needed for the visual QA render pass.** LibreOffice runs through `office_convert`; `pdftoppm` runs through `run_shell`. Generation, `verify.js`, and `read.js` work without them. If absent, `office_convert` or `run_shell` says so (and `thumbnail.js` emits a `"skipped":true` marker) — not a failure; report visual QA as skipped and rely on the pure-Node checks.
 
 | Binary | macOS | Debian/Ubuntu | Windows |
 |--------|-------|---------------|---------|
-| `soffice` (PPTX→PDF) | `brew install --cask libreoffice` | `apt install libreoffice` | installer at libreoffice.org |
+| LibreOffice (PPTX→PDF, via `office_convert`) | `brew install --cask libreoffice` | `apt install libreoffice` | installer at libreoffice.org |
 | `pdftoppm` (PDF→images) | `brew install poppler` | `apt install poppler-utils` | poppler-windows release |

@@ -18,7 +18,7 @@ This guide covers PDF processing using the Node.js libraries already in this pro
 
 When the user asks to **produce / generate a PDF**, pick the route by content:
 
-- **Formatted document (report, letter, memo, anything with headings, tables, page flow) — preferred:** author it as a Word doc first, then convert to PDF. Use the `generate_docx` MCP tool (or the `docx-advanced` skill for images/footnotes/custom styles), then convert with `run_python_script` → `skills/docx/scripts/office/soffice.py` with args `["--headless", "--convert-to", "pdf", "<source.docx>", "--outdir", "<scratch workspace>"]`. For `<source.docx>` use the absolute path from the `Saved at:` line of the `generate_docx` result (the real on-disk name is uuid-prefixed in the scratch workspace — do **not** reconstruct it from the clean filename). Set `--outdir` to this conversation's scratch workspace (given in the system prompt); the PDF lands there and auto-surfaces as a download card. Requires LibreOffice (`soffice`). This gives proper typography and layout for free.
+- **Formatted document (report, letter, memo, anything with headings, tables, page flow) — preferred:** author it as a Word doc first, then convert to PDF. Use the `generate_docx` MCP tool (or the `docx-advanced` skill for images/footnotes/custom styles), then convert with `office_convert` (`job: "to_pdf"`, `input: "<source.docx>"`, `output: "<scratch workspace>"`). For `<source.docx>` use the absolute path from the `Saved at:` line of the `generate_docx` result (the real on-disk name is uuid-prefixed in the scratch workspace — do **not** reconstruct it from the clean filename). Set `output` to this conversation's scratch workspace (given in the system prompt); the PDF lands there and auto-surfaces as a download card. Requires LibreOffice. This gives proper typography and layout for free.
 
 - **Simple / programmatic PDF (zero extra deps):** build it directly with `pdf-lib` via `write_file` + `run_node_script`. Good for single-page output, certificates, stamping text/images onto a blank page, or precise coordinate-based drawing:
 
@@ -133,14 +133,14 @@ Password-protected PDFs cannot be opened by these scripts. Ask the user for an u
 | Find text/line/checkbox positions in static PDF | `extract_form_structure.js` |
 | Fill static PDF by overlaying text | `fill_pdf_form_with_annotations.js` |
 | Validate overlay coordinates | `check_bounding_boxes.js` |
-| Generate a new PDF (formatted doc) | `generate_docx` → `soffice.py --convert-to pdf` |
+| Generate a new PDF (formatted doc) | `generate_docx` → `office_convert` `to_pdf` |
 | Generate a new PDF (simple/programmatic) | `pdf-lib` via `write_file` + `run_node_script` |
 | Render PDF pages to PNG | `convert_pdf_to_images.js` |
 | Visualize bounding boxes on a page image | `create_validation_image.js` |
 | Merge / split / rotate | `pdf_pages.js` |
 | OCR scanned PDFs | Aperio auto-preprocesses uploads; for scanned result type, use vision model |
 | Fill PDF forms (full workflow) | See FORMS.md |
-| Convert a Word doc → PDF | Use the **docx** skill (LibreOffice via `soffice.py` + `run_python_script`) — the pdf libraries here do not render `.docx` |
+| Convert a Word doc → PDF | `office_convert` with `job: "to_pdf"` — the pdf libraries here do not render `.docx` |
 
 ## Next Steps
 

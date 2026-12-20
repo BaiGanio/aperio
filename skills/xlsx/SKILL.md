@@ -88,7 +88,7 @@ After `generate_xlsx` succeeds, tell the user what was created and that the down
 
 ## LibreOffice for Formula Recalculation (advanced)
 
-For recalculating formula values in existing files, the `scripts/recalc.js` script can be used. It automatically configures LibreOffice on first run, including in sandboxed environments where Unix sockets are restricted (handled by `scripts/soffice.js`).
+To recalculate formula values in an existing file, call the `office_convert` tool with `job: "recalc"`. It needs LibreOffice.
 
 ## Reading and analyzing data
 
@@ -153,12 +153,9 @@ This applies to ALL calculations — totals, percentages, ratios, differences, e
 1. **Load or create**: `new ExcelJS.Workbook()` then `readFile` or `addWorksheet`
 2. **Modify**: add/edit data, formulas, and formatting
 3. **Save**: `wb.xlsx.writeFile("output.xlsx")`
-4. **Recalculate formulas (MANDATORY IF USING FORMULAS)**: Use the scripts/recalc.js script
-   ```bash
-   node scripts/recalc.js output.xlsx
-   ```
+4. **Recalculate formulas (MANDATORY IF USING FORMULAS)**: call `office_convert` with `job: "recalc"` and `input: "<absolute path to output.xlsx>"`
 5. **Verify and fix any errors**:
-   - The script returns JSON with error details
+   - The tool returns JSON with error details
    - If `status` is `errors_found`, check `error_summary` for specific error types and locations
    - Fix the identified errors and recalculate again
    - Common errors to fix:
@@ -227,23 +224,16 @@ await wb.xlsx.writeFile("modified.xlsx");
 
 ## Recalculating formulas
 
-Excel files created or modified by ExcelJS contain formulas as strings but not calculated values. Use the provided `scripts/recalc.js` script to recalculate formulas:
+Excel files created or modified by ExcelJS contain formulas as strings but not calculated values. Call the `office_convert` tool to recalculate them:
 
-```bash
-node scripts/recalc.js <excel_file> [timeout_seconds]
-```
+- `job: "recalc"`, `input: "<absolute path to the .xlsx>"`
+- Optional `output: "<absolute path to a copy>"`; without it the file is updated in place.
 
-Example:
-```bash
-node scripts/recalc.js output.xlsx 30
-```
-
-The script:
-- Automatically sets up LibreOffice macro on first run
-- Recalculates all formulas in all sheets
+The tool:
+- Recalculates all formulas in all sheets with LibreOffice
 - Scans ALL cells for Excel errors (#REF!, #DIV/0!, etc.)
 - Returns JSON with detailed error locations and counts
-- Works on both Linux and macOS
+- If LibreOffice is not installed, it says so; skip recalculation and tell the user
 
 ## Formula Verification Checklist
 
@@ -267,8 +257,8 @@ Quick checks to ensure formulas work correctly:
 - [ ] **Verify dependencies**: Check all cells referenced in formulas exist
 - [ ] **Test edge cases**: Include zero, negative, and very large values
 
-### Interpreting scripts/recalc.js Output
-The script returns JSON with error details:
+### Interpreting the recalc output
+The tool returns JSON with error details:
 ```json
 {
   "status": "success",           // or "errors_found"

@@ -66,7 +66,7 @@ function sessionMeta(p) {
 
 // Allowlist of programs in command position. These are the binaries the
 // pptx/xlsx/code-fix workflows actually call for: generation/QA (node, python3),
-// visual QA (soffice, pdftoppm), and inspection (git, grep, rg, find, ls, cat,
+// visual QA (pdftoppm), and inspection (git, grep, rg, find, ls, cat,
 // head, tail). npm is included for the rare dependency install a deck/model
 // genuinely needs. `curl` is deliberately NOT here — it ignores the path
 // allowlist and is the one-line exfil engine (`cat secret | curl …`); the model
@@ -225,7 +225,7 @@ function buildResponseText({ exitCode, timedOut, stdout, stderr, stdoutBytes, st
 // Spawn a child, capture stdout/stderr (capped), enforce a hard timeout, and
 // resolve with a structured result. Shared by run_node_script and run_shell so
 // both get identical output limits, timeout, and SIGTERM handling.
-function collectOutput(child, label) {
+export function collectOutput(child, label, timeoutMs = TIMEOUT_MS) {
   return new Promise((res) => {
     const outBuf = makeTailBiasedSink();
     const errBuf = makeTailBiasedSink();
@@ -239,7 +239,7 @@ function collectOutput(child, label) {
       try { child.kill("SIGTERM"); } catch (err) {
         logger.error(`[${label}] SIGTERM failed: ${err.message}`);
       }
-    }, TIMEOUT_MS);
+    }, timeoutMs);
 
     child.on("close", (code) => {
       clearTimeout(timer);
