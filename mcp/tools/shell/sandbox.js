@@ -1,0 +1,170 @@
+import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
+import { homedir } from "os";
+import { dirname, join } from "path";
+import { existsSync, mkdirSync, readdirSync } from "fs";
+import { spawn } from "child_process";
+import { configText } from "../../../lib/config.js";
+import { isContainer } from "../../../lib/helpers/container.js";
+import { VENV_DIR } from "../../../lib/helpers/capabilities.js";
+import { getActivePaths, getWritablePaths, realpathSafe, secretPathPatterns } from "../../../lib/routes/paths.js";
+import { scriptChildEnv } from "./childEnv.js";
+
+const SANDBOX_PLATFORMS = new Set(["darwin", "linux"]);
+const HOME_SECRET_DIRS = [".ssh", ".aws", ".gnupg", ".config/gh", ".kube", ".docker", "Library/Keychains"];
+const HOME_RUNTIME_DIRS = [".nvm", ".volta", ".asdf", ".pyenv", ".bun", ".local/bin", ".local/lib", "Library/Python"];
+const MAC_READ_FILES = [".CFUserTextEncoding", "Library/Preferences/.GlobalPreferences.plist", "Library/Preferences/.GlobalPreferences_m.plist"];
+const GIT_SCAN_DEPTH = 4;
+const GIT_SCAN_MAX_DIRS = 5000;
+
+export class SandboxUnavailableError extends Error {}
+
+const unique = (list) => [...new Set(list)];
+
+export function sandboxWanted({ mode = configText("APERIO_SANDBOX"), platform = process.platform, container = isContainer() } = {}) {
+  if (mode === "on") return true;
+  return mode === "auto" && SANDBOX_PLATFORMS.has(platform) && !container;
+}
+
+export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns }) {
+  const roots = unique([...readRoots, ...writeRoots]);
+  const denyRead = unique([
+    home,
+    join(base, "var"),
+    ...(platform === "darwin" ? ["/Volumes"] : []),
+    ...HOME_SECRET_DIRS.map((dir) => join(home, dir)),
+    ...roots.flatMap((root) => secretPatterns.map((pattern) => `${root}/${pattern}`)),
+  ]);
+  const allowRead = unique([
+    ...roots,
+    tmpDir,
+    ...runtimeDirs,
+    ...(platform === "darwin" ? MAC_READ_FILES.map((file) => join(home, file)) : []),
+  ]);
+  const allowWrite = unique([...writeRoots, tmpDir]);
+  const denyWrite = gitDirs.flatMap((git) => ["hooks", "config"].map((name) => ({ path: join(git, name), literal: true })));
+  return { denyRead, allowRead, allowWrite, denyWrite };
+}
+
+export function quoteArgv(argv) {
+  return argv.map((arg) => `'${String(arg).replace(/'/g, "'\\''")}'`).join(" ");
+}
+
+function findGitDirs(roots) {
+  const found = [];
+  const queue = roots.map((dir) => ({ dir, depth: 0 }));
+  let seen = 0;
+  while (queue.length && seen < GIT_SCAN_MAX_DIRS) {
+    const { dir, depth } = queue.shift();
+    seen++;
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.name === "node_modules") continue;
+      const full = join(dir, entry.name);
+      if (entry.name === ".git") found.push(full);
+      else if (depth < GIT_SCAN_DEPTH) queue.push({ dir: full, depth: depth + 1 });
+    }
+  }
+  return found;
+}
+
+function sandboxSecretPatterns() {
+  return secretPathPatterns().filter((pattern) => pattern !== "**/*.pem");
+}
+
+async function currentPolicy() {
+  const home = await realpathSafe(homedir());
+  const base = await realpathSafe(process.cwd());
+  const readRoots = await Promise.all(getActivePaths().readPaths.map(realpathSafe));
+  const writeRoots = await Promise.all(getWritablePaths().map(realpathSafe));
+  const tmpDir = join(writeRoots[0], ".sandbox-tmp");
+  mkdirSync(join(tmpDir, "git-template"), { recursive: true });
+  const runtimeDirs = [dirname(dirname(process.execPath)), VENV_DIR, ...HOME_RUNTIME_DIRS.map((dir) => join(home, dir))].filter(existsSync);
+  const gitDirs = findGitDirs(writeRoots);
+  const policy = sandboxPolicy({ platform: process.platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns: sandboxSecretPatterns() });
+  return { policy, tmpDir };
+}
+
+function allowedDomains() {
+  return configText("APERIO_SANDBOX_ALLOWED_DOMAINS").split(",").map((domain) => domain.trim()).filter(Boolean);
+}
+
+function probeSandbox() {
+  return new Promise(async (resolve, reject) => {
+    let wrapped;
+    try {
+      wrapped = await SandboxManager.wrapWithSandboxArgv("true", undefined, undefined, undefined, process.cwd());
+    } catch (err) {
+      return reject(new SandboxUnavailableError(err.message));
+    }
+    const child = spawn(wrapped.argv[0], wrapped.argv.slice(1), { env: scriptChildEnv(), stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    child.on("error", (err) => reject(new SandboxUnavailableError(err.message)));
+    child.on("close", (code) => code === 0
+      ? resolve()
+      : reject(new SandboxUnavailableError(`the OS sandbox does not work here: ${stderr.trim() || `exit ${code}`}`)));
+  });
+}
+
+let started = null;
+
+function startSandbox() {
+  started ??= (async () => {
+    if (!SandboxManager.isSupportedPlatform()) throw new SandboxUnavailableError("this system has no supported OS sandbox");
+    const deps = SandboxManager.checkDependencies();
+    if (deps.errors.length) throw new SandboxUnavailableError(`missing sandbox tools: ${deps.errors.join("; ")}`);
+    await SandboxManager.initialize({
+      network: { allowedDomains: allowedDomains(), deniedDomains: [] },
+      filesystem: { denyRead: [], allowWrite: [], denyWrite: [] },
+    }, undefined, true);
+    await probeSandbox();
+  })().catch(async (err) => {
+    started = null;
+    await SandboxManager.reset().catch(() => {});
+    throw err instanceof SandboxUnavailableError ? err : new SandboxUnavailableError(err.message);
+  });
+  return started;
+}
+
+export async function sandboxAvailable() {
+  try {
+    await startSandbox();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: err.message };
+  }
+}
+
+export async function launchSpec(argv, cwd) {
+  if (!sandboxWanted()) return { file: argv[0], args: argv.slice(1), env: scriptChildEnv(), sandboxed: false };
+  await startSandbox();
+  const { policy, tmpDir } = await currentPolicy();
+  const command = quoteArgv(argv);
+  let wrapped;
+  try {
+    wrapped = await SandboxManager.wrapWithSandboxArgv(command, undefined, { filesystem: policy }, undefined, cwd);
+  } catch (err) {
+    throw new SandboxUnavailableError(err.message);
+  }
+  return {
+    file: wrapped.argv[0],
+    args: wrapped.argv.slice(1),
+    env: {
+      ...scriptChildEnv(),
+      TMPDIR: tmpDir,
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_TEMPLATE_DIR: join(tmpDir, "git-template"),
+      NODE_USE_ENV_PROXY: "1",
+    },
+    sandboxed: true,
+    command,
+  };
+}
+
+export function sandboxReport(launches, stderr) {
+  const sandboxed = launches.filter((launch) => launch.sandboxed);
+  if (!sandboxed.length) return stderr;
+  SandboxManager.cleanupAfterCommand();
+  return sandboxed.reduce((text, launch) => SandboxManager.annotateStderrWithSandboxFailures(launch.command, text), stderr);
+}

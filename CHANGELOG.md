@@ -18,6 +18,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 - center the Lite download box on the landing page
 
+### Security
+- scripts and shell commands no longer get API keys, tokens or other secrets from Aperio's environment (#690)
+
 
 
 ## [0.78.0] — 2026-12-17

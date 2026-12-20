@@ -240,6 +240,18 @@ number · tier 1 (Settings UI, restart to apply) · default: `48000` · advanced
 
 Max bytes of shell output captured before truncation.
 
+#### `APERIO_SANDBOX`
+
+select · tier 1 (Settings UI, restart to apply) · default: `off` · options: `off | auto | on` · advanced
+
+Runs run_node_script, run_python_script and run_shell inside an OS sandbox (macOS sandbox-exec, Linux bubblewrap). Inside it a program reads only the allowed folders, the session workspace and system files; writes only the writable folders; never reads the home folder, Aperio's var/ data or secret files (.env, keys); and connects only to APERIO_SANDBOX_ALLOWED_DOMAINS. off: no sandbox. auto: on for macOS and Linux, off in a container (the container is the boundary) and on Windows. on: always; if the sandbox cannot start, nothing runs.
+
+#### `APERIO_SANDBOX_ALLOWED_DOMAINS`
+
+list · tier 1 (Settings UI, restart to apply) · default: `github.com` · advanced
+
+Comma-separated domains a sandboxed program may connect to. Every other host is blocked. Used only when APERIO_SANDBOX is on.
+
 ### Capable local models
 
 Local llama.cpp models are lean chat models by default; list trusted ones to grant them tools + memory.

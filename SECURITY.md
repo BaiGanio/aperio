@@ -57,8 +57,13 @@ and is meant to run on a machine you trust.
   hiding it. The cost is real: the only boundaries on these two tools are the
   file extension (`.js` / `.py`) and the requirement that the script already
   exist inside an allowed write path — there is no allowlist of what the script
-  may do. The spawned child inherits the server's full environment, including
-  any provider API keys and tokens present in it. Once running, the script is a
+  may do. The spawned child gets a minimal environment
+  (`mcp/tools/shell/childEnv.js`): `PATH`, `HOME`, locale, temp-folder,
+  CA-certificate and Windows system variables only. Provider API keys, tokens
+  and other secrets in Aperio's environment do not reach it (`run_shell` adds
+  `GITHUB_TOKEN` to a `git` command line only, for a bare github.com URL).
+  Secret files on disk, such as `~/.aws` or `.env`, are still readable; the
+  OS sandbox that closes this is tracked in #690. Once running, the script is a
   normal process: it can open sockets, read any file the OS lets your user
   read, and spawn further programs.
 - **The model can create the script it then executes, with no confirmation.**

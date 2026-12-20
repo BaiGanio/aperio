@@ -1,0 +1,15 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { isContainer } from "../../../lib/helpers/container.js";
+
+test("a Kubernetes pod is a container", () => {
+  assert.equal(isContainer({ env: { KUBERNETES_SERVICE_HOST: "10.0.0.1" }, exists: () => false }), true);
+});
+
+test("a Docker container is a container", () => {
+  assert.equal(isContainer({ env: {}, exists: (p) => p === "/.dockerenv" }), true);
+});
+
+test("a normal host is not a container", () => {
+  assert.equal(isContainer({ env: {}, exists: () => false }), false);
+});

@@ -8,6 +8,7 @@ import { pythonInterpreter } from "../../lib/helpers/capabilities.js";
 import logger from "../../lib/helpers/logger.js";
 import { ALLOWED_CMDS, parsePipeline, validatePipeline, withGithubToken } from "./shell/command.js";
 import { scriptChildEnv } from "./shell/childEnv.js";
+import { launchSpec, sandboxReport } from "./shell/sandbox.js";
 
 const outputCap = () => {
   const max = parseInt(process.env.APERIO_SHELL_MAX_OUTPUT_BYTES || "48000", 10);
@@ -259,6 +260,24 @@ function collectOutput(child, label) {
   });
 }
 
+function sandboxRefusal(err) {
+  logger.error(`[sandbox] refused to run: ${err.message}`);
+  return { content: [{ type: "text", text: `❌ The sandbox could not start, so nothing ran: ${err.message}` }] };
+}
+
+async function runLaunched(argv, cwd, label) {
+  let launch;
+  try { launch = await launchSpec(argv, cwd); } catch (refused) { return { refused }; }
+  let child;
+  try {
+    child = spawn(launch.file, launch.args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: launch.env });
+  } catch (spawnThrew) {
+    return { spawnThrew };
+  }
+  const r = await collectOutput(child, label);
+  return r.spawnError ? r : { ...r, stderr: sandboxReport([launch], r.stderr) };
+}
+
 export async function runNodeScriptHandler({ script, args = [] }) {
   const recovered = recoverInlineNodeArgs(script);
   if (recovered) ({ script, args } = recovered);
@@ -290,17 +309,13 @@ export async function runNodeScriptHandler({ script, args = [] }) {
   const { runTarget, cleanup } = prepareNodeTarget(resolved);
   logger.info(`[run_node_script] start ${resolved} cwd=${cwd} args=${JSON.stringify(args)}`);
 
-  let child;
-  try {
-    child = spawn("node", [runTarget, ...args.map(String)], { cwd, stdio: ["ignore", "pipe", "pipe"], env: scriptChildEnv() });
-  } catch (err) {
-    cleanup();
-    logger.error(`[run_node_script] spawn threw: ${err.message}`);
-    return { content: [{ type: "text", text: `❌ Failed to spawn node: ${err.message}` }] };
-  }
-
-  const r = await collectOutput(child, "run_node_script");
+  const r = await runLaunched(["node", runTarget, ...args.map(String)], cwd, "run_node_script");
   cleanup();
+  if (r.refused) return sandboxRefusal(r.refused);
+  if (r.spawnThrew) {
+    logger.error(`[run_node_script] spawn threw: ${r.spawnThrew.message}`);
+    return { content: [{ type: "text", text: `❌ Failed to spawn node: ${r.spawnThrew.message}` }] };
+  }
   if (r.spawnError) {
     logger.error(`[run_node_script] child error: ${r.spawnError.message}`);
     return { content: [{ type: "text", text: `❌ Failed to start script: ${r.spawnError.message}` }] };
@@ -357,15 +372,12 @@ export async function runPythonScriptHandler({ script, args = [] }) {
   // panel are visible; fall back to system python3.
   const interpreter = pythonInterpreter();
 
-  let child;
-  try {
-    child = spawn(interpreter, [resolved, ...args.map(String)], { cwd, stdio: ["ignore", "pipe", "pipe"], env: scriptChildEnv() });
-  } catch (err) {
-    logger.error(`[run_python_script] spawn threw: ${err.message}`);
-    return { content: [{ type: "text", text: `❌ Failed to spawn python3: ${err.message}` }] };
+  const r = await runLaunched([interpreter, resolved, ...args.map(String)], cwd, "run_python_script");
+  if (r.refused) return sandboxRefusal(r.refused);
+  if (r.spawnThrew) {
+    logger.error(`[run_python_script] spawn threw: ${r.spawnThrew.message}`);
+    return { content: [{ type: "text", text: `❌ Failed to spawn python3: ${r.spawnThrew.message}` }] };
   }
-
-  const r = await collectOutput(child, "run_python_script");
   if (r.spawnError) {
     logger.error(`[run_python_script] child error: ${r.spawnError.message}`);
     const hint = r.spawnError.code === "ENOENT"
@@ -403,12 +415,12 @@ function redactToken(text, token) {
   return token && text ? text.split(token).join("[REDACTED]") : text;
 }
 
-function collectPipeline(pipeline, cwd, timeoutMs, githubToken) {
+function collectPipeline(launches, cwd, timeoutMs, githubToken) {
   return new Promise((resolveResult) => {
     const outBuf = makeTailBiasedSink();
     const errBuf = makeTailBiasedSink();
     const children = [];
-    const exitCodes = Array(pipeline.length).fill(null);
+    const exitCodes = Array(launches.length).fill(null);
     let closed = 0, settled = false, timedOut = false;
 
     const finish = (extra = {}) => {
@@ -419,7 +431,7 @@ function collectPipeline(pipeline, cwd, timeoutMs, githubToken) {
         exitCode: exitCodes.find(code => code !== null && code !== 0) ?? exitCodes.at(-1) ?? null,
         timedOut,
         stdout: redactToken(outBuf.toString().trimEnd(), githubToken),
-        stderr: redactToken(errBuf.toString().trimEnd(), githubToken),
+        stderr: redactToken(sandboxReport(launches, errBuf.toString().trimEnd()), githubToken),
         stdoutBytes: outBuf.bytes,
         stderrBytes: errBuf.bytes,
         ...extra,
@@ -434,12 +446,11 @@ function collectPipeline(pipeline, cwd, timeoutMs, githubToken) {
     }, Math.max(1, timeoutMs));
 
     try {
-      for (let i = 0; i < pipeline.length; i++) {
-        const [program, ...args] = githubToken ? withGithubToken(pipeline[i], githubToken) : pipeline[i];
-        const child = spawn(program, args, {
+      for (let i = 0; i < launches.length; i++) {
+        const child = spawn(launches[i].file, launches[i].args, {
           cwd,
           stdio: [i === 0 ? "ignore" : "pipe", "pipe", "pipe"],
-          env: scriptChildEnv(),
+          env: launches[i].env,
         });
         children.push(child);
         child.stderr.on("data", chunk => errBuf.push(chunk));
@@ -452,7 +463,7 @@ function collectPipeline(pipeline, cwd, timeoutMs, githubToken) {
         child.on("close", code => {
           exitCodes[i] = code;
           closed++;
-          if (closed === pipeline.length) finish();
+          if (closed === launches.length) finish();
         });
         if (i > 0) children[i - 1].stdout.pipe(child.stdin);
       }
@@ -555,7 +566,14 @@ export async function runShellHandler({ command, steps, stop_on_error = true, cw
   for (const [index, pipeline] of normalized.pipelines.entries()) {
     const label = displayPipeline(pipeline);
     logger.info(`[run_shell] step ${index + 1}/${normalized.pipelines.length}: ${label} (cwd=${cwd})`);
-    const r = await collectPipeline(pipeline, cwd, deadline - Date.now(), githubToken);
+    let launches;
+    try {
+      launches = await Promise.all(pipeline.map((argv) => launchSpec(githubToken ? withGithubToken(argv, githubToken) : argv, cwd)));
+    } catch (refused) {
+      outputs.push(sandboxRefusal(refused).content[0].text);
+      break;
+    }
+    const r = await collectPipeline(launches, cwd, deadline - Date.now(), githubToken);
     if (r.spawnError) {
       const missing = r.spawnError.code === "ENOENT";
       const text = missing
