@@ -38,6 +38,7 @@ if (process.env.SQLITE_PATH !== ":memory:") {
 process.env.DB_BACKEND = "sqlite";
 
 const { getStore } = await import("../db/index.js");
+const { runtimeRoot } = await import("../lib/helpers/runtimeRoot.js");
 const { generateEmbedding } = await import("../lib/helpers/embeddings.js");
 const { estimateTokens } = await import("../lib/memory/tokenCount.js");
 const { formatSelfPreload, SESSION_POINTER, median, avg, clearSeedData, measureRecallPayloadTokens, measureHitRate } =
@@ -48,7 +49,7 @@ const EXAM_PATH = process.env.MEMORY_COMPACT_EXAM_PATH
   || join(__dirname, "../.github/capability-exam/exam.memories.json");
 const CORPUS_PATH = process.env.MEMORY_COMPACT_CORPUS_PATH
   || join(__dirname, "../tests/fixtures/memory-compaction/recall-corpus.json");
-const LEDGER_DIR = join(__dirname, "../var/memory-compaction");
+const LEDGER_DIR = join(runtimeRoot(join(__dirname, "..")), "var", "memory-compaction");
 const LEDGER_FILE = join(LEDGER_DIR, "baseline.tsv");
 const LEDGER_HEADER = ["ts", "metric", "mode", "avg_tokens", "median_tokens", "hit_rate", "k", "sample_n", "notes"].join("\t");
 

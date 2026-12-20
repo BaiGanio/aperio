@@ -1,9 +1,9 @@
 import { afterEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, mkdtemp, realpath, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { join, sep } from "node:path";
 import { tmpdir } from "node:os";
-import { pruneExpiredRunWorkspaces } from "../../../lib/helpers/artifactWorkspace.js";
+import { getArtifactWorkspace, pruneExpiredRunWorkspaces } from "../../../lib/helpers/artifactWorkspace.js";
 
 const created = [];
 afterEach(async () => {
@@ -33,5 +33,23 @@ describe("standalone MCP artifact workspace cleanup", () => {
     await assert.rejects(stat(oldRun), { code: "ENOENT" });
     assert.ok((await stat(currentRun)).isDirectory());
     assert.ok((await stat(session)).isDirectory());
+  });
+});
+
+describe("standalone MCP artifact workspace location", () => {
+  test("a raw MCP run keeps its workspace under APERIO_RUNTIME_ROOT, not the working folder", async () => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), "aperio-artifact-workspace-")));
+    created.push(root);
+    const previous = process.env.APERIO_RUNTIME_ROOT;
+    process.env.APERIO_RUNTIME_ROOT = root;
+    try {
+      const workspace = await getArtifactWorkspace();
+      assert.equal(workspace.ownership, "run");
+      assert.ok(workspace.dir.startsWith(join(root, "var", "scratch") + sep), workspace.dir);
+      assert.ok((await stat(workspace.dir)).isDirectory());
+    } finally {
+      if (previous === undefined) delete process.env.APERIO_RUNTIME_ROOT;
+      else process.env.APERIO_RUNTIME_ROOT = previous;
+    }
   });
 });

@@ -17,7 +17,7 @@ import {
   validateQualificationFixture,
   validateQualificationSuite,
 } from "../lib/helpers/modelTierQualification.js";
-import { DEFAULT_CASES, DEFAULT_FULL_EXAM, DEFAULT_MODELS, FIXTURE, FIXTURE_CONTRACT, ROOT, WORKSPACE_FIXTURE } from "./model-tier-bench/paths.js";
+import { DEFAULT_CASES, DEFAULT_FULL_EXAM, DEFAULT_MODELS, FIXTURE, FIXTURE_CONTRACT, ROOT, ARTIFACT_ROOT, WORKSPACE_FIXTURE } from "./model-tier-bench/paths.js";
 import { GIB, TIER_POLICY, DEFAULT_PILOT_CASE_IDS } from "./model-tier-bench/constants.js";
 import { atomicJson, readJson } from "./model-tier-bench/io.js";
 import {
@@ -188,7 +188,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) { console.log(usage()); return; }
   if (args.rescore) {
-    console.log(JSON.stringify({ mode: "offline-rescore", writes: [], artifacts: rescorePersistedRuns(ROOT) }, null, 2));
+    console.log(JSON.stringify({ mode: "offline-rescore", writes: [], artifacts: rescorePersistedRuns(ARTIFACT_ROOT) }, null, 2));
     return;
   }
   const models = validateBenchmarkModels(readJson(args.modelsPath ?? DEFAULT_MODELS));
@@ -218,14 +218,14 @@ async function main() {
       ...hostFacts(),
       ...fixtureFacts,
     });
-    const result = writeCampaignPlan(ROOT, plan);
+    const result = writeCampaignPlan(ARTIFACT_ROOT, plan);
     console.log(`Planned ${plan.counts.placements} placement(s) across ${result.outputDirs.length} tier(s) into ${id}`);
     return;
   }
   if (args.executeCampaign) {
     if (!args.campaignId) throw new Error("--campaign is required with --execute-campaign");
     requireLiveCampaignApproval(args);
-    const result = await executeCampaign(ROOT, args.campaignId, { dryRun: args.dryRun, runnerPath: fileURLToPath(import.meta.url) });
+    const result = await executeCampaign(ARTIFACT_ROOT, args.campaignId, { dryRun: args.dryRun, runnerPath: fileURLToPath(import.meta.url) });
     const failed = result.results.filter(item => !args.dryRun && (item.error || item.signal || item.exitCode !== 0));
     console.log(`${args.dryRun ? "Validated" : "Executed"} ${result.placements.length} campaign placement(s) for ${args.campaignId}`);
     if (failed.length) {
@@ -237,7 +237,7 @@ async function main() {
   if (args.aggregate) {
     if (!args.campaignId) throw new Error("--campaign is required with --aggregate");
     validateTargetTier({ id: "aggregate", tiers: [8, 16, 24, 32] }, args.tier);
-    const result = writeCampaignSummary(ROOT, args.tier, args.campaignId);
+    const result = writeCampaignSummary(ARTIFACT_ROOT, args.tier, args.campaignId);
     console.log(`Aggregated ${result.summary.counts.discovered} run(s) into ${result.outputDir}`);
     return;
   }
@@ -245,11 +245,11 @@ async function main() {
     if (!args.campaignId) throw new Error("--campaign is required with --finalists/--decide");
     validateTargetTier({ id: "aggregate", tiers: [8, 16, 24, 32] }, args.tier);
     if (args.finalists) {
-      const result = writeFinalistManifest(ROOT, args.tier, args.campaignId);
+      const result = writeFinalistManifest(ARTIFACT_ROOT, args.tier, args.campaignId);
       console.log(`Selected ${result.manifest.finalists.length} finalist(s) into ${result.outputDir}`);
     }
     if (args.decide) {
-      const result = writeTierDecisions(ROOT, args.tier, args.campaignId, args.evidencePath);
+      const result = writeTierDecisions(ARTIFACT_ROOT, args.tier, args.campaignId, args.evidencePath);
       console.log(`Generated tier decisions in ${result.outputDir}`);
     }
     return;
@@ -261,12 +261,12 @@ async function main() {
   validateTargetTier(model, args.tier);
 
   const id = args.campaignId ?? campaignId();
-  const modelDir = resolveBenchmarkArtifactDir(ROOT, args.tier, model.id, id);
+  const modelDir = resolveBenchmarkArtifactDir(ARTIFACT_ROOT, args.tier, model.id, id);
   const cacheRoot = resolveModelCacheDir(process.env);
   const hostRamGB = Number((os.totalmem() / GIB).toFixed(2));
   const preflight = preflightModelCandidate(model, {
     cacheRoot,
-    diskAvailableBytes: availableDiskBytes(cacheRoot) ?? availableDiskBytes(ROOT),
+    diskAvailableBytes: availableDiskBytes(cacheRoot) ?? availableDiskBytes(ARTIFACT_ROOT),
   });
   const facts = preflight.ggufFacts;
   const tierAdmission = evaluateTierAdmission(args.tier, hostRamGB, facts ?? { sizeGB: model.sizeGB });

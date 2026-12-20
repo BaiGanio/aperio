@@ -104,6 +104,22 @@ describe("extractionDbPath", () => {
     }
   });
 
+  test("follows APERIO_RUNTIME_ROOT, so a test run never writes into the repo's var/", () => {
+    const previous = process.env.APERIO_RUNTIME_ROOT;
+    const root = path.resolve(path.sep, "runtime-root-678");
+    process.env.APERIO_RUNTIME_ROOT = root;
+    try {
+      const prefix = path.join(root, "var", "extraction") + path.sep;
+      assert.ok(extractionMod.extractionDbPath(sqliteStore("/data/a.db")).startsWith(prefix));
+      for (const p of extractionMod.legacyExtractionDbPaths(postgresStore("postgres://u:p@db.example:5432/aperio"))) {
+        assert.ok(p.startsWith(prefix), p);
+      }
+    } finally {
+      if (previous === undefined) delete process.env.APERIO_RUNTIME_ROOT;
+      else process.env.APERIO_RUNTIME_ROOT = previous;
+    }
+  });
+
   test("is stable for the same store identity and does not change when SQLITE_PATH changes", () => {
     const store = sqliteStore("/data/profile-a/aperio.db");
     const before_ = extractionMod.extractionDbPath(store);

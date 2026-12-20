@@ -597,7 +597,8 @@ test("CLI admission failure writes only a private invalid run without starting p
   const fixtureDir = mkdtempSync(join(tmpdir(), "model-tier-cli-admission-test-"));
   const campaignId = "cli-admission-test";
   const modelId = "uncached-exact-model";
-  const artifactDir = join(REPO_ROOT, "var/benchmarks/model-tiers/8gb", modelId, campaignId);
+  const runtimeRoot = mkdtempSync(join(tmpdir(), "model-tier-cli-runtime-"));
+  const artifactDir = join(runtimeRoot, "var/benchmarks/model-tiers/8gb", modelId, campaignId);
   const tempPrefix = "aperio-model-tier-uncached-exact-model-";
   const beforeTemp = new Set(readdirSync(tmpdir()).filter(name => name.startsWith(tempPrefix)));
   try {
@@ -611,7 +612,6 @@ test("CLI admission failure writes only a private invalid run without starting p
       role: "challenger",
       verification: { source: "huggingface", repository: "https://huggingface.co/example.invalid/uncached-model-GGUF", verifiedAt: "2026-07-14" },
     }]));
-    rmSync(artifactDir, { recursive: true, force: true });
 
     const result = spawnSync(process.execPath, [RUNNER,
       "--models", join(fixtureDir, "models.json"),
@@ -620,7 +620,7 @@ test("CLI admission failure writes only a private invalid run without starting p
       "--campaign", campaignId,
     ], {
       cwd: REPO_ROOT,
-      env: { ...process.env, HF_HOME: fixtureDir },
+      env: { ...process.env, HF_HOME: fixtureDir, APERIO_RUNTIME_ROOT: runtimeRoot },
       encoding: "utf8",
     });
 
@@ -644,7 +644,7 @@ test("CLI admission failure writes only a private invalid run without starting p
     assert.deepEqual(readdirSync(tmpdir()).filter(name => name.startsWith(tempPrefix)), [...beforeTemp]);
     assert.equal(result.stdout, "");
   } finally {
-    rmSync(artifactDir, { recursive: true, force: true });
+    rmSync(runtimeRoot, { recursive: true, force: true });
     rmSync(fixtureDir, { recursive: true, force: true });
   }
 });

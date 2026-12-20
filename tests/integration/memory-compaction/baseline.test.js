@@ -19,7 +19,8 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, "../../..");
 const SCRIPT_PATH = join(REPO_ROOT, "scripts/memory-compact-baseline.js");
-const LEDGER_DIR = join(REPO_ROOT, "var/memory-compaction");
+const RUNTIME_ROOT = mkdtempSync(join(tmpdir(), "aperio-baseline-runtime-"));
+const LEDGER_DIR = join(RUNTIME_ROOT, "var/memory-compaction");
 const LEDGER_FILE = join(LEDGER_DIR, "baseline.tsv");
 
 // Small, unambiguous fixture: each memory owns distinct vocabulary so both
@@ -50,23 +51,18 @@ before(() => {
   corpusPath = join(tmpDir, "corpus.json");
   writeFileSync(examPath, JSON.stringify({ memories: TINY_MEMORIES }));
   writeFileSync(corpusPath, JSON.stringify({ queries: TINY_QUERIES }));
-  // Scoped to this file's own ledger file, never the shared LEDGER_DIR:
-  // node --test runs test files concurrently by default, so any sibling
-  // test file that also writes into var/memory-compaction/ could have its
-  // in-progress ledger deleted by an rmSync(LEDGER_DIR, {recursive:true})
-  // here (a real race, hit once during this EPIC's development).
-  rmSync(LEDGER_FILE, { force: true });
 });
 
 after(() => {
   rmSync(tmpDir, { recursive: true, force: true });
-  rmSync(LEDGER_FILE, { force: true });
+  rmSync(RUNTIME_ROOT, { recursive: true, force: true });
 });
 
 function runScript(extraEnv = {}) {
   const out = execFileSync(process.execPath, [SCRIPT_PATH], {
     env: {
       ...process.env,
+      APERIO_RUNTIME_ROOT: RUNTIME_ROOT,
       SQLITE_PATH: ":memory:",
       MEMORY_COMPACT_EXAM_PATH: examPath,
       MEMORY_COMPACT_CORPUS_PATH: corpusPath,
@@ -101,11 +97,11 @@ describe("memory-compact-baseline script (G0-3)", () => {
 
   test("refuses to run unless SQLITE_PATH is exactly ':memory:'", () => {
     assert.throws(() => execFileSync(process.execPath, [SCRIPT_PATH], {
-      env: { ...process.env, SQLITE_PATH: "" },
+      env: { ...process.env, APERIO_RUNTIME_ROOT: RUNTIME_ROOT, SQLITE_PATH: "" },
       encoding: "utf8",
     }));
     assert.throws(() => execFileSync(process.execPath, [SCRIPT_PATH], {
-      env: { ...process.env, SQLITE_PATH: "./.sqlite/aperio.db" },
+      env: { ...process.env, APERIO_RUNTIME_ROOT: RUNTIME_ROOT, SQLITE_PATH: "./.sqlite/aperio.db" },
       encoding: "utf8",
     }));
   });
@@ -184,30 +180,19 @@ describe("memory-compact-baseline script (G0-4)", () => {
 
 describe("memory-compact-baseline script (G0-5)", () => {
   test("npm run memory:baseline exits 0 and writes nothing outside var/memory-compaction/", () => {
-    // Scoped to this file's own ledger (see before()/after() above) — a
-    // directory-wide rmSync here would race against any sibling test file
-    // that also writes into the shared var/memory-compaction/ dir.
     rmSync(LEDGER_FILE, { force: true });
-    const before = existsSync(join(REPO_ROOT, "var")) ? readdirSync(join(REPO_ROOT, "var")) : [];
-    // `npm` is `npm.cmd` on Windows and execFileSync spawns without a shell or
-    // PATHEXT lookup, so spawning it by name fails there with ENOENT. Under
-    // `npm run test:integration` npm_execpath points at its own npm-cli.js;
-    // running that with this Node binary is platform-independent. Same reason
-    // and same shape as npmInvocation() in scripts/npm-audit-gate.js.
+    const varDir = join(RUNTIME_ROOT, "var");
+    const before = existsSync(varDir) ? readdirSync(varDir) : [];
     const npmCli = process.env.npm_execpath;
     const [file, prefix] = npmCli && /(^|[\\/])npm-cli\.[cm]?js$/i.test(npmCli)
       ? [process.execPath, [npmCli]]
       : [process.platform === "win32" ? "npm.cmd" : "npm", []];
     execFileSync(file, [...prefix, "run", "memory:baseline"], {
       cwd: REPO_ROOT,
-      env: { ...process.env, MEMORY_COMPACT_EXAM_PATH: examPath, MEMORY_COMPACT_CORPUS_PATH: corpusPath },
+      env: { ...process.env, APERIO_RUNTIME_ROOT: RUNTIME_ROOT, MEMORY_COMPACT_EXAM_PATH: examPath, MEMORY_COMPACT_CORPUS_PATH: corpusPath },
       encoding: "utf8",
     });
-    const afterList = readdirSync(join(REPO_ROOT, "var"));
-    const newEntries = afterList.filter(e => !before.includes(e));
-    // "memory-compaction" may or may not be new depending on whether a
-    // concurrently-run sibling test file already created the shared dir —
-    // either way, nothing else at the top level of var/ may appear.
+    const newEntries = readdirSync(varDir).filter(e => !before.includes(e));
     assert.ok(newEntries.every(e => e === "memory-compaction"), `unexpected top-level var/ entries: ${newEntries}`);
     assert.ok(existsSync(LEDGER_FILE));
   });

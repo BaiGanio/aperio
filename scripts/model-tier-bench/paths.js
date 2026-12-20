@@ -1,9 +1,9 @@
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runtimeRoot } from "../../lib/helpers/runtimeRoot.js";
 
-// This file lives one directory below the repo-root-relative script
-// (scripts/model-tier-bench/paths.js), so ROOT climbs two levels.
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+export const ARTIFACT_ROOT = runtimeRoot(ROOT);
 export const DEFAULT_MODELS = join(ROOT, "docs/benchmarks/tools/models.json");
 export const DEFAULT_CASES = join(ROOT, "docs/benchmarks/tools/cases.json");
 export const DEFAULT_FULL_EXAM = join(ROOT, "docs/benchmarks/tools/full-exam.json");
