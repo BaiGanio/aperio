@@ -2,7 +2,7 @@ import { describe, test, before, after, mock } from "node:test";
 import assert from "node:assert/strict";
 
 const { SandboxManager } = await import("@anthropic-ai/sandbox-runtime");
-const { launchSpec, SandboxUnavailableError } = await import("../../../mcp/tools/shell/sandbox.js");
+const { launchSpec, SandboxUnavailableError, shellAllowed } = await import("../../../mcp/tools/shell/sandbox.js");
 const saved = process.env.APERIO_SANDBOX;
 
 describe("when the OS sandbox cannot start", () => {
@@ -30,6 +30,21 @@ describe("when the OS sandbox cannot start", () => {
     assert.equal(spec.file, "node");
     assert.deepEqual(spec.args, ["x.js"]);
     assert.equal(spec.env.FAKE_API_KEY, undefined);
+  });
+
+  test("the shell stays off by default, and says why", async () => {
+    process.env.APERIO_SANDBOX = "auto";
+    delete process.env.APERIO_ENABLE_SHELL;
+    const gate = await shellAllowed();
+    assert.equal(gate.ok, false);
+    assert.match(gate.reason, /cannot start/);
+  });
+
+  test("the shell is on when the user turns it on", async () => {
+    process.env.APERIO_SANDBOX = "auto";
+    process.env.APERIO_ENABLE_SHELL = "on";
+    assert.equal((await shellAllowed()).ok, true);
+    delete process.env.APERIO_ENABLE_SHELL;
   });
 
   test("auto: a second run does not try to start the sandbox again", async () => {

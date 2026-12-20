@@ -190,3 +190,49 @@ describe("handleInterruptDecision", () => {
     assert.ok(errorCall, "error was sent on failure");
   });
 });
+
+describe("handleConfirmAction — sandbox ask", () => {
+  const token = "sbx_0123456789ab";
+  const deps = (sandboxDecision, store = { getSetting: async () => ({ paths: ["/a"] }), setSetting: async () => {} }) => ({
+    store, callTool: mock.fn(), sandboxDecision, messages: [], send: mock.fn(), sessionLogger: { error: mock.fn() },
+  });
+
+  test("Allow once runs the decision and continues the turn", async () => {
+    const mod = await import("../../../../lib/emitters/handlers/ws/interrupts.js");
+    const sandboxDecision = mock.fn(async () => ({ text: "✅ Allowed once", folder: null }));
+    const d = deps(sandboxDecision);
+    const tool = await mod.handleConfirmAction({ token, tool: "run_python_script", choice: "once" }, d);
+    assert.equal(tool, "run_python_script");
+    assert.deepEqual(sandboxDecision.mock.calls[0].arguments, [token, "once"]);
+    assert.equal(d.messages.at(-1).content, "✅ Allowed once");
+    assert.equal(d.callTool.mock.calls.length, 0);
+  });
+
+  test("an unknown choice counts as Allow once", async () => {
+    const mod = await import("../../../../lib/emitters/handlers/ws/interrupts.js");
+    const sandboxDecision = mock.fn(async () => ({ text: "ok", folder: null }));
+    await mod.handleConfirmAction({ token, tool: "run_shell", choice: "rm" }, deps(sandboxDecision));
+    assert.equal(sandboxDecision.mock.calls[0].arguments[1], "once");
+  });
+
+  test("Add folder reloads the allowed folders and tells the UI", async () => {
+    const mod = await import("../../../../lib/emitters/handlers/ws/interrupts.js");
+    const d = deps(mock.fn(async () => ({ text: "✅ Added", folder: "/Users/u/Downloads" })));
+    await mod.handleConfirmAction({ token, tool: "run_node_script", choice: "folder" }, d);
+    assert.ok(d.send.mock.calls.some((c) => c.arguments[0] === "paths_updated"));
+  });
+
+  test("No does not continue the turn", async () => {
+    const mod = await import("../../../../lib/emitters/handlers/ws/interrupts.js");
+    const tool = await mod.handleConfirmAction({ token, tool: "run_node_script", choice: "deny" }, deps(mock.fn(async () => ({ text: "Not allowed", folder: null }))));
+    assert.equal(tool, null);
+  });
+
+  test("a sandbox token for another tool is refused", async () => {
+    const mod = await import("../../../../lib/emitters/handlers/ws/interrupts.js");
+    const sandboxDecision = mock.fn();
+    const d = deps(sandboxDecision);
+    await mod.handleConfirmAction({ token, tool: "write_file", choice: "once" }, d);
+    assert.equal(sandboxDecision.mock.calls.length, 0);
+  });
+});

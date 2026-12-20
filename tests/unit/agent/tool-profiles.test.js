@@ -276,12 +276,27 @@ describe("isShellAllowedFor", () => {
     }
   });
 
-  test("off, 0 and unset keep the shell off", () => {
+  test("off and 0 keep the shell off", () => {
     for (const v of ["off", "0"]) {
       process.env.APERIO_ENABLE_SHELL = v;
       assert.equal(isShellAllowedFor(), false, v);
     }
-    delete process.env.APERIO_ENABLE_SHELL;
-    assert.equal(isShellAllowedFor(), false);
+  });
+
+  test("unset or auto follows the OS sandbox", () => {
+    const savedSandbox = process.env.APERIO_SANDBOX;
+    try {
+      for (const v of [undefined, "auto"]) {
+        if (v === undefined) delete process.env.APERIO_ENABLE_SHELL;
+        else process.env.APERIO_ENABLE_SHELL = v;
+        process.env.APERIO_SANDBOX = "off";
+        assert.equal(isShellAllowedFor(), false, String(v));
+        process.env.APERIO_SANDBOX = "on";
+        assert.equal(isShellAllowedFor(), true, String(v));
+      }
+    } finally {
+      if (savedSandbox === undefined) delete process.env.APERIO_SANDBOX;
+      else process.env.APERIO_SANDBOX = savedSandbox;
+    }
   });
 });

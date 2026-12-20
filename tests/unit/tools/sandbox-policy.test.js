@@ -1,6 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { sandboxPolicy, sandboxWanted, quoteArgv, carveDeny, gitIdentity, resetGitIdentity } from "../../../mcp/tools/shell/sandbox.js";
+import { sandboxPolicy, quoteArgv, carveDeny, gitIdentity, resetGitIdentity, dropHarmlessViolations } from "../../../mcp/tools/shell/sandbox.js";
+import { sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
 
 const base = "/Users/u/aperio";
 const input = {
@@ -16,6 +17,18 @@ const input = {
   exists: () => true,
 };
 const paths = (list) => list.map((e) => (typeof e === "string" ? e : e.path));
+
+describe("dropHarmlessViolations", () => {
+  test("drops the macOS system-info noise and keeps real blocks", () => {
+    const text = "err\n<sandbox_violations>\nbash(1) deny(1) sysctl-read kern.iossupportversion\nnode(2) deny(1) system-info vfs.disk-space\nnode(2) deny(1) file-read-data /Users/u/x\n</sandbox_violations>";
+    assert.equal(dropHarmlessViolations(text), "err\n<sandbox_violations>\nnode(2) deny(1) file-read-data /Users/u/x\n</sandbox_violations>");
+  });
+
+  test("removes the whole block when only noise is left", () => {
+    assert.equal(dropHarmlessViolations("<sandbox_violations>\ngit(3) deny(1) system-info vfs.disk-space\n</sandbox_violations>"), "");
+    assert.equal(dropHarmlessViolations("plain error"), "plain error");
+  });
+});
 
 describe("git in the sandbox", () => {
   test("reads the global git ignore and attributes files when they exist", () => {
@@ -115,11 +128,17 @@ describe("sandboxPolicy", () => {
     assert.ok(p.allowRead.includes("/Users/u/.CFUserTextEncoding"));
   });
 
-  test("blocks writes to git hooks and config of repos in the allowed folders", () => {
-    for (const platform of ["darwin", "linux"]) {
-      const p = sandboxPolicy({ ...input, platform, gitDirs: ["/Users/u/Docs/repo/.git"] });
-      assert.ok(paths(p.denyWrite).includes("/Users/u/Docs/repo/.git/hooks"), platform);
-      assert.ok(paths(p.denyWrite).includes("/Users/u/Docs/repo/.git/config"), platform);
+  test("Linux: blocks writes to git hooks and config of the repos found in the allowed folders", () => {
+    const p = sandboxPolicy({ ...input, platform: "linux", gitDirs: ["/Users/u/Docs/repo/.git"] });
+    assert.ok(paths(p.denyWrite).includes("/Users/u/Docs/repo/.git/hooks"));
+    assert.ok(paths(p.denyWrite).includes("/Users/u/Docs/repo/.git/config"));
+  });
+
+  test("macOS: blocks git hooks and config anywhere in every writable folder, also for repos made later", () => {
+    const p = sandboxPolicy({ ...input, platform: "darwin" });
+    for (const root of input.writeRoots) {
+      assert.ok(p.denyWrite.includes(root + "/**/.git/config"), root);
+      assert.ok(p.denyWrite.includes(root + "/**/.git/hooks"), root);
     }
   });
 
@@ -133,6 +152,14 @@ describe("sandboxPolicy", () => {
     const p = sandboxPolicy({ ...input, readRoots: [base, base], writeRoots: ["/Users/u/Docs", "/Users/u/Docs"] });
     assert.equal(new Set(p.allowRead).size, p.allowRead.length);
     assert.equal(new Set(p.allowWrite).size, p.allowWrite.length);
+  });
+});
+
+describe("shellSetting", () => {
+  test("reads auto, on and off, and the old 1 and 0", () => {
+    for (const [raw, want] of [["", "auto"], ["auto", "auto"], ["on", "on"], ["1", "on"], ["true", "on"], ["off", "off"], ["0", "off"], ["false", "off"]]) {
+      assert.equal(shellSetting(raw), want, raw);
+    }
   });
 });
 

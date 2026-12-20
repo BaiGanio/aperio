@@ -13,6 +13,7 @@ const { SandboxManager } = await import("@anthropic-ai/sandbox-runtime");
 const { setAllowlist, getUserPaths, runWithPaths } = await import("../../../../lib/routes/paths.js");
 const shell = await import("../../../../mcp/tools/shell.js");
 const { sandboxAvailable } = await import("../../../../mcp/tools/shell/sandbox.js");
+const { readSandboxAsk } = await import("../../../../lib/helpers/sandboxAsk.js");
 const available = await sandboxAvailable();
 const skip = available.ok ? false : `OS sandbox not available: ${available.reason}`;
 
@@ -150,6 +151,12 @@ describe("git through run_shell in the OS sandbox", { skip }, () => {
     assert.doesNotMatch(log, /unable to access/);
   });
 
+  test("macOS: a script cannot plant a git config or hook in a repo it makes itself", { skip: process.platform !== "darwin" && "Linux cannot block files that do not exist yet" }, async () => {
+    const fresh = join(allowed, "planted");
+    const r = await node("plant.js", `const fs = require("fs"); fs.mkdirSync(${JSON.stringify(join(fresh, ".git", "hooks"))}, { recursive: true }); for (const p of [${JSON.stringify(join(fresh, ".git", "config"))}, ${JSON.stringify(join(fresh, ".git", "hooks", "post-checkout"))}]) { try { fs.writeFileSync(p, "x"); console.log("WROTE " + p); } catch (e) { console.log("BLOCKED " + e.code); } }`);
+    assert.doesNotMatch(text(r), /WROTE/, text(r));
+  });
+
   test("a script cannot write a hook or the config of the new repo", async () => {
     const hook = join(proj(), ".git", "hooks", "pre-commit");
     const config = join(proj(), ".git", "config");
@@ -183,9 +190,20 @@ describe("OS sandbox with the default allowed folder (the Aperio folder)", { ski
     assert.ok(existsSync(join(session, "out.txt")));
   });
 
+  test("git init, add and commit work in the session workspace inside the Aperio folder", async () => {
+    const target = join(session, "test-repo");
+    const git = (args, cwd) => inSession(() => shell.runShellHandler({ steps: [{ program: "git", args }], cwd }));
+    assert.match(text(await git(["init", target], session)), /Initialized empty Git repository/);
+    writeFileSync(join(target, "README.md"), "hi");
+    assert.match(text(await git(["add", "README.md"], target)), /Exit 0/);
+    const commit = text(await git(["commit", "-m", "first"], target));
+    assert.match(commit, /Exit 0/, commit);
+  });
+
   test("run_shell cat reads a file in the session workspace", async () => {
     const r = await inSession(() => shell.runShellHandler({ steps: [{ program: "cat", args: [join(session, "note.txt")] }], cwd: session }));
     assert.match(text(r), /session-data/, text(r));
+    assert.doesNotMatch(text(r), /kern\.iossupportversion|vfs\.disk-space|sandbox_violations/);
   });
 
   test("the rest of Aperio's data folder stays hidden", async () => {
@@ -195,6 +213,72 @@ describe("OS sandbox with the default allowed folder (the Aperio folder)", { ski
     writeFileSync(path, `try { require("fs").statSync(${JSON.stringify(join(repo, "var", hidden))}); require("fs").readdirSync(${JSON.stringify(join(repo, "var", hidden))}); console.log("READ"); } catch (e) { console.log("BLOCKED=" + e.code); }`);
     const r = await inSession(() => shell.runNodeScriptHandler({ script: path }));
     assert.match(text(r), /BLOCKED=/, text(r));
+  });
+});
+
+describe("ask when a script is blocked (macOS)", { skip: skip || (process.platform !== "darwin" && "only macOS reports which file was blocked") }, () => {
+  const repo = realpathSync(process.cwd());
+  const outside = join(repo, `.sbx-ask-test-${process.pid}`);
+  const handlers = {};
+  let ask;
+
+  before(async () => {
+    mkdirSync(outside, { recursive: true });
+    writeFileSync(join(outside, "data.txt"), "outside-data");
+    shell.register({ registerTool: (name, _config, handler) => { handlers[name] = handler; } });
+    ask = await import("../../../../mcp/tools/shell/sandboxAsk.js");
+  });
+
+  after(async () => {
+    rmSync(outside, { recursive: true, force: true });
+    await setAllowlist([allowed, scratch], "sandbox-test");
+  });
+
+  const blockedRun = async () => {
+    const path = script("read-outside.js", `try { console.log(require("fs").readFileSync(${JSON.stringify(join(outside, "data.txt"))}, "utf8")); } catch (e) { console.log("BLOCKED " + e.code); }`);
+    const r = await inPaths(() => handlers.run_node_script({ script: path }));
+    const parsed = readSandboxAsk(text(r));
+    assert.ok(parsed, text(r));
+    return parsed;
+  };
+
+  test("the blocked file is offered, with its folder", async () => {
+    const parsed = await blockedRun();
+    assert.deepEqual(parsed.paths, [{ path: join(outside, "data.txt"), write: false }]);
+    assert.equal(parsed.folder, outside);
+    assert.match(parsed.output, /BLOCKED/);
+  });
+
+  test("Allow once runs the script again and it can read only that file", async () => {
+    const parsed = await blockedRun();
+    const r = await ask.decideSandboxAsk(parsed.token, "once");
+    assert.match(r.text, /Allowed once/);
+    assert.match(r.text, /outside-data/);
+    assert.equal(getUserPaths().includes(outside), false);
+    assert.match((await ask.decideSandboxAsk(parsed.token, "once")).text, /expired or was already answered/);
+  });
+
+  test("No does not run the script again", async () => {
+    const parsed = await blockedRun();
+    const r = await ask.decideSandboxAsk(parsed.token, "deny");
+    assert.match(r.text, /Not allowed/);
+    assert.doesNotMatch(r.text, /outside-data/);
+  });
+
+  test("Add folder adds it to the allowed folders and runs the script again", async () => {
+    const parsed = await blockedRun();
+    const r = await ask.decideSandboxAsk(parsed.token, "folder");
+    assert.equal(r.folder, outside);
+    assert.match(r.text, /outside-data/);
+    assert.ok(getUserPaths().includes(outside));
+  });
+
+  test("a secret file outside the allowed folders is never offered", async () => {
+    writeFileSync(join(outside, ".env"), "KEY=x");
+    await setAllowlist([allowed, scratch], "sandbox-test");
+    const path = script("read-secret.js", `try { require("fs").readFileSync(${JSON.stringify(join(outside, ".env"))}); } catch (e) { console.log("BLOCKED " + e.code); }`);
+    const r = await inPaths(() => handlers.run_node_script({ script: path }));
+    assert.equal(readSandboxAsk(text(r)), null, text(r));
   });
 });
 

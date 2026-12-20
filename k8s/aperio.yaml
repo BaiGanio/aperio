@@ -47,6 +47,7 @@ spec:
       labels:
         app: aperio
     spec:
+      automountServiceAccountToken: false
       initContainers:
         - name: seed-identity
           image: ghcr.io/baiganio/aperio:latest

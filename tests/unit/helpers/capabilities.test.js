@@ -9,7 +9,7 @@
 // 3. Mutable closure variables for per-test control.
 // 4. mock.restoreAll() once in after().
 
-import { describe, test, mock, before, after, afterEach } from "node:test";
+import { describe, test, mock, before, after, afterEach , beforeEach} from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
@@ -474,5 +474,33 @@ describe("exported constants", () => {
   test("DOCX_REQUIREMENTS is a non-empty string", () => {
     assert.ok(typeof cap.DOCX_REQUIREMENTS === "string" && cap.DOCX_REQUIREMENTS.length > 0);
     assert.ok(cap.DOCX_REQUIREMENTS.includes("requirements.txt"));
+  });
+});
+
+describe("script-sandbox tier", () => {
+  beforeEach(() => resetMocks());
+  const tier = () => cap.detectCapabilities().tiers.find((t) => t.id === "script-sandbox");
+
+  test("Linux: ready when bwrap, socat and rg are installed", () => {
+    _mockPlatform = "linux";
+    setOnPath("bwrap", "socat", "rg");
+    assert.equal(tier().ready, true);
+    assert.deepEqual(tier().deps.map((d) => d.name), ["bwrap", "socat", "rg"]);
+  });
+
+  test("Linux: not ready, with an install command, when socat is missing", () => {
+    _mockPlatform = "linux";
+    setOnPath("bwrap", "rg");
+    const t = tier();
+    assert.equal(t.ready, false);
+    const socat = t.deps.find((d) => d.name === "socat");
+    assert.equal(socat.present, false);
+    assert.match(socat.hint, /bubblewrap socat ripgrep/);
+  });
+
+  test("macOS: built in, nothing to install", () => {
+    _mockPlatform = "darwin";
+    assert.equal(tier().ready, true);
+    assert.deepEqual(tier().deps, []);
   });
 });

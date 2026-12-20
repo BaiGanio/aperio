@@ -1,4 +1,3 @@
-import { configOn } from "../../lib/config.js";
 import { z }            from "zod";
 import { spawn }         from "child_process";
 import { basename, dirname, resolve as resolvePath, extname, sep } from "path";
@@ -8,7 +7,8 @@ import { pythonInterpreter } from "../../lib/helpers/capabilities.js";
 import logger from "../../lib/helpers/logger.js";
 import { ALLOWED_CMDS, parsePipeline, validatePipeline, withGithubToken } from "./shell/command.js";
 import { scriptChildEnv } from "./shell/childEnv.js";
-import { launchSpec, sandboxReport } from "./shell/sandbox.js";
+import { launchSpec, sandboxReport, shellAllowed } from "./shell/sandbox.js";
+import { offerSandboxAsk } from "./shell/sandboxAsk.js";
 
 const outputCap = () => {
   const max = parseInt(process.env.APERIO_SHELL_MAX_OUTPUT_BYTES || "48000", 10);
@@ -515,8 +515,9 @@ function shellSyntaxError(error, operator) {
 }
 
 export async function runShellHandler({ command, steps, stop_on_error = true, cwd: cwdArg }) {
-  if (!configOn("APERIO_ENABLE_SHELL")) {
-    return { content: [{ type: "text", text: `❌ run_shell is disabled. Set APERIO_ENABLE_SHELL=1 to enable it.` }] };
+  const gate = await shellAllowed();
+  if (!gate.ok) {
+    return { content: [{ type: "text", text: `❌ run_shell is disabled: ${gate.reason}. Set APERIO_ENABLE_SHELL=on to enable it.` }] };
   }
 
   const normalized = normalizeShellSteps({ command, steps });
@@ -642,6 +643,15 @@ export async function syntaxCheckHandler({ path: filePath }) {
   });
 }
 
+function askWhenBlocked(tool, handler) {
+  return async (args) => {
+    const result = await handler(args);
+    const [first, ...rest] = result?.content ?? [];
+    if (first?.type !== "text" || !first.text.includes("<sandbox_violations>")) return result;
+    return { ...result, content: [{ ...first, text: await offerSandboxAsk({ tool, args, handler, text: first.text }) }, ...rest] };
+  };
+}
+
 export function register(server) {
   server.registerTool(
     "run_node_script",
@@ -652,7 +662,7 @@ export function register(server) {
         args:   z.array(z.string()).optional().describe("Arguments to pass to the script"),
       }),
     },
-    runNodeScriptHandler
+    askWhenBlocked("run_node_script", runNodeScriptHandler)
   );
 
   server.registerTool(
@@ -664,7 +674,7 @@ export function register(server) {
         args:   z.array(z.string()).optional().describe("Arguments to pass to the script"),
       }),
     },
-    runPythonScriptHandler
+    askWhenBlocked("run_python_script", runPythonScriptHandler)
   );
 
   server.registerTool(
@@ -694,6 +704,6 @@ export function register(server) {
         message: "Provide exactly one of command or steps",
       }),
     },
-    runShellHandler
+    askWhenBlocked("run_shell", runShellHandler)
   );
 }

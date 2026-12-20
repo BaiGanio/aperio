@@ -52,6 +52,32 @@ function isGithubRemoteUrl(value) {
 function looksLikeGithubUrl(value) {
   return /^https?:\/\//i.test(value) && /(^|[./@])github\.com([/:]|$)/i.test(value);
 }
+const GIT_CREATE_FLAGS = {
+  init: { bare: new Set(["-q", "--quiet", "--bare"]), valued: new Set(["-b", "--initial-branch"]) },
+  clone: { bare: new Set(["-q", "--quiet", "--single-branch", "--no-tags"]), valued: new Set(["-b", "--branch", "--depth"]) },
+};
+const GIT_EXEC_OPTION = /^(-c|--config|--exec-path|--upload-pack|--receive-pack|--exec)(=|$)/;
+
+function gitCreateArgs(subcommand, rest) {
+  const { bare, valued } = GIT_CREATE_FLAGS[subcommand];
+  const positionals = [];
+  for (let i = 0; i < rest.length; i++) {
+    const value = rest[i];
+    if (!value.startsWith("-")) {
+      positionals.push(value);
+      continue;
+    }
+    if (bare.has(value)) continue;
+    const [flag, inline] = value.split(/=(.*)/s);
+    if (valued.has(flag)) {
+      if (inline === undefined) i++;
+      continue;
+    }
+    return { error: `git ${subcommand} option "${value}" is not allowed via run_shell — allowed: ${[...bare, ...valued].join(", ")}.` };
+  }
+  return { positionals };
+}
+
 const FIND_ACTIONS = new Set(["-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprintf", "-fprint", "-fls"]);
 
 function syntaxError(message, operator = null) {
@@ -185,13 +211,18 @@ export async function validateCommand(program, args, cwd) {
 
   if (program === "git") {
     for (const value of args) {
-      if (value === "-c" || /^--exec-path=/.test(value)) return `git "${value}" is not allowed — it can execute arbitrary commands.`;
+      if (GIT_EXEC_OPTION.test(value)) return `git "${value}" is not allowed — it can execute arbitrary commands.`;
     }
     const subcommand = args.find(value => !value.startsWith("-"));
     const subcommandIndex = args.indexOf(subcommand);
+    const creates = GIT_CREATE_FLAGS[subcommand];
+    if (creates && subcommandIndex !== 0) return `git options before "${subcommand}" are not allowed via run_shell.`;
+    const createArgs = creates ? gitCreateArgs(subcommand, args.slice(1)) : null;
+    if (createArgs?.error) return createArgs.error;
 
     if (subcommand === GIT_INIT) {
-      const target = args.find(value => value !== GIT_INIT && !value.startsWith("-"));
+      if (createArgs.positionals.length > 1) return `git init takes one folder.`;
+      const target = createArgs.positionals[0];
       if (target) {
         const error = await pathError(program, target, "write", cwd);
         if (error) return error;
@@ -209,7 +240,7 @@ export async function validateCommand(program, args, cwd) {
     }
 
     if (GIT_LOCAL_REMOTE.has(subcommand)) {
-      const positionals = args.filter((value, i) => i !== subcommandIndex && !value.startsWith("-"));
+      const positionals = createArgs ? createArgs.positionals : args.filter((value, i) => i !== subcommandIndex && !value.startsWith("-"));
       const remoteHelp = githubRemoteEnabled() ? "a local filesystem path, or a bare https://github.com/<owner>/<repo>.git URL (no embedded credentials — the token is added automatically)" : "a local filesystem path";
       if (!positionals.length) {
         return `git "${subcommand}" needs an explicit target via run_shell — bare invocations and named remotes (e.g. "origin") are not allowed because they can resolve to an unexpected address. Pass ${remoteHelp}.`;

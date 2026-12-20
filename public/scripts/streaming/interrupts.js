@@ -175,3 +175,49 @@ function _renderActionConfirmButton(token, label, summary, tool, options = {}) {
   messagesEl.appendChild(wrap);
   scrollToBottom();
 }
+
+function _shortHome(path) {
+  return String(path || "").replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, "~");
+}
+
+function _sandboxAskButton(label, icon, cancel, onClick) {
+  const btn = document.createElement("button");
+  btn.className = cancel ? "action-confirm-btn action-confirm-cancel" : "action-confirm-btn";
+  const i = document.createElement("i");
+  i.className = `bi ${icon}`;
+  btn.append(i, ` ${label}`);
+  btn.onclick = onClick;
+  return btn;
+}
+
+function _renderSandboxAsk({ token, label, summary, tool, sandbox }) {
+  const wrap = document.createElement("div");
+  wrap.className = "action-confirm-wrap";
+  wrap.dataset.interruptId = token;
+
+  const head = document.createElement("div");
+  head.className = "action-confirm-header";
+  const icon = document.createElement("i");
+  icon.className = `bi ${sandbox.write ? "bi-pencil-square" : "bi-folder2-open"}`;
+  head.append(icon, ` ${label}`);
+  wrap.appendChild(head);
+
+  const meta = document.createElement("div");
+  meta.className = "action-confirm-summary";
+  meta.textContent = summary;
+  wrap.appendChild(meta);
+
+  const answer = (choice) => () => {
+    wrap.remove();
+    safeSend(JSON.stringify({ type: "confirm_action", token, tool, choice }));
+  };
+  const row = document.createElement("div");
+  row.className = "action-confirm-row";
+  row.appendChild(_sandboxAskButton("Allow once", "bi-check2-circle", false, answer("once")));
+  if (sandbox.folder) row.appendChild(_sandboxAskButton(`Add folder ${_shortHome(sandbox.folder)}`, "bi-folder-plus", false, answer("folder")));
+  row.appendChild(_sandboxAskButton("No", "bi-x-circle", true, answer("deny")));
+  wrap.appendChild(row);
+
+  messagesEl.appendChild(wrap);
+  scrollToBottom();
+}

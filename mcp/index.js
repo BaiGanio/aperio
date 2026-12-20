@@ -166,6 +166,19 @@ export async function startServer(opts = {}) {
     return { redactionMap: takeRedactionMap(request.params.correlationId) ?? {} };
   });
 
+  const SandboxDecisionRequestSchema = RequestSchema.extend({
+    method: z.literal("aperio/sandboxDecision"),
+    params: z.object({ id: z.string(), choice: z.enum(["once", "folder", "deny"]), token: z.string() }).passthrough(),
+  });
+  server.server.setRequestHandler(SandboxDecisionRequestSchema, async (request) => {
+    if (!isAuthorizedForRedactionMap(request.params.token)) {
+      logger.warn("[mcp] rejected aperio/sandboxDecision: missing or invalid auth token");
+      return { text: "❌ Not authorized. Nothing ran again." };
+    }
+    const { decideSandboxAsk } = await import("./tools/shell/sandboxAsk.js");
+    return decideSandboxAsk(request.params.id, request.params.choice);
+  });
+
   const transport = opts.transport || new StdioServerTransport();
   await server.connect(transport);  
   

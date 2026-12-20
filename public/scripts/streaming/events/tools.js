@@ -15,7 +15,8 @@ onStreamEvent("delete_confirm_pending", (msg) => {
 });
 
 onStreamEvent("action_confirm_pending", (msg) => {
-  _renderActionConfirmButton(msg.token, msg.label, msg.summary, msg.tool);
+  if (msg.sandbox) _renderSandboxAsk(msg);
+  else _renderActionConfirmButton(msg.token, msg.label, msg.summary, msg.tool);
 });
 
 onStreamEvent("interrupts", (msg) => {

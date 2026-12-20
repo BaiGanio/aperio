@@ -462,6 +462,51 @@ describe("runShellHandler SHELL-01 boundary", () => {
     });
   });
 
+  describe("git init and clone run outside the sandbox with fixed options", () => {
+    const run = (command) => shell.runShellHandler({ command, cwd: mem.root });
+
+    test("git init with a branch name runs with no hook templates and no user config", async () => {
+      ok();
+      spawnCalls = [];
+      const r = await run(`git init -b main ${join(mem.root, "made")}`);
+      assert.ok(r.content[0].text.includes("✅ Exit 0"), r.content[0].text);
+      const [file, args, opts] = spawnCalls.at(-1);
+      assert.equal(file, "git");
+      assert.deepEqual(args, ["init", "--template=", "-b", "main", join(mem.root, "made")]);
+      assert.equal(opts.env.GIT_CONFIG_NOSYSTEM, "1");
+      assert.ok(opts.env.GIT_CONFIG_GLOBAL);
+    });
+
+    test("git clone of a local path with -b runs the same way", async () => {
+      ok();
+      spawnCalls = [];
+      const r = await run(`git clone -b main ${join(mem.root, "remote.git")} ${join(mem.root, "copy")}`);
+      assert.ok(r.content[0].text.includes("✅ Exit 0"), r.content[0].text);
+      assert.deepEqual(spawnCalls.at(-1)[1].slice(0, 2), ["clone", "--template="]);
+    });
+
+    for (const [name, command, expected] of [
+      ["a template folder", "git init --template=/tmp/evil x", /not allowed/],
+      ["a separate git dir", "git init --separate-git-dir=/tmp/x y", /not allowed/],
+      ["options before init", "git --git-dir=/tmp/x init", /options before "init"/],
+      ["two folders for init", "git init a b", /one folder/],
+      ["clone --upload-pack", "git clone --upload-pack=touch /mem/shell/remote.git c", /execute arbitrary commands/],
+      ["clone -u", "git clone -u touch /mem/shell/remote.git c", /not allowed/],
+      ["clone --config", "git clone --config core.fsmonitor=x /mem/shell/remote.git c", /execute arbitrary commands/],
+      ["fetch --upload-pack", "git fetch --upload-pack=touch /mem/shell/remote.git", /execute arbitrary commands/],
+      ["push --receive-pack", "git push --receive-pack=touch /mem/shell/remote.git main", /execute arbitrary commands/],
+      ["push --exec", "git push --exec=touch /mem/shell/remote.git main", /execute arbitrary commands/],
+    ]) {
+      test(`rejects ${name}`, async () => {
+        ok();
+        spawnCalls = [];
+        const r = await run(command);
+        assert.match(r.content[0].text, expected);
+        assert.equal(spawnCalls.length, 0);
+      });
+    }
+  });
+
   test("allows the skill workflow: node script piped to a quoted grep pattern", async () => {
     ok();
     const r = await shell.runShellHandler({

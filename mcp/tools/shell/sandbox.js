@@ -1,17 +1,18 @@
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
+import { AsyncLocalStorage } from "async_hooks";
 import { homedir } from "os";
 import { dirname, join } from "path";
 import { existsSync, mkdirSync, readdirSync } from "fs";
 import { spawn, spawnSync } from "child_process";
 import { configText } from "../../../lib/config.js";
-import { isContainer } from "../../../lib/helpers/container.js";
+import { sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
 import { VENV_DIR } from "../../../lib/helpers/capabilities.js";
 import { getActivePaths, getWritablePaths, realpathSafe, secretPathPatterns } from "../../../lib/routes/paths.js";
 import { scriptChildEnv } from "./childEnv.js";
+import { gitCreateLaunch } from "./gitCreate.js";
 import logger from "../../../lib/helpers/logger.js";
 
-const SANDBOX_PLATFORMS = new Set(["darwin", "linux"]);
-const HOME_SECRET_DIRS = [".ssh", ".aws", ".gnupg", ".config/gh", ".kube", ".docker", "Library/Keychains"];
+export const HOME_SECRET_DIRS = [".ssh", ".aws", ".gnupg", ".config/gh", ".kube", ".docker", "Library/Keychains"];
 const HOME_RUNTIME_DIRS = [".nvm", ".volta", ".asdf", ".pyenv", ".bun", ".local/bin", ".local/lib", "Library/Python"];
 const MAC_READ_FILES = [".CFUserTextEncoding", "Library/Preferences/.GlobalPreferences.plist", "Library/Preferences/.GlobalPreferences_m.plist"];
 const GIT_READ_FILES = [".config/git/ignore", ".config/git/attributes"];
@@ -36,11 +37,6 @@ export function carveDeny(dir, keep, listDir) {
   return names.flatMap((name) => carveDeny(join(dir, name), inside, listDir));
 }
 
-export function sandboxWanted({ mode = configText("APERIO_SANDBOX"), platform = process.platform, container = isContainer() } = {}) {
-  if (mode === "on") return true;
-  return mode === "auto" && SANDBOX_PLATFORMS.has(platform) && !container;
-}
-
 export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns, listDir = readdirSync, exists = existsSync }) {
   const roots = unique([...readRoots, ...writeRoots]);
   const denyRead = unique([
@@ -57,7 +53,9 @@ export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmp
     ...[...GIT_READ_FILES, ...(platform === "darwin" ? MAC_READ_FILES : [])].map((file) => join(home, file)).filter((file) => exists(file)),
   ]);
   const allowWrite = unique([...writeRoots, tmpDir]);
-  const denyWrite = gitDirs.flatMap((git) => ["hooks", "config"].map((name) => ({ path: join(git, name), literal: true })));
+  const denyWrite = platform === "darwin"
+    ? writeRoots.flatMap((root) => [`${root}/**/.git/config`, `${root}/**/.git/hooks`])
+    : gitDirs.flatMap((git) => ["hooks", "config"].map((name) => ({ path: join(git, name), literal: true })));
   return { denyRead, allowRead, allowWrite, denyWrite };
 }
 
@@ -97,7 +95,7 @@ async function currentPolicy() {
   mkdirSync(join(tmpDir, "git-template"), { recursive: true });
   const aperioCode = ["skills", "node_modules", "package.json"].map((name) => join(base, name));
   const runtimeDirs = [dirname(dirname(process.execPath)), VENV_DIR, ...aperioCode, ...HOME_RUNTIME_DIRS.map((dir) => join(home, dir))].filter(existsSync);
-  const gitDirs = findGitDirs(writeRoots);
+  const gitDirs = process.platform === "darwin" ? [] : findGitDirs(writeRoots);
   const policy = sandboxPolicy({ platform: process.platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns: sandboxSecretPatterns() });
   return { policy, tmpDir };
 }
@@ -154,6 +152,11 @@ export async function sandboxAvailable() {
 }
 
 let unavailable = null;
+const grantStore = new AsyncLocalStorage();
+
+export function withGrants(grants, fn) {
+  return grantStore.run(grants, fn);
+}
 let identity = null;
 
 export function gitIdentity(read = (key) => spawnSync("git", ["config", "--global", "--get", key], { encoding: "utf8", env: scriptChildEnv(), timeout: 3000 })) {
@@ -183,12 +186,32 @@ async function sandboxReady(mode) {
   }
 }
 
+export async function shellAllowed() {
+  const setting = shellSetting();
+  if (setting !== "auto") return { ok: setting === "on", reason: "APERIO_ENABLE_SHELL is off" };
+  const mode = configText("APERIO_SANDBOX");
+  if (!sandboxWanted({ mode })) return { ok: false, reason: "the OS sandbox is off on this machine, and the shell is on by default only inside it" };
+  try {
+    if (await sandboxReady(mode)) return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: err.message };
+  }
+  return { ok: false, reason: `the OS sandbox cannot start here (${unavailable}), and the shell is on by default only inside it` };
+}
+
 export async function launchSpec(argv, cwd) {
+  const outside = gitCreateLaunch(argv);
+  if (outside) return outside;
   const mode = configText("APERIO_SANDBOX");
   if (!sandboxWanted({ mode }) || !(await sandboxReady(mode))) {
     return { file: argv[0], args: argv.slice(1), env: scriptChildEnv(), sandboxed: false };
   }
   const { policy, tmpDir } = await currentPolicy();
+  const grants = grantStore.getStore();
+  if (grants) {
+    policy.allowRead.push(...grants.read, ...grants.write);
+    policy.allowWrite.push(...grants.write);
+  }
   const command = quoteArgv(argv);
   let wrapped;
   try {
@@ -212,9 +235,18 @@ export async function launchSpec(argv, cwd) {
   };
 }
 
+const HARMLESS_VIOLATION = /\) deny\(\d+\) (sysctl-read|system-info) /;
+
+export function dropHarmlessViolations(text) {
+  return text.replace(/\n?<sandbox_violations>\n?([\s\S]*?)<\/sandbox_violations>/g, (_block, body) => {
+    const kept = body.split("\n").filter((line) => line.trim() && !HARMLESS_VIOLATION.test(line));
+    return kept.length ? `\n<sandbox_violations>\n${kept.join("\n")}\n</sandbox_violations>` : "";
+  }).trimEnd();
+}
+
 export function sandboxReport(launches, stderr) {
   const sandboxed = launches.filter((launch) => launch.sandboxed);
   if (!sandboxed.length) return stderr;
   SandboxManager.cleanupAfterCommand();
-  return sandboxed.reduce((text, launch) => SandboxManager.annotateStderrWithSandboxFailures(launch.command, text), stderr);
+  return dropHarmlessViolations(sandboxed.reduce((text, launch) => SandboxManager.annotateStderrWithSandboxFailures(launch.command, text), stderr));
 }

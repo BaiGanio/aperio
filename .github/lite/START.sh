@@ -84,6 +84,37 @@ else
     ok "Dependencies installed"
 fi
 
+install_sandbox_tools() {
+    [ "$OS" = "Linux" ] || return 0
+    local missing="" tool answer="${APERIO_SANDBOX_TOOLS:-}" asked="$DIR/var/install/sandbox-asked" pm="" sudo=""
+    for tool in bwrap socat rg; do command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"; done
+    if [ -z "$missing" ]; then ok "Script sandbox ready"; return 0; fi
+    if [ -z "$answer" ]; then
+        if [ -f "$asked" ] || [ ! -r /dev/tty ] || [ "${APERIO_START_NO_RUN:-}" = "1" ]; then
+            info "Script sandbox off (missing:$missing). Settings → Extras shows how to add it."
+            return 0
+        fi
+        printf "\n  Aperio can keep the scripts your AI runs inside the folders you allow.\n"
+        printf "  This needs 3 small programs (bubblewrap, socat, ripgrep) and your password, once.\n"
+        read -r -p "  Install them now? [Y/n] " answer </dev/tty || answer="n"
+    fi
+    touch "$asked"
+    case "$answer" in
+        [Nn]*) info "Skipped. Scripts run without the sandbox and the shell stays off. Settings → Extras shows how to add it later."; return 0 ;;
+    esac
+    for pm in apt-get dnf pacman zypper ""; do [ -n "$pm" ] && command -v "$pm" >/dev/null 2>&1 && break; done
+    [ "$(id -u)" -eq 0 ] || sudo="sudo"
+    case "$pm" in
+        apt-get) $sudo sh -c "apt-get update -qq && apt-get install -y -qq bubblewrap socat ripgrep" </dev/null >>"$LOG" 2>&1 ;;
+        dnf)     $sudo dnf install -y bubblewrap socat ripgrep </dev/null >>"$LOG" 2>&1 ;;
+        pacman)  $sudo pacman -S --needed --noconfirm bubblewrap socat ripgrep </dev/null >>"$LOG" 2>&1 ;;
+        zypper)  $sudo zypper --non-interactive install bubblewrap socat ripgrep </dev/null >>"$LOG" 2>&1 ;;
+        *)       warn "Unknown package manager. Install bubblewrap, socat and ripgrep yourself."; return 0 ;;
+    esac
+    if [ $? -eq 0 ]; then ok "Script sandbox installed"; else warn "Could not install the sandbox programs. Aperio still works without them (details: $LOG)."; fi
+}
+install_sandbox_tools
+
 # ── 3. Desktop launcher for next time — starts Aperio with NO terminal window ──
 # (locally generated → no Gatekeeper warning). Stop from the app's "Quit" button.
 chmod +x "$DIR/launch-hidden.sh" 2>/dev/null || true

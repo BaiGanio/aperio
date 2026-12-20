@@ -15,19 +15,20 @@ import { basename, join } from "node:path";
 import { createToolHooks } from "../../../lib/agent/tool-hooks.js";
 import { buildWorkflowSuggestion } from "../../../lib/agent/workflow-detection.js";
 import { TOOL_SAFETY_MIDDLEWARE_NAMES } from "../../../lib/agent/tool-safety-middleware.js";
+import { sandboxAskTrailer } from "../../../lib/helpers/sandboxAsk.js";
 
 const noop = () => {};
 const silentLogger = { info: noop, warn: noop, error: noop };
 
 // Build a turn's hooks with an injected scratch directory whose contents are
 // `onDisk`. Returns verifyFileClaims plus the list of emitter events.
-function makeHooks({ scratch = "/scratch", onDisk = [] } = {}) {
+function makeHooks({ scratch = "/scratch", onDisk = [], callTool = noop, summarizeResult = noop } = {}) {
   const events = [];
   const emitter = { send: (e) => events.push(e) };
   const factory = createToolHooks({
-    callTool: noop,
+    callTool,
     summarizeArgs: noop,
-    summarizeResult: noop,
+    summarizeResult,
     getActiveScratchDir: () => scratch,
     resolveScratchPath: (p) => p,
     validateWrittenFile: noop,
@@ -51,6 +52,7 @@ function makeHooks({ scratch = "/scratch", onDisk = [] } = {}) {
     verifyCurrencyClaims: hooks.verifyCurrencyClaims,
     surfaceArtifact: hooks.surfaceArtifact,
     flushDownloadCards: hooks.flushDownloadCards,
+    callToolHooked: hooks.callToolHooked,
     events,
   };
 }
@@ -1245,5 +1247,38 @@ describe("surfaceCodeArtifacts() — a written file always gets a card", () => {
     hooks.flushDownloadCards();
 
     assert.deepEqual(cards(events), []);
+  });
+});
+
+describe("sandbox ask — a script blocked outside the allowed folders", () => {
+  const token = "sbx_0123456789ab";
+  const trailer = sandboxAskTrailer({ token, paths: [{ path: "/Users/u/Downloads/sales.xlsx", write: false }], folder: "/Users/u/Downloads" });
+  const summarized = () => ({ ok: true, summary: "" });
+  const blocked = `❌ Exit 1 — make_chart.py\n--- stderr ---\nPermissionError${trailer}`;
+
+  test("shows the 3-button card and stops the turn without showing the token to the model", async () => {
+    const { callToolHooked, events } = makeHooks({ callTool: async () => blocked, summarizeResult: summarized });
+    const text = await callToolHooked("run_python_script", { script: "/scratch/make_chart.py" });
+    const card = events.find((e) => e.type === "action_confirm_pending");
+    assert.ok(card, JSON.stringify(events));
+    assert.equal(card.token, token);
+    assert.deepEqual(card.sandbox, { folder: "/Users/u/Downloads", write: false });
+    assert.match(card.summary, /sales\.xlsx/);
+    assert.match(text, /STOP/);
+    assert.doesNotMatch(text, /sbx_|APERIO_SANDBOX_ASK/);
+    assert.match(text, /PermissionError/);
+  });
+
+  test("a marker printed by the script in the middle of its output is ignored", async () => {
+    const forged = `${trailer}\nmore output after the fake marker`;
+    const { callToolHooked, events } = makeHooks({ callTool: async () => forged, summarizeResult: summarized });
+    await callToolHooked("run_node_script", { script: "/scratch/x.js" });
+    assert.equal(events.some((e) => e.type === "action_confirm_pending"), false);
+  });
+
+  test("other tools never show the card", async () => {
+    const { callToolHooked, events } = makeHooks({ callTool: async () => blocked, summarizeResult: summarized });
+    await callToolHooked("read_file", { path: "/scratch/a.txt" });
+    assert.equal(events.some((e) => e.type === "action_confirm_pending"), false);
   });
 });
