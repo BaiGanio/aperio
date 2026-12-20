@@ -2,7 +2,7 @@ import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
 import { homedir } from "os";
 import { dirname, join } from "path";
 import { existsSync, mkdirSync, readdirSync } from "fs";
-import { spawn } from "child_process";
+import { spawn, spawnSync } from "child_process";
 import { configText } from "../../../lib/config.js";
 import { isContainer } from "../../../lib/helpers/container.js";
 import { VENV_DIR } from "../../../lib/helpers/capabilities.js";
@@ -14,6 +14,7 @@ const SANDBOX_PLATFORMS = new Set(["darwin", "linux"]);
 const HOME_SECRET_DIRS = [".ssh", ".aws", ".gnupg", ".config/gh", ".kube", ".docker", "Library/Keychains"];
 const HOME_RUNTIME_DIRS = [".nvm", ".volta", ".asdf", ".pyenv", ".bun", ".local/bin", ".local/lib", "Library/Python"];
 const MAC_READ_FILES = [".CFUserTextEncoding", "Library/Preferences/.GlobalPreferences.plist", "Library/Preferences/.GlobalPreferences_m.plist"];
+const GIT_READ_FILES = [".config/git/ignore", ".config/git/attributes"];
 const GIT_SCAN_DEPTH = 4;
 const GIT_SCAN_MAX_DIRS = 5000;
 
@@ -40,7 +41,7 @@ export function sandboxWanted({ mode = configText("APERIO_SANDBOX"), platform = 
   return mode === "auto" && SANDBOX_PLATFORMS.has(platform) && !container;
 }
 
-export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns, listDir = readdirSync }) {
+export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns, listDir = readdirSync, exists = existsSync }) {
   const roots = unique([...readRoots, ...writeRoots]);
   const denyRead = unique([
     home,
@@ -53,7 +54,7 @@ export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmp
     ...roots,
     tmpDir,
     ...runtimeDirs,
-    ...(platform === "darwin" ? MAC_READ_FILES.map((file) => join(home, file)) : []),
+    ...[...GIT_READ_FILES, ...(platform === "darwin" ? MAC_READ_FILES : [])].map((file) => join(home, file)).filter((file) => exists(file)),
   ]);
   const allowWrite = unique([...writeRoots, tmpDir]);
   const denyWrite = gitDirs.flatMap((git) => ["hooks", "config"].map((name) => ({ path: join(git, name), literal: true })));
@@ -153,6 +154,21 @@ export async function sandboxAvailable() {
 }
 
 let unavailable = null;
+let identity = null;
+
+export function gitIdentity(read = (key) => spawnSync("git", ["config", "--global", "--get", key], { encoding: "utf8", env: scriptChildEnv(), timeout: 3000 })) {
+  identity ??= Object.fromEntries(["name", "email"].flatMap((field) => {
+    const result = read(`user.${field}`);
+    const value = result?.status === 0 ? result.stdout.trim() : "";
+    const upper = field.toUpperCase();
+    return value ? [[`GIT_AUTHOR_${upper}`, value], [`GIT_COMMITTER_${upper}`, value]] : [];
+  }));
+  return identity;
+}
+
+export function resetGitIdentity() {
+  identity = null;
+}
 
 async function sandboxReady(mode) {
   if (mode !== "on" && unavailable) return false;
@@ -185,6 +201,7 @@ export async function launchSpec(argv, cwd) {
     args: wrapped.argv.slice(1),
     env: {
       ...scriptChildEnv(),
+      ...gitIdentity(),
       TMPDIR: tmpDir,
       GIT_CONFIG_GLOBAL: "/dev/null",
       GIT_TEMPLATE_DIR: join(tmpDir, "git-template"),

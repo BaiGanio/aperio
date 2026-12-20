@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { sandboxPolicy, sandboxWanted, quoteArgv, carveDeny } from "../../../mcp/tools/shell/sandbox.js";
+import { sandboxPolicy, sandboxWanted, quoteArgv, carveDeny, gitIdentity, resetGitIdentity } from "../../../mcp/tools/shell/sandbox.js";
 
 const base = "/Users/u/aperio";
 const input = {
@@ -13,8 +13,34 @@ const input = {
   runtimeDirs: ["/Users/u/.nvm"],
   gitDirs: [],
   secretPatterns: ["**/.env", "**/id_rsa"],
+  exists: () => true,
 };
 const paths = (list) => list.map((e) => (typeof e === "string" ? e : e.path));
+
+describe("git in the sandbox", () => {
+  test("reads the global git ignore and attributes files when they exist", () => {
+    const p = sandboxPolicy({ ...input, exists: (file) => file.endsWith("/.config/git/ignore") });
+    assert.ok(p.allowRead.includes("/Users/u/.config/git/ignore"));
+    assert.ok(!p.allowRead.includes("/Users/u/.config/git/attributes"));
+    assert.ok(!p.allowRead.includes("/Users/u/.gitconfig"));
+  });
+
+  test("gives git only the user's name and email", () => {
+    resetGitIdentity();
+    const asked = [];
+    const values = { "user.name": "Ada", "user.email": "ada@example.com" };
+    const env = gitIdentity((key) => { asked.push(key); return { status: 0, stdout: values[key] + "\n" }; });
+    assert.deepEqual(asked, ["user.name", "user.email"]);
+    assert.deepEqual(env, { GIT_AUTHOR_NAME: "Ada", GIT_COMMITTER_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.com", GIT_COMMITTER_EMAIL: "ada@example.com" });
+    resetGitIdentity();
+  });
+
+  test("sets nothing when the user has no git identity", () => {
+    resetGitIdentity();
+    assert.deepEqual(gitIdentity(() => ({ status: 1, stdout: "" })), {});
+    resetGitIdentity();
+  });
+});
 
 describe("carveDeny", () => {
   const tree = { "/d": ["a", "b"], "/d/a": ["x", "y"] };

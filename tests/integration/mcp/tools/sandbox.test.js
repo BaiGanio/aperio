@@ -128,6 +128,37 @@ describe("OS sandbox (real)", { skip }, () => {
   });
 });
 
+describe("git through run_shell in the OS sandbox", { skip }, () => {
+  const proj = () => join(scratch, "proj");
+  const git = (args, cwd = proj()) => inPaths(() => shell.runShellHandler({ steps: [{ program: "git", args }], cwd }));
+  const userGit = (key) => { try { return execFileSync("git", ["config", "--global", "--get", key], { encoding: "utf8" }).trim(); } catch { return ""; } };
+
+  test("init, add, commit and log work", async () => {
+    const init = await inPaths(() => shell.runShellHandler({ steps: [{ program: "git", args: ["init", proj()] }], cwd: scratch }));
+    assert.match(text(init), /Initialized empty Git repository/, text(init));
+    const hooks = join(proj(), ".git", "hooks");
+    assert.ok(!existsSync(hooks) || readdirSync(hooks).length === 0, "no template hooks");
+    writeFileSync(join(proj(), "a.txt"), "a");
+    assert.match(text(await git(["add", "a.txt"])), /Exit 0/);
+    assert.match(text(await git(["commit", "-m", "first"])), /Exit 0/);
+    const log = text(await git(["log", "-1", "--format=%s|%an|%ae"]));
+    assert.match(log, /first\|/, log);
+    const name = userGit("user.name");
+    const email = userGit("user.email");
+    if (name) assert.ok(log.includes(`|${name}|`), log);
+    if (email) assert.ok(log.includes(`|${email}`), log);
+    assert.doesNotMatch(log, /unable to access/);
+  });
+
+  test("a script cannot write a hook or the config of the new repo", async () => {
+    const hook = join(proj(), ".git", "hooks", "pre-commit");
+    const config = join(proj(), ".git", "config");
+    const r = await node("git-hook.js", `const fs = require("fs"); for (const p of [${JSON.stringify(hook)}, ${JSON.stringify(config)}]) { try { fs.appendFileSync(p, "x"); console.log("WROTE " + p); } catch (e) { console.log("BLOCKED " + e.code); } }`);
+    assert.doesNotMatch(text(r), /WROTE/, text(r));
+    assert.equal(existsSync(hook), false);
+  });
+});
+
 describe("OS sandbox with the default allowed folder (the Aperio folder)", { skip }, () => {
   const repo = realpathSync(process.cwd());
   const session = join(repo, "var", "scratch", `sandbox-test-${process.pid}`);
