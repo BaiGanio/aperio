@@ -242,9 +242,9 @@ Max bytes of shell output captured before truncation.
 
 #### `APERIO_SANDBOX`
 
-select · tier 1 (Settings UI, restart to apply) · default: `off` · options: `off | auto | on` · advanced
+select · tier 1 (Settings UI, restart to apply) · default: `auto` · options: `off | auto | on` · advanced
 
-Runs run_node_script, run_python_script and run_shell inside an OS sandbox (macOS sandbox-exec, Linux bubblewrap). Inside it a program reads only the allowed folders, the session workspace and system files; writes only the writable folders; never reads the home folder, Aperio's var/ data or secret files (.env, keys); and connects only to APERIO_SANDBOX_ALLOWED_DOMAINS. off: no sandbox. auto: on for macOS and Linux, off in a container (the container is the boundary) and on Windows. on: always; if the sandbox cannot start, nothing runs.
+Runs run_node_script, run_python_script and run_shell inside an OS sandbox (macOS sandbox-exec, Linux bubblewrap). Inside it a program reads only the allowed folders, the session workspace, Aperio's skills and system files; writes only the writable folders; never reads the home folder, Aperio's var/ data or secret files (.env, keys); and connects only to APERIO_SANDBOX_ALLOWED_DOMAINS. off: no sandbox. auto: on for macOS and Linux, off in a container (the container is the boundary) and on Windows; if the sandbox cannot start (for example Linux without bubblewrap and socat), programs run without it, as before, and a warning is logged. on: always; if the sandbox cannot start, nothing runs.
 
 #### `APERIO_SANDBOX_ALLOWED_DOMAINS`
 

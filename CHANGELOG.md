@@ -17,14 +17,18 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - center the Lite download box on the landing page
+- the last few characters of an answer no longer stay hidden while the model writes a tool call
+- `skills/pptx/scripts/thumbnail.js` takes a PDF; make it with `office_convert` first
+- `soffice` is no longer a `run_shell` program; the skills' own LibreOffice helper scripts are removed in favour of `office_convert`
 
 ### Added
-- `APERIO_SANDBOX` (`off` | `auto` | `on`, default `off`): run scripts and shell commands in an OS sandbox on macOS and Linux (#690)
+- `office_convert` tool: LibreOffice jobs `to_pdf`, `recalc` (xlsx formulas) and `accept_changes` (docx) in one fixed tool that checks the allowed folders and uses a fresh LibreOffice profile per run (#690)
+- `APERIO_SANDBOX` (`off` | `auto` | `on`, default `auto`): run scripts and shell commands in an OS sandbox on macOS and Linux; with `auto`, a machine where the sandbox cannot start runs them as before (#690)
 - `APERIO_SANDBOX_ALLOWED_DOMAINS`: the hosts a sandboxed script may reach (default `github.com`)
 
 ### Security
 - scripts and shell commands no longer get API keys, tokens or other secrets from Aperio's environment (#690)
-- with the sandbox on, scripts cannot read your home folder or secret files, cannot write outside the allowed folders or into git hooks, and cannot reach other hosts (#690)
+- scripts and shell commands now run in the OS sandbox by default on macOS and Linux: they cannot read your home folder or secret files, cannot write outside the allowed folders or into git hooks, and cannot reach other hosts (#690)
 
 
 

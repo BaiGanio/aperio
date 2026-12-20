@@ -8,6 +8,7 @@ import { isContainer } from "../../../lib/helpers/container.js";
 import { VENV_DIR } from "../../../lib/helpers/capabilities.js";
 import { getActivePaths, getWritablePaths, realpathSafe, secretPathPatterns } from "../../../lib/routes/paths.js";
 import { scriptChildEnv } from "./childEnv.js";
+import logger from "../../../lib/helpers/logger.js";
 
 const SANDBOX_PLATFORMS = new Set(["darwin", "linux"]);
 const HOME_SECRET_DIRS = [".ssh", ".aws", ".gnupg", ".config/gh", ".kube", ".docker", "Library/Keychains"];
@@ -93,7 +94,8 @@ async function currentPolicy() {
   const writeRoots = await Promise.all(getWritablePaths().map(realpathSafe));
   const tmpDir = join(writeRoots[0], ".sandbox-tmp");
   mkdirSync(join(tmpDir, "git-template"), { recursive: true });
-  const runtimeDirs = [dirname(dirname(process.execPath)), VENV_DIR, ...HOME_RUNTIME_DIRS.map((dir) => join(home, dir))].filter(existsSync);
+  const aperioCode = ["skills", "node_modules", "package.json"].map((name) => join(base, name));
+  const runtimeDirs = [dirname(dirname(process.execPath)), VENV_DIR, ...aperioCode, ...HOME_RUNTIME_DIRS.map((dir) => join(home, dir))].filter(existsSync);
   const gitDirs = findGitDirs(writeRoots);
   const policy = sandboxPolicy({ platform: process.platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns: sandboxSecretPatterns() });
   return { policy, tmpDir };
@@ -150,9 +152,26 @@ export async function sandboxAvailable() {
   }
 }
 
+let unavailable = null;
+
+async function sandboxReady(mode) {
+  if (mode !== "on" && unavailable) return false;
+  try {
+    await startSandbox();
+    return true;
+  } catch (err) {
+    if (mode === "on") throw err;
+    unavailable = err.message;
+    logger.warn(`[sandbox] not active, scripts run without it: ${err.message}`);
+    return false;
+  }
+}
+
 export async function launchSpec(argv, cwd) {
-  if (!sandboxWanted()) return { file: argv[0], args: argv.slice(1), env: scriptChildEnv(), sandboxed: false };
-  await startSandbox();
+  const mode = configText("APERIO_SANDBOX");
+  if (!sandboxWanted({ mode }) || !(await sandboxReady(mode))) {
+    return { file: argv[0], args: argv.slice(1), env: scriptChildEnv(), sandboxed: false };
+  }
   const { policy, tmpDir } = await currentPolicy();
   const command = quoteArgv(argv);
   let wrapped;

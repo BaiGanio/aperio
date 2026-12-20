@@ -13,7 +13,8 @@ All tools registered in `mcp/index.js`. Each tool file in `mcp/tools/` exports a
 | Files | `read_file`, `grep_files`, `write_file`, `edit_file`, `append_file`, `delete_file`, `read_docx`, `scan_project`, `generate_xlsx`, `generate_docx` | `files.js` |
 | Web | `fetch_url`, `web_search` | `web.js` |
 | Image | `read_image`, `preprocess_image`, `describe_image` | `image.js` |
-| Shell | `run_shell`, `run_node_script`, `run_python_script`, `syntax_check` | `shell.js` |
+| Shell | `run_shell`, `run_node_script`, `run_python_script`, `syntax_check` | `shell.js` (OS sandbox: `shell/sandbox.js`) |
+| Office | `office_convert` (LibreOffice: `to_pdf`, `recalc`, `accept_changes`; runs outside the sandbox with fixed arguments) | `office.js` |
 | Wiki | `wiki_get`, `wiki_write`, `wiki_list`, `wiki_search`, `propose_wiki` | `wiki.js` |
 | Code graph | `code_search`, `code_context`, `code_outline`, `code_callers`, `code_callees`, `code_repos`, `code_neighbors`, `code_path`, `code_insights` | `codegraph.js` |
 | Doc graph | `doc_search`, `doc_context`, `doc_outline`, `doc_refs`, `doc_repos`, `doc_manifest`, `doc_batch` | `docgraph.js` |

@@ -55,6 +55,7 @@ mock.method(cp, "spawn", (...args) => {
 const { setAllowlist } = await import("../../../../lib/routes/paths.js");
 await setAllowlist([mem.root]);
 process.env.APERIO_ENABLE_SHELL = "1";
+process.env.APERIO_SANDBOX = "off";
 
 const shell = await import("../../../../mcp/tools/shell.js");
 

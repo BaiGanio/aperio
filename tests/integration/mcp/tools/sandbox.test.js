@@ -55,6 +55,12 @@ describe("OS sandbox (real)", { skip }, () => {
     assert.match(text(r), /allowed-data/, text(r));
   });
 
+  test("Aperio's skills stay readable when the Aperio folder is not an allowed folder", async () => {
+    const repo = realpathSync(process.cwd());
+    const r = await node("read-skill.js", `const fs = require("fs"); const read = (p) => { try { fs.readFileSync(p); return "READ"; } catch (e) { return "BLOCKED"; } }; console.log("SKILL=" + read(${JSON.stringify(join(repo, "skills", "pptx", "SKILL.md"))}) + " REPO=" + read(${JSON.stringify(join(repo, "AGENTS.md"))}));`);
+    assert.match(text(r), /SKILL=READ REPO=BLOCKED/, text(r));
+  });
+
   test("a script cannot list the home folder", async () => {
     const real = readdirSync(homedir()).length;
     assert.ok(real > 0);
