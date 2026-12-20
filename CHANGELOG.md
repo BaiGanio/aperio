@@ -13,6 +13,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a relative `SQLITE_PATH` (and the default) now starts from the Aperio folder, not from the folder Aperio was started in, so an MCP client such as Claude Desktop started elsewhere opens the same database instead of a new empty one (#674)
 
 
+
+## [0.79.2] — 2026-12-20
+
+### Fixed
+- keep integration runs out of the real var/ folder (#678)
+
+---
+
 ## [0.79.1] — 2026-12-20
 
 ### Fixed
