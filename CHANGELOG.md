@@ -10,6 +10,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 
+
+## [0.79.2] — 2026-12-20
+
+### Fixed
+- keep integration runs out of the real var/ folder (#678)
+
+---
+
 ## [0.79.1] — 2026-12-20
 
 ### Fixed
