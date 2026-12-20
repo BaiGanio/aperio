@@ -10,6 +10,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Changed
+- `APERIO_ENABLE_SHELL` takes `auto` (default), `on` or `off`: `auto` turns `run_shell` on only where the OS sandbox works; the old `1` and `0` still work (#690)
+- `git init` and `git clone` through `run_shell` run outside the sandbox with a short list of allowed options and no hook templates (#690)
+- the `claude-code` provider runs with every Agent SDK built-in tool (Bash, Read, Write, WebFetch, …) turned off, so it works only through Aperio's sandboxed tools (#690)
 - shorter agent identity: `id/whoami.md` keeps only what any user needs, so the identity loaded at startup drops from ~7.3K to ~1.15K tokens
 - the old long developer identity moves to `id/reference/whoami-old.md` and is no longer loaded
 - `id/self-nature.md` is folded into `id/whoami.md`
@@ -25,10 +28,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `office_convert` tool: LibreOffice jobs `to_pdf`, `recalc` (xlsx formulas) and `accept_changes` (docx) in one fixed tool that checks the allowed folders and uses a fresh LibreOffice profile per run (#690)
 - `APERIO_SANDBOX` (`off` | `auto` | `on`, default `auto`): run scripts and shell commands in an OS sandbox on macOS and Linux; with `auto`, a machine where the sandbox cannot start runs them as before (#690)
 - `APERIO_SANDBOX_ALLOWED_DOMAINS`: the hosts a sandboxed script may reach (default `github.com`)
+- a card when a sandboxed script is blocked on a file outside the allowed folders (macOS): Allow once / Add folder / No (#690)
+- a card when a sandboxed script connects to a site that is not allowed: Allow once / Always allow / No, while the script waits (#690)
+- a "Run this script?" card before each script where there is no OS sandbox (Windows, containers) (#690)
+- Settings → Extras shows the script sandbox status; the Linux lite installer offers once to install `bubblewrap`, `socat` and `ripgrep` (#690)
 
 ### Security
 - scripts and shell commands no longer get API keys, tokens or other secrets from Aperio's environment (#690)
 - scripts and shell commands now run in the OS sandbox by default on macOS and Linux: they cannot read your home folder or secret files, cannot write outside the allowed folders or into git hooks, and cannot reach other hosts (#690)
+- `run_shell` no longer accepts git options that can run any program: `--upload-pack`, `--receive-pack`, `--exec`, `--config` (#690)
+- the Kubernetes pod no longer mounts a service account token (#690)
 
 
 

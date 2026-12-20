@@ -52,7 +52,7 @@ export const MEMORY_SEED = [
   {
     type: 'fact',
     title: 'Shell access is guarded — allowlist and operator restrictions',
-    content: 'Aperio\'s shell execution is off by default (set APERIO_ENABLE_SHELL=1 to enable). Only allowlisted programs can run: node, npm, git, ls, cat, grep, rg, find, head, tail, python3, soffice, pdftoppm. Shell operators like ;, &&, ||, &, <, >, backticks, and $() are blocked. A single pipe (|) is allowed. run_node_script and run_python_script enforce file extensions (.js/.py) on their targets.',
+    content: 'Aperio runs scripts and shell commands inside an OS sandbox on macOS and Linux (APERIO_SANDBOX=auto): they can use only the allowed folders and the sites in APERIO_SANDBOX_ALLOWED_DOMAINS, and a card asks the user about anything outside. The shell (run_shell) is on by default only where that sandbox works (APERIO_ENABLE_SHELL=auto). On Windows and in containers each script asks before it runs. LibreOffice runs only through the office_convert tool. Only allowlisted programs can run in run_shell: node, npm, git, mkdir, ls, cat, grep, rg, find, head, tail, wc, python3, pdftoppm. Shell operators like ;, &&, ||, &, <, >, backticks, and $() are blocked. A single pipe (|) is allowed. run_node_script and run_python_script enforce file extensions (.js/.py) on their targets.',
     tags: ['aperio', 'shell', 'security', 'guardrails'],
     importance: 4,
   },

@@ -43,7 +43,8 @@ aperio/
 │   └── db-connect/        # External DB connection management
 ├── mcp/
 │   ├── index.js           # MCP server entry point (stdio transport)
-│   └── tools/             # MCP tool registrations (memory, files, web, shell, wiki, codegraph, docgraph, github, data, database, image)
+│   └── tools/             # MCP tool registrations (memory, files, web, shell, office, wiki, codegraph, docgraph, github, data, database, image)
+│       └── shell/         # OS sandbox (sandbox.js), child env, run_shell grammar, git init/clone, ask cards (sandboxAsk.js, netAsk.js)
 ├── db/
 │   ├── index.js           # Store factory (auto-detects SQLite vs Postgres)
 │   ├── mixins.js          # composeStore(): applies the per-domain store mixins below.

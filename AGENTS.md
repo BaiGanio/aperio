@@ -96,7 +96,8 @@ Critical env vars:
 - `AI_PROVIDER` — `llamacpp` | `anthropic` | `deepseek` | `gemini` | `claude-code` | `codex`
 - `DB_BACKEND` — auto-detected; force `sqlite` or `postgres`
 - `EMBEDDING_PROVIDER` — `transformers` (local) | `voyage` (cloud)
-- `APERIO_ENABLE_SHELL` — off by default; set `on` to enable
+- `APERIO_SANDBOX` — `auto` (default): scripts and the shell run in an OS sandbox on macOS/Linux; ask-before-run on Windows and in containers
+- `APERIO_ENABLE_SHELL` — `auto` (default: on only inside a working sandbox) | `on` | `off`
 - `APERIO_CODEGRAPH` / `APERIO_DOCGRAPH` — `on` to enable indexing
 - `APERIO_DB_ENCRYPT` — AES-256-GCM, key in OS keychain
 - `APERIO_ALLOWED_PATHS` — seeds the one allowed-folders list, which grants read AND

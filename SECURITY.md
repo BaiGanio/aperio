@@ -35,72 +35,77 @@ Only the versions below actively receive security patches:
 Aperio is **local-first**: by default the server binds to loopback (`127.0.0.1`)
 and is meant to run on a machine you trust.
 
-- **`run_shell` is not a sandbox.** When enabled (`APERIO_ENABLE_SHELL=1`), the
-  model runs allow-listed programs with your user's privileges. Only enable it
-  for models and content you trust.
-- **`run_shell` is not the only tool that executes code, and it is the only one
-  behind a switch — by decision, not by oversight.** `run_node_script` and
-  `run_python_script` (`mcp/tools/shell.js`) spawn `node` and `python3` on the
-  same host with the same privileges. Neither is gated by `APERIO_ENABLE_SHELL`
-  — the `SHELL_ENABLED` check exists in `runShellHandler` only. Neither appears
-  in `CONFIRMABLE_TOOLS` (`lib/helpers/confirmableTools.js`), so neither is
-  confirm-before-run. Both ship in the default `file-generate` tool profile
-  (`lib/agent/tool-profiles.js`), which loads on ordinary "make me a
-  deck/spreadsheet/document" requests. That is intended. Eight bundled skills
-  (`pptx`, `docx`, `docx-advanced`, `pdf`, `design-randomizer`,
-  `agent-conduct`) build their output by writing a script and then running it.
-  Putting these two tools behind an env switch would leave a fresh install
-  unable to produce a deck or a document until the user edits `.env`; putting
-  them behind a confirm prompt would charge several clicks per document.
-  Aperio deliberately keeps document generation working for people who should
-  not have to know what a shell switch is, and states the cost here rather than
-  hiding it. The cost is real: the only boundaries on these two tools are the
-  file extension (`.js` / `.py`) and the requirement that the script already
-  exist inside an allowed write path — there is no allowlist of what the script
-  may do. The spawned child gets a minimal environment
-  (`mcp/tools/shell/childEnv.js`): `PATH`, `HOME`, locale, temp-folder,
-  CA-certificate and Windows system variables only. Provider API keys, tokens
-  and other secrets in Aperio's environment do not reach it (`run_shell` adds
-  `GITHUB_TOKEN` to a `git` command line only, for a bare github.com URL).
-  Where the OS sandbox is not active (see below), secret files on disk, such
-  as `~/.aws` or `.env`, are still readable, and the script is a normal
-  process: it can open sockets, read any file the OS lets your user read, and
-  spawn further programs.
-- **OS sandbox for scripts and the shell (#690).** `APERIO_SANDBOX` defaults
-  to `auto`: on macOS and Linux (outside a container), `run_node_script`,
-  `run_python_script` and every `run_shell` command run inside an OS sandbox
-  (`mcp/tools/shell/sandbox.js`, built on `@anthropic-ai/sandbox-runtime`:
-  Seatbelt on macOS, bubblewrap on Linux). The child can read only the allowed
-  folders, the session workspace, Aperio's `skills/` and `node_modules/`,
-  system files and the Node/Python install folders. It cannot read the home
-  folder, the rest of Aperio's `var/` data, `~/.ssh`, `~/.aws`, `~/.gnupg`,
-  `~/.kube`, `~/.docker`, or secret files such as `.env` and keys, even
-  inside an allowed folder. It can write only in the allowed folders, and never
-  to `.git/hooks` or `.git/config` of a repo there. Network goes only to the
-  hosts in `APERIO_SANDBOX_ALLOWED_DOMAINS` (default `github.com`). The
+- **Scripts and the shell run in an OS sandbox (#690).** `run_node_script`,
+  `run_python_script` and `run_shell` (allow-listed programs, no shell
+  syntax; `mcp/tools/shell.js`) start programs as your user. With
+  `APERIO_SANDBOX=auto` (the default) they run inside an OS sandbox on macOS
+  and on Linux outside a container (`mcp/tools/shell/sandbox.js`, built on
+  `@anthropic-ai/sandbox-runtime`: Seatbelt on macOS, bubblewrap on Linux).
+  Inside it a program can read only the allowed folders, the session
+  workspace, Aperio's `skills/` and `node_modules/`, system files and the
+  Node/Python install folders. It cannot read the home folder, the rest of
+  Aperio's `var/` data, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`,
+  `~/.docker`, or secret files such as `.env` and keys, even inside an
+  allowed folder. It can write only in the allowed folders, and never to a
+  `.git/config` or `.git/hooks` there (on macOS also for repos it creates;
+  Linux protects the repos that exist when it starts). Network goes only to
+  the hosts in `APERIO_SANDBOX_ALLOWED_DOMAINS` (default `github.com`). The
   policy is rebuilt before each run, so a newly allowed folder works at once.
-  With `auto`, if the sandbox cannot start (for example Linux without
-  `bubblewrap` and `socat`), programs run without it, as before, and a
-  warning is logged. With `on`, nothing runs and the model is told why (fail
-  closed). Not covered: Windows, and containers, where the container itself is
-  the boundary. LibreOffice runs outside the sandbox through the fixed
-  `office_convert` tool (`mcp/tools/office.js`), with checked paths, fixed
-  arguments and a fresh profile per run.
+- **Every child gets a minimal environment** (`mcp/tools/shell/childEnv.js`):
+  `PATH`, `HOME`, locale, temp-folder, CA-certificate and Windows system
+  variables only. Provider API keys, tokens and other secrets in Aperio's
+  environment never reach it (`run_shell` adds `GITHUB_TOKEN` to a `git`
+  command line only, for a bare github.com URL). This holds with or without
+  the sandbox.
+- **Asking at the edge.** On macOS, when the sandbox blocks a file outside the
+  allowed folders, a card offers Allow once / Add folder / No; the run is
+  repeated only after a click (`mcp/tools/shell/sandboxAsk.js`). Secret
+  files, `.git`, Aperio's `var/` and home secret folders are never offered,
+  and "Add folder" is never offered for the home folder, a top-level folder or
+  a folder holding Aperio. When a sandboxed program connects to a host that is
+  not allowed, it waits while a card offers Allow once / Always allow / No
+  (`mcp/tools/shell/netAsk.js`); no answer in 2 minutes, or no browser to
+  ask, counts as No. The answers travel over an authenticated side channel
+  between the server and the tools process, so the model cannot answer for
+  you.
+- **Where there is no sandbox.** On Windows and in containers (where the
+  container is the boundary), each script, and each command of a shell you
+  turned on, shows a "Run this script?" card first (Run / No). On Linux
+  without `bubblewrap` and `socat`, `auto` runs scripts as before and logs
+  a warning; Settings → Extras shows the missing programs, and the lite
+  installer offers to install them. `APERIO_SANDBOX=on` refuses to run
+  anything when the sandbox cannot start. `APERIO_SANDBOX=off` turns off the
+  sandbox and the asking: programs then run with your user's full rights.
+- **The shell switch.** `APERIO_ENABLE_SHELL=auto` (the default) turns
+  `run_shell` on only where the sandbox is active. `on` turns it on
+  everywhere, also without the sandbox. `off` turns it off.
+  `run_node_script` and `run_python_script` are not behind this switch, by
+  decision: eight bundled skills (`pptx`, `docx`, `docx-advanced`,
+  `pdf`, `design-randomizer`, `agent-conduct`, …) build documents by
+  writing a script and running it, and Aperio keeps that working for people
+  who should not have to know what a shell switch is.
+- **Fixed tools outside the sandbox.** LibreOffice runs only through
+  `office_convert` (`mcp/tools/office.js`): three fixed jobs, checked input
+  and output paths, no free flags, a fresh profile per run. `git init` and
+  `git clone` run outside the sandbox with an allow-list of options, no hook
+  templates and no user or system git config (`mcp/tools/shell/gitCreate.js`);
+  every other git command runs inside it. `run_shell` refuses `git -c`,
+  `--config`, `--exec-path`, `--upload-pack`, `--receive-pack` and
+  `--exec`, which can run any program.
+- **The `claude-code` provider** has every Agent SDK built-in tool turned off
+  (`tools: []`), so it works only through Aperio's tools and their limits.
 - **The model can create the script it then executes, with no confirmation.**
   `write_file` / `edit_file` / `append_file` run directly for any target inside
   the allowed write paths; the confirm flow (`mcp/tools/files/interrupt.js`)
   fires only when the turn has already read untrusted content (the `__tainted`
   path, INJECT-01). A clean turn can therefore write a `.js` file into the
-  session workspace and call `run_node_script` on it without a single confirm
-  click and with `APERIO_ENABLE_SHELL` unset. This write-then-run path follows
-  directly from the decision above and is not separately gated. **Treat
-  arbitrary code execution as the Aperio user as the baseline capability of any
-  model you connect, not as something the shell switch turns on.**
-  `APERIO_ENABLE_SHELL` widens that surface to real binaries; it does not
-  create it. The boundary that actually matters is the allowed-paths list and
-  the trust you place in the model and in the content it reads. If that
-  baseline is unacceptable for your deployment, do not rely on a setting —
-  run Aperio in an isolated host or container.
+  session workspace and run it without a confirm click. Where the sandbox is
+  active, that code is held by the sandbox rules above; where it is not
+  (`APERIO_SANDBOX=off`), treat arbitrary code execution as your user as the
+  baseline capability of any model you connect. The boundary that matters is
+  the allowed-folders list, the sandbox, and the trust you place in the model
+  and in the content it reads.
+
 - **The Codex provider is a coding agent, not a secret boundary.** Keep
   `CODEX_SANDBOX=workspace-write` (or `read-only`) and use it only in trusted
   workspaces. The sandbox constrains writes, but Codex and code it runs can read

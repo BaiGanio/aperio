@@ -104,7 +104,7 @@ Each step has tests in the test file (group named in brackets).
    Works when: a fresh macOS and Linux install has the shell on and sandboxed; a container install asks before each script and has no k8s token on disk; `gen:env:check` is green. [T5]
 9. **Windows.** Status: **done** (2026-12-20). Where the sandbox cannot exist (Windows, containers) and `APERIO_SANDBOX` is not `off`, `run_node_script`, `run_python_script` and an enabled `run_shell` show a "Run this script?" card (Run / No) before anything runs (`askBeforeRun()` in `lib/helpers/sandboxMode.js`, `offerRunAsk()` in `mcp/tools/shell/sandboxAsk.js`, same token flow as Step 7). Tested by simulating `win32`; not run on a real Windows machine. Original text: srt support for Windows is alpha and needs an admin setup. For now: clean env (step 1), shell stays off, scripts ask before each run. Try the srt Windows alpha in a later issue.
    Works when: on Windows, each script run shows a confirm card, and no API key reaches the child. [T6]
-10. **Docs and close-out.** Update the docs below. Close #680 and #647 as replaced by this issue.
+10. **Docs and close-out.** Status: **done** (2026-12-20): SECURITY.md, FEATURES.md, CHANGELOG.md, AGENTS.md, id/reference/mcp-tools.md, id/reference/architecture.md and the seeded memory updated; #680 closed as replaced. #647 stays open: it is about the shell switch needing a restart after a Settings change, which #690 does not fix. Original text: Update the docs below. Close #680 and #647 as replaced by this issue.
    Works when: the doc checklist in the test file is done. [T7]
 
 UI rule: the two new cards (network ask, file ask) get a standalone HTML preview and your approval before they go into the app.

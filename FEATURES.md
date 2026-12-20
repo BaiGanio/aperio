@@ -112,7 +112,12 @@ Last reconciled: 2026-07-17 · Version: 0.67.4
 - Run a `.js` script in an allowed write path (`run_node_script`)
 - Run a `.py` script in an allowed write path, requires host `python3` (`run_python_script`)
 - JS syntax check without executing (`syntax_check`)
-- Run an allowlisted shell command in a write path (`run_shell`)
+- Run an allowlisted shell command in a write path (`run_shell`) — on by default where the OS sandbox works (`APERIO_ENABLE_SHELL=auto`)
+- OS sandbox for all three on macOS and Linux (`APERIO_SANDBOX=auto`): only the allowed folders, no secret files, no git hooks, only the sites in `APERIO_SANDBOX_ALLOWED_DOMAINS`; scripts get no API keys or tokens
+- Ask cards at the edge: a blocked file (macOS) offers Allow once / Add folder / No; a site that is not allowed offers Allow once / Always allow / No while the script waits
+- Ask before each script where there is no sandbox (Windows, containers): "Run this script?"
+- LibreOffice jobs through one fixed tool (`office_convert`: `to_pdf`, `recalc`, `accept_changes`)
+- Settings → Extras shows the script sandbox status; the Linux lite installer offers to install `bubblewrap`, `socat` and `ripgrep`
 
 ## Web & Image
 - Fetch URL, strip HTML, with offset paging for long pages (`fetch_url`)
@@ -302,7 +307,8 @@ Defenses for the local-first → LAN/hosted threat model (see `security-plan.md`
 **Agent exfiltration surface**
 - Agent permission evaluator — ordered first-match rules with default deny for read, write, execute, network, database, and memory capabilities, plus parent-to-child narrowing checks that reject delegated policies broader than the parent (`lib/security/agentPermissions.js`)
 - SSRF egress guard on `fetch_url` + image fetch — blocks loopback/link-local/private addresses, opt-outs `APERIO_ALLOW_INTERNAL_FETCH` / `APERIO_EGRESS_ALLOWLIST`; egress logging
-- Shell allowlist hardening — rejects node/python inline-eval, `find -exec`, non-read-only git, file args outside the allowlist; `curl` removed; `run_shell` is explicitly **not a sandbox**
+- Shell allowlist hardening — rejects node/python inline-eval, `find -exec`, non-read-only git, git options that run programs (`-c`, `--config`, `--upload-pack`, `--receive-pack`, `--exec`), file args outside the allowlist; `curl` removed
+- OS sandbox for scripts and the shell (#690) — see the Shell section; the `claude-code` provider runs with every SDK built-in tool turned off, so it uses only Aperio's sandboxed tools
 - Prompt-injection defense — output of external/read tools fenced as `UNTRUSTED EXTERNAL CONTENT`; per-turn taint flag; tainted-turn writes routed through the confirm gate
 - Confirm-on-write gate — `write_file` / `edit_file` / `append_file` execute directly for any target already inside the allowed-folders list (`APERIO_ALLOWED_PATHS`, which grants read and write alike); two-phase token-confirmed only when the turn is tainted by untrusted content (edit shows a capped unified diff); `delete_file` always uses the same durable approval path regardless of taint
 - Durable interrupt persistence — the store and service layer can preserve pending sensitive actions across restart, validate decisions, expire stale descriptors, and atomically claim approved/edited actions before execution; file write/delete confirmations and `db_execute` database writes use it now, with API/UI decisions for approve, edit, reject, and respond

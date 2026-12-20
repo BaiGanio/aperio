@@ -108,7 +108,7 @@ MCP tool belongs to a group, so `tool_search` can find it.
 
 ## How the web agent offers tools
 
-- **Core tools, on every turn:** the `memory`, `self` and `data` groups, `read_file`, `grep_files`, `write_file`, `edit_file`, `run_shell` (only when `APERIO_ENABLE_SHELL` is on), `tool_search` and `load_skill`.
+- **Core tools, on every turn:** the `memory`, `self` and `data` groups, `read_file`, `grep_files`, `write_file`, `edit_file`, `run_shell` (when `APERIO_ENABLE_SHELL` is `on`, or `auto` with a working OS sandbox), `tool_search` and `load_skill`.
 - **Every other tool is deferred.** The system prompt lists it by name under its group. The model calls `tool_search` with a tool name, a group name or keywords; the matching tools load at once and stay for the rest of the conversation.
 - **Order:** core tools first, then each loaded tool at the end. A tool that was already sent is never pushed out; on a small llama.cpp window a new tool that does not fit is left out, and `tool_search` says so.
 - **Gate:** a call to a tool that was not offered in the turn is refused before it runs (`lib/agent/tool-gate.js`).
