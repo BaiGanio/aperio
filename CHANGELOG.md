@@ -9,6 +9,26 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.79.0] — 2026-12-20
+
+### Added
+- keep the KUBERNETES_SERVICE_HOST read visible to the config contract (#690)
+- make sandbox-runtime use the app's zod 4.6.7 (GHSA-mrhx-c7xc-m3w5)
+- apply the shell switch from Settings without a restart (#647)
+- run the claude-code provider only through Aperio's sandboxed tools (#690)
+- ask before each script where no OS sandbox exists (Windows, containers) (#690)
+- ask before a sandboxed script connects to a site that is not allowed (#690)
+- ask before a script touches files outside the allowed folders; shell on by default in the sandbox; git init/clone outside it (#690)
+- give sandboxed git the user's name and email and the global ignore file (#690)
+- turn the script sandbox on by default, with a fallback where it cannot start (#690)
+- hold back only a real partial think tag, so words are not cut before a tool call
+- run LibreOffice through one fixed office_convert tool (#690)
+- run scripts and shell commands in an OS sandbox (#690)
+- give script and shell children a minimal environment (#690)
+
+---
+
 ### Changed
 - `APERIO_ENABLE_SHELL` takes `auto` (default), `on` or `off`: `auto` turns `run_shell` on only where the OS sandbox works; the old `1` and `0` still work (#690)
 - `git init` and `git clone` through `run_shell` run outside the sandbox with a short list of allowed options and no hook templates (#690)
