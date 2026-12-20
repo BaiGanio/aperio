@@ -1,0 +1,132 @@
+# Run scripts and the shell in an OS sandbox; ask the user at the edge
+
+Replaces #680 and #647. Tests: `trash/plans/script-sandbox/script-sandbox-tests.md` (also in the first comment).
+
+## Objective
+
+`run_node_script`, `run_python_script` and `run_shell` must work by default for every provider (local and cloud), but stay inside the allowed folders, never see API keys, and ask the user before they touch a file or a site outside what is allowed.
+
+## The problem today
+
+- The script file must be in an allowed folder. After it starts, nothing limits it (`SECURITY.md:41-75`).
+- It can read any file your user can read, connect to any host, and start other programs.
+- It gets the full environment of the MCP process, with every provider API key and token (`mcp/tools/shell.js:294, 361, 441`).
+- `run_shell` is off by default, so the model is weaker. Turning it on gives the model the same unlimited reach.
+
+## Decision
+
+- Wrap every child process that runs model-written code in an OS sandbox: `@anthropic-ai/sandbox-runtime` (srt, Apache-2.0). It uses `sandbox-exec` on macOS and `bubblewrap` on Linux. Claude Code uses the same library.
+- The sandbox lives in the MCP tool handlers. So it covers every provider that uses Aperio's tools: llama.cpp (local), Anthropic, DeepSeek, Gemini.
+- With the sandbox active, `run_shell` is on by default.
+- **LibreOffice runs as one fixed Aperio tool, outside the sandbox** (decided 2026-12-20, after Step 0). It does only fixed jobs. The model cannot pass free flags or macros. Reason: `soffice` exits 1 with no output inside srt on macOS, and it is the only way to make good-looking PDFs.
+- **`git init` runs in Aperio, outside the sandbox.** srt always blocks writes to `.git/config` and `.git/hooks` (that stops hook escapes).
+- **The `claude-code` provider must be covered too.** Today it runs the Agent SDK's built-in Bash with `bypassPermissions` (`lib/agent/providers/claude-code.js:214`), outside Aperio's tools.
+
+## Policy
+
+| Area | Allowed | Blocked | When blocked |
+|---|---|---|---|
+| Write | allowed folders, session workspace | everything else | ask the user |
+| Read | allowed folders, session workspace, Aperio `skills/` + `node_modules/` + `package.json`, system folders (`/usr`, `/opt`, `/Library`, `/System`), Python user packages | the home folder and `/Volumes` outside the allowed list | ask the user |
+| Read, always blocked | — | `.env*`, the Aperio database and key files, `~/.ssh`, `~/.aws`, `~/.config/gh`, keychains | refuse, no ask |
+| Network | domains in `APERIO_SANDBOX_ALLOWED_DOMAINS` (default: `github.com`) | everything else | ask the user, live |
+| Environment | `PATH`, `HOME`, `LANG`, `APERIO_AGENT_RUN`, `TMPDIR=<workspace>/.tmp`, `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_TEMPLATE_DIR=<empty dir>`, `NODE_USE_ENV_PROXY=1`, plus srt's proxy vars | every other variable | — |
+
+### Network: how "ask" works
+
+- srt sends all traffic of the sandboxed process through a local proxy.
+- When the script connects to a host that is not on the list, srt calls an **ask callback**. The connection waits.
+- Aperio shows the user a card: "The script wants to connect to `pypi.org`. Allow once / Always allow / Deny".
+- Allow once: this run only (srt per-command allow list). Always allow: saved to `APERIO_SANDBOX_ALLOWED_DOMAINS`. Deny: the script gets a `403` with a reason.
+- The script does not have to run again.
+- No user to ask (scheduled agent jobs, benchmark runs), or no answer before the timeout: deny, with a reason the model can read.
+
+### Files: how "ask" works
+
+- The OS blocks the access. The script gets `EPERM`. It cannot wait mid-run.
+- Aperio reads the blocked path (srt violation store on macOS; srt monitor and stderr on Linux).
+- Aperio shows: "The script wanted to read `/x`. Allow once and run again / Add folder to allowed folders / Deny".
+- "Add folder" uses the one allowed-folders list, so it grants read and write. The card says so.
+
+## Diagram
+
+```mermaid
+graph TD
+    M[Model: local or cloud] -->|tool call| H[MCP tool handler<br/>run_node_script / run_python_script / run_shell]
+    H --> P[Policy builder<br/>allowed folders + deny list + domains]
+    P --> E[Clean env<br/>no API keys]
+    E --> S{Sandbox available?}
+    S -->|macOS / Linux| W[srt wrap<br/>sandbox-exec / bubblewrap]
+    S -->|Windows / missing deps| C[Confirm before each run<br/>shell stays off]
+    W --> X[Child process]
+    X -->|new host| N[srt proxy ask callback]
+    N --> U[User card: allow once / always / deny]
+    U --> N
+    X -->|blocked file| V[Violation detector]
+    V --> U2[User card: allow once + rerun / add folder / deny]
+    U2 -->|allow| W
+    X --> R[Result + violations back to the model]
+    H2[office_convert tool] --> L[soffice outside sandbox<br/>fixed jobs, paths checked, fresh profile]
+```
+
+## Model recommendation
+
+- Implementation: Claude Sonnet 5.5 through the `claude-code` provider (subscription, no extra API cost). This is security code: instruction-following and care matter more than speed.
+- Rough size: ~1.5M input tokens, ~150k output tokens over all steps.
+- Live checks: local models only (llama.cpp). No cloud provider runs in live tests.
+
+## Steps
+
+Each step has tests in the test file (group named in brackets).
+
+0. **Spike: does srt work for us?** Run every bundled skill under the policy on macOS and Linux (Docker). Measure start cost. Check how the `claude-code` and `codex` providers run code.
+   Status: **macOS done** (results in the issue comments). **Linux open** (needs Docker).
+   Works when: a table shows each skill pass/fail per OS, the extra paths needed, and the start cost. [T0]
+1. **Clean environment.** One shared function builds the child env. All spawn sites in `mcp/tools/shell.js` use it. `run_shell` git commands still get `GITHUB_TOKEN` the way they do today (only for git, only for github.com).
+   Works when: a script that prints its env shows no `*_API_KEY`, `*_TOKEN`, `*_SECRET`; git push through `run_shell` still works. Works on all OSes, with or without the sandbox. [T1]
+2. **Sandbox wrapper.** One module (for example `mcp/sandbox.js`) starts srt once per MCP process and wraps each spawn. The policy is built from the allowed folders before each call: reuse `refreshAllowedFoldersBeforeTools` (`mcp/allowed-folders.js`), do not copy it. Fail closed: if the sandbox should be on but cannot start, refuse and say why.
+   Works when: a script cannot read `~/x`, cannot write outside the allowed folders, cannot read `.env` even inside an allowed folder, and cannot reach a host not on the list. All bundled skills that do not need LibreOffice pass. [T2]
+3. **LibreOffice tool.** One new MCP tool (working name `office_convert`) runs `soffice` outside the sandbox. Jobs: `to_pdf` (docx, pptx, xlsx, odt), `recalc` (xlsx), `accept_changes` (docx). Rules: input must be readable and output writable under the allowed folders (`lib/routes/paths.js`); fixed flags per job; a fresh profile per run in a temp dir (`-env:UserInstallation`); only Aperio's bundled macros; clean env; timeout; one run at a time. `soffice` leaves the `run_shell` allowlist (`mcp/tools/shell/command.js:9`). The skills (`docx`, `pdf`, `pptx`, `xlsx`) and their helpers (`office/soffice.py` in docx and xlsx, `soffice.js`, `recalc.js`, `recalc.py`, `accept_changes.py`, `thumbnail.js`) move to the tool. Merge the two `office/soffice.py` copies; do not keep a second path. Slide pictures: `to_pdf` here, then `pdftoppm` in the sandbox (passes in Step 0).
+   Works when: each job works with the sandbox on; a path outside the allowed folders is refused; the model cannot pass extra flags. [T8]
+4. **`git init` in Aperio.** `run_shell` sees `git init <path>` and runs it outside the sandbox: fixed args, path in the allowed folders, no template hooks. All other git commands stay in the sandbox.
+   Works when: `git init` then `git add`/`commit` works through `run_shell`; a hook file cannot be written. [T9]
+5. **`claude-code` provider.** Turn on the Agent SDK's own sandbox with the same policy, or turn off its built-in Bash so that it uses Aperio's tools. Pick the one that keeps the provider useful; test both.
+   Works when: a `claude-code` turn cannot read `~/.ssh` or reach a host not on the list. [T10]
+6. **Network ask.** srt ask callback → Aperio confirm flow (`lib/security/interruptService.js`, the same flow as file writes) → user card. Allow once / always / deny. Headless or timeout → deny with a reason.
+   Works when: the card appears, each answer does what it says, and the script continues without a rerun. [T3]
+7. **File ask.** Read the violation, show the card, rerun on "allow once", add to the allowed list on "add folder".
+   Works when: the card names the exact path, a rerun gets only that path, "add folder" updates the allowed list. [T4]
+8. **Defaults and config.** New keys in `lib/config.js`: `APERIO_SANDBOX` (`auto` | `on` | `off`; `auto` = on where supported) and `APERIO_SANDBOX_ALLOWED_DOMAINS` (default `github.com`). `APERIO_ENABLE_SHELL` default becomes on when the sandbox is active; `0` still turns it off. Linux installers and the Dockerfile install `bubblewrap`, `socat`, `ripgrep`. Run `npm run gen:env` and `npm run gen:env:check`.
+   Works when: a fresh macOS and Linux install has the shell on and sandboxed; `gen:env:check` is green. [T5]
+9. **Windows.** srt support for Windows is alpha and needs an admin setup. For now: clean env (step 1), shell stays off, scripts ask before each run. Try the srt Windows alpha in a later issue.
+   Works when: on Windows, each script run shows a confirm card, and no API key reaches the child. [T6]
+10. **Docs and close-out.** Update the docs below. Close #680 and #647 as replaced by this issue.
+   Works when: the doc checklist in the test file is done. [T7]
+
+UI rule: the two new cards (network ask, file ask) get a standalone HTML preview and your approval before they go into the app.
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| srt is a beta (0.0.x); its API can change | Pin an exact version. Keep all srt calls in one module. |
+| A skill needs a path the policy blocks | Step 0 matrix finds it before the default changes. |
+| Linux is missing `bwrap` / `socat` / `rg` | Fail closed with a clear message; installers add them. |
+| Docker / k8s (aperio.live): bubblewrap inside a container | Test in step 0. Options: srt `enableWeakerNestedSandbox`, or the container is the boundary. Decide with numbers. |
+| `sandbox-exec` is marked deprecated by Apple | It still works and Claude Code depends on it. Watch macOS releases. |
+| Start cost per command adds latency | Measure in step 0; srt starts once per process, not per call. |
+| The user is away while a network ask waits | Timeout → deny with a reason. |
+| Two chats share one proxy | Use srt per-command allow lists with a random id per run. |
+| Node `fetch` ignores the proxy on old Node | srt sets `NODE_USE_ENV_PROXY=1`; needs Node ≥ 22.21 / 24.5. Check `engines`. |
+| Code written into an allowed folder runs later outside the sandbox | Same risk as today. Note it in `SECURITY.md`. |
+| LibreOffice runs outside the sandbox and opens files the model wrote | Fixed jobs only, macros off except Aperio's own, fresh profile per run, paths checked. A crafted document can still attack LibreOffice itself; note it in `SECURITY.md`. |
+| `git init` outside the sandbox | Fixed args, empty template, path checked. |
+
+## Doc updates
+
+- `SECURITY.md` — rewrite the run_shell / script-runner section: what the sandbox blocks, what it does not, Windows status.
+- `FEATURES.md`, `README.md` — shell on by default, sandboxed.
+- `CHANGELOG.md` — under `## Unreleased`.
+- `docs/config-reference.md`, `.env.example` — through `npm run gen:env`.
+- `id/reference/mcp-tools.md`, `id/reference/architecture.md` — the sandbox module and the ask flow.
+- `db/memory-seed.js:55` — the seeded memory says the shell is off by default.
