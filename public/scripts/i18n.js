@@ -516,6 +516,7 @@ const TRANSLATIONS = {
     stov_save: "Save",
     stov_discard: "Discard",
     stov_save_failed: "Save failed: {err}",
+    stov_save_busy: "The server is busy — the settings were not saved in time",
     stov_restart_needed: "Saved. Restart Aperio for the changes to take effect.",
     stov_restart_now: "Restart now",
     stov_restart_later: "Later",

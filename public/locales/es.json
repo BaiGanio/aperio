@@ -458,6 +458,7 @@
   "stov_save": "Guardar",
   "stov_discard": "Descartar",
   "stov_save_failed": "Error al guardar: {err}",
+  "stov_save_busy": "El servidor está ocupado: la configuración no se guardó a tiempo",
   "stov_restart_needed": "Guardado. Reinicie Aperio para que los cambios surtan efecto.",
   "stov_restart_now": "Reiniciar ahora",
   "stov_restart_later": "Más tarde",

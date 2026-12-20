@@ -458,6 +458,7 @@
   "stov_save": "Sábháil",
   "stov_discard": "Cuileáil",
   "stov_save_failed": "Theip ar an sábháil: {err}",
+  "stov_save_busy": "Tá an freastalaí gnóthach — níor sábháladh na socruithe in am",
   "stov_restart_needed": "Sábháilte. Atosaigh Aperio chun na hathruithe a chur i bhfeidhm.",
   "stov_restart_now": "Atosaigh anois",
   "stov_restart_later": "Níos déanaí",

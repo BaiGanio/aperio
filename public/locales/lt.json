@@ -458,6 +458,7 @@
   "stov_save": "Išsaugoti",
   "stov_discard": "Atmesti",
   "stov_save_failed": "Išsaugoti nepavyko: {err}",
+  "stov_save_busy": "Serveris užimtas — nustatymai nebuvo išsaugoti laiku",
   "stov_restart_needed": "Išsaugota. Paleiskite Aperio iš naujo, kad pakeitimai įsigaliotų.",
   "stov_restart_now": "Paleisti iš naujo dabar",
   "stov_restart_later": "Vėliau",

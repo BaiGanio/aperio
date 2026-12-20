@@ -458,6 +458,7 @@
   "stov_save": "Salva",
   "stov_discard": "Scarta",
   "stov_save_failed": "Salvataggio non riuscito: {err}",
+  "stov_save_busy": "Il server è occupato — le impostazioni non sono state salvate in tempo",
   "stov_restart_needed": "Salvato. Riavvia Aperio perché le modifiche abbiano effetto.",
   "stov_restart_now": "Riavvia ora",
   "stov_restart_later": "Più tardi",

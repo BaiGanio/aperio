@@ -458,6 +458,7 @@
   "stov_save": "Zapisz",
   "stov_discard": "Odrzuć",
   "stov_save_failed": "Zapis nie powiódł się: {err}",
+  "stov_save_busy": "Serwer jest zajęty — ustawienia nie zostały zapisane na czas",
   "stov_restart_needed": "Zapisano. Uruchom ponownie Aperio, aby zmiany zaczęły obowiązywać.",
   "stov_restart_now": "Uruchom ponownie teraz",
   "stov_restart_later": "Później",

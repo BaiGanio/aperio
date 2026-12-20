@@ -458,6 +458,7 @@
   "stov_save": "Spremi",
   "stov_discard": "Odbaci",
   "stov_save_failed": "Spremanje nije uspjelo: {err}",
+  "stov_save_busy": "Poslužitelj je zauzet — postavke nisu spremljene na vrijeme",
   "stov_restart_needed": "Spremljeno. Ponovno pokrenite Aperio da promjene stupe na snagu.",
   "stov_restart_now": "Ponovno pokreni sada",
   "stov_restart_later": "Kasnije",

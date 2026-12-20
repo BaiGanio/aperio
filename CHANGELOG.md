@@ -19,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `id/capabilities.md` is no longer loaded: its rules now live in the matching tool descriptions, which load only with their tool
 
 ### Fixed
+- a Settings save that the server never answers now stops after 8 seconds with a "server is busy" message, and the Save button works again; save errors are no longer hidden by the unsaved-count text (#682)
+- pressing Escape no longer opens the Settings panel when it was never opened (#681)
 - center the Lite download box on the landing page
 - the last few characters of an answer no longer stay hidden while the model writes a tool call
 - `skills/pptx/scripts/thumbnail.js` takes a PDF; make it with `office_convert` first

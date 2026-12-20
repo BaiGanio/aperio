@@ -458,6 +458,7 @@
   "stov_save": "Salvesta",
   "stov_discard": "Tühista",
   "stov_save_failed": "Salvestamine ebaõnnestus: {err}",
+  "stov_save_busy": "Server on hõivatud — seadeid ei salvestatud õigeaegselt",
   "stov_restart_needed": "Salvestatud. Muudatuste jõustumiseks taaskäivitage Aperio.",
   "stov_restart_now": "Taaskäivita kohe",
   "stov_restart_later": "Hiljem",

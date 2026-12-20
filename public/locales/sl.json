@@ -458,6 +458,7 @@
   "stov_save": "Shrani",
   "stov_discard": "Zavrzi",
   "stov_save_failed": "Shranjevanje ni uspelo: {err}",
+  "stov_save_busy": "Strežnik je zaseden — nastavitve niso bile shranjene pravočasno",
   "stov_restart_needed": "Shranjeno. Znova zaženite Aperio, da spremembe začnejo veljati.",
   "stov_restart_now": "Znova zaženi zdaj",
   "stov_restart_later": "Pozneje",

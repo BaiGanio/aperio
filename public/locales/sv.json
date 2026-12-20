@@ -458,6 +458,7 @@
   "stov_save": "Spara",
   "stov_discard": "Kassera",
   "stov_save_failed": "Det gick inte att spara: {err}",
+  "stov_save_busy": "Servern är upptagen — inställningarna sparades inte i tid",
   "stov_restart_needed": "Sparat. Starta om Aperio för att ändringarna ska träda i kraft.",
   "stov_restart_now": "Starta om nu",
   "stov_restart_later": "Senare",

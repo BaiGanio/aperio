@@ -458,6 +458,7 @@
   "stov_save": "Saglabāt",
   "stov_discard": "Atmest",
   "stov_save_failed": "Saglabāšana neizdevās: {err}",
+  "stov_save_busy": "Serveris ir aizņemts — iestatījumus neizdevās saglabāt laikus",
   "stov_restart_needed": "Saglabāts. Restartējiet Aperio, lai izmaiņas stātos spēkā.",
   "stov_restart_now": "Restartēt tagad",
   "stov_restart_later": "Vēlāk",

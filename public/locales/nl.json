@@ -458,6 +458,7 @@
   "stov_save": "Opslaan",
   "stov_discard": "Verwerpen",
   "stov_save_failed": "Opslaan mislukt: {err}",
+  "stov_save_busy": "De server is bezet — de instellingen zijn niet op tijd opgeslagen",
   "stov_restart_needed": "Opgeslagen. Herstart Aperio om de wijzigingen door te voeren.",
   "stov_restart_now": "Nu herstarten",
   "stov_restart_later": "Later",

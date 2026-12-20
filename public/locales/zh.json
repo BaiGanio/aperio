@@ -458,6 +458,7 @@
   "stov_save": "保存",
   "stov_discard": "放弃",
   "stov_save_failed": "保存失败:{err}",
+  "stov_save_busy": "服务器繁忙 — 设置未能及时保存",
   "stov_restart_needed": "已保存。重启 Aperio 以使更改生效。",
   "stov_restart_now": "立即重启",
   "stov_restart_later": "稍后",

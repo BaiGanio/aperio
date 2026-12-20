@@ -458,6 +458,7 @@
   "stov_save": "Запази",
   "stov_discard": "Отхвърли",
   "stov_save_failed": "Записът е неуспешен: {err}",
+  "stov_save_busy": "Сървърът е зает — настройките не се записаха навреме",
   "stov_restart_needed": "Записано. Рестартирайте Aperio, за да влязат промените в сила.",
   "stov_restart_now": "Рестартирай сега",
   "stov_restart_later": "По-късно",

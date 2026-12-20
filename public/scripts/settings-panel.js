@@ -152,12 +152,11 @@
     }
   }
 
-  // ── Open / close ──────────────────────────────────────────────────────────
+  const isOpen = () => getComputedStyle(panel()).display !== "none";
 
   window.toggleSettingsPanel = function () {
     const p = panel(), b = backdrop();
-    const opening = getComputedStyle(p).display === "none";
-    if (opening) {
+    if (!isOpen()) {
       wireSound();
       syncSound();
       wireLiteAdvanced();
@@ -172,6 +171,6 @@
   };
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && panel()?.style.display !== "none") toggleSettingsPanel();
+    if (e.key === "Escape" && panel() && isOpen()) toggleSettingsPanel();
   });
 })();

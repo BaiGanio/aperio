@@ -44,10 +44,7 @@
   // Changing either invalidates every stored vector → extra reindex warning.
   const REINDEX_KEYS = new Set(["EMBEDDING_PROVIDER", "EMBEDDING_DIMS"]);
 
-  // The schema fetch gets a deadline so a wedged server reads as "busy"
-  // instead of leaving index.html's shipped "Loading…" placeholder on screen
-  // forever (S2.3). Module constant by decision, like the S2.1 tunables.
-  const LOAD_TIMEOUT_MS = 8000;
+  const REQUEST_TIMEOUT_MS = 8000;
 
   // The live panels below own their flows; their seed/config registry rows stay
   // hidden so two controls never fight over one setting.
@@ -455,42 +452,56 @@
     }
   }
 
+  async function withDeadline(controller, run) {
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+    try {
+      return await run(controller.signal);
+    } catch (err) {
+      throw timedOut ? Object.assign(new Error("timeout"), { timedOut: true }) : err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function putSetting({ key, value }, signal) {
+    return fetch(`/api/settings/${encodeURIComponent("config." + key)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ value }),
+      signal,
+    }).then((res) => { if (!res.ok) throw new Error(`${key} → ${res.status}`); });
+  }
+
   async function saveAll() {
     if (savedNeedsRestart) { window.restartAperio(); return; }
-    const writes = [];
-    const writtenKeys = [];
-    for (const r of readers) {
-      const value = r.read();
-      if (value == null) continue;
-      writtenKeys.push(r.key);
-      writes.push(
-        fetch(`/api/settings/${encodeURIComponent("config." + r.key)}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ value }),
-        }).then((res) => { if (!res.ok) throw new Error(`${r.key} → ${res.status}`); })
-      );
-    }
-    if (!writes.length) return;
+    const changes = readers
+      .map((r) => ({ key: r.key, value: r.read() }))
+      .filter((change) => change.value != null);
+    if (!changes.length) return;
     const save = $("stovSaveBtn");
     save.disabled = true;
+    let failure = null;
     try {
-      await Promise.all(writes);
-      const reindex = writtenKeys.some((k) => REINDEX_KEYS.has(k));
-      await load();                          // re-read so values/chips refresh
+      await withDeadline(new AbortController(), (signal) =>
+        Promise.all(changes.map((change) => putSetting(change, signal))));
+      await load();
       savedNeedsRestart = true;
-      if (reindex) {
-        const bodyEl = $("stovBody");
+      if (changes.some(({ key }) => REINDEX_KEYS.has(key))) {
         const div = document.createElement("div");
         div.className = "stov-banner";
         div.innerHTML = `<i class="bi bi-database-exclamation"></i><span>${t("stov_reindex_warning")}</span>`;
-        bodyEl.prepend(div);
+        $("stovBody").prepend(div);
       }
     } catch (err) {
-      $("stovFootMsg").textContent = t("stov_save_failed", { err: err.message });
+      failure = err.timedOut ? t("stov_save_busy") : t("stov_save_failed", { err: err.message });
     } finally {
       save.disabled = false;
       updateFoot();
+      if (failure) $("stovFootMsg").textContent = failure;
     }
   }
 
@@ -499,9 +510,6 @@
     render();                                // rebuild from last-loaded schema
   }
 
-  // ── Load / open / close ───────────────────────────────────────────────────
-  // The in-flight schema fetch, so closing the panel (or a second open) can
-  // abort it instead of letting a dead request finish into a closed overlay.
   let loadAbort = null;
 
   async function load() {
@@ -509,23 +517,15 @@
     loadAbort?.abort();
     const controller = new AbortController();
     loadAbort = controller;
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, LOAD_TIMEOUT_MS);
     try {
-      const res = await fetch("/api/config/schema", { signal: controller.signal });
-      schema = await res.json();
+      schema = await withDeadline(controller, async (signal) =>
+        (await fetch("/api/config/schema", { signal })).json());
       render();
-    } catch {
-      // A cancel that is not the deadline (panel closed, or a newer load took
-      // over) must leave the DOM alone — it is not an error the user caused.
-      if (controller.signal.aborted && !timedOut) return;
-      const key = timedOut ? "stov_load_busy" : "stov_load_failed";
+    } catch (err) {
+      if (controller.signal.aborted && !err.timedOut) return;
+      const key = err.timedOut ? "stov_load_busy" : "stov_load_failed";
       if (bodyEl) bodyEl.innerHTML = `<div class="stov-empty">${t(key)}</div>`;
     } finally {
-      clearTimeout(timer);
       if (loadAbort === controller) loadAbort = null;
     }
   }

@@ -28,19 +28,21 @@ class FakeElement {
     this.textContent = "";
     this.className = "";
     this.value = "";
+    this.listeners = {};
   }
 
   append(...nodes) { this.children.push(...nodes); }
   appendChild(node) { this.children.push(node); return node; }
   prepend(...nodes) { this.children.unshift(...nodes); }
   querySelectorAll() { return []; }
-  addEventListener() {}
+  addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
   focus() {}
 }
 
 function loadBrowserScript(file, elements, extras = {}) {
   const document = {
-    addEventListener() {},
+    listeners: {},
+    addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); },
     getElementById(id) { return elements[id] ?? null; },
     createElement(tag) { return new FakeElement(tag); },
   };
@@ -266,4 +268,62 @@ test("closing the settings panel mid-load aborts the schema fetch", async () => 
   // A user-initiated close is not a failure: it must not paint an error.
   assert.doesNotMatch(elements.stovBody.innerHTML, /stov_load_busy|stov_load_failed/);
   assert.deepEqual(clock.pendingLoadDeadlines, [], "the deadline timer is cleared on close too");
+});
+
+function findElements(root, match) {
+  const found = [];
+  const walk = (el) => {
+    if (match(el)) found.push(el);
+    for (const child of el.children ?? []) walk(child);
+  };
+  walk(root);
+  return found;
+}
+
+test("a save the server never answers shows the busy error and frees the Save button", async () => {
+  const elements = overlayElements();
+  const clock = manualClock();
+  const schema = {
+    categories: [{ id: "provider" }],
+    fields: [{
+      key: "LLAMACPP_MODEL", category: "provider", type: "string", editable: true,
+      value: "qwen", default: "", tier: 1, example: "", advanced: false,
+    }],
+  };
+  let putSignal = null;
+  const context = loadBrowserScript("public/scripts/settings-overlay.js", elements, {
+    setTimeout: clock.setTimeout,
+    clearTimeout: clock.clearTimeout,
+    fetch: (url, opts = {}) => {
+      if (opts.method !== "PUT") return Promise.resolve({ ok: true, json: async () => schema });
+      putSignal = opts.signal;
+      return new Promise((_resolve, reject) => {
+        opts.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+    },
+    t(key) { return key; },
+  });
+
+  await context.toggleSettingsOverlay();
+  await new Promise((r) => setImmediate(r));
+  for (const ready of context.document.listeners.DOMContentLoaded ?? []) ready();
+
+  const [input] = findElements(elements.stovBody, (el) => el.tagName === "INPUT" && el.value === "qwen");
+  assert.ok(input, "the editable field was rendered");
+  input.value = "gemma";
+
+  const save = elements.stovSaveBtn;
+  const saving = save.listeners.click[0]();
+  await Promise.resolve();
+  assert.ok(putSignal, "saveAll() must pass an AbortSignal to fetch");
+  assert.equal(save.disabled, true, "the button is busy while the save runs");
+
+  clock.advance(60_000);
+  await saving;
+  await new Promise((r) => setImmediate(r));
+
+  assert.equal(putSignal.aborted, true, "the deadline must abort the request");
+  assert.equal(elements.stovFootMsg.textContent, "stov_save_busy", "the user is told the save did not finish");
+  assert.equal(save.disabled, false, "the Save button can be used again");
+  assert.deepEqual(clock.pendingLoadDeadlines, [], "no deadline timer is left armed");
 });

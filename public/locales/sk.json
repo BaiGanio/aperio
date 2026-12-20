@@ -458,6 +458,7 @@
   "stov_save": "Uložiť",
   "stov_discard": "Zahodiť",
   "stov_save_failed": "Uloženie zlyhalo: {err}",
+  "stov_save_busy": "Server je zaneprázdnený — nastavenia sa nepodarilo uložiť včas",
   "stov_restart_needed": "Uložené. Reštartujte Aperio, aby sa zmeny prejavili.",
   "stov_restart_now": "Reštartovať teraz",
   "stov_restart_later": "Neskôr",

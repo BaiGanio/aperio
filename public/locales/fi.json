@@ -458,6 +458,7 @@
   "stov_save": "Tallenna",
   "stov_discard": "Hylkää",
   "stov_save_failed": "Tallennus epäonnistui: {err}",
+  "stov_save_busy": "Palvelin on varattu — asetuksia ei tallennettu ajoissa",
   "stov_restart_needed": "Tallennettu. Käynnistä Aperio uudelleen, jotta muutokset tulevat voimaan.",
   "stov_restart_now": "Käynnistä uudelleen nyt",
   "stov_restart_later": "Myöhemmin",
