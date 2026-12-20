@@ -274,3 +274,42 @@ describe("reasoning.js", () => {
     // but if it's strictly internal, you can skip or add a temporary export.
   });
 });
+
+describe("tag splitter holds back only a real partial tag", () => {
+  const feedAll = (chunks) => {
+    const adapter = resolveReasoningAdapter("template-model", INLINE_THINKER);
+    const state = adapter.createState(false);
+    const shown = [];
+    const reasoning = [];
+    for (const chunk of chunks) {
+      const { contentToken } = adapter.processDelta({ content: chunk }, state, (e) => { if (e.type === "reasoning_token") reasoning.push(e.text); });
+      shown.push(contentToken ?? "");
+    }
+    return { shown, reasoning, rest: adapter.flushState(state) };
+  };
+
+  test("the end of an answer shows at once when it cannot start a tag", () => {
+    const { shown, rest } = feedAll(["thinking</think>", "Re-proposing the write so we can move forward."]);
+    assert.strictEqual(shown[1], "Re-proposing the write so we can move forward.");
+    assert.strictEqual(rest, "");
+  });
+
+  test("a tail that may start a tag waits for the next chunk", () => {
+    const { shown, rest } = feedAll(["t</think>", "answer <thi", "nk>more"]);
+    assert.strictEqual(shown[1], "answer ");
+    assert.strictEqual(shown[2], "");
+    assert.strictEqual(rest, "");
+  });
+
+  test("a lone '<' at the end waits, then shows when it is not a tag", () => {
+    const { shown } = feedAll(["t</think>", "a <", "b"]);
+    assert.strictEqual(shown[1], "a ");
+    assert.strictEqual(shown[2], "<b");
+  });
+
+  test("reasoning text streams up to a possible closing tag", () => {
+    const { reasoning, shown, rest } = feedAll(["<think>step one done", "</", "think>ok"]);
+    assert.strictEqual(reasoning.join(""), "step one done");
+    assert.strictEqual(shown.join("") + rest, "ok");
+  });
+});

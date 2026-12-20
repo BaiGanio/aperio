@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { sandboxPolicy, sandboxWanted, quoteArgv } from "../../../mcp/tools/shell/sandbox.js";
+import { sandboxPolicy, sandboxWanted, quoteArgv, carveDeny } from "../../../mcp/tools/shell/sandbox.js";
 
 const base = "/Users/u/aperio";
 const input = {
@@ -16,11 +16,44 @@ const input = {
 };
 const paths = (list) => list.map((e) => (typeof e === "string" ? e : e.path));
 
+describe("carveDeny", () => {
+  const tree = { "/d": ["a", "b"], "/d/a": ["x", "y"] };
+  const listDir = (dir) => { if (!tree[dir]) throw new Error("ENOTDIR"); return tree[dir]; };
+
+  test("denies the whole folder when nothing inside is kept", () => {
+    assert.deepEqual(carveDeny("/d", ["/other"], listDir), ["/d"]);
+  });
+
+  test("denies only the parts around a kept path", () => {
+    assert.deepEqual(carveDeny("/d", ["/d/a/x"], listDir), ["/d/a/y", "/d/b"]);
+  });
+
+  test("denies nothing when the folder itself is kept", () => {
+    assert.deepEqual(carveDeny("/d", ["/d"], listDir), []);
+  });
+
+  test("a path that only starts with the same letters is not inside", () => {
+    assert.deepEqual(carveDeny("/d", ["/dx"], listDir), ["/d"]);
+  });
+
+  test("denies the whole folder when it cannot be listed", () => {
+    assert.deepEqual(carveDeny("/d/b", ["/d/b/z"], listDir), ["/d/b"]);
+  });
+});
+
 describe("sandboxPolicy", () => {
   test("hides the home folder and Aperio's own data", () => {
     const p = sandboxPolicy(input);
     assert.ok(p.denyRead.includes("/Users/u"));
     assert.ok(p.denyRead.includes(base + "/var"));
+  });
+
+  test("keeps the workspace and the Python packages readable inside Aperio's data folder", () => {
+    const tree = { [base + "/var"]: ["db", "logs", "scratch", "venv", "keys.json"], [base + "/var/scratch"]: ["s1", ".sandbox-tmp"] };
+    const listDir = (dir) => { if (!tree[dir]) throw new Error("ENOTDIR"); return tree[dir]; };
+    const p = sandboxPolicy({ ...input, runtimeDirs: [base + "/var/venv"], listDir });
+    for (const hidden of ["db", "logs", "keys.json"]) assert.ok(p.denyRead.includes(base + "/var/" + hidden), hidden);
+    for (const open of ["/var", "/var/scratch", "/var/venv", "/var/scratch/s1"]) assert.ok(!p.denyRead.includes(base + open), open);
   });
 
   test("hides secret files inside every allowed folder", () => {

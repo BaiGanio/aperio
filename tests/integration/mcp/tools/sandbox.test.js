@@ -122,6 +122,45 @@ describe("OS sandbox (real)", { skip }, () => {
   });
 });
 
+describe("OS sandbox with the default allowed folder (the Aperio folder)", { skip }, () => {
+  const repo = realpathSync(process.cwd());
+  const session = join(repo, "var", "scratch", `sandbox-test-${process.pid}`);
+  const inSession = (fn) => runWithPaths(getUserPaths(), getUserPaths(), session, fn);
+
+  before(async () => {
+    mkdirSync(session, { recursive: true });
+    writeFileSync(join(session, "note.txt"), "session-data");
+    await setAllowlist([repo], "sandbox-test");
+  });
+
+  after(async () => {
+    rmSync(session, { recursive: true, force: true });
+    await setAllowlist([allowed, scratch], "sandbox-test");
+  });
+
+  test("a script reads and writes in the session workspace", async () => {
+    const path = join(session, "rw.js");
+    writeFileSync(path, `const fs = require("fs"); fs.writeFileSync(${JSON.stringify(join(session, "out.txt"))}, "w"); console.log(fs.readFileSync(${JSON.stringify(join(session, "note.txt"))}, "utf8"));`);
+    const r = await inSession(() => shell.runNodeScriptHandler({ script: path }));
+    assert.match(text(r), /session-data/, text(r));
+    assert.ok(existsSync(join(session, "out.txt")));
+  });
+
+  test("run_shell cat reads a file in the session workspace", async () => {
+    const r = await inSession(() => shell.runShellHandler({ steps: [{ program: "cat", args: [join(session, "note.txt")] }], cwd: session }));
+    assert.match(text(r), /session-data/, text(r));
+  });
+
+  test("the rest of Aperio's data folder stays hidden", async () => {
+    const hidden = readdirSync(join(repo, "var")).find((name) => !["scratch", "venv"].includes(name));
+    if (!hidden) return;
+    const path = join(session, "peek.js");
+    writeFileSync(path, `try { require("fs").statSync(${JSON.stringify(join(repo, "var", hidden))}); require("fs").readdirSync(${JSON.stringify(join(repo, "var", hidden))}); console.log("READ"); } catch (e) { console.log("BLOCKED=" + e.code); }`);
+    const r = await inSession(() => shell.runNodeScriptHandler({ script: path }));
+    assert.match(text(r), /BLOCKED=/, text(r));
+  });
+});
+
 describe("OS sandbox that cannot start", { skip: available.ok ? "the sandbox works on this machine" : false }, () => {
   test("nothing runs, and the model is told why", async () => {
     const r = await node("never.js", `require("fs").writeFileSync(${JSON.stringify(join(scratch, "ran.txt"))}, "x");`);

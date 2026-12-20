@@ -19,17 +19,31 @@ const GIT_SCAN_MAX_DIRS = 5000;
 export class SandboxUnavailableError extends Error {}
 
 const unique = (list) => [...new Set(list)];
+const within = (path, dir) => path === dir || path.startsWith(`${dir}/`);
+
+export function carveDeny(dir, keep, listDir) {
+  const inside = keep.filter((path) => within(path, dir));
+  if (!inside.length) return [dir];
+  if (inside.includes(dir)) return [];
+  let names;
+  try {
+    names = listDir(dir);
+  } catch {
+    return [dir];
+  }
+  return names.flatMap((name) => carveDeny(join(dir, name), inside, listDir));
+}
 
 export function sandboxWanted({ mode = configText("APERIO_SANDBOX"), platform = process.platform, container = isContainer() } = {}) {
   if (mode === "on") return true;
   return mode === "auto" && SANDBOX_PLATFORMS.has(platform) && !container;
 }
 
-export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns }) {
+export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns, listDir = readdirSync }) {
   const roots = unique([...readRoots, ...writeRoots]);
   const denyRead = unique([
     home,
-    join(base, "var"),
+    ...carveDeny(join(base, "var"), [...roots, tmpDir, ...runtimeDirs], listDir),
     ...(platform === "darwin" ? ["/Volumes"] : []),
     ...HOME_SECRET_DIRS.map((dir) => join(home, dir)),
     ...roots.flatMap((root) => secretPatterns.map((pattern) => `${root}/${pattern}`)),
