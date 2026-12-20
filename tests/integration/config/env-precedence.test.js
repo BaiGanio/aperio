@@ -9,7 +9,8 @@ import { contractBackends, postgresSkipNotice } from "../db/contract/backends.js
 const T1 = "LLAMACPP_MODEL";
 const SECRET = "ANTHROPIC_API_KEY";
 const PREC = "APERIO_CONFIG_PRECEDENCE";
-const TOUCHED = [T1, SECRET, PREC, "APERIO_PROC_ROLE", "APERIO_LITE"];
+const SHELL = "APERIO_ENABLE_SHELL";
+const TOUCHED = [T1, SECRET, PREC, SHELL, "APERIO_SANDBOX", "APERIO_PROC_ROLE", "APERIO_LITE"];
 const saved = { ...process.env };
 const lines = { info: [], warn: [], error: [] };
 let dir, envPath, store, configSettingKey, server, baseUrl;
@@ -64,11 +65,30 @@ for (const backend of BACKENDS) describe(`${backend.name}`, () => {
   beforeEach(async () => {
     for (const level of Object.keys(lines)) lines[level].length = 0;
     store = await backend.getStore();
-    for (const key of ["config-env-seen", ...[T1, SECRET, PREC].map(configSettingKey)]) await store.deleteSetting(key);
+    for (const key of ["config-env-seen", ...[T1, SECRET, PREC, SHELL].map(configSettingKey)]) await store.deleteSetting(key);
   });
 
   afterEach(async () => {
     await backend.teardown(store);
+  });
+
+  describe("the shell switch applies at once when saved in Settings (#647)", () => {
+    test("off saved in Settings takes run_shell out of the tool list, and removing it brings the env value back", async () => {
+      const { isShellAllowedFor } = await import("../../../lib/agent/tool-profiles.js");
+      process.env[SHELL] = "on";
+      process.env.APERIO_SANDBOX = "off";
+      assert.equal(isShellAllowedFor(), true);
+      const put = await fetch(`${baseUrl}/settings/${configSettingKey(SHELL)}`, {
+        method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ value: "off" }),
+      });
+      assert.equal(put.status, 200);
+      assert.equal(process.env[SHELL], "off");
+      assert.equal(isShellAllowedFor(), false);
+      const del = await fetch(`${baseUrl}/settings/${configSettingKey(SHELL)}`, { method: "DELETE" });
+      assert.equal(del.status, 200);
+      assert.equal(process.env[SHELL], "on");
+      assert.equal(isShellAllowedFor(), true);
+    });
   });
 
   describe("config precedence: per key, the newest change wins (#632)", () => {

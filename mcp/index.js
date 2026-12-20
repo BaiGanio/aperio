@@ -12,7 +12,7 @@ import { createEmbeddingQueue } from "../lib/helpers/embedding-queue.js";
 import packageJson from "../package.json" with { type: "json" };
 import logger from "../lib/helpers/logger.js";
 import { configOn } from "../lib/config.js";
-import { refreshAllowedFoldersBeforeTools } from "./allowed-folders.js";
+import { refreshSettingsBeforeTools } from "./allowed-folders.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // dotenv writes its logs via console.log (stdout), and stdout is the JSON-RPC
@@ -120,7 +120,7 @@ export async function startServer(opts = {}) {
     import("../lib/handlers/memory/memoryHandlers.js"),
   ]);
 
-  refreshAllowedFoldersBeforeTools(server, store);
+  refreshSettingsBeforeTools(server, store);
 
   registerMemory(server, ctx);
   registerSelfMemory(server, ctx);
