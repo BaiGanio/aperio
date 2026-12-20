@@ -158,6 +158,9 @@
     },
     "exceljs": {
       "unzipper": "^0.12.5"
+    },
+    "@anthropic-ai/sandbox-runtime": {
+      "zod": "$zod"
     }
   }
 }
