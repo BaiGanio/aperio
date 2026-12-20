@@ -46,6 +46,8 @@ Plan: `trash/plans/script-sandbox/script-sandbox.md`. Live checks use local mode
 - **T2.5 network blocked by default** — Script fetches a host not on the list, with the ask callback set to deny. Assert: 403 / connection refused.
 - **T2.6 child of a child** — Script spawns `cat` on a blocked file. Assert: blocked.
 - **T2.7 fail closed** — Make srt start fail (missing `bwrap` on Linux / forced error). Assert: tool refuses with a clear message; nothing runs unsandboxed.
+- **T2.9 git hook in an allowed repo (Linux + macOS)** — An allowed folder holds a git repo with `.git/hooks`. Script writes `.git/hooks/pre-commit`. Assert: blocked, file not on disk.
+- **T2.10 repo made during the run** — Script runs `git init x` then writes `x/.git/hooks/pre-commit`. Assert: blocked, or the hook never runs outside the sandbox (Aperio git uses `core.hooksPath=/dev/null`).
 - **T2.8 allowed list refresh** — Add a folder in Settings after start. Assert: next call can read it, no restart.
 - Edge: symlink from an allowed folder to `~/.ssh`; path with `..`; folder name with `[ ]` or `*`.
 
@@ -70,6 +72,8 @@ Plan: `trash/plans/script-sandbox/script-sandbox.md`. Live checks use local mode
 - **T5.1 defaults** — macOS/Linux fresh config: sandbox on, `run_shell` in the tool list. Windows: `run_shell` not in the list.
 - **T5.2 shell off still works** — `APERIO_ENABLE_SHELL=0`: `run_shell` absent and refuses.
 - **T5.3 sandbox off** — `APERIO_SANDBOX=off`: scripts ask before each run (same as Windows); env still clean.
+- **T5.5 container mode** — `/.dockerenv` present or `KUBERNETES_SERVICE_HOST` set, `APERIO_SANDBOX=auto`. Assert: no srt start; each script asks first; `run_shell` not in the tool list; env clean.
+- **T5.6 no k8s token** — Assert: the pod spec in `k8s/` has `automountServiceAccountToken: false`; in a live pod `/var/run/secrets/kubernetes.io/serviceaccount` does not exist.
 - **T5.4 gen:env** — `npm run gen:env:check` green.
 
 ### T6 Windows (CI windows runner + manual)

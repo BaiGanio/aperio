@@ -20,6 +20,7 @@ Replaces #680 and #647. Tests: `trash/plans/script-sandbox/script-sandbox-tests.
 - With the sandbox active, `run_shell` is on by default.
 - **LibreOffice runs as one fixed Aperio tool, outside the sandbox** (decided 2026-12-20, after Step 0). It does only fixed jobs. The model cannot pass free flags or macros. Reason: `soffice` exits 1 with no output inside srt on macOS, and it is the only way to make good-looking PDFs.
 - **`git init` runs in Aperio, outside the sandbox.** srt always blocks writes to `.git/config` and `.git/hooks` (that stops hook escapes).
+- **In a container (Docker, k8s), the container is the box** (decided 2026-12-20, after Step 0). bubblewrap cannot start with default container settings, and we do not relax them. In a container: no inner sandbox, clean env (Step 1), ask before each script run (same as Windows), and the k8s service-account token is not mounted (`automountServiceAccountToken: false`; today `k8s/` does not set it, so the token is mounted). Scripts can still read Aperio's own data inside the container; `SECURITY.md` says so. Container detection reuses the check in `lib/helpers/selfRestart.js:31` (move it to a shared helper, do not copy it).
 - **The `claude-code` provider must be covered too.** Today it runs the Agent SDK's built-in Bash with `bypassPermissions` (`lib/agent/providers/claude-code.js:214`), outside Aperio's tools.
 
 ## Policy
@@ -57,7 +58,7 @@ graph TD
     P --> E[Clean env<br/>no API keys]
     E --> S{Sandbox available?}
     S -->|macOS / Linux| W[srt wrap<br/>sandbox-exec / bubblewrap]
-    S -->|Windows / missing deps| C[Confirm before each run<br/>shell stays off]
+    S -->|Windows / container / missing deps| C[Confirm before each run<br/>shell stays off]
     W --> X[Child process]
     X -->|new host| N[srt proxy ask callback]
     N --> U[User card: allow once / always / deny]
@@ -80,12 +81,13 @@ graph TD
 Each step has tests in the test file (group named in brackets).
 
 0. **Spike: does srt work for us?** Run every bundled skill under the policy on macOS and Linux (Docker). Measure start cost. Check how the `claude-code` and `codex` providers run code.
-   Status: **macOS done** (results in the issue comments). **Linux open** (needs Docker).
+   Status: **done** on macOS and Linux (Docker). Results in the issue comments.
    Works when: a table shows each skill pass/fail per OS, the extra paths needed, and the start cost. [T0]
-1. **Clean environment.** One shared function builds the child env. All spawn sites in `mcp/tools/shell.js` use it. `run_shell` git commands still get `GITHUB_TOKEN` the way they do today (only for git, only for github.com).
+1. **Clean environment.** Status: **done** (2026-12-20, `mcp/tools/shell/childEnv.js`, not committed). One shared function builds the child env. All spawn sites in `mcp/tools/shell.js` use it. `run_shell` git commands still get `GITHUB_TOKEN` the way they do today (only for git, only for github.com).
    Works when: a script that prints its env shows no `*_API_KEY`, `*_TOKEN`, `*_SECRET`; git push through `run_shell` still works. Works on all OSes, with or without the sandbox. [T1]
 2. **Sandbox wrapper.** One module (for example `mcp/sandbox.js`) starts srt once per MCP process and wraps each spawn. The policy is built from the allowed folders before each call: reuse `refreshAllowedFoldersBeforeTools` (`mcp/allowed-folders.js`), do not copy it. Fail closed: if the sandbox should be on but cannot start, refuse and say why.
-   Works when: a script cannot read `~/x`, cannot write outside the allowed folders, cannot read `.env` even inside an allowed folder, and cannot reach a host not on the list. All bundled skills that do not need LibreOffice pass. [T2]
+   Linux: srt does not protect `.git/hooks` and `.git/config` of repos inside an allowed folder (Step 0). Before each wrap, find `.git` folders in the allowed folders (bounded depth) and add `.git/hooks` and `.git/config` to `denyWrite` as literal paths. Aperio's own git runs use `core.hooksPath=/dev/null`.
+   Works when: a script cannot read `~/x`, cannot write a git hook in any allowed folder, cannot write outside the allowed folders, cannot read `.env` even inside an allowed folder, and cannot reach a host not on the list. All bundled skills that do not need LibreOffice pass. [T2]
 3. **LibreOffice tool.** One new MCP tool (working name `office_convert`) runs `soffice` outside the sandbox. Jobs: `to_pdf` (docx, pptx, xlsx, odt), `recalc` (xlsx), `accept_changes` (docx). Rules: input must be readable and output writable under the allowed folders (`lib/routes/paths.js`); fixed flags per job; a fresh profile per run in a temp dir (`-env:UserInstallation`); only Aperio's bundled macros; clean env; timeout; one run at a time. `soffice` leaves the `run_shell` allowlist (`mcp/tools/shell/command.js:9`). The skills (`docx`, `pdf`, `pptx`, `xlsx`) and their helpers (`office/soffice.py` in docx and xlsx, `soffice.js`, `recalc.js`, `recalc.py`, `accept_changes.py`, `thumbnail.js`) move to the tool. Merge the two `office/soffice.py` copies; do not keep a second path. Slide pictures: `to_pdf` here, then `pdftoppm` in the sandbox (passes in Step 0).
    Works when: each job works with the sandbox on; a path outside the allowed folders is refused; the model cannot pass extra flags. [T8]
 4. **`git init` in Aperio.** `run_shell` sees `git init <path>` and runs it outside the sandbox: fixed args, path in the allowed folders, no template hooks. All other git commands stay in the sandbox.
@@ -97,7 +99,8 @@ Each step has tests in the test file (group named in brackets).
 7. **File ask.** Read the violation, show the card, rerun on "allow once", add to the allowed list on "add folder".
    Works when: the card names the exact path, a rerun gets only that path, "add folder" updates the allowed list. [T4]
 8. **Defaults and config.** New keys in `lib/config.js`: `APERIO_SANDBOX` (`auto` | `on` | `off`; `auto` = on where supported) and `APERIO_SANDBOX_ALLOWED_DOMAINS` (default `github.com`). `APERIO_ENABLE_SHELL` default becomes on when the sandbox is active; `0` still turns it off. Linux installers and the Dockerfile install `bubblewrap`, `socat`, `ripgrep`. Run `npm run gen:env` and `npm run gen:env:check`.
-   Works when: a fresh macOS and Linux install has the shell on and sandboxed; `gen:env:check` is green. [T5]
+   Containers: `APERIO_SANDBOX=auto` turns the sandbox off in a container and uses the ask-before-run mode; the shell stays off. Add `automountServiceAccountToken: false` to the k8s pod spec.
+   Works when: a fresh macOS and Linux install has the shell on and sandboxed; a container install asks before each script and has no k8s token on disk; `gen:env:check` is green. [T5]
 9. **Windows.** srt support for Windows is alpha and needs an admin setup. For now: clean env (step 1), shell stays off, scripts ask before each run. Try the srt Windows alpha in a later issue.
    Works when: on Windows, each script run shows a confirm card, and no API key reaches the child. [T6]
 10. **Docs and close-out.** Update the docs below. Close #680 and #647 as replaced by this issue.
@@ -112,7 +115,7 @@ UI rule: the two new cards (network ask, file ask) get a standalone HTML preview
 | srt is a beta (0.0.x); its API can change | Pin an exact version. Keep all srt calls in one module. |
 | A skill needs a path the policy blocks | Step 0 matrix finds it before the default changes. |
 | Linux is missing `bwrap` / `socat` / `rg` | Fail closed with a clear message; installers add them. |
-| Docker / k8s (aperio.live): bubblewrap inside a container | Test in step 0. Options: srt `enableWeakerNestedSandbox`, or the container is the boundary. Decide with numbers. |
+| Docker / k8s (aperio.live): bubblewrap cannot start with default container settings (Step 0) | Decided: the container is the box. Ask before each script, clean env, no k8s token. Known gap: a script can read Aperio's data inside the container. |
 | `sandbox-exec` is marked deprecated by Apple | It still works and Claude Code depends on it. Watch macOS releases. |
 | Start cost per command adds latency | Measure in step 0; srt starts once per process, not per call. |
 | The user is away while a network ask waits | Timeout → deny with a reason. |

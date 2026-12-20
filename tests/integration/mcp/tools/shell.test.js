@@ -603,3 +603,58 @@ describe("syntaxCheckHandler", () => {
     assert.ok(r.content[0].text.includes("❌ Syntax errors"));
   });
 });
+
+describe("child process environment", () => {
+  const SECRETS = { ANTHROPIC_API_KEY: "sk-ant-int-secret", DEEPSEEK_API_KEY: "ds-int-secret", GITHUB_TOKEN: "gh-int-secret", APERIO_AUTH_TOKEN: "auth-int-secret" };
+  let saved;
+  beforeEach(() => {
+    saved = Object.fromEntries(Object.keys(SECRETS).map(k => [k, process.env[k]]));
+    Object.assign(process.env, SECRETS);
+    spawnCalls = [];
+    _spawnImpl = () => createMockChild({ exitCode: 0, stdout: "ok" });
+  });
+  afterEach(() => {
+    for (const [k, v] of Object.entries(saved)) v === undefined ? delete process.env[k] : process.env[k] = v;
+  });
+
+  function assertCleanEnv(call) {
+    const env = call[2]?.env;
+    assert.ok(env, "spawn must get an explicit env");
+    assert.equal(env.PATH, process.env.PATH);
+    assert.equal(env.APERIO_AGENT_RUN, "1");
+    for (const key of Object.keys(SECRETS)) assert.equal(env[key], undefined, key);
+    const values = Object.values(env).join("\n");
+    for (const secret of Object.values(SECRETS)) assert.ok(!values.includes(secret), secret);
+  }
+
+  test("run_node_script gets no secrets", async () => {
+    const script = writeTmp("env-node.js", "console.log(1);\n");
+    await shell.runNodeScriptHandler({ script });
+    assertCleanEnv(spawnCalls.at(-1));
+  });
+
+  test("run_python_script gets no secrets", async () => {
+    const script = writeTmp("env-py.py", "print(1)\n");
+    await shell.runPythonScriptHandler({ script });
+    assertCleanEnv(spawnCalls.at(-1));
+  });
+
+  test("run_shell gets no secrets, in every part of a pipe", async () => {
+    await shell.runShellHandler({ command: "node --version | wc -l", cwd: mem.root });
+    assert.equal(spawnCalls.length, 2);
+    for (const call of spawnCalls) assertCleanEnv(call);
+  });
+
+  test("syntax_check gets no secrets", async () => {
+    const path = writeTmp("env-check.js", "const a = 1;\n");
+    await shell.syntaxCheckHandler({ path });
+    assertCleanEnv(spawnCalls.at(-1));
+  });
+
+  test("git push to github.com still gets the token in argv, never in env", async () => {
+    await shell.runShellHandler({ command: "git push https://github.com/o/r.git main", cwd: mem.root });
+    const call = spawnCalls.at(-1);
+    assert.ok(call[1].some(a => a.includes("x-access-token:gh-int-secret@github.com")), call[1].join(" "));
+    assertCleanEnv(call);
+  });
+});

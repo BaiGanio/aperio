@@ -7,6 +7,7 @@ import { isScriptPathAllowed, isWritePathAllowed, isReadPathAllowed, getActivePa
 import { pythonInterpreter } from "../../lib/helpers/capabilities.js";
 import logger from "../../lib/helpers/logger.js";
 import { ALLOWED_CMDS, parsePipeline, validatePipeline, withGithubToken } from "./shell/command.js";
+import { scriptChildEnv } from "./shell/childEnv.js";
 
 const outputCap = () => {
   const max = parseInt(process.env.APERIO_SHELL_MAX_OUTPUT_BYTES || "48000", 10);
@@ -291,7 +292,7 @@ export async function runNodeScriptHandler({ script, args = [] }) {
 
   let child;
   try {
-    child = spawn("node", [runTarget, ...args.map(String)], { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    child = spawn("node", [runTarget, ...args.map(String)], { cwd, stdio: ["ignore", "pipe", "pipe"], env: scriptChildEnv() });
   } catch (err) {
     cleanup();
     logger.error(`[run_node_script] spawn threw: ${err.message}`);
@@ -358,7 +359,7 @@ export async function runPythonScriptHandler({ script, args = [] }) {
 
   let child;
   try {
-    child = spawn(interpreter, [resolved, ...args.map(String)], { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    child = spawn(interpreter, [resolved, ...args.map(String)], { cwd, stdio: ["ignore", "pipe", "pipe"], env: scriptChildEnv() });
   } catch (err) {
     logger.error(`[run_python_script] spawn threw: ${err.message}`);
     return { content: [{ type: "text", text: `❌ Failed to spawn python3: ${err.message}` }] };
@@ -438,7 +439,7 @@ function collectPipeline(pipeline, cwd, timeoutMs, githubToken) {
         const child = spawn(program, args, {
           cwd,
           stdio: [i === 0 ? "ignore" : "pipe", "pipe", "pipe"],
-          env: { ...process.env, APERIO_AGENT_RUN: "1" },
+          env: scriptChildEnv(),
         });
         children.push(child);
         child.stderr.on("data", chunk => errBuf.push(chunk));
@@ -597,7 +598,7 @@ export async function syntaxCheckHandler({ path: filePath }) {
 
     let child;
     try {
-      child = spawn("node", ["--check", resolved], { stdio: ["ignore", "pipe", "pipe"] });
+      child = spawn("node", ["--check", resolved], { stdio: ["ignore", "pipe", "pipe"], env: scriptChildEnv() });
     } catch (err) {
       logger.error(`[syntax_check] spawn threw: ${err.message}`);
       return res({ content: [{ type: "text", text: `❌ Failed to spawn node --check: ${err.message}` }] });
