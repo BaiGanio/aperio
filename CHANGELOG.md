@@ -9,6 +9,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Fixed
+- a Settings save that the server never answers now stops after 8 seconds with a "server is busy" message, and the Save button works again; save errors are no longer hidden by the unsaved-count text (#682)
+- pressing Escape no longer opens the Settings panel when it was never opened (#681)
+
+### Security
+- a spawned sub-agent can no longer use a file path or a memory scope outside its `AgentSpec`; shell and script tools and the `codex` provider are refused for it (#677)
 
 ## [0.79.0] — 2026-12-20
 
@@ -39,8 +45,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `id/capabilities.md` is no longer loaded: its rules now live in the matching tool descriptions, which load only with their tool
 
 ### Fixed
-- a Settings save that the server never answers now stops after 8 seconds with a "server is busy" message, and the Save button works again; save errors are no longer hidden by the unsaved-count text (#682)
-- pressing Escape no longer opens the Settings panel when it was never opened (#681)
 - center the Lite download box on the landing page
 - the last few characters of an answer no longer stay hidden while the model writes a tool call
 - `skills/pptx/scripts/thumbnail.js` takes a PDF; make it with `office_convert` first
@@ -56,7 +60,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Settings → Extras shows the script sandbox status; the Linux lite installer offers once to install `bubblewrap`, `socat` and `ripgrep` (#690)
 
 ### Security
-- a spawned sub-agent can no longer use a file path or a memory scope outside its `AgentSpec`; shell and script tools and the `codex` provider are refused for it (#677)
 - scripts and shell commands no longer get API keys, tokens or other secrets from Aperio's environment (#690)
 - scripts and shell commands now run in the OS sandbox by default on macOS and Linux: they cannot read your home folder or secret files, cannot write outside the allowed folders or into git hooks, and cannot reach other hosts (#690)
 - `run_shell` no longer accepts git options that can run any program: `--upload-pack`, `--receive-pack`, `--exec`, `--config` (#690)
