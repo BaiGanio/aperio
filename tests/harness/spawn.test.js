@@ -182,3 +182,79 @@ test("spawnChild rejects a missing name", async (t) => {
     AgentSpawnError,
   );
 });
+
+function spyOn(hostTools, name) {
+  const calls = [];
+  const tools = hostTools.map(tool => tool.name === name
+    ? { ...tool, handler: async (args, ctx) => { calls.push(args); return tool.handler(args, ctx); } }
+    : tool);
+  return { tools, calls };
+}
+
+test("G2-4 filesystem spec: a spawned child is refused a path outside its spec", async (t) => {
+  const { root, scratchDir, hostTools } = makeSandbox(t);
+  const allowed = path.join(root, "allowed");
+  const outside = path.join(root, "outside");
+  fs.mkdirSync(allowed);
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(allowed, "in.txt"), "in");
+  fs.writeFileSync(path.join(outside, "out.txt"), "out");
+  const { tools, calls } = spyOn(hostTools, "read_file");
+  const parentSpec = normalizeAgentSpec({ id: "fs-parent", recursionDepth: 1, toolAllowlist: ["read_file"], filesystem: { read: [allowed] } });
+
+  const result = await withPaths(root, scratchDir, () =>
+    spawnChild({
+      spec: parentSpec, root, version: "1.0.0-harness", hostTools: tools,
+      name: "reader", prompt: "read both files", tools: ["read_file"],
+      providerConfig: {
+        name: "mock",
+        script: [
+          { tool: "read_file", args: { path: path.join(outside, "out.txt") } },
+          { tool: "read_file", args: { path: path.join(allowed, "in.txt") } },
+          { text: "done" },
+        ],
+      },
+    }));
+
+  assert.equal(result.finalText, "done");
+  assert.equal(calls.length, 1, "only the read inside the spec may reach the tool");
+  assert.ok(calls[0].path.endsWith(path.join("allowed", "in.txt")));
+  assert.match(JSON.stringify(result.events), /Permission denied/);
+});
+
+test("G2-5 memory scopes: a spawned child is refused a memory scope outside its spec", async (t) => {
+  const { root, scratchDir, hostTools } = makeSandbox(t);
+  const script = [{ tool: "recall", args: { query: "anything" } }, { text: "done" }];
+
+  const denied = spyOn(hostTools, "recall");
+  const noUserScope = normalizeAgentSpec({ id: "mem-parent", recursionDepth: 1, toolAllowlist: ["recall"], memoryScopes: [{ name: "self", access: "read" }] });
+  const refused = await withPaths(root, scratchDir, () =>
+    spawnChild({
+      spec: noUserScope, root, version: "1.0.0-harness", hostTools: denied.tools,
+      name: "no-user", prompt: "recall anything", providerConfig: { name: "mock", script },
+    }));
+  assert.equal(refused.finalText, "done");
+  assert.equal(denied.calls.length, 0, "no recall may reach the store, preflight auto-recall included");
+  assert.match(JSON.stringify(refused.events), /Permission denied/);
+
+  const granted = spyOn(hostTools, "recall");
+  const userScope = normalizeAgentSpec({ id: "mem-parent", recursionDepth: 1, toolAllowlist: ["recall"], memoryScopes: [{ name: "user", access: "read" }] });
+  await withPaths(root, scratchDir, () =>
+    spawnChild({
+      spec: userScope, root, version: "1.0.0-harness", hostTools: granted.tools,
+      name: "with-user", prompt: "recall anything", providerConfig: { name: "mock", script },
+    }));
+  assert.ok(granted.calls.some(args => args.query === "anything"), "a recall inside the spec must reach the tool");
+});
+
+test("G2-6 provider gate: a spawned child cannot use a provider whose own tools skip the spec checks", async (t) => {
+  const { root, scratchDir, hostTools } = makeSandbox(t);
+  const parentSpec = normalizeAgentSpec({ id: "gate-parent", recursionDepth: 1 });
+  const result = await withPaths(root, scratchDir, () =>
+    spawnChild({
+      spec: parentSpec, root, version: "1.0.0-harness", hostTools,
+      name: "codex-child", prompt: "do work", providerConfig: { name: "codex" },
+    }));
+  assert.equal(result.ok, false);
+  assert.match(result.error, /codex/);
+});

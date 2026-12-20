@@ -34,6 +34,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Settings → Extras shows the script sandbox status; the Linux lite installer offers once to install `bubblewrap`, `socat` and `ripgrep` (#690)
 
 ### Security
+- a spawned sub-agent can no longer use a file path or a memory scope outside its `AgentSpec`; shell and script tools and the `codex` provider are refused for it (#677)
 - scripts and shell commands no longer get API keys, tokens or other secrets from Aperio's environment (#690)
 - scripts and shell commands now run in the OS sandbox by default on macOS and Linux: they cannot read your home folder or secret files, cannot write outside the allowed folders or into git hooks, and cannot reach other hosts (#690)
 - `run_shell` no longer accepts git options that can run any program: `--upload-pack`, `--receive-pack`, `--exec`, `--config` (#690)

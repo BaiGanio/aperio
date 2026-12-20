@@ -193,6 +193,19 @@ filesystem, or memory-scope access beyond its parent), extracted into a reusable
 exactly this purpose. `recursionDepth` is a decrementing budget, not a depth counter: a spec
 with `0` left refuses to spawn further — a graceful, parent-visible refusal rather than a
 thrown error — while `concurrency` caps how many children `spawnParallel()` runs at once.
+A child is also held to its spec at run time. `spawnChild()` passes
+`enforceSpecPermissions: true` to `createAgent()`, and `callTool()` then runs
+`lib/agent/spec-permissions.js` before every tool call, preflight auto-recall included:
+
+| Check | Rule |
+|-------|------|
+| File paths | must be inside `filesystem.read` (reads) or `filesystem.write` (writes); checked with `isUnder()` from `lib/routes/paths.js`, so `..` and symlinks resolve first |
+| Memory tools | `user` scope = `recall`, `remember`, `propose_memory`, `update_memory`, `forget`, …; `self` scope = the `self_*` tools; recall tools are read, the rest write |
+| Shell and scripts | `run_shell`, `run_node_script`, `run_python_script` are refused |
+| Provider | `codex` is refused: it calls the MCP server itself, past `callTool()` |
+
+An empty `filesystem` or `memoryScopes` denies everything. A refused call returns a
+`❌ Permission denied` tool result; it never reaches the tool.
 A child that fails, including tripping its own tool-failure budget, resolves as `{ ok: false }`
 instead of rejecting, so a parent turn driving several children completes with whatever
 results land. `lib/workers/roundtable.js` (a hard-coded, pre-created two-agent mode) predates
