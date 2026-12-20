@@ -20,6 +20,12 @@ describe("sandbox ask trailer", () => {
     assert.equal(ask.output, "hello");
   });
 
+  test("a run ask has no paths and carries what would run", () => {
+    const ask = readSandboxAsk("x" + sandboxAskTrailer({ token: "sbx_0123456789ab", paths: [], folder: null, kind: "run", target: "node a.js" }));
+    assert.equal(ask.kind, "run");
+    assert.equal(ask.target, "node a.js");
+  });
+
   test("ignores a marker that is not the last line, or a bad token", () => {
     const good = sandboxAskTrailer({ token: "sbx_0123456789ab", paths: [{ path: "/x/a", write: false }], folder: null });
     assert.equal(readSandboxAsk(good + "\nmore"), null);

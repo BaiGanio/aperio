@@ -1276,6 +1276,18 @@ describe("sandbox ask — a script blocked outside the allowed folders", () => {
     assert.equal(events.some((e) => e.type === "action_confirm_pending"), false);
   });
 
+  test("Windows: a run ask shows the Run card and stops the turn", async () => {
+    const run = "⏸️ Nothing ran yet" + sandboxAskTrailer({ token, paths: [], folder: null, kind: "run", target: "/scratch/a.js" });
+    const { callToolHooked, events } = makeHooks({ callTool: async () => run, summarizeResult: summarized });
+    const reply = await callToolHooked("run_node_script", { script: "/scratch/a.js" });
+    const card = events.find((e) => e.type === "action_confirm_pending");
+    assert.equal(card.label, "Run this script?");
+    assert.deepEqual(card.sandbox, { kind: "run" });
+    assert.match(card.summary, /\/scratch\/a\.js/);
+    assert.match(reply, /Nothing ran yet/);
+    assert.doesNotMatch(reply, /sbx_/);
+  });
+
   test("other tools never show the card", async () => {
     const { callToolHooked, events } = makeHooks({ callTool: async () => blocked, summarizeResult: summarized });
     await callToolHooked("read_file", { path: "/scratch/a.txt" });

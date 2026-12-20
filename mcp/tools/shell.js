@@ -8,7 +8,8 @@ import logger from "../../lib/helpers/logger.js";
 import { ALLOWED_CMDS, parsePipeline, validatePipeline, withGithubToken } from "./shell/command.js";
 import { scriptChildEnv } from "./shell/childEnv.js";
 import { launchSpec, sandboxReport, shellAllowed } from "./shell/sandbox.js";
-import { offerSandboxAsk } from "./shell/sandboxAsk.js";
+import { offerRunAsk, offerSandboxAsk } from "./shell/sandboxAsk.js";
+import { askBeforeRun } from "../../lib/helpers/sandboxMode.js";
 import { netAskPending, withNetAsk } from "./shell/netAsk.js";
 
 const outputCap = () => {
@@ -658,6 +659,7 @@ export async function syntaxCheckHandler({ path: filePath }) {
 
 function askWhenBlocked(tool, handler) {
   return async (args, extra) => {
+    if (askBeforeRun() && (tool !== "run_shell" || (await shellAllowed()).ok)) return offerRunAsk({ tool, args, handler });
     const result = await withNetAsk(extra, () => handler(args));
     const [first, ...rest] = result?.content ?? [];
     if (first?.type !== "text" || !first.text.includes("<sandbox_violations>")) return result;

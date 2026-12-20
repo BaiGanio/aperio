@@ -48,16 +48,32 @@ function prune(now = Date.now()) {
   while (pending.size >= MAX_PENDING) pending.delete(pending.keys().next().value);
 }
 
+function remember(entry) {
+  prune();
+  const token = `sbx_${randomBytes(6).toString("hex")}`;
+  const { readPaths, writePaths } = getActivePaths();
+  pending.set(token, { ...entry, readPaths, writePaths, scratch: getActiveScratchDir(), expiresAt: Date.now() + ASK_TTL_MS });
+  return token;
+}
+
+const runTarget = (tool, args) => tool === "run_shell"
+  ? (args?.command ?? (args?.steps ?? []).map((step) => [step.program, ...(step.args ?? [])].join(" ")).join(" ; "))
+  : [args?.script, ...(args?.args ?? [])].filter(Boolean).join(" ");
+
+export function offerRunAsk({ tool, args, handler }) {
+  const target = runTarget(tool, args);
+  const token = remember({ tool, args, handler, paths: [], folder: null, kind: "run" });
+  const text = `⏸️ Nothing ran yet: on this machine there is no OS sandbox, so the user is asked before each script runs.\nTarget: ${target}`;
+  return { content: [{ type: "text", text: text + sandboxAskTrailer({ token, paths: [], folder: null, kind: "run", target }) }] };
+}
+
 export async function offerSandboxAsk({ tool, args, handler, text }) {
   const found = blockedPaths(text);
   if (!found.length) return text;
   const paths = await askablePaths(found);
   if (!paths.length) return text;
-  prune();
-  const token = `sbx_${randomBytes(6).toString("hex")}`;
   const folder = folderToOffer(paths);
-  const { readPaths, writePaths } = getActivePaths();
-  pending.set(token, { tool, args, handler, paths, folder, readPaths, writePaths, scratch: getActiveScratchDir(), expiresAt: Date.now() + ASK_TTL_MS });
+  const token = remember({ tool, args, handler, paths, folder, kind: "files" });
   return text + sandboxAskTrailer({ token, paths, folder });
 }
 
@@ -68,6 +84,11 @@ export async function decideSandboxAsk(token, choice) {
   const entry = pending.get(token);
   pending.delete(token);
   if (!entry) return { text: "❌ This request expired or was already answered. Nothing ran again." };
+  if (entry.kind === "run") {
+    if (choice === "deny") return { text: "Not run: the user said no." };
+    const result = await runWithPaths(entry.readPaths, entry.writePaths, entry.scratch, () => entry.handler(entry.args));
+    return { text: `✅ The user allowed it, and it ran.\n\n${firstText(result)}` };
+  }
   const list = entry.paths.map(({ path }) => path).join(", ");
   if (choice === "deny") return { text: `Not allowed: the user said no to ${list}. The script was not run again.` };
   let { readPaths, writePaths } = entry;

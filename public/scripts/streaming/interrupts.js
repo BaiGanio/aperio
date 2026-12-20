@@ -198,7 +198,7 @@ function _renderSandboxAsk({ token, label, summary, tool, sandbox }) {
   const head = document.createElement("div");
   head.className = "action-confirm-header";
   const icon = document.createElement("i");
-  icon.className = `bi ${sandbox.write ? "bi-pencil-square" : "bi-folder2-open"}`;
+  icon.className = `bi ${sandbox.kind === "run" ? "bi-play-circle" : sandbox.write ? "bi-pencil-square" : "bi-folder2-open"}`;
   head.append(icon, ` ${label}`);
   wrap.appendChild(head);
 
@@ -213,7 +213,7 @@ function _renderSandboxAsk({ token, label, summary, tool, sandbox }) {
   };
   const row = document.createElement("div");
   row.className = "action-confirm-row";
-  row.appendChild(_sandboxAskButton("Allow once", "bi-check2-circle", false, answer("once")));
+  row.appendChild(_sandboxAskButton(sandbox.kind === "run" ? "Run" : "Allow once", sandbox.kind === "run" ? "bi-play-fill" : "bi-check2-circle", false, answer("once")));
   if (sandbox.folder) row.appendChild(_sandboxAskButton(`Add folder ${_shortHome(sandbox.folder)}`, "bi-folder-plus", false, answer("folder")));
   row.appendChild(_sandboxAskButton("No", "bi-x-circle", true, answer("deny")));
   wrap.appendChild(row);

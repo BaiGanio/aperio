@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { sandboxPolicy, quoteArgv, carveDeny, gitIdentity, resetGitIdentity, dropHarmlessViolations } from "../../../mcp/tools/shell/sandbox.js";
-import { sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
+import { askBeforeRun, sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
 
 const base = "/Users/u/aperio";
 const input = {
@@ -152,6 +152,17 @@ describe("sandboxPolicy", () => {
     const p = sandboxPolicy({ ...input, readRoots: [base, base], writeRoots: ["/Users/u/Docs", "/Users/u/Docs"] });
     assert.equal(new Set(p.allowRead).size, p.allowRead.length);
     assert.equal(new Set(p.allowWrite).size, p.allowWrite.length);
+  });
+});
+
+describe("askBeforeRun", () => {
+  test("asks only where the sandbox cannot exist and the user did not turn it off", () => {
+    assert.equal(askBeforeRun({ mode: "auto", platform: "win32", container: false }), true);
+    assert.equal(askBeforeRun({ mode: "auto", platform: "linux", container: true }), true);
+    assert.equal(askBeforeRun({ mode: "auto", platform: "darwin", container: false }), false);
+    assert.equal(askBeforeRun({ mode: "auto", platform: "linux", container: false }), false);
+    assert.equal(askBeforeRun({ mode: "off", platform: "win32", container: false }), false);
+    assert.equal(askBeforeRun({ mode: "on", platform: "win32", container: false }), false);
   });
 });
 
