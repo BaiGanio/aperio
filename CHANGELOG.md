@@ -14,6 +14,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - when the llama.cpp thinking limit (`LLAMACPP_THINKING_TIMEOUT_MS`) stops a model, the thinking count is shown again and the thinking box says when it was stopped, instead of showing no count and "done"
+
+## [0.79.3] — 2026-12-20
+
+### Fixed
+- resolve a relative SQLITE_PATH from the Aperio folder, not the working folder (#674)
+
+---
+
+### Fixed
 - a relative `SQLITE_PATH` (and the default) now starts from the Aperio folder, not from the folder Aperio was started in, so an MCP client such as Claude Desktop started elsewhere opens the same database instead of a new empty one (#674)
 
 
