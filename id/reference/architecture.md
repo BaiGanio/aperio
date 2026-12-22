@@ -270,6 +270,22 @@ of the prompt stays the same for the whole session:
 Check it with `APERIO_LOG_CACHE_FINGERPRINT=on`: `sysHash` and `layoutBaseHash`
 must not change within a session.
 
+## llama.cpp MTP drafting
+
+Some models ship a small helper that guesses the next tokens (multi-token
+prediction). The main model checks the guesses, so code comes out faster.
+`lib/helpers/llamacpp/mtp.js` adds `spec-type = draft-mtp` and
+`spec-draft-n-max = 3` to the model's preset section when all of these are true:
+
+- **The cached model has MTP.** Its GGUF has `.nextn.` tensors (the `mtpHead`
+  fact), or an `mtp-*.gguf` drafter is in the same folder. The model name is not used.
+- **llama-server knows it.** `llama-server --help` lists `draft-mtp`. An older
+  build refuses to start on an unknown preset key, so the keys are left out.
+- **`LLAMACPP_MTP` is not `off`.**
+
+The vision bridge never drafts. A model that is downloaded during this start is
+not on disk yet, so it drafts from the next start.
+
 ## Vector store lifecycle
 
 Every vector-bearing store — `memories`, `wiki`, `self_memories`, `codegraph`,
@@ -323,6 +339,7 @@ stale stores and leave the work to the server or the CLI.
 | `mcp/index.js` | MCP server entry — creates context, registers all tools, stdio transport |
 | `db/index.js` | Store factory — auto-detects SQLite or Postgres |
 | `lib/providers/model-facts.js` | DB-hydrated llama.cpp sizing catalog and override/GGUF/fallback resolution |
+| `lib/helpers/llamacpp/mtp.js` | Detects MTP models and adds the drafting keys to the llama.cpp preset |
 | `lib/routes/paths.js` | Path resolution and validation for all file operations |
 | `lib/helpers/embeddings.js` | Embedding generation (transformers or Voyage) |
 | `lib/helpers/vecMeta.js` | Per-store embedding signature state machine (current/stale/reindexing) |
