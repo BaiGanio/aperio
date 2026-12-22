@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- `LLAMACPP_MTP` (`auto` | `off`, default `auto`): a local model that ships a multi-token prediction head or drafter now uses it; measured 37–47% faster on code, unchanged on normal text (#701)
+
 ### Fixed
 - a relative `SQLITE_PATH` (and the default) now starts from the Aperio folder, not from the folder Aperio was started in, so an MCP client such as Claude Desktop started elsewhere opens the same database instead of a new empty one (#674)
 

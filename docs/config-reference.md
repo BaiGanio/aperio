@@ -340,7 +340,7 @@ Hugging Face repo[:quant] for the main model (llama-server -hf format). Becomes 
 
 text · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
 
-JSON object keyed by HF repo path (with optional :quant suffix) overriding both cached GGUF inspection and the curated model_facts database catalog. Each value has { sizeGB, maxContext, kvBytesPerToken, architecture?, activeParams?, diskBackedGB? }. Resolution order: configured override → cached GGUF → model_facts catalog → conservative generic facts.
+JSON object keyed by HF repo path (with optional :quant suffix) overriding both cached GGUF inspection and the curated model_facts database catalog. Each value has { sizeGB, maxContext, kvBytesPerToken, architecture?, activeParams?, diskBackedGB?, mtpHead? }. Resolution order: configured override → cached GGUF → model_facts catalog → conservative generic facts.
 
 #### `LLAMACPP_CTX`
 
@@ -377,6 +377,12 @@ CPU threads llama-server uses for generation and prompt processing (written as `
 select · tier 1 (Settings UI, restart to apply) · default: `on` · options: `on | off` · advanced
 
 on (default): reasoning models think before they answer. off: every llama.cpp request asks the chat template to skip thinking (chat_template_kwargs.enable_thinking = false) — shorter turns and less CPU, at some cost on hard questions. Unlike the UI's reasoning toggle, which only hides the reasoning bubble, this stops the model from producing it.
+
+#### `LLAMACPP_MTP`
+
+select · tier 1 (Settings UI, restart to apply) · default: `auto` · options: `auto | off` · advanced
+
+auto (default): when the cached model has a multi-token prediction (MTP) head, or an mtp-*.gguf drafter file next to it, llama-server drafts a few tokens ahead and the model checks them. Code comes out faster and normal text stays about the same speed. off: never draft. Skipped when the installed llama-server is too old to know it. A model downloaded on this start gets it on the next start.
 
 #### `APERIO_LOCAL_PERF_PROFILE`
 
