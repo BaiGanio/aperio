@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ pripremanje odgovora…",
   "msg_reasoning_done":       "gotovo",
+  "msg_reasoning_stopped":    "zaustavljeno nakon {time}",
   "msg_reasoning_header":     "🧠 Rezoniranje",
   "msg_reasoning_flat":       "✍️ Rezoniranje",
   "msg_streaming":            "strujanje…",

@@ -86,8 +86,18 @@ onStreamEvent("reasoning_token", (msg) => {
   }
 });
 
-onStreamEvent("reasoning_done", () => {
+function _stoppedAfterLabel(ms) {
+  return ms >= 60000 ? `${+(ms / 60000).toFixed(1)} min` : `${Math.round(ms / 1000)} s`;
+}
+
+function _reasoningStatusText(wrap) {
+  const stoppedMs = Number(wrap?.dataset.stoppedAfterMs) || 0;
+  return stoppedMs > 0 ? t("msg_reasoning_stopped", { time: _stoppedAfterLabel(stoppedMs) }) : t("msg_reasoning_done");
+}
+
+onStreamEvent("reasoning_done", (msg) => {
   isReasoningActive = false;
+  if (msg.stopped_after_ms > 0 && lastReasoningWrapForTok) lastReasoningWrapForTok.dataset.stoppedAfterMs = msg.stopped_after_ms;
   const SHORT_THRESHOLD = 280;
   function reasoningTitle(text) {
     const first = text.split(/[.!?\n]/)[0].trim();
@@ -108,7 +118,7 @@ onStreamEvent("reasoning_done", () => {
       const summary = reasoningBubble.details.querySelector("summary");
       summary.firstChild.textContent = "🧠 " + title + " ";
       reasoningBubble.details.removeAttribute("open");
-      reasoningBubble.statusSpan.textContent = t("msg_reasoning_done");
+      reasoningBubble.statusSpan.textContent = _reasoningStatusText(lastReasoningWrapForTok);
       reasoningBubble.statusSpan.style.animation = "none";
       reasoningBubble.statusSpan.style.opacity = "0.4";
     }
@@ -119,7 +129,7 @@ onStreamEvent("reasoning_done", () => {
     const details = turnWrap.querySelector("details");
     const span = turnWrap.querySelector(".reasoning-bubble summary span");
     if (details) details.removeAttribute("open");
-    if (span) { span.textContent = t("msg_reasoning_done"); span.style.animation = "none"; span.style.opacity = "0.4"; }
+    if (span) { span.textContent = _reasoningStatusText(turnWrap); span.style.animation = "none"; span.style.opacity = "0.4"; }
   }
   reasoningText = "";
   removeThinking();
@@ -228,8 +238,9 @@ onStreamEvent("stream_end", (msg) => {
   for (const c of _toolCards.values()) {
     if (c._timerId) { clearInterval(c._timerId); c._timerId = null; }
   }
-  accThinkingTokens += msg.usage?.thinking_tokens ?? 0;
-  accOutputTokens += msg.usage?.output_tokens ?? 0;
+  const discardedThinkingTokens = msg.usage?.discarded_thinking_tokens ?? 0;
+  accThinkingTokens += (msg.usage?.thinking_tokens ?? 0) + discardedThinkingTokens;
+  accOutputTokens += (msg.usage?.output_tokens ?? 0) + discardedThinkingTokens;
   const totalElapsedSec = requestStartTime
     ? (Date.now() - requestStartTime) / 1000
     : (perStreamMs / 1000);

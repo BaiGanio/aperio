@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ przygotowywanie odpowiedzi…",
   "msg_reasoning_done":       "gotowe",
+  "msg_reasoning_stopped":    "zatrzymano po {time}",
   "msg_reasoning_header":     "🧠 Rozumowanie",
   "msg_reasoning_flat":       "✍️ Rozumowanie",
   "msg_streaming":            "strumieniowanie…",

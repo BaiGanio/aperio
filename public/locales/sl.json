@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ pripravljanje odgovora…",
   "msg_reasoning_done":       "končano",
+  "msg_reasoning_stopped":    "ustavljeno po {time}",
   "msg_reasoning_header":     "🧠 Sklepanje",
   "msg_reasoning_flat":       "✍️ Sklepanje",
   "msg_streaming":            "pretakanje…",

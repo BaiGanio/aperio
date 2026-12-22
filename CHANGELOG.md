@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `LLAMACPP_MTP` (`auto` | `off`, default `auto`): a local model that ships a multi-token prediction head or drafter now uses it; measured 37–47% faster on code, unchanged on normal text (#701)
 
 ### Fixed
+- when the llama.cpp thinking limit (`LLAMACPP_THINKING_TIMEOUT_MS`) stops a model, the thinking count is shown again and the thinking box says when it was stopped, instead of showing no count and "done"
 - a relative `SQLITE_PATH` (and the default) now starts from the Aperio folder, not from the folder Aperio was started in, so an MCP client such as Claude Desktop started elsewhere opens the same database instead of a new empty one (#674)
 
 

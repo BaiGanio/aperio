@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ valmistellaan vastausta…",
   "msg_reasoning_done":       "valmis",
+  "msg_reasoning_stopped":    "pysäytetty, kesto {time}",
   "msg_reasoning_header":     "🧠 Päättely",
   "msg_reasoning_flat":       "✍️ Päättely",
   "msg_streaming":            "suoratoistetaan…",

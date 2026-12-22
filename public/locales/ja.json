@@ -129,6 +129,7 @@
 
     "msg_preparing_answer":     "✦ 回答を準備中…",
     "msg_reasoning_done":       "完了",
+    "msg_reasoning_stopped":    "{time}で停止",
     "msg_reasoning_header":     "🧠 推論",
     "msg_reasoning_flat":       "✍️ 推論",
     "msg_streaming":            "ストリーミング中…",

@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ se pregătește răspunsul…",
   "msg_reasoning_done":       "finalizat",
+  "msg_reasoning_stopped":    "oprit după {time}",
   "msg_reasoning_header":     "🧠 Raționament",
   "msg_reasoning_flat":       "✍️ Raționament",
   "msg_streaming":            "streaming…",

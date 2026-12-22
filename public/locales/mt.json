@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ tħejjija tat-tweġiba…",
   "msg_reasoning_done":       "lest",
+  "msg_reasoning_stopped":    "twaqqaf wara {time}",
   "msg_reasoning_header":     "🧠 Raġunar",
   "msg_reasoning_flat":       "✍️ Raġunar",
   "msg_streaming":            "streaming…",

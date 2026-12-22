@@ -136,7 +136,13 @@ describe("runLlamaCppLoop — thinking-timeout guardrail wiring", () => {
     assert.equal(bodies[1].thinking_budget_tokens, 0, "retry after the cutoff suppresses thinking with a zero budget");
     assert.equal(bodies[1].chat_template_kwargs, undefined, "the retry keeps the template flags, so the prompt start does not change");
 
-    const types = emitter.send.mock.calls.map(c => c.arguments[0].type);
+    const events = emitter.send.mock.calls.map(c => c.arguments[0]);
+    assert.equal(events.find(e => e.type === "reasoning_done").stopped_after_ms, 100, "the UI is told that the thinking was stopped, and when");
+    const usage = events.findLast(e => e.type === "stream_end").usage;
+    assert.ok(usage.discarded_thinking_tokens > 0, "the stopped attempt's thinking is still counted");
+    assert.equal(usage.thinking_tokens, 0, "the retry itself did not think");
+
+    const types = events.map(e => e.type);
     const doneIdx = types.indexOf("reasoning_done");
     const secondStreamStartIdx = types.indexOf("stream_start", doneIdx + 1);
     assert.notEqual(doneIdx, -1, "the cutoff must close the reasoning frame with reasoning_done");

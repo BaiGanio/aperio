@@ -131,6 +131,7 @@
 
   "msg_preparing_answer":     "✦ preparing answer…",
   "msg_reasoning_done":       "done",
+  "msg_reasoning_stopped":    "stopped after {time}",
   "msg_reasoning_header":     "🧠 Reasoning",
   "msg_reasoning_flat":       "✍️ Reasoning",
   "msg_streaming":            "streaming…",

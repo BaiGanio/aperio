@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ sagatavo atbildi…",
   "msg_reasoning_done":       "pabeigts",
+  "msg_reasoning_stopped":    "apturēts pēc {time}",
   "msg_reasoning_header":     "🧠 Spriešana",
   "msg_reasoning_flat":       "✍️ Spriešana",
   "msg_streaming":            "straumēšana…",

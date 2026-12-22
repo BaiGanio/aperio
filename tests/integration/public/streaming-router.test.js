@@ -285,7 +285,7 @@ test("a retract drops the streamed bubble and its buffered text", () => {
   assert.equal(vm.runInContext("streamingText", context), "");
 });
 
-test("a later turn's thinking count never lands on an earlier turn's reasoning block", () => {
+function loadReasoningApp() {
   const { context, doc, messagesEl } = loadApp();
   doc.createTextNode = (text) => ({ textContent: text });
   const store = new Map();
@@ -306,6 +306,14 @@ test("a later turn's thinking count never lands on an earlier turn's reasoning b
   context.chatInput = new FakeElement();
   context.sendBtn = new FakeElement();
   context.stopBtn = new FakeElement();
+  const reasoningWraps = () => messagesEl.appended.filter(el => el.className === "reasoning-wrap");
+  return { context, store, reasoningWraps };
+}
+
+const thinkingChips = (wrap) => wrap.querySelector(".reasoning-flat-label").appended.map(el => el.textContent);
+
+test("a later turn's thinking count never lands on an earlier turn's reasoning block", () => {
+  const { context, store, reasoningWraps } = loadReasoningApp();
   const turn = (thinking) => {
     context.handleMessage({ type: "thinking" });
     context.handleMessage({ type: "reasoning_start" });
@@ -321,8 +329,26 @@ test("a later turn's thinking count never lands on an earlier turn's reasoning b
   turn(434);
   turn(135);
 
-  const wraps = messagesEl.appended.filter(el => el.className === "reasoning-wrap");
+  const wraps = reasoningWraps();
   assert.equal(wraps.length, 1, "only the first turn showed a reasoning block");
-  const chips = wraps[0].querySelector(".reasoning-flat-label").appended.map(el => el.textContent);
-  assert.deepEqual(chips, ["🧠 +314"]);
+  assert.deepEqual(thinkingChips(wraps[0]), ["🧠 +314"]);
+});
+
+test("thinking that was stopped keeps its count and says when it was stopped", () => {
+  const { context, reasoningWraps } = loadReasoningApp();
+  let stats = null;
+  context.finalizeStreamingBubble = (_bubble, _text, s) => { stats = s; };
+  vm.runInContext("requestStartTime = Date.now() - 1000", context);
+  for (const message of [
+    { type: "thinking" }, { type: "stream_start" }, { type: "reasoning_start" },
+    { type: "reasoning_token", text: "short thought" },
+    { type: "reasoning_done", stopped_after_ms: 180000 },
+    { type: "stream_start" }, { type: "token", text: "Hello." }, { type: "reasoning_done" },
+    { type: "stream_end", usage: { output_tokens: 700, thinking_tokens: 0, discarded_thinking_tokens: 347, input_tokens: 100 } },
+  ]) context.handleMessage(message);
+
+  const [wrap] = reasoningWraps();
+  assert.deepEqual(thinkingChips(wrap), ["🧠 +347"]);
+  assert.equal(wrap.querySelector(".reasoning-bubble summary span").textContent, 'msg_reasoning_stopped({"time":"3 min"})');
+  assert.equal(stats.outputTokens - stats.thinkingTokens, 700, "the answer count is the retry's own output");
 });

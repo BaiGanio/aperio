@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ válasz előkészítése…",
   "msg_reasoning_done":       "kész",
+  "msg_reasoning_stopped":    "leállítva, idő: {time}",
   "msg_reasoning_header":     "🧠 Érvelés",
   "msg_reasoning_flat":       "✍️ Érvelés",
   "msg_streaming":            "adatfolyam…",

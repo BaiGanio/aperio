@@ -129,6 +129,7 @@
 
     "msg_preparing_answer":     "✦ 准备回答…",
     "msg_reasoning_done":       "完成",
+    "msg_reasoning_stopped":    "{time} 后停止",
     "msg_reasoning_header":     "🧠 推理过程",
     "msg_reasoning_flat":       "✍️ 推理",
     "msg_streaming":            "流式输出中…",

@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ forbereder svar…",
   "msg_reasoning_done":       "færdig",
+  "msg_reasoning_stopped":    "stoppet efter {time}",
   "msg_reasoning_header":     "🧠 Ræsonnement",
   "msg_reasoning_flat":       "✍️ Ræsonnement",
   "msg_streaming":            "streamer…",

@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ antwoord voorbereiden…",
   "msg_reasoning_done":       "klaar",
+  "msg_reasoning_stopped":    "gestopt na {time}",
   "msg_reasoning_header":     "🧠 Redeneren",
   "msg_reasoning_flat":       "✍️ Redeneren",
   "msg_streaming":            "streamen…",

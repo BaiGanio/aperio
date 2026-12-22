@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ príprava odpovede…",
   "msg_reasoning_done":       "hotovo",
+  "msg_reasoning_stopped":    "zastavené po {time}",
   "msg_reasoning_header":     "🧠 Uvažovanie",
   "msg_reasoning_flat":       "✍️ Uvažovanie",
   "msg_streaming":            "streamovanie…",

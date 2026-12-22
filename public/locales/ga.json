@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ freagra á ullmhú…",
   "msg_reasoning_done":       "déanta",
+  "msg_reasoning_stopped":    "stoptha tar éis {time}",
   "msg_reasoning_header":     "🧠 Réasúnaíocht",
   "msg_reasoning_flat":       "✍️ Réasúnaíocht",
   "msg_streaming":            "sruthú…",

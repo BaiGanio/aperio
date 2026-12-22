@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ vastuse ettevalmistamine…",
   "msg_reasoning_done":       "valmis",
+  "msg_reasoning_stopped":    "peatatud pärast {time}",
   "msg_reasoning_header":     "🧠 Arutlemine",
   "msg_reasoning_flat":       "✍️ Arutlemine",
   "msg_streaming":            "voogesitus…",

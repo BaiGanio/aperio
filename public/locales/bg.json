@@ -129,6 +129,7 @@
 
   "msg_preparing_answer":     "✦ подготвям отговор…",
   "msg_reasoning_done":       "готово",
+  "msg_reasoning_stopped":    "спряно след {time}",
   "msg_reasoning_header":     "🧠 Разсъждение",
   "msg_reasoning_flat":       "✍️ Разсъждение",
   "msg_streaming":            "поточно…",
