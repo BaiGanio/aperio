@@ -21,6 +21,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, resolve, join } from "path";
+import { wrapText } from "../lib/helpers/wrapText.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -112,7 +113,7 @@ function buildClaudeCodeSkill(c) {
     "---",
     `name: ${c.name}`,
     "description: >",
-    ...wrap(c.description, 76).map((l) => `  ${l}`),
+    ...wrapText(c.description, 76).map((l) => `  ${l}`),
     "metadata:",
     `  keywords: "${c.keywords}"`,
     '  category: "memory"',
@@ -124,17 +125,6 @@ function buildClaudeCodeSkill(c) {
     c.body,
     "",
   ].join("\n");
-}
-
-function wrap(text, width) {
-  const out = [];
-  let line = "";
-  for (const word of text.split(/\s+/)) {
-    if (line && (line + " " + word).length > width) { out.push(line); line = word; }
-    else line = line ? `${line} ${word}` : word;
-  }
-  if (line) out.push(line);
-  return out;
 }
 
 // ── entry point ───────────────────────────────────────────────────────────────

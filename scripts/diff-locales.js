@@ -5,6 +5,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { htmlTags } from "./html-tags.js";
+import { EN, LOCALE_PREFIX } from "../lib/terminal/strings.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const I18N_FILE = path.join(ROOT, "public", "scripts", "i18n.js");
@@ -43,7 +44,8 @@ function placeholders(value) {
   return [...String(value).matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
 }
 
-const canonical = loadCanonicalEnglish();
+const terminalEnglish = Object.fromEntries(Object.entries(EN).map(([key, text]) => [LOCALE_PREFIX + key, text]));
+const canonical = { ...loadCanonicalEnglish(), ...terminalEnglish };
 const canonicalKeys = Object.keys(canonical);
 const localeFiles = fs.readdirSync(LOCALES_DIR)
   .filter((file) => file.endsWith(".json"))

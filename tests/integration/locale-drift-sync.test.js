@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { EN, LOCALE_PREFIX } from "../../lib/terminal/strings.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -96,12 +97,18 @@ describe("locale-drift-sync", () => {
     assert.ok(m, "Could not find the bundled TRANSLATIONS.en block in i18n.js");
     const bundled = new Set([...m[1].matchAll(/^\s{4}([A-Za-z0-9_]+):/gm)].map(x => x[1]));
     const en = JSON.parse(readFileSync(resolve(ROOT, "public", "locales", "en.json"), "utf8"));
-    const missing = Object.keys(en).filter(k => !bundled.has(k));
+    const missing = Object.keys(en).filter(k => !k.startsWith(LOCALE_PREFIX) && !bundled.has(k));
     const extra = [...bundled].filter(k => !(k in en));
     assert.equal(missing.length, 0,
       `i18n.js bundle is missing ${missing.length} key(s) from en.json: ${missing.slice(0, 10).join(", ")}`);
     assert.equal(extra.length, 0,
       `i18n.js bundle has ${extra.length} key(s) not in en.json: ${extra.slice(0, 10).join(", ")}`);
+  });
+
+  it("en.json holds the same English terminal texts as strings.js", () => {
+    const en = JSON.parse(readFileSync(resolve(ROOT, "public", "locales", "en.json"), "utf8"));
+    const terminal = Object.entries(en).filter(([key]) => key.startsWith(LOCALE_PREFIX));
+    assert.deepEqual(Object.fromEntries(terminal.map(([key, text]) => [key.slice(LOCALE_PREFIX.length), text])), EN);
   });
 
   // The #177 lesson, made a gate (#252 test group G2): a key added to en.json

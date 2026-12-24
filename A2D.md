@@ -38,7 +38,7 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## UX
 
-- 2026-10-24 Terminal event output (`lib/emitters/cliEmitter.js`, `lib/terminal/confirm.js`) is English only. Plumb `resolveStrings(lang)` in.
+- 2026-12-24 Short command replies in the terminal ("bye", "unknown command", `/status` labels, usage lines) are still English (`lib/terminal/shared.js`, `proxy.js`, `standalone.js`, `ui.js`), and so are labels that the server sends (`lib/agent/tool-hooks.js`). Use `resolveStrings(lang)`, as `cliEmitter.js` does.
 
 ## Audit tooling
 

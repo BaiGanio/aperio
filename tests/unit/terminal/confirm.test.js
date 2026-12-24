@@ -246,7 +246,7 @@ describe("createPendingDecisions", () => {
   test("starts empty and says so", () => {
     const p = createPendingDecisions();
     assert.deepEqual(p.list(), []);
-    assert.match(p.resolve(undefined).error, /Nothing is awaiting/);
+    assert.match(p.resolve(undefined).error, /nothing is awaiting/);
   });
 
   test("the live confirm proposal leads the list", () => {
@@ -303,7 +303,7 @@ describe("createPendingDecisions", () => {
     p.setInterrupts([INTERRUPT_ROW]);
     const { entry, error } = p.resolve(undefined);
     assert.equal(entry, null);
-    assert.match(error, /2 items are awaiting/);
+    assert.match(error, /items awaiting a decision: 2/);
   });
 
   test("a 1-based index resolves", () => {
@@ -321,7 +321,7 @@ describe("createPendingDecisions", () => {
     // is the no-match one. Either way it is refused rather than resolving.
     assert.equal(p.resolve("4").entry, null);
     assert.equal(p.resolve("0").entry, null);
-    assert.match(p.resolve("4").error, /No pending item/);
+    assert.match(p.resolve("4").error, /no pending item/);
   });
 
   test("a numeric id prefix still resolves — it is not read as a huge index", () => {
@@ -349,7 +349,7 @@ describe("createPendingDecisions", () => {
   test("an unknown prefix is refused", () => {
     const p = createPendingDecisions();
     p.setConfirm(CONFIRM_MSG);
-    assert.match(p.resolve("zzz").error, /No pending item matching/);
+    assert.match(p.resolve("zzz").error, /no pending item matches/);
   });
 });
 
@@ -383,7 +383,7 @@ describe("planDecision", () => {
   });
 
   test("the ambiguity refusal is passed straight through", () => {
-    assert.match(planDecision(withBoth(), "approve").message, /2 items are awaiting/);
+    assert.match(planDecision(withBoth(), "approve").message, /items awaiting a decision: 2/);
   });
 
   test("a decision the entry does not allow is refused, and the refusal names what is allowed", () => {
@@ -392,7 +392,7 @@ describe("planDecision", () => {
     const plan = planDecision(p, "respond no thanks");
     assert.equal(plan.action, "error");
     assert.match(plan.message, /delete_file does not accept \/respond/);
-    assert.match(plan.message, /\/approve or \/reject/);
+    assert.match(plan.message, /\/approve, \/reject/);
   });
 
   test("respond on an interrupt that allows it carries the text", () => {
@@ -556,7 +556,7 @@ describe("renderInterrupts", () => {
 
   test("numbers the rows and names each tool and target", () => {
     const out = plain(renderInterrupts(toInterruptEntries([INTERRUPT_ROW])));
-    assert.match(out, /1 action awaiting your decision/);
+    assert.match(out, /actions awaiting your decision: 1/);
     assert.match(out, /1\.\s*write_file/);
     assert.match(out, /\/tmp\/out\.md/);
   });
@@ -568,9 +568,9 @@ describe("renderInterrupts", () => {
     assert.doesNotMatch(out, /\/approve 1\b/);
   });
 
-  test("pluralizes the count", () => {
+  test("shows the count", () => {
     const rows = toInterruptEntries([INTERRUPT_ROW, { id: "b", tool: "write_file" }]);
-    assert.match(plain(renderInterrupts(rows)), /2 actions awaiting/);
+    assert.match(plain(renderInterrupts(rows)), /awaiting your decision: 2/);
   });
 
   test("offers edit and respond when the row allows them", () => {

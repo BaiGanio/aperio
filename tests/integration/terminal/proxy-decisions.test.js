@@ -40,7 +40,7 @@ const output = () => plain(captured.join(""));
 /**
  * Start reading output from here on.
  *
- * Asserting against the cumulative buffer is a trap: "2 actions awaiting" from
+ * Asserting against the cumulative buffer is a trap: "awaiting your decision: 2" from
  * an earlier test satisfies a later wait instantly, and the test then races the
  * loop it was supposed to be waiting for. Every wait below reads a window that
  * starts when the step does.
@@ -315,7 +315,7 @@ describe("proxy durable interrupts", () => {
   }
 
   test("a restored interrupts replay is listed with each tool and target", async () => {
-    const seen = await replay(ROWS, "2 actions awaiting your decision");
+    const seen = await replay(ROWS, "actions awaiting your decision: 2");
     assert.match(seen(), /write_file/);
     assert.match(seen(), /\/tmp\/restored\.md/);
     assert.match(seen(), /DELETE FROM memories/);
@@ -324,7 +324,7 @@ describe("proxy durable interrupts", () => {
   test("/approve with two pending refuses rather than guessing which", async () => {
     const seen = watch();
     stdin.write("/approve\n");
-    await waitFor(seen, "2 items are awaiting", "the ambiguity refusal");
+    await waitFor(seen, "items awaiting a decision: 2", "the ambiguity refusal");
     assert.match(seen(), /\/approve 1/);
   });
 
@@ -339,7 +339,7 @@ describe("proxy durable interrupts", () => {
   });
 
   test("/edit sends the parsed arguments", async () => {
-    await replay(ROWS, "2 actions awaiting your decision");
+    await replay(ROWS, "actions awaiting your decision: 2");
     received = [];
     stdin.write('/edit 1 {"path":"/tmp/elsewhere.md"}\n');
     const sent = await frame("interrupt_decision");
@@ -349,7 +349,7 @@ describe("proxy durable interrupts", () => {
   });
 
   test("/edit is refused on a row that does not allow it", async () => {
-    await replay([ROWS[1]], "1 action awaiting your decision");
+    await replay([ROWS[1]], "actions awaiting your decision: 1");
     received = [];
     const seen = watch();
     stdin.write('/edit {"sql":"SELECT 1"}\n');

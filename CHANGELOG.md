@@ -12,6 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 - web UI: save the steps of a finished task as a workflow, and see the steps fill in when Aperio follows one again (#707)
 - web UI: a "thinking" button with two switches. "Model thinks" turns thinking off for llama.cpp models, for all chats and without a restart. "Show thinking" only shows or hides the text. For a model or provider that Aperio cannot switch, the panel says why
+- terminal: `/lang` now changes the welcome, the help, the progress words, the event messages and the approval questions, in all 26 languages. Before, they stayed English. `npm run i18n:check` checks these texts too
 
 ### Changed
 - terminal: `/reasoning` and `/status` now say "show thinking", because the command only shows or hides the text

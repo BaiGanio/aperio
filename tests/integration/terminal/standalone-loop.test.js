@@ -312,12 +312,12 @@ describe("runStandalone confirmations", () => {
     nextTurnEvents = [{ type: "action_confirm_pending", token: "wr_q1", tool: "write_file", label: "Write a.md" }];
     await type("write again", /confirmation required/);
     const seen = await type("/respond not like that", /does not accept/);
-    assert.match(seen, /\/approve or \/reject/);
+    assert.match(seen, /\/approve, \/reject/);
     await type("/reject", "rejected");
   });
 
   test("/approve with nothing pending is refused, not silently ignored", async () => {
-    await type("/approve", "Nothing is awaiting a decision");
+    await type("/approve", "nothing is awaiting a decision");
   });
 });
 
