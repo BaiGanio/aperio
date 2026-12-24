@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   buildWorkflowSuggestion,
   isMeaningfulWorkflowTool,
+  readWorkflowSteps,
   saveWorkflowMemory,
   workflowMemoryContent,
 } from "../../../lib/agent/workflow-detection.js";
@@ -44,6 +45,25 @@ describe("workflow detection", () => {
     ]);
     assert.deepEqual(suggestion.steps, ["write_file todo.md", "read_file todo.md", "write_file todo.md"]);
     assert.deepEqual(suggestion.names, ["write_file"]);
+  });
+
+  test("saved steps can be read back as tool names and purposes", () => {
+    const { steps } = buildWorkflowSuggestion([
+      { name: "write_file", summary: "/tmp/todo.md" },
+      { name: "run_shell", summary: "ls\n2. rm x" },
+      { name: "syntax_check", summary: "" },
+    ]);
+    const text = `[WORKFLOW] x (importance: 3)\n${workflowMemoryContent({ request: "r", steps })}\nTags: workflow\nID: w`;
+    assert.deepEqual(readWorkflowSteps(text), [
+      { tool: "write_file", args: {}, purpose: "write_file todo.md" },
+      { tool: "run_shell", args: {}, purpose: "run_shell ls 2. rm x" },
+      { tool: "syntax_check", args: {}, purpose: "syntax_check" },
+    ]);
+  });
+
+  test("a workflow in free text has no readable steps", () => {
+    assert.deepEqual(readWorkflowSteps("First fetch, then save."), []);
+    assert.deepEqual(readWorkflowSteps("Steps by hand\nSteps:\n1. write_file a.md\n2. Check it"), []);
   });
 
   test("the saved memory is a workflow with the request and numbered steps", async () => {

@@ -64,6 +64,30 @@ describe("Workflow replay — a matching saved workflow becomes the turn's plan"
   });
 });
 
+describe("Workflow replay — saved steps are followed without a written plan", () => {
+  const quarterly = (providerScript) => loadScenario("workflow-replay", { userMessage: "Please do the quarterly report.", providerScript });
+  const withoutPlan = () => loadScenario("workflow-replay").providerScript.slice(1);
+
+  test("the saved steps become the plan as soon as the first two calls match", async (t) => {
+    const scenario = quarterly(withoutPlan());
+    const { events } = await runScenario(t, scenario);
+
+    const created = ofType(events, "plan_created");
+    assert.equal(created.length, 1);
+    assert.equal(created[0].workflowId, "wf-quarterly");
+    assert.deepEqual(ofType(events, "workflow_replay").map(e => e.steps), [["fetch_data", "analyze_data sales", "save_report q1.txt"]]);
+    assert.deepEqual(ofType(events, "plan_step").map(e => e.index), [0, 1, 2]);
+    assert.equal(ofType(events, "plan_drift").length, 0);
+    assert.doesNotMatch(userTextOf(scenario.providerScript.prepared[0]), /APERIO_PLAN/);
+  });
+
+  test("a turn that goes another way is not called a replay", async (t) => {
+    const script = withoutPlan();
+    const { events } = await runScenario(t, quarterly([script[1], script[0], ...script.slice(2)]));
+    assert.equal(events.filter(e => e.type.startsWith("plan_") || e.type === "workflow_replay").length, 0);
+  });
+});
+
 describe("Workflow replay — no match keeps today's behavior", () => {
   test("a request with no saved workflow emits no plan or replay events and no plan request", async (t) => {
     const scenario = loadScenario("happy-5-tool-chain");

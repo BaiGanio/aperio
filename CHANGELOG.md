@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - document parsers (PDF, Word, Excel, PowerPoint) load on first use, so the server starts faster and uses less memory
+- a saved workflow is followed from its saved steps: Aperio compares the tool calls with them, so the model does not have to write a plan first
 
 ### Fixed
 - muted text in the light and dark themes is easier to read: contrast is now 4.5 or more on every background (#669)

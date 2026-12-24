@@ -42,6 +42,9 @@ export function createHarnessHostTools({ scratchDir }) {
         // real value before the reply reaches the user. Every other query
         // keeps the plain-string reply every other scenario expects.
         if (args?.type === "workflow") {
+          if (args.query?.includes("quarterly report")) {
+            return "[WORKFLOW] Quarterly report [similarity: 84.0%] (importance: 3)\nRequest: Do the quarterly report.\nSteps:\n1. fetch_data\n2. analyze_data sales\n3. save_report q1.txt\nTags: workflow\nID: wf-quarterly";
+          }
           return args.query?.includes("weekly report")
             ? "[WORKFLOW] Weekly report [similarity: 82.0%] (importance: 3)\nfetch_data, then analyze_data, then save_report.\nTags: none\nID: wf-weekly"
             : "No memories found.";
