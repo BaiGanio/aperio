@@ -9,6 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.80.0] — 2026-12-24
+
+### Added
+- keep the thinking count when the thinking limit stops a model
+- detect MTP models and turn on draft-mtp (#701)
+
+---
+
 ### Added
 - `LLAMACPP_MTP` (`auto` | `off`, default `auto`): a local model that ships a multi-token prediction head or drafter now uses it; measured 37–47% faster on code, unchanged on normal text (#701)
 
