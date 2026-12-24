@@ -26,7 +26,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Performance
 
-- 2026-10-22 `lib/docgraph/indexer.js` imports all five document parsers at startup, but only the in-process fallback needs them. Use a dynamic import there. Measure startup before and after.
 - 2026-08-02 Any context trim clears the whole `doc_batch` dedup cache. If re-reads show up in profiling, clear only the entries that left the window.
 
 ## Code duplication

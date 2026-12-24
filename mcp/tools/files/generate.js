@@ -3,7 +3,6 @@
 import fs from "fs/promises";
 import { join, basename } from "path";
 import { v4 as uuidv4 } from "uuid";
-import ExcelJS from "exceljs";
 import {
   Document, Packer, Paragraph, TextRun, HeadingLevel,
   TableRow, TableCell, Table, WidthType,
@@ -34,6 +33,7 @@ export async function generateXlsxHandler({ filename, sheets }) {
   try {
     const artifact = await artifactTarget(filename, ".xlsx");
 
+    const { default: ExcelJS } = await import("exceljs");
     const wb = new ExcelJS.Workbook();
 
     for (const sheet of sheets) {

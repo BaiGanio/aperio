@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Changed
+- document parsers (PDF, Word, Excel, PowerPoint) load on first use, so the server starts faster and uses less memory
+
 ### Fixed
 - muted text in the light and dark themes is easier to read: contrast is now 4.5 or more on every background (#669)
 - the shell tool works again in a new chat: Aperio no longer sends it to its own folder, which it is not allowed to use

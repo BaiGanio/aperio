@@ -1,6 +1,5 @@
 import fs from "fs/promises";
 import { join, extname, basename, relative } from "path";
-import mammoth from "mammoth";
 import { gatedRead, isReadPathAllowed, isSecretFile, realpathSafe } from "../../../lib/routes/paths.js";
 import {
   formatPathError, gateErrorOut, isText, notTextOut, textOut,
@@ -149,6 +148,7 @@ export async function readDocxHandler({ path: filePath }) {
   if (!file.ok) return gateErrorOut("Read", filePath, file);
 
   try {
+    const { default: mammoth } = await import("mammoth");
     const result = await mammoth.convertToHtml({ buffer: file.buffer });
     const html = result.value?.trim();
     if (!html)

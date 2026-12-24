@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { copyFile, stat } from "fs/promises";
 import { basename, dirname, extname, isAbsolute, join, resolve } from "path";
-import ExcelJS from "exceljs";
 import { isReadPathAllowed, isSecretFile, isWritePathAllowed } from "../../lib/routes/paths.js";
 import { installHint } from "../../lib/helpers/capabilities.js";
 import { findSoffice, MACROS, runOfficeJob } from "./office/libreoffice.js";
@@ -34,6 +33,7 @@ function cellErrorText(value) {
 }
 
 export async function scanWorkbook(path) {
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(path);
   const found = new Map(EXCEL_ERRORS.map((name) => [name, []]));
