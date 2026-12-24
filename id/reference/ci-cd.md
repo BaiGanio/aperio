@@ -14,6 +14,14 @@ GitHub Actions workflows in `.github/workflows/`:
   service container (`APERIO_E2E_POSTGRES_URL`) so the SQLite/Postgres store
   contract suite (`tests/integration/db/contract/`) exercises its Postgres
   backend on every run.
+- `ci.sonarqube.yml` — SonarQube Cloud analysis of `master`. Starts when `ci.codecov.yml`
+  passed on a push, checks out the same commit and takes the `lcov-report` artifact of
+  that run, so it shows real coverage. It uses the secrets `SONAR_TOKEN` and
+  `SONAR_HOST_URL`. Nothing waits for it: a red result does not stop a release or a
+  deploy. Off from 2026-07-05 to 2026-12-24.
+- **Codacy** has no workflow. The Codacy app checks every push by itself. The old
+  `ci.codacy.yml` never passed (its upload step looked for a file that does not exist)
+  and was deleted on 2026-12-24, so `CODACY_PROJECT_TOKEN` is not used.
 - `ci.agent-harness.yml` — deterministic assistant-behavior harness
   (`tests/harness/`, agent-harness-epic WS0). Path-filtered to
   `lib/agent/**`, `lib/tools/**`, `lib/context/**`, `lib/providers/**`,
@@ -322,18 +330,6 @@ for reference, not deleted — the work behind them stays recoverable and review
 **Retired 2026-12-09 (#639) — the `dev` branch.** `sync.update-dev-branch.yml` copied a
 file allowlist of `master` to `dev` after each release; it was parked, so `dev` went stale
 and could not start. Both are deleted. Developers clone `master`; installs use `release`.
-
-**Parked 2026-10-22 (Aperio Reset S1.3) — Codacy and SonarQube.** Both were already
-`disabled_manually` on GitHub and neither had run since 2026-07-05; Codacy had not passed
-once in its last 100 runs (62 failures, 38 cancelled). Neither was ever a required check —
-`master-rules` requires only `GitGuardian Security Checks`. Their README badges were
-removed in the same change because a parked workflow can never refresh them.
-`CODACY_PROJECT_TOKEN`, `SONAR_TOKEN` and `SONAR_HOST_URL` are now dead repository secrets
-and can be deleted by hand.
-
-- `ci.codacy.yml` — Codacy quality scan; ran on PRs to `master` and weekly
-- `ci.sonarqube.yml` — SonarQube analysis; chained off `(ci) Codecov Run tests and upload
-  coverage` via `workflow_run`
 
 **Parked 2026-10-22 (Aperio Reset S1.2) — the bot/gamification program.** Each of these
 also had its `on:` block stripped down to `workflow_dispatch:` so it cannot fire even if

@@ -13,10 +13,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 - <YYYY-MM-DD> <suggestion> — <why> (`path`)
 ```
 
-## Release and branches
-
-- 2026-12-09 Secrets `CODACY_PROJECT_TOKEN`, `SONAR_HOST_URL`, `SONAR_TOKEN` are used only by workflows in `dropped/`. Delete them by hand (GitHub → Settings → Secrets) if those stay dropped.
-
 ## Config
 
 - 2026-10-22 Five indexing tunables are module constants, not `lib/config.js` keys: `DEFAULT_SLICE_MS`, `DEFAULT_CHECK_EVERY` (`lib/helpers/timeSlice.js`), `IDLE_TERMINATE_MS`, `MAX_CONSECUTIVE_FAILURES` (`lib/helpers/extractorPool.js`), `RESOLVE_BATCH` (`lib/codegraph/backends/sqlite.js`). Needs `npm run gen:env`.
