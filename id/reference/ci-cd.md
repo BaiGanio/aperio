@@ -14,14 +14,11 @@ GitHub Actions workflows in `.github/workflows/`:
   service container (`APERIO_E2E_POSTGRES_URL`) so the SQLite/Postgres store
   contract suite (`tests/integration/db/contract/`) exercises its Postgres
   backend on every run.
-- `ci.sonarqube.yml` — SonarQube Cloud analysis of `master`. Starts when `ci.codecov.yml`
-  passed on a push, checks out the same commit and takes the `lcov-report` artifact of
-  that run, so it shows real coverage. It uses the secrets `SONAR_TOKEN` and
-  `SONAR_HOST_URL`. Nothing waits for it: a red result does not stop a release or a
-  deploy. Off from 2026-07-05 to 2026-12-24.
-- **Codacy** has no workflow. The Codacy app checks every push by itself. The old
-  `ci.codacy.yml` never passed (its upload step looked for a file that does not exist)
-  and was deleted on 2026-12-24, so `CODACY_PROJECT_TOKEN` is not used.
+- **Codacy and SonarQube Cloud** have no workflow. Their GitHub apps check the code by
+  themselves. SonarQube uses *Automatic Analysis* (sonarcloud.io → project →
+  Administration → Analysis Method). Do not add a SonarQube workflow while that is on:
+  the two together fail. It shows no test coverage; Codecov does. The secrets
+  `CODACY_PROJECT_TOKEN`, `SONAR_TOKEN` and `SONAR_HOST_URL` are not used.
 - `ci.agent-harness.yml` — deterministic assistant-behavior harness
   (`tests/harness/`, agent-harness-epic WS0). Path-filtered to
   `lib/agent/**`, `lib/tools/**`, `lib/context/**`, `lib/providers/**`,

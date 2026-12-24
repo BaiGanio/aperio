@@ -14,7 +14,7 @@ This project uses **five layers** of automated security monitoring:
 | 🤖 **Dependabot** | Automatically scans dependencies and opens PRs for vulnerable packages |
 | 🔬 **CodeQL Advanced** | Static code analysis that detects vulnerabilities in the source code itself |
 | 📈 **Codecov** | Tracks code coverage metrics and reports on test coverage; ensures your test suite covers critical code paths and prevents regressions |
-| 📊 **SonarQube** | Looks for bugs, security problems and hard-to-read code after each tested push to `master` |
+| 📊 **SonarQube** | Looks for bugs, security problems and hard-to-read code on each push |
 | 🎯 **Codacy** | Reviews style, complexity and duplicated code on each push |
 
 ---

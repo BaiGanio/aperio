@@ -50,16 +50,6 @@ test("a push starts workflows only on master, never on the release branch", asyn
   assert.deepEqual(anyBranch, []);
 });
 
-test("SonarQube analyses the tested commit with the coverage of the same run", async () => {
-  const read = (name) => readFile(resolve(ROOT, ".github/workflows", name), "utf8");
-  const [sonar, codecov] = await Promise.all([read("ci.sonarqube.yml"), read("ci.codecov.yml")]);
-  const [, upstream] = sonar.match(/workflows: \["([^"]+)"\]/);
-  assert.ok(codecov.startsWith(`name: ${upstream}\n`));
-  assert.match(sonar, /ref: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/);
-  assert.match(sonar, /run-id: \$\{\{ github\.event\.workflow_run\.id \}\}/);
-  for (const workflow of [sonar, codecov]) assert.match(workflow, /name: lcov-report/);
-});
-
 test("install matrix exercises local installer, update path, uninstall, and smoke", async () => {
   const workflow = await readFile(resolve(ROOT, ".github/workflows/ci.install-matrix.yml"), "utf8");
   assert.match(workflow, /pull_request:/);
