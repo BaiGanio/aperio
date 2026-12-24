@@ -36,10 +36,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 - 2026-10-30 `lib/agent/index.js`: `createAgent()` is one big closure with shared mutable state. Before any split, hoist that state into an explicit object, with `npm run test:harness` green at each step.
 
-## Agent
-
-- 2026-12-17 The web UI shows no `workflow_suggestion`, `workflow_replay` or `plan_*` event; only the terminal shows the first two. Needs a standalone preview first (`public/scripts/`).
-
 ## UX
 
 - 2026-12-04 Two separate controls: "model thinks" (`LLAMACPP_THINKING`) and "show thinking" (display only). Today users read the reasoning button as the first. Needs a standalone UI preview first.
