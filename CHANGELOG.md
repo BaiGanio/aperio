@@ -10,6 +10,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 
+
+## [0.81.1] — 2026-12-24
+
+### Fixed
+- /self asks for no more notes than the tool allows
+
+---
+
 ## [0.81.0] — 2026-12-24
 
 ### Added
