@@ -31,7 +31,7 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Tests
 
-- 2026-12-14 `tests/integration/embeddings/remember-dup-eval.test.js` failed once in a full `npm test` run and passed alone. Likely timing under load with the real embedder.
+- 2026-12-14 `tests/system/remember-dup-eval.test.js` failed once in a full `npm test` run and passed alone. Likely timing under load with the real embedder.
 
 ## Dependencies
 

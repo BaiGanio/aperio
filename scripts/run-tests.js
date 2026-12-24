@@ -12,12 +12,13 @@
 // JS instead, so the behavior is identical on every platform, and it
 // refuses to report success when no test files were found.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { boxedCommand, readBlocked } from "./test-box.js";
+import { boxedCommand, FAKE_PROGRAMS, readBlocked } from "./test-box.js";
 
 function findTestFiles(dir) {
+  if (dir.endsWith(".test.js")) return existsSync(dir) ? [dir] : [];
   const out = [];
   let entries;
   try {
@@ -41,12 +42,19 @@ function parseArgs(argv) {
   let minFiles = 1;
   let agentQuiet = false;
   let realSystem = false;
+  let namePattern = null;
+  const rest = [...argv];
 
-  for (const arg of argv) {
+  while (rest.length) {
+    const arg = rest.shift();
     if (arg === "--agent-quiet") {
       agentQuiet = true;
     } else if (arg === "--real-system") {
       realSystem = true;
+    } else if (arg === "--test-name-pattern") {
+      if (rest.length && !rest[0].startsWith("--")) namePattern = rest.shift();
+    } else if (arg.startsWith("--test-name-pattern=")) {
+      namePattern = arg.slice("--test-name-pattern=".length);
     } else if (arg.startsWith("--concurrency=")) {
       concurrency = arg.slice("--concurrency=".length);
     } else if (arg.startsWith("--timeout=")) {
@@ -72,10 +80,10 @@ function parseArgs(argv) {
     }
   }
 
-  return { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet, realSystem };
+  return { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet, realSystem, namePattern };
 }
 
-const { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet, realSystem } = parseArgs(process.argv.slice(2));
+const { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet, realSystem, namePattern } = parseArgs(process.argv.slice(2));
 
 if (dirs.length === 0) {
   console.error("run-tests.js: at least one test directory is required");
@@ -95,6 +103,7 @@ if (files.length < minFiles) {
 const nodeArgs = ["--test"];
 if (concurrency) nodeArgs.push(`--test-concurrency=${concurrency}`);
 if (timeout) nodeArgs.push(`--test-timeout=${timeout}`);
+if (namePattern) nodeArgs.push(`--test-name-pattern=${namePattern}`, "--test-force-exit");
 if (agentQuiet && process.env.APERIO_AGENT_RUN) {
   nodeArgs.push("--test-reporter=./tests/reporters/quiet.js", "--test-reporter-destination=stdout");
 }
@@ -110,6 +119,7 @@ const result = spawnSync(file, args, {
   stdio: "inherit",
   env: {
     ...process.env,
+    ...(boxed && { PATH: `${path.resolve(FAKE_PROGRAMS)}${path.delimiter}${process.env.PATH}` }),
     NODE_ENV: "test",
     APERIO_RUNTIME_ROOT: testRuntimeRoot,
     APERIO_LLAMACPP_RUNTIME_DIR: path.join(testRuntimeRoot, "var", "llamacpp"),

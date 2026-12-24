@@ -296,7 +296,8 @@ describe("modelCapabilities() resolution order", () => {
     }
   });
 
-  test("G3.7 the cache key includes the cache root — two roots answer independently", async () => {
+  test("G3.7 the cache key includes the cache root — two roots answer independently", async (t) => {
+    t.mock.method(globalThis, "fetch", async () => ({ ok: true, json: async () => [] }));
     const visionCache = fakeCache();
     const blindCache = fakeCache();
     const snap = fakeRepoDir(visionCache, "org/RootDependent-GGUF");

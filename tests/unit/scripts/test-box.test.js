@@ -1,5 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { boxedCommand, boxProfile, parseBlocked } from "../../../scripts/test-box.js";
 
 const command = { file: "/bin/node", args: ["--test", "a.test.js"], root: "/repo", tag: "box-1", tmp: "/private/tmp-x" };
@@ -23,9 +24,18 @@ describe("test box", () => {
   });
 
   test("the internet, LibreOffice, Parallels and Docker are blocked", () => {
-    const profile = boxProfile({ writable: ["/t"], tag: "box-1" });
+    const profile = boxProfile({ writable: ["/t"], tag: "box-1", fakePrograms: "/repo/tests/bin" });
     assert.match(profile, /\(deny network-outbound /);
     for (const name of ["LibreOffice.app", "Parallels Desktop.app", "soffice", "prlctl", "docker"]) assert.ok(profile.includes(name), name);
+    assert.ok(profile.indexOf('(allow process-exec (subpath "/repo/tests/bin"))') > profile.indexOf("(deny process-exec"));
+  });
+
+  test("no npm script starts the tests outside the box", () => {
+    const { scripts } = JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8"));
+    const direct = Object.entries(scripts).filter(([, script]) => /node --test/.test(script)).map(([name]) => name);
+    assert.deepEqual(direct, []);
+    const real = Object.entries(scripts).filter(([, script]) => /--real-system/.test(script)).map(([name]) => name);
+    assert.deepEqual(real, ["test:system"]);
   });
 
   test("the report counts repeats and ignores other tags", () => {

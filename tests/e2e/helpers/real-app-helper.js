@@ -13,7 +13,7 @@
 //   });
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -124,6 +124,8 @@ export function createChildStop(child, options = {}) {
 export async function startRealApp(t, options = {}) {
   const { readyTimeout = READY_TIMEOUT, env = {}, prepareRuntime } = options;
   const runtimeRoot = mkdtempSync(resolve(tmpdir(), "aperio-e2e-"));
+  mkdirSync(resolve(runtimeRoot, "var"));
+  writeFileSync(resolve(runtimeRoot, "var", "pricing-cache.json"), JSON.stringify({ fetchedAt: Date.now(), models: {} }));
   try {
     await prepareRuntime?.(runtimeRoot);
   } catch (err) {

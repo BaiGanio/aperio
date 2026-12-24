@@ -84,11 +84,11 @@ before(async () => {
 });
 
 after(async () => {
-  wsServer.wss.close();
-  server.closeAllConnections();
-  await new Promise((resolve) => server.close(resolve));
-  await idp.stop();
-  rmSync(runtimeRoot, { recursive: true, force: true });
+  wsServer?.wss.close();
+  server?.closeAllConnections();
+  await new Promise((resolve) => (server ? server.close(resolve) : resolve()));
+  await idp?.stop();
+  if (runtimeRoot) rmSync(runtimeRoot, { recursive: true, force: true });
   for (const key of KEYS) {
     if (saved[key] === undefined) delete process.env[key];
     else process.env[key] = saved[key];

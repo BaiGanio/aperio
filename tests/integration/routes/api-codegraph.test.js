@@ -18,14 +18,21 @@ const __filename = fileURLToPath(import.meta.url);
 
 // ─── Bootstrap ───────────────────────────────────────────────────────────────
 
+const savedEmbedding = process.env.EMBEDDING_PROVIDER;
+
 before(() => {
+  process.env.EMBEDDING_PROVIDER = "none";
   mock.method(logger, "error", () => {});
   mock.method(logger, "warn",  () => {});
   mock.method(logger, "info",  () => {});
   mock.method(logger, "debug", () => {});
 });
 
-after(() => mock.restoreAll());
+after(() => {
+  mock.restoreAll();
+  if (savedEmbedding === undefined) delete process.env.EMBEDDING_PROVIDER;
+  else process.env.EMBEDDING_PROVIDER = savedEmbedding;
+});
 
 // ─── Invoke helper ────────────────────────────────────────────────────────────
 

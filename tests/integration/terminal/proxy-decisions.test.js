@@ -16,7 +16,8 @@
 // decidable, and that /discuss refuses to claim a round table the server says
 // it cannot run.
 
-import { describe, test, before, after } from "node:test";
+import { describe, test, before, after, mock } from "node:test";
+import dns from "node:dns";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -151,6 +152,10 @@ before(async () => {
     write(chunk, _enc, cb) { captured.push(chunk.toString()); cb(); },
   });
 
+  mock.method(dns, "lookup", (_host, options, done) => {
+    if (options.all) done(null, [{ address: "127.0.0.1", family: 4 }]);
+    else done(null, "127.0.0.1", 4);
+  });
   proxyHandle = await runProxy(port, false, { stdin, stdout });
   await connected;
   await frame("init");
@@ -167,6 +172,7 @@ before(async () => {
 });
 
 after(() => {
+  mock.restoreAll();
   if (prevRealWrite) process.stdout.write = prevRealWrite;
   // Without this the client re-dials every 1.5s forever and the process never
   // exits — the suite ran green and then hung the first time round.

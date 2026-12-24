@@ -216,24 +216,14 @@ test("CI and backend parity", async (t) => {
   // T62: Scripts discover real-app tests
   // ════════════════════════════════════════════════════════════════════
   await t.test("T62: test:e2e:real discovers only real-app files", () => {
-    // Node's own glob support (`node --test` requires Node 22+, the repo's
-    // floor is Node 24+) is exercised directly here via fs.globSync, rather
-    // than string-matching the raw package.json text, so this proves what the
-    // scripts actually discover on disk instead of trusting a literal quote.
     const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, "package.json"), "utf8"));
-    assert.ok(pkg.scripts["test:e2e:real"], "test:e2e:real script exists in package.json");
-    assert.ok(pkg.scripts["test:e2e"], "test:e2e script exists in package.json");
-
-    const extractGlob = (script) => {
-      const match = script.match(/'([^']+\.test\.js)'/);
-      assert.ok(match, `script carries a quoted glob: ${script}`);
-      return match[1];
+    const filesOf = (name) => {
+      const folder = pkg.scripts[name]?.match(/run-tests\.js .*\b(tests\/\S+)$/)?.[1];
+      assert.ok(folder, `${name} names one test folder`);
+      return globSync(`${folder}/**/*.test.js`, { cwd: REPO_ROOT }).sort();
     };
-
-    const realGlob = extractGlob(pkg.scripts["test:e2e:real"]);
-    const allGlob = extractGlob(pkg.scripts["test:e2e"]);
-    const realMatches = globSync(realGlob, { cwd: REPO_ROOT }).sort();
-    const allMatches = globSync(allGlob, { cwd: REPO_ROOT }).sort();
+    const realMatches = filesOf("test:e2e:real");
+    const allMatches = filesOf("test:e2e");
 
     assert.ok(realMatches.length > 0, "test:e2e:real's glob matches at least one file");
     assert.ok(

@@ -1,4 +1,4 @@
-// tests/integration/memory-compaction/baseline.test.js
+// tests/system/memory-baseline.test.js
 // WS0 groups G0-3, G0-4, G0-5 (memory-compaction EPIC #286).
 //
 // Exercises scripts/memory-compact-baseline.js as a real subprocess (its own
@@ -17,7 +17,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = join(__dirname, "../../..");
+const REPO_ROOT = join(__dirname, "../..");
 const SCRIPT_PATH = join(REPO_ROOT, "scripts/memory-compact-baseline.js");
 const RUNTIME_ROOT = mkdtempSync(join(tmpdir(), "aperio-baseline-runtime-"));
 const LEDGER_DIR = join(RUNTIME_ROOT, "var/memory-compaction");
@@ -131,10 +131,10 @@ describe("memory-compact-baseline script (G0-4)", () => {
 
     process.env.SQLITE_PATH = ":memory:";
     process.env.DB_BACKEND = "sqlite";
-    const { getStore } = await import("../../../db/index.js");
-    const { generateEmbedding } = await import("../../../lib/helpers/embeddings.js");
-    const { estimateTokens } = await import("../../../lib/memory/tokenCount.js");
-    const { formatRecallPayload, avg, median, isHit, clearSeedData } = await import("../../../lib/memory/compactionBaseline.js");
+    const { getStore } = await import("../../db/index.js");
+    const { generateEmbedding } = await import("../../lib/helpers/embeddings.js");
+    const { estimateTokens } = await import("../../lib/memory/tokenCount.js");
+    const { formatRecallPayload, avg, median, isHit, clearSeedData } = await import("../../lib/memory/compactionBaseline.js");
 
     const store = await getStore();
     await clearSeedData(store);

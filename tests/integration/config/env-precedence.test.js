@@ -54,7 +54,7 @@ before(async () => {
 
 after(async () => {
   mock.restoreAll();
-  await new Promise((resolve) => server.close(resolve));
+  await new Promise((resolve) => (server ? server.close(resolve) : resolve()));
   rmSync(dir, { recursive: true, force: true });
   process.env = saved;
 });

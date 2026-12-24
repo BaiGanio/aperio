@@ -57,7 +57,7 @@ function countByArea(areas, opts) {
 function repository() {
   const branch = git(["rev-parse", "--abbrev-ref", "HEAD"]);
   const commit = git(["rev-parse", "HEAD"]);
-  const dirty_paths = execFileSync("git", ["status", "--porcelain"], { cwd: ROOT, encoding: "utf8" })
+  const dirty_paths = execFileSync("git", ["--no-optional-locks", "status", "--porcelain"], { cwd: ROOT, encoding: "utf8" })
     .split("\n")
     .filter(Boolean);
   return { branch, commit, dirty: dirty_paths.length > 0, dirty_paths };

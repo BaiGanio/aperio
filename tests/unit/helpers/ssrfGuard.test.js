@@ -3,7 +3,9 @@
 
 import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import dnsPromises from "node:dns/promises";
 import http from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import { assertPublicUrl, isBlockedAddress, makePinnedLookup } from "../../../lib/helpers/ssrfGuard.js";
 
 afterEach(() => {
@@ -43,8 +45,13 @@ describe("assertPublicUrl", () => {
   test("allows a public IP literal", async () =>
     await assert.doesNotReject(() => assertPublicUrl("http://8.8.8.8/")));
 
-  test("allows an unresolvable host (fetch fails naturally)", async () =>
-    await assert.doesNotReject(() => assertPublicUrl("http://nonexistent.invalid/")));
+  test("allows an unresolvable host (fetch fails naturally)", async (t) => {
+    const lookup = t.mock.method(dnsPromises, "lookup", async () => { throw Object.assign(new Error("ENOTFOUND"), { code: "ENOTFOUND" }); });
+    syncBuiltinESMExports();
+    t.after(() => { lookup.mock.restore(); syncBuiltinESMExports(); });
+    await assert.doesNotReject(() => assertPublicUrl("http://nonexistent.invalid/"));
+    assert.equal(lookup.mock.callCount(), 1);
+  });
 
   test("APERIO_ALLOW_INTERNAL_FETCH=1 disables the guard", async () => {
     process.env.APERIO_ALLOW_INTERNAL_FETCH = "1";

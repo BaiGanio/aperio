@@ -7,9 +7,11 @@ const SANDBOX_EXEC = "/usr/bin/sandbox-exec";
 const BLOCKED_APPS = ["/Applications/Parallels Desktop.app", "/Applications/LibreOffice.app"];
 const BLOCKED_PROGRAMS = ["soffice", "prlctl", "docker", "llama-server", "security", "osascript", "open"];
 
+export const FAKE_PROGRAMS = path.join("tests", "bin");
+
 const subpaths = (dirs) => dirs.map((dir) => `(subpath ${JSON.stringify(dir)})`).join(" ");
 
-export function boxProfile({ writable, tag }) {
+export function boxProfile({ writable, tag, fakePrograms }) {
   const report = `(with message ${JSON.stringify(tag)})`;
   return [
     "(version 1)",
@@ -19,6 +21,7 @@ export function boxProfile({ writable, tag }) {
     `(deny network-outbound ${report})`,
     `(allow network-outbound (remote ip "localhost:*") ${subpaths(writable)})`,
     `(deny process-exec ${subpaths(BLOCKED_APPS)} (regex #"/(${BLOCKED_PROGRAMS.join("|")})$") ${report})`,
+    `(allow process-exec ${subpaths([fakePrograms])})`,
     '(allow process-exec (literal "/bin/ps") (with no-sandbox))',
   ].join("\n");
 }
@@ -26,7 +29,7 @@ export function boxProfile({ writable, tag }) {
 export function boxedCommand({ file, args, root, tag, platform = process.platform, tmp = realpathSync(os.tmpdir()) }) {
   if (platform !== "darwin") return { file, args };
   const writable = [tmp, "/private/tmp", path.join(root, "coverage"), path.join(root, "tests", "results")];
-  return { file: SANDBOX_EXEC, args: ["-p", boxProfile({ writable, tag }), file, ...args] };
+  return { file: SANDBOX_EXEC, args: ["-p", boxProfile({ writable, tag, fakePrograms: path.join(root, FAKE_PROGRAMS) }), file, ...args] };
 }
 
 const parseLine = (line) => {

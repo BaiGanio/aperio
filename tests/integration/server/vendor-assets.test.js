@@ -44,7 +44,7 @@ before(async () => {
 });
 
 after(async () => {
-  await new Promise((done) => server.close(done));
+  await new Promise((done) => (server ? server.close(done) : done()));
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -112,5 +112,5 @@ test("Codecov refreshes complete coverage and test dashboards", async () => {
   assert.equal(pkg.scripts["test:unit:dashboard"], "npm run test:unit:ci:dashboard");
   assert.equal(pkg.scripts["test:e2e:dashboard"], "npm run test:e2e:ci:dashboard");
   assert.equal(pkg.scripts["test:browser:dashboard"], "npm run test:browser:ci:dashboard");
-  assert.match(pkg.scripts["test:e2e:real"], /--test-concurrency=2/);
+  assert.match(pkg.scripts["test:e2e:real"], /--concurrency=2/);
 });

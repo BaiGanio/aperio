@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -34,10 +35,12 @@ test("Windows lite launchers match start:lite's seven environment variables", ()
   }
 });
 
-test("Windows lite launchers parse as PowerShell", { skip: spawnSync("pwsh", ["-NoProfile", "-Command", "$PSVersionTable.PSVersion.ToString()"], { encoding: "utf8" }).error ? "pwsh unavailable; defer to Windows CI" : false }, () => {
+const pwsh = (command) => spawnSync("pwsh", ["-NoProfile", "-Command", command], { encoding: "utf8", env: { ...process.env, XDG_CACHE_HOME: tmpdir() } });
+
+test("Windows lite launchers parse as PowerShell", { skip: pwsh("$PSVersionTable.PSVersion.ToString()").error ? "pwsh unavailable; defer to Windows CI" : false }, () => {
   for (const file of launchers) {
     const command = `$errors = $null; [System.Management.Automation.Language.Parser]::ParseFile('${file}', [ref]$null, [ref]$errors) > $null; if ($errors.Count) { $errors | Out-String; exit 1 }`;
-    const result = spawnSync("pwsh", ["-NoProfile", "-Command", command], { encoding: "utf8" });
+    const result = pwsh(command);
     assert.equal(result.status, 0, result.stdout || result.stderr);
   }
 });

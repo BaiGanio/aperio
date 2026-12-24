@@ -5,9 +5,9 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONFIG } from "../../../lib/config.js";
+import { CONFIG } from "../../lib/config.js";
 
-const FIXTURES = fileURLToPath(new URL("../../fixtures/remember-dup/", import.meta.url));
+const FIXTURES = fileURLToPath(new URL("../fixtures/remember-dup/", import.meta.url));
 const { cases } = JSON.parse(await readFile(join(FIXTURES, "remember-dup.json"), "utf8"));
 const { memories } = JSON.parse(await readFile(join(FIXTURES, "memories.json"), "utf8"));
 const BAR = Number(CONFIG.find((e) => e.key === "APERIO_REMEMBER_DUP_SCORE").default);
@@ -37,9 +37,9 @@ describe("remember duplicate bar, real embedder, v1 text shape (title. content)"
     process.env.SQLITE_PATH = ":memory:";
     process.env.EMBEDDING_DIMS = "1024";
     process.env.EMBEDDING_PROVIDER = "transformers";
-    ({ generateEmbedding } = await import("../../../lib/helpers/embeddings.js"));
-    ({ rememberHandler } = await import("../../../lib/handlers/memory/memoryHandlers.js"));
-    const { SqliteStore } = await import("../../../db/sqlite.js");
+    ({ generateEmbedding } = await import("../../lib/helpers/embeddings.js"));
+    ({ rememberHandler } = await import("../../lib/handlers/memory/memoryHandlers.js"));
+    const { SqliteStore } = await import("../../db/sqlite.js");
     store = await SqliteStore.init();
     for (const m of memories.filter((row) => row.seed !== false)) {
       await store.insert({ type: m.type, title: m.title, content: m.content }, await generateEmbedding(`${m.title}. ${m.content}`));

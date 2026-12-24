@@ -29,7 +29,7 @@ before(async () => {
   });
 });
 after(async () => {
-  await idp.stop();
+  await idp?.stop();
   for (const key of KEYS) {
     if (saved[key] === undefined) delete process.env[key];
     else process.env[key] = saved[key];

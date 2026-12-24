@@ -72,7 +72,7 @@ export function hashFile(relPath) {
 
 function revisionInfo(files) {
   const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
-  const dirtyPaths = execFileSync("git", ["status", "--porcelain"], { cwd: ROOT, encoding: "utf8" })
+  const dirtyPaths = execFileSync("git", ["--no-optional-locks", "status", "--porcelain"], { cwd: ROOT, encoding: "utf8" })
     .split("\n")
     .filter(Boolean)
     .map((line) => line.slice(3));

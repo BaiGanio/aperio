@@ -6,11 +6,17 @@
  */
 
 import assert from "assert";
-import { describe, test, beforeEach, afterEach, after } from "node:test";
+import { mkdtempSync, rmdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, test, beforeEach, afterEach, after, mock } from "node:test";
 import { setupSecureTestEnvironment } from "../../helpers/sandbox.js";
 
 const cleanupSandbox = setupSecureTestEnvironment();
-after(cleanupSandbox);
+after(() => {
+  cleanupSandbox();
+  mock.restoreAll();
+});
 
 // Import all exported functions from chat.js
 import {
@@ -879,21 +885,20 @@ describe("printStatus", () => {
 
 // ─── printSessions Tests ──────────────────────────────────────────────────
 describe("printSessions", () => {
-  test("prints sessions or no-sessions message", () => {
+  test("says so when there are no sessions", () => {
     const chunks = [];
     const orig = process.stdout.write;
+    const root = mkdtempSync(join(tmpdir(), "aperio-print-sessions-"));
     process.stdout.write = (chunk) => { chunks.push(String(chunk)); return true; };
     try {
-      printSessions();
+      printSessions(root);
     } finally {
       process.stdout.write = orig;
+      rmdirSync(join(root, "var", "sessions"));
+      rmdirSync(join(root, "var"));
+      rmdirSync(root);
     }
-    const output = chunks.join("");
-    // Should either say no sessions found or list sessions
-    assert.ok(
-      output.includes("no sessions found") || output.includes("Recent sessions") || output.includes("resume"),
-      `expected sessions output, got: ${output.slice(0, 100)}`
-    );
+    assert.match(chunks.join(""), /no sessions found/);
   });
 });
 

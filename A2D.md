@@ -51,8 +51,8 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Tests
 
-- 2026-12-24 Fix the tests behind the list that `npm test` prints at the end ("The test box blocked …"): Docker, `openrouter.ai`, `git status` lock, `:memory:.ses` in the repo, model cache — against the Mocking Policy (`scripts/test-box.js`)
-- 2026-12-24 `test:e2e`, `test:e2e:real`, `test:skills`, `test:store`, `test:memory` and other scripts that call `node --test` directly run outside the test box (`package.json`)
+- 2026-12-24 Every web client that connects runs `docker info` (up to 2 s, blocks the server), and the page shows "postgres" when Docker runs, also with SQLite. Use the open store instead (`lib/emitters/handlers/wsHandler.js:45`, `lib/terminal.js:44`)
+- 2026-12-24 Some tests read `~/.cache/huggingface`. The test box blocks writes, not reads (`scripts/test-box.js`)
 - 2026-12-24 Delete `vms/mac/`, `vms/win/` and their tests if Parallels stays unused — the developer said so (`tests/integration/vms/`)
 
 ## Audit tooling
