@@ -47,3 +47,7 @@ jobs:
 
       - name: Run the continuous-audit gates
         run: npm run test:audit
+
+      - name: Run the document-grading tests
+        if: ${{ !cancelled() }}
+        run: npm run test:docint

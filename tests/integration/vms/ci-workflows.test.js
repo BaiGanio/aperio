@@ -22,6 +22,23 @@ test("audit gates run on every push and pull request to master, with no path fil
   assert.match(workflow, /run: npm run test:audit/);
 });
 
+test("every test folder of npm test also runs on each push to master", async () => {
+  const { scripts } = JSON.parse(await readFile(resolve(ROOT, "package.json"), "utf8"));
+  const roots = (command) => command.match(/(?:tests|audit)\/[\w-]+(?=\s|$)/g) ?? [];
+  const expand = (command) => [
+    ...roots(command),
+    ...[...command.matchAll(/npm run ([\w:-]+)/g)].flatMap(([, name]) => expand(scripts[name] ?? "")),
+  ];
+  const workflows = await Promise.all(["ci.codecov.yml", "ci.audit.yml"].map(async (name) => {
+    const workflow = await readFile(resolve(ROOT, ".github/workflows", name), "utf8");
+    assert.match(workflow, /^  push:\n    branches: \[ ?"?master"? ?\]/m, name);
+    return [...workflow.matchAll(/^\s+run: (.+)$/gm)].flatMap(([, command]) => expand(command));
+  }));
+  const onPush = new Set(workflows.flat());
+  assert.ok(roots(scripts.test).length >= 6);
+  assert.deepEqual(roots(scripts.test).filter((root) => !onPush.has(root)), []);
+});
+
 test("install matrix exercises local installer, update path, uninstall, and smoke", async () => {
   const workflow = await readFile(resolve(ROOT, ".github/workflows/ci.install-matrix.yml"), "utf8");
   assert.match(workflow, /pull_request:/);

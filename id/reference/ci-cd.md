@@ -34,6 +34,7 @@ GitHub Actions workflows in `.github/workflows/`:
   it by hand with `npm run test:audit` or `gh workflow run ci.audit.yml`. Pure,
   no model, no network, a few seconds. Kept out of `test:ci` so the audit gates
   stay out of the product coverage figure and the unit/integration dashboards.
+  A second step runs `npm run test:docint`, also when the audit gates fail.
 - `ci.install-matrix.yml` — the release-facing install flows end to end: the
   one-liner installer on `ubuntu-latest` and `macos-latest`, the packaged
   Windows zip launcher flow, and opt-in extended ARM verification. The full

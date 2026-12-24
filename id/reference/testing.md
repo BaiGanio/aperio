@@ -207,6 +207,9 @@ under `tests/unit/`, `tests/integration/`, and `tests/e2e/`.
   exactly the changes they exist to catch. Kept out of `test:ci` so the audit
   gates stay out of the product coverage figure and the unit/integration
   dashboards
+- The same workflow also runs `npm run test:docint` (`tests/docint/`, the
+  grader for document answers): pure, no model, under a second. It is on no
+  dashboard for the same reason: it checks our tools, not the product
 - The remaining unbuilt gates from the program's own test plan are tracked in
   `id/reference/tech-debt.md`
 
