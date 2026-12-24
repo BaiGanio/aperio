@@ -9,6 +9,20 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.81.0] — 2026-12-24
+
+### Added
+- show help, events and approvals in all 26 languages
+- keep a restarted Aperio in the same terminal
+- separate "Model thinks" from "Show thinking"
+- keep file card buttons inside and stay quiet about workflows that do not fit
+- save workflows and show when one is followed (#707)
+- follow saved workflows from their steps, without a written plan
+- show the open database and stop asking Docker on each connect
+
+---
+
 ### Added
 - web UI: save the steps of a finished task as a workflow, and see the steps fill in when Aperio follows one again (#707)
 - web UI: a "thinking" button with two switches. "Model thinks" turns thinking off for llama.cpp models, for all chats and without a restart. "Show thinking" only shows or hides the text. For a model or provider that Aperio cannot switch, the panel says why
