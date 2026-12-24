@@ -170,16 +170,6 @@ describe("venvPython()", () => {
   });
 
   test("returns venv python path when it exists", () => {
-    // Set the venv python path to exist. The path depends on the platform.
-    // We need to figure out what path the module expects based on IS_WIN.
-    // For non-Win: VENV_DIR/bin/python3
-    // For Win: VENV_DIR/Scripts/python.exe
-    // Since we mock os.platform, we can control IS_WIN, but IS_WIN is computed
-    // at module import time. On the current platform, it's already set.
-    // We test with the current platform's venv path.
-    const expected = require("path").join(cap.VENV_DIR, process.platform === "win32" ? "Scripts\\python.exe" : "bin", process.platform === "win32" ? "" : "", "python3").replace(/\/\//g, "/").replace(/\/bin\/python3$/, "/bin/python3");
-    // Simpler approach: just set the path that venvPython checks
-    // On non-Windows: join(VENV_DIR, "bin", "python3")
     const venvPythonPath = require("path").join(cap.VENV_DIR, "bin", "python3");
     setExists(venvPythonPath);
 

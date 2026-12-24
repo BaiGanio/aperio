@@ -1597,7 +1597,7 @@ describe("T8.2 — security disclosure gate", () => {
     for (const [name, publicSummary] of Object.entries(leaks)) {
       const result = exportOf(securityFinding({ publicSummary }));
       assert.strictEqual(result.allowed, false, `${name} must block`);
-      assert.match(result.blockedReasons.join("\n"), new RegExp(name.replace(/[/]/g, "\\/")));
+      assert.match(result.blockedReasons.join("\n"), new RegExp(RegExp.escape(name)));
     }
     assert.strictEqual(SECRET_PATTERNS.length, Object.keys(leaks).length,
       "every declared secret pattern needs a negative test");

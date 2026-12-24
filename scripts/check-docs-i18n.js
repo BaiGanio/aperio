@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { decodeEntities } from "../lib/docgraph/extract-html.js";
 import { htmlTags } from "./html-tags.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -31,14 +32,7 @@ for (const file of localeFiles) {
 }
 
 function decodeText(value) {
-  return value
-    .replace(/<[^>]*>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .trim();
+  return decodeEntities(value.replace(/<[^>]*>/g, "")).trim();
 }
 
 function innerHtmlAt(openStart, openEnd) {

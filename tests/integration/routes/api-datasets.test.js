@@ -53,6 +53,16 @@ describe("dataset run routes", () => {
     assert.match(body.error, /dataset and split/);
   });
 
+  test("a run id cannot leave the artifact folder", async () => {
+    await writeArtifact("secret", { id: "secret", results: [] });
+    const router = Router();
+    mountDatasetRoutes(router, { artifactRoot: join(root, "runs") });
+    for (const suffix of ["", "/results"]) {
+      const { status } = await invoke(router, "GET", `/datasets/runs/..%2Fsecret${suffix}`);
+      assert.equal(status, 404);
+    }
+  });
+
   test("an in-flight run is queryable and cancellable", async () => {
     const router = Router();
     const runs = createDatasetRunRegistry();

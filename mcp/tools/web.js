@@ -4,6 +4,7 @@
 import { z } from "zod";
 import sanitizeHtml from "sanitize-html";
 import { safeFetch }     from "../../lib/helpers/ssrfGuard.js";
+import { decodeEntities } from "../../lib/docgraph/extract-html.js";
 import { logEgress }       from "../../lib/helpers/egressLog.js";
 import { execFile }        from "node:child_process";
 import { promisify }       from "node:util";
@@ -59,13 +60,6 @@ function unwrapDdgHref(href) {
   let url = m ? decodeURIComponent(m[1]) : href;
   if (url.startsWith("//")) url = "https:" + url;
   return url;
-}
-
-function decodeEntities(s) {
-  return s
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ");
 }
 
 function cleanFragment(html) {

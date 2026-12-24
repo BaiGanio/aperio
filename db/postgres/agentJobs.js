@@ -5,6 +5,7 @@
 // moved verbatim. The SQLite twin is db/sqlite/agentJobs.js; the shared
 // contract is tests/integration/db/contract/agent-jobs.test.js.
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
+import { agentRunValues } from '../storeShared.js';
 import { toIso } from './mappers.js';
 
 export const withAgentJobs = (Base) => class extends Base {
@@ -58,12 +59,7 @@ export const withAgentJobs = (Base) => class extends Base {
           error, tools, answer, artifact_count, artifact_bytes)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13)
          RETURNING id`,
-      [
-        run.jobId, run.startedAt, run.finishedAt ?? null, run.durationMs ?? null,
-        run.verdict, run.mode ?? null, run.trigger ?? null, run.model ?? null, run.error ?? null,
-        run.tools != null ? JSON.stringify(run.tools) : null, run.answer ?? null,
-        run.artifactCount ?? 0, run.artifactBytes ?? 0,
-      ]
+      agentRunValues(run)
     );
     return rows[0].id;
   }

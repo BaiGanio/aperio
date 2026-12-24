@@ -38,7 +38,7 @@ for (const [period, data] of Object.entries(periods)) {
   reconciliation.monthly_total = equation(
     Object.values(data.categoryTotals).map(total => total),
     data.monthlyTotal,
-  ).replace(/ = /, " = ");
+  );
 
   const otherCurrency = {};
   for (const [currency, total] of Object.entries(data.otherCurrency)) {

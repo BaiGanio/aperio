@@ -8,7 +8,7 @@ const viewerPath = resolve("docs/benchmarks/pilot/qualification.html");
 
 function viewerRuntime() {
   const html = readFileSync(viewerPath, "utf8");
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
   assert.equal(scripts.length, 1, "viewer should have one inline application script");
 
   const nodes = new Map();

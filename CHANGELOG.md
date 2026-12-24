@@ -15,6 +15,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 - when the llama.cpp thinking limit (`LLAMACPP_THINKING_TIMEOUT_MS`) stops a model, the thinking count is shown again and the thinking box says when it was stopped, instead of showing no count and "done"
 
+### Security
+- a dataset run id can no longer point outside the dataset results folder and read another `.json` file
+- the AI output cleaner now also removes a `<script>` tag that was split into pieces
+- the pptx unpack script refuses a file with a path outside the output folder
+- text such as `&amp;lt;` in web results and emails is decoded one time only
+- update `fast-uri`, `uuid` (in exceljs), `glob` and `minimatch` (in c8) to versions without known advisories
+
 ## [0.79.3] — 2026-12-20
 
 ### Fixed

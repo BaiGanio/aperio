@@ -106,3 +106,10 @@ export function rowToAgentInterrupt(row, { json, time }) {
     expires_at: time(row.expires_at) ?? null,
   };
 }
+
+export const agentRunValues = (run) => [
+  run.jobId, run.startedAt, run.finishedAt ?? null, run.durationMs ?? null,
+  run.verdict, run.mode ?? null, run.trigger ?? null, run.model ?? null, run.error ?? null,
+  run.tools != null ? JSON.stringify(run.tools) : null, run.answer ?? null,
+  run.artifactCount ?? 0, run.artifactBytes ?? 0,
+];

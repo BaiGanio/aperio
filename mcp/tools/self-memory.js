@@ -11,7 +11,7 @@ import {
   selfUpdateHandler,
   selfForgetHandler,
 } from "../../lib/handlers/memory/selfMemoryHandlers.js";
-import { registerTools, noteEditFields } from "./shared/register.js";
+import { registerTools, noteEditFields, noteFilterFields } from "./shared/register.js";
 
 const createBoundHandlers = (ctx) => ({
   self_remember: (args) => selfRememberHandler(ctx, args),
@@ -39,9 +39,7 @@ const TOOLS = [
     description: "Search YOUR OWN notes, not the user's. Semantic with a query, full-text otherwise; no query lists your most important notes, which are already preloaded.",
     schema: {
       query: z.string().optional(),
-      tags: z.array(z.string()).optional(),
-      limit: z.number().min(1).max(50).optional(),
-      search_mode: z.enum(["semantic", "fulltext", "auto"]).optional(),
+      ...noteFilterFields(),
       lang: z.string().optional().describe("BCP-47 locale for full-text search. Default 'en'."),
     },
     getHandler: (h) => h.self_recall,

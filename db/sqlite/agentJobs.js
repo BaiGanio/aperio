@@ -5,6 +5,7 @@
 // moved verbatim. The Postgres twin is db/postgres/agentJobs.js; the shared
 // contract is tests/integration/db/contract/agent-jobs.test.js.
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
+import { agentRunValues } from '../storeShared.js';
 import { nowIso } from './mappers.js';
 
 export const withAgentJobs = (Base) => class extends Base {
@@ -57,12 +58,7 @@ export const withAgentJobs = (Base) => class extends Base {
         (job_id, started_at, finished_at, duration_ms, verdict, mode, trigger, model,
          error, tools, answer, artifact_count, artifact_bytes)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      run.jobId, run.startedAt, run.finishedAt ?? null, run.durationMs ?? null,
-      run.verdict, run.mode ?? null, run.trigger ?? null, run.model ?? null, run.error ?? null,
-      run.tools != null ? JSON.stringify(run.tools) : null, run.answer ?? null,
-      run.artifactCount ?? 0, run.artifactBytes ?? 0,
-    );
+    `).run(...agentRunValues(run));
     return info.lastInsertRowid;
   }
 

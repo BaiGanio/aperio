@@ -10,7 +10,7 @@ import {
   proposeMemoryHandler,
 } from "../../lib/handlers/memory/memoryHandlers.js";
 import { MEMORY_TYPES } from "../../db/importRules.js";
-import { registerTools, noteEditFields } from "./shared/register.js";
+import { registerTools, noteEditFields, noteFilterFields } from "./shared/register.js";
 
 const memoryType = () => z.enum([...MEMORY_TYPES]);
 const memoryId = () => z.string().describe("The memory id (a UUID) from recall.");
@@ -66,9 +66,7 @@ const TOOLS = [
     schema: {
       query: z.string().optional(),
       type: memoryType().optional(),
-      tags: z.array(z.string()).optional(),
-      limit: z.number().min(1).max(50).optional(),
-      search_mode: z.enum(["semantic", "fulltext", "auto"]).optional(),
+      ...noteFilterFields(),
       min_score: z.number().min(0).max(1).optional().describe("Semantic mode: drop results below this similarity."),
       lang: z.string().optional().describe("BCP-47 locale for full-text search. Default 'en'."),
       maxTier: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional().describe("Highest sensitivity tier to return. Default 3 (all)."),

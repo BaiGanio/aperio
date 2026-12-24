@@ -97,9 +97,9 @@
     "vmtest:windows": "bash vms/win/run.sh"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "^0.3.352",
+    "@anthropic-ai/claude-agent-sdk": "^0.3.353",
     "@anthropic-ai/sandbox-runtime": "0.0.84",
-    "@anthropic-ai/sdk": "^1.22.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "@google/generative-ai": "^0.24.1",
     "@huggingface/transformers": "^4.3.2",
     "@modelcontextprotocol/sdk": "^1.32.3",
@@ -108,7 +108,7 @@
     "bootstrap-icons": "1.13.2",
     "chokidar": "^6.0.1",
     "d3": "7.9.2",
-    "docx": "^9.17.0",
+    "docx": "^9.18.0",
     "dotenv": "^18.0.10",
     "emphasize": "^7.0.0",
     "exceljs": "^4.4.0",
@@ -138,13 +138,13 @@
     "web-tree-sitter": "^0.24.7",
     "winston": "^3.19.0",
     "winston-daily-rotate-file": "^5.0.0",
-    "ws": "^8.23.3",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "c8": "^12.0.0",
-    "jscpd": "^5.4.3"
+    "jscpd": "^5.4.4"
   },
   "overrides": {
     "@huggingface/transformers": {
@@ -157,7 +157,12 @@
       "image-size": "^2.0.3"
     },
     "exceljs": {
-      "unzipper": "^0.12.5"
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    },
+    "test-exclude": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.8"
     },
     "@anthropic-ai/sandbox-runtime": {
       "zod": "$zod"

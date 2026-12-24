@@ -6,7 +6,7 @@
 
 import AdmZip from 'adm-zip';
 import { readFileSync, writeFileSync, existsSync, statSync } from 'fs';
-import { resolve, join } from 'path';
+import { resolve, sep } from 'path';
 import { runScript, requireArg, assertExists } from './_lib.js';
 
 const SMART_QUOTES = {
@@ -41,6 +41,13 @@ function escapeSmartQuotes(content) {
   return out;
 }
 
+function assertInside(outPath, entryName) {
+  if (resolve(outPath, entryName).startsWith(outPath + sep)) return;
+  const err = new Error(`Unsafe path in pptx: ${entryName}`);
+  err.code = 'UNSAFE_ENTRY';
+  throw err;
+}
+
 runScript('unpack', () => {
   const inputFile = requireArg(process.argv[2], 'Usage: node scripts/unpack.js <input.pptx> <output_dir>');
   const outputDir = requireArg(process.argv[3], 'Usage: node scripts/unpack.js <input.pptx> <output_dir>');
@@ -56,6 +63,7 @@ runScript('unpack', () => {
   }
 
   const outPath = resolve(outputDir);
+  for (const entry of zip.getEntries()) assertInside(outPath, entry.entryName);
   zip.extractAllTo(outPath, true);
 
   if (!existsSync(outPath) || !statSync(outPath).isDirectory()) {
@@ -70,7 +78,7 @@ runScript('unpack', () => {
     if (entry.isDirectory) continue;
     const name = entry.entryName;
     if (!name.endsWith('.xml') && !name.endsWith('.rels')) continue;
-    const filePath = join(outPath, name);
+    const filePath = resolve(outPath, name);
     try {
       let content = readFileSync(filePath, 'utf8');
       try { content = prettyPrintXml(content); } catch (prettyErr) {

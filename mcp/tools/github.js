@@ -260,7 +260,14 @@ async function resolveTriageTargets({ project, repo }, ctx) {
   return { targets, problems };
 }
 
-// ─── Handler: list_github_issues (read; upserts the triage ledger) ──────────
+async function fetchPage(url, headers, { tool, target }) {
+  logEgress({ tool, host: "api.github.com", target });
+  const resp = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
+  if (resp.ok) return { batch: await resp.json() };
+  const body = await resp.text().catch(() => "");
+  return { error: `GitHub API error ${resp.status}: ${body.slice(0, 200)}` };
+}
+
 export async function listGithubIssuesHandler(args, ctx) {
   const { project, repo, state = "open", since, labels, only_untriaged = false } = args;
 
@@ -275,7 +282,6 @@ export async function listGithubIssuesHandler(args, ctx) {
     const repoStr = `${target.owner}/${target.repo}`;
     let fetched = [];
     try {
-      // Paginate (sort=updated desc); cap at 10 pages so a huge backlog can't run away.
       for (let page = 1; page <= 10; page++) {
         const url = new URL(`${API_BASE}/repos/${target.owner}/${target.repo}/issues`);
         url.searchParams.set("state", state);
@@ -285,16 +291,12 @@ export async function listGithubIssuesHandler(args, ctx) {
         if (since)  url.searchParams.set("since", since);
         if (labels) url.searchParams.set("labels", Array.isArray(labels) ? labels.join(",") : labels);
 
-        logEgress({ tool: "list_github_issues", host: "api.github.com", target: repoStr });
-        const resp = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
-        if (!resp.ok) {
-          const body = await resp.text().catch(() => "");
-          sections.push(`❌ ${repoStr}: GitHub API error ${resp.status}: ${body.slice(0, 200)}`);
+        const { batch, error } = await fetchPage(url, headers, { tool: "list_github_issues", target: repoStr });
+        if (error) {
+          sections.push(`❌ ${repoStr}: ${error}`);
           fetched = null;
           break;
         }
-        const batch = await resp.json();
-        // The issues endpoint also returns PRs — drop anything with pull_request.
         fetched.push(...batch.filter(i => !i.pull_request));
         if (batch.length < 100) break;
       }
@@ -304,7 +306,6 @@ export async function listGithubIssuesHandler(args, ctx) {
     }
     if (fetched === null) continue;
 
-    // Upsert every issue into the ledger (server-side dedup lives here).
     for (const i of fetched)
       await ctx.store.upsertIssue({ repo: repoStr, number: i.number, title: i.title, state: i.state, updatedAt: i.updated_at });
 
@@ -324,10 +325,6 @@ export async function listGithubIssuesHandler(args, ctx) {
   return textOut(sections.join("\n\n"));
 }
 
-// ─── Handler: list_github_repos (read-only) ──────────────────────────────────
-// GitHub has no "list all repos" git subcommand — that's an API-only concept —
-// and run_shell does not allowlist the `gh` CLI, so without this tool an agent
-// with a configured token had no way to enumerate repos at all.
 export async function listGithubReposHandler(args, ctx) {
   const { owner } = args;
   const token = await resolveToken(ctx);
@@ -339,7 +336,6 @@ export async function listGithubReposHandler(args, ctx) {
 
   const repos = [];
   try {
-    // Paginate (sort=updated desc); cap at 10 pages so a huge account can't run away.
     for (let page = 1; page <= 10; page++) {
       const url = new URL(baseUrl);
       url.searchParams.set("sort", "updated");
@@ -347,13 +343,8 @@ export async function listGithubReposHandler(args, ctx) {
       url.searchParams.set("page", String(page));
       if (!owner) url.searchParams.set("affiliation", "owner,collaborator,organization_member");
 
-      logEgress({ tool: "list_github_repos", host: "api.github.com", target: owner ?? "(authenticated user)" });
-      const resp = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
-      if (!resp.ok) {
-        const body = await resp.text().catch(() => "");
-        return textOut(`❌ GitHub API error ${resp.status}: ${body.slice(0, 200)}`);
-      }
-      const batch = await resp.json();
+      const { batch, error } = await fetchPage(url, headers, { tool: "list_github_repos", target: owner ?? "(authenticated user)" });
+      if (error) return textOut(`❌ ${error}`);
       repos.push(...batch);
       if (batch.length < 100) break;
     }

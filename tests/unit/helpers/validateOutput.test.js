@@ -76,6 +76,14 @@ describe("validateOutput", () => {
     assert.ok(result.includes("<script>"));
   });
 
+  test("removes a tag that only appears after another tag is removed", () => {
+    assert.ok(!/<script/i.test(validateOutput("<scr<script>ipt>alert(1)")));
+  });
+
+  test("removes a tag that is split by a control character", () => {
+    assert.ok(!/<script/i.test(validateOutput("<scr\x01ipt>alert(1)")));
+  });
+
   test("fixes unclosed fence in output", () => {
     const text = "Here is code:\n```js\nconst x = 1;";
     const result = validateOutput(text);

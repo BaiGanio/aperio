@@ -9,7 +9,7 @@ test("lite smoke covers five supported hosted OS/architecture runners", async ()
   const workflow = await readFile(resolve(ROOT, ".github/workflows/dropped/ci.lite-smoke.yml"), "utf8");
   assert.match(workflow, /fail-fast:\s*false/);
   for (const runner of ["ubuntu-latest", "ubuntu-24.04-arm", "macos-latest", "windows-latest", "windows-11-arm"]) {
-    assert.match(workflow, new RegExp(`os: ${runner.replace(/[.-]/g, "\\$&")}`));
+    assert.match(workflow, new RegExp(`os: ${RegExp.escape(runner)}`));
   }
   assert.match(workflow, /timeout-minutes:\s*15/);
   assert.match(workflow, /RUNNER_ARCH/);

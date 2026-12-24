@@ -6,7 +6,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { extract as extractHtml } from "../../../lib/docgraph/extract-html.js";
+import { decodeEntities, extract as extractHtml } from "../../../lib/docgraph/extract-html.js";
 import { extract as extractDocx } from "../../../lib/docgraph/extract-docx.js";
 import { extract as extractPdf } from "../../../lib/docgraph/extract-pdf.js";
 import { extract as extractXlsx } from "../../../lib/docgraph/extract-xlsx.js";
@@ -33,6 +33,16 @@ describe("extract-html", () => {
 
     const preamble = sections.find(s => s.level === 0);
     assert.match(preamble.text, /Intro & preamble/);
+  });
+});
+
+describe("decodeEntities", () => {
+  test("decodes each entity one time only", () => {
+    assert.equal(decodeEntities("&amp;lt;b&amp;gt; &#38;quot;"), "&lt;b&gt; &quot;");
+  });
+
+  test("keeps a number that is not a character", () => {
+    assert.equal(decodeEntities("&#9999999999; &#x110000;"), "&#9999999999; &#x110000;");
   });
 });
 
