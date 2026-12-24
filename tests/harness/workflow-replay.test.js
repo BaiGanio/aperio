@@ -79,6 +79,7 @@ describe("Workflow replay — saved steps are followed without a written plan", 
     assert.deepEqual(ofType(events, "plan_step").map(e => e.index), [0, 1, 2]);
     assert.equal(ofType(events, "plan_drift").length, 0);
     assert.doesNotMatch(userTextOf(scenario.providerScript.prepared[0]), /APERIO_PLAN/);
+    assert.match(userTextOf(scenario.providerScript.prepared[0]), /do not mention it to the user/);
   });
 
   test("a turn that goes another way is not called a replay", async (t) => {

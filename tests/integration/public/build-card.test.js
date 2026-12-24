@@ -235,7 +235,7 @@ test("several generated files share one rack and lay out in rows", () => {
   assert.match(knowledgeSource, /_appendGeneratedFileCard\(/);
   // Rows are the CSS half of the same contract.
   assert.match(attachmentCss, /\.gfc-rack\[data-cards="2"\][^}]*repeat\(2, minmax\(0, 1fr\)\)/s);
-  assert.match(attachmentCss, /\.gfc-rack\[data-cards="3\+"\][^}]*repeat\(auto-fit, minmax\(220px, 1fr\)\)/s);
+  assert.match(attachmentCss, /\.gfc-rack\[data-cards="3\+"\][^}]*repeat\(auto-fit, minmax\(min\(100%, 250px\), 1fr\)\)/s);
   // …and a racked card drops to its compact form so the buttons still fit.
   assert.match(attachmentCss, /\.gfc-rack:not\(\[data-cards="1"\]\) \.generated-file-card/);
 });

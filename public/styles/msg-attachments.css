@@ -18,7 +18,7 @@
   width: min(100%, 640px);
 }
 .gfc-rack[data-cards="2"]  { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.gfc-rack[data-cards="3+"] { width: 100%; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.gfc-rack[data-cards="3+"] { width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
 
 .generated-file-card {
   position: relative;
@@ -201,9 +201,9 @@ button.gfc-btn {
 .gfc-rack:not([data-cards="1"]) .gfc-status,
 .generated-file-card--compact .gfc-status { font-size: var(--fs-micro); }
 .gfc-rack:not([data-cards="1"]) .gfc-actions,
-.generated-file-card--compact .gfc-actions { justify-content: flex-end; }
+.generated-file-card--compact .gfc-actions { flex-wrap: wrap; }
 .gfc-rack:not([data-cards="1"]) .gfc-btn,
-.generated-file-card--compact .gfc-btn { padding: 7px 11px; font-size: var(--fs-micro); gap: 5px; }
+.generated-file-card--compact .gfc-btn { flex: 1 1 auto; justify-content: center; padding: 7px 11px; font-size: var(--fs-micro); gap: 5px; }
 
 @media (max-width: 620px) {
   .gfc-rack,
@@ -217,7 +217,8 @@ button.gfc-btn {
   }
   .gfc-icon { width: 72px; height: 80px; }
   .gfc-name { font-size: calc(17px * var(--font-scale)); }
-  .gfc-actions { justify-content: flex-end; }
+  .gfc-actions { flex-wrap: wrap; }
+  .gfc-btn { flex: 1 1 auto; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

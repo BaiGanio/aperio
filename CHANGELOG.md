@@ -17,6 +17,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a saved workflow is followed from its saved steps: Aperio compares the tool calls with them, so the model does not have to write a plan first
 
 ### Fixed
+- the Preview and Download buttons stay inside the file card when four files or a large text size make the card narrow
+- the model no longer tells the user about a saved workflow that does not fit the request
 - the offer to save a workflow shows again when an older saved workflow only looks similar to the request
 - muted text in the light and dark themes is easier to read: contrast is now 4.5 or more on every background (#669)
 - the shell tool works again in a new chat: Aperio no longer sends it to its own folder, which it is not allowed to use
