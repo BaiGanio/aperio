@@ -643,5 +643,6 @@
   "label_choose_folder":      "フォルダーを選択",
   "label_document_type":      "ドキュメントの種類",
   "label_search_articles":    "記事を検索",
-  "label_filter_rows":        "行を絞り込む"
+  "label_filter_rows":        "行を絞り込む",
+  "chat_file_unreadable":     "「{name}」を読み取れませんでした。削除してからもう一度添付してください。"
 }

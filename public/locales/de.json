@@ -643,5 +643,6 @@
   "label_choose_folder":      "Ordner auswählen",
   "label_document_type":      "Dokumenttyp",
   "label_search_articles":    "Artikel durchsuchen",
-  "label_filter_rows":        "Zeilen filtern"
+  "label_filter_rows":        "Zeilen filtern",
+  "chat_file_unreadable":     "„{name}“ konnte nicht gelesen werden. Entfernen Sie die Datei und hängen Sie sie erneut an."
 }

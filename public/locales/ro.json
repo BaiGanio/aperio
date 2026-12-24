@@ -643,5 +643,6 @@
   "label_choose_folder":      "Alege un dosar",
   "label_document_type":      "Tipul documentului",
   "label_search_articles":    "Caută articole",
-  "label_filter_rows":        "Filtrează rândurile"
+  "label_filter_rows":        "Filtrează rândurile",
+  "chat_file_unreadable":     "„{name}” nu a putut fi citit. Eliminați-l și atașați-l din nou."
 }

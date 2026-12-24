@@ -643,5 +643,6 @@
   "label_choose_folder":      "Agħżel folder",
   "label_document_type":      "Tip ta' dokument",
   "label_search_articles":    "Fittex artikli",
-  "label_filter_rows":        "Iffiltra r-ringieli"
+  "label_filter_rows":        "Iffiltra r-ringieli",
+  "chat_file_unreadable":     "\"{name}\" ma setax jinqara. Neħħih u erġa' ehmeż il-fajl."
 }

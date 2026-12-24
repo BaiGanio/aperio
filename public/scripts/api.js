@@ -6,23 +6,23 @@ fetch('/api/version')
   })
   .catch(() => {});
 
-// Pings /api/heartbeat on an interval (HEARTBEAT_INTERVAL_SECONDS, default 60 s).
-// The server shuts itself (and llama.cpp) down if no ping arrives for
-// IDLE_TIMEOUT_SECONDS (default 180 s) — which happens naturally when every tab
-// is closed. No beforeunload/sendBeacon needed.
 (async function startHeartbeat() {
-  const { heartbeatIntervalSeconds } = await fetch('/api/config/client').then(r => r.json());
+  let heartbeatIntervalSeconds;
+  try {
+    ({ heartbeatIntervalSeconds } = await fetch('/api/config/client').then(r => r.json()));
+  } catch {
+    setTimeout(startHeartbeat, 5000);
+    return;
+  }
   const INTERVAL_MS = heartbeatIntervalSeconds * 1000;
 
   function ping() {
-    fetch('/api/heartbeat').catch(() => {}); // ignore — server may be stopping
+    fetch('/api/heartbeat').catch(() => {});
   }
 
   setInterval(ping, INTERVAL_MS);
-  // Background tabs throttle setInterval; ping the moment we're foregrounded
-  // again so a returning user re-arms the idle timer immediately.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
-  ping(); // immediate ping on load
+  ping();
 })();
 
 function initPopoverMenu(menuId, btnId, { onOpen } = {}) {

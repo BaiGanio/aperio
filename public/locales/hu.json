@@ -643,5 +643,6 @@
   "label_choose_folder":      "Mappa kiválasztása",
   "label_document_type":      "Dokumentum típusa",
   "label_search_articles":    "Cikkek keresése",
-  "label_filter_rows":        "Sorok szűrése"
+  "label_filter_rows":        "Sorok szűrése",
+  "chat_file_unreadable":     "A(z) „{name}” nem olvasható. Távolítsa el, majd csatolja újra."
 }

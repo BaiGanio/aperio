@@ -643,5 +643,6 @@
   "label_choose_folder":      "Vybrat složku",
   "label_document_type":      "Typ dokumentu",
   "label_search_articles":    "Hledat články",
-  "label_filter_rows":        "Filtrovat řádky"
+  "label_filter_rows":        "Filtrovat řádky",
+  "chat_file_unreadable":     "Soubor „{name}“ nelze přečíst. Odeberte ho a přiložte znovu."
 }

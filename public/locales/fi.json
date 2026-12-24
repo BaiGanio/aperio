@@ -643,5 +643,6 @@
   "label_choose_folder":      "Valitse kansio",
   "label_document_type":      "Asiakirjan tyyppi",
   "label_search_articles":    "Hae artikkeleita",
-  "label_filter_rows":        "Suodata rivejä"
+  "label_filter_rows":        "Suodata rivejä",
+  "chat_file_unreadable":     "Tiedostoa ”{name}” ei voitu lukea. Poista se ja liitä se uudelleen."
 }

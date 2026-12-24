@@ -563,6 +563,7 @@ const TRANSLATIONS = {
     label_document_type: "Document type",
     label_search_articles: "Search articles",
     label_filter_rows: "Filter rows",
+    chat_file_unreadable: "Could not read \"{name}\". Remove it and attach it again.",
   },
 };
 

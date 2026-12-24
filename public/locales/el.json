@@ -643,5 +643,6 @@
   "label_choose_folder":      "Επιλογή φακέλου",
   "label_document_type":      "Τύπος εγγράφου",
   "label_search_articles":    "Αναζήτηση άρθρων",
-  "label_filter_rows":        "Φιλτράρισμα γραμμών"
+  "label_filter_rows":        "Φιλτράρισμα γραμμών",
+  "chat_file_unreadable":     "Δεν ήταν δυνατή η ανάγνωση του «{name}». Αφαιρέστε το και επισυνάψτε το ξανά."
 }

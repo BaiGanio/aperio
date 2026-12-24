@@ -643,5 +643,6 @@
   "label_choose_folder":      "Roghnaigh fillteán",
   "label_document_type":      "Cineál doiciméid",
   "label_search_articles":    "Cuardaigh ailt",
-  "label_filter_rows":        "Scag sraitheanna"
+  "label_filter_rows":        "Scag sraitheanna",
+  "chat_file_unreadable":     "Níorbh fhéidir \"{name}\" a léamh. Bain é agus ceangail arís é."
 }

@@ -643,5 +643,6 @@
   "label_choose_folder":      "Pasirinkti aplanką",
   "label_document_type":      "Dokumento tipas",
   "label_search_articles":    "Ieškoti straipsnių",
-  "label_filter_rows":        "Filtruoti eilutes"
+  "label_filter_rows":        "Filtruoti eilutes",
+  "chat_file_unreadable":     "Nepavyko perskaityti „{name}“. Pašalinkite failą ir pridėkite iš naujo."
 }

@@ -643,5 +643,6 @@
   "label_choose_folder":      "Wybierz folder",
   "label_document_type":      "Typ dokumentu",
   "label_search_articles":    "Szukaj artykułów",
-  "label_filter_rows":        "Filtruj wiersze"
+  "label_filter_rows":        "Filtruj wiersze",
+  "chat_file_unreadable":     "Nie można odczytać pliku „{name}”. Usuń go i dołącz ponownie."
 }

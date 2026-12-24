@@ -643,5 +643,6 @@
   "label_choose_folder":      "Izberi mapo",
   "label_document_type":      "Vrsta dokumenta",
   "label_search_articles":    "Išči članke",
-  "label_filter_rows":        "Filtriraj vrstice"
+  "label_filter_rows":        "Filtriraj vrstice",
+  "chat_file_unreadable":     "Datoteke »{name}« ni bilo mogoče prebrati. Odstranite jo in jo znova priložite."
 }

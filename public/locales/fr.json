@@ -643,5 +643,6 @@
   "label_choose_folder":      "Choisir un dossier",
   "label_document_type":      "Type de document",
   "label_search_articles":    "Rechercher des articles",
-  "label_filter_rows":        "Filtrer les lignes"
+  "label_filter_rows":        "Filtrer les lignes",
+  "chat_file_unreadable":     "Impossible de lire « {name} ». Retirez-le et joignez-le à nouveau."
 }

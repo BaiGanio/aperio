@@ -643,5 +643,6 @@
   "label_choose_folder":      "Избор на папка",
   "label_document_type":      "Вид документ",
   "label_search_articles":    "Търсене на статии",
-  "label_filter_rows":        "Филтриране на редове"
+  "label_filter_rows":        "Филтриране на редове",
+  "chat_file_unreadable":     "„{name}“ не може да бъде прочетен. Премахнете го и го прикачете отново."
 }

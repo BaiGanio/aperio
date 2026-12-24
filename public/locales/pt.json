@@ -643,5 +643,6 @@
   "label_choose_folder":      "Escolher uma pasta",
   "label_document_type":      "Tipo de documento",
   "label_search_articles":    "Pesquisar artigos",
-  "label_filter_rows":        "Filtrar linhas"
+  "label_filter_rows":        "Filtrar linhas",
+  "chat_file_unreadable":     "Não foi possível ler \"{name}\". Remova-o e anexe-o novamente."
 }

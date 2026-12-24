@@ -643,5 +643,6 @@
   "label_choose_folder":      "Kies een map",
   "label_document_type":      "Documenttype",
   "label_search_articles":    "Artikelen zoeken",
-  "label_filter_rows":        "Rijen filteren"
+  "label_filter_rows":        "Rijen filteren",
+  "chat_file_unreadable":     "\"{name}\" kan niet worden gelezen. Verwijder het bestand en voeg het opnieuw toe."
 }

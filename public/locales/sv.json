@@ -643,5 +643,6 @@
   "label_choose_folder":      "Välj en mapp",
   "label_document_type":      "Dokumenttyp",
   "label_search_articles":    "Sök artiklar",
-  "label_filter_rows":        "Filtrera rader"
+  "label_filter_rows":        "Filtrera rader",
+  "chat_file_unreadable":     "Det gick inte att läsa \"{name}\". Ta bort filen och bifoga den igen."
 }

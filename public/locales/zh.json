@@ -643,5 +643,6 @@
   "label_choose_folder":      "选择文件夹",
   "label_document_type":      "文档类型",
   "label_search_articles":    "搜索文章",
-  "label_filter_rows":        "筛选行"
+  "label_filter_rows":        "筛选行",
+  "chat_file_unreadable":     "无法读取“{name}”。请移除后重新添加。"
 }

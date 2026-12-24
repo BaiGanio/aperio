@@ -643,5 +643,6 @@
   "label_choose_folder":      "Odaberi mapu",
   "label_document_type":      "Vrsta dokumenta",
   "label_search_articles":    "Pretraži članke",
-  "label_filter_rows":        "Filtriraj retke"
+  "label_filter_rows":        "Filtriraj retke",
+  "chat_file_unreadable":     "Datoteku „{name}” nije moguće pročitati. Uklonite je i priložite ponovno."
 }

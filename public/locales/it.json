@@ -643,5 +643,6 @@
   "label_choose_folder":      "Scegli una cartella",
   "label_document_type":      "Tipo di documento",
   "label_search_articles":    "Cerca articoli",
-  "label_filter_rows":        "Filtra righe"
+  "label_filter_rows":        "Filtra righe",
+  "chat_file_unreadable":     "Impossibile leggere \"{name}\". Rimuovilo e allegalo di nuovo."
 }

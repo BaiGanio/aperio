@@ -643,5 +643,6 @@
   "label_choose_folder":      "Izvēlēties mapi",
   "label_document_type":      "Dokumenta veids",
   "label_search_articles":    "Meklēt rakstus",
-  "label_filter_rows":        "Filtrēt rindas"
+  "label_filter_rows":        "Filtrēt rindas",
+  "chat_file_unreadable":     "Neizdevās nolasīt “{name}”. Noņemiet failu un pievienojiet to vēlreiz."
 }

@@ -385,9 +385,9 @@ async function send() {
   const files = window.attachedFiles || []; // Access the global array
   if ((!text && files.length === 0) || !window.ws) return;
 
-  // Sending while a response is still streaming interrupts it. Tear down the
-  // in-flight generation's UI locally (the server aborts the model call) and
-  // flag the message so the agent is told it was cut off.
+  const attachments = files.length ? await readAttachments(files) : [];
+  if (!attachments) return;
+
   const interrupting = window.isThinking;
   if (interrupting) {
     if (streamingBubble) { streamingBubble.wrap?.remove(); streamingBubble = null; streamingText = ""; }
@@ -400,20 +400,6 @@ async function send() {
     document.getElementById("preparing-answer")?.remove();
   }
 
-  // Prepare attachments payload
-  const attachments = [];
-
-  // Process each file
-  for (const file of files) {
-    const base64 = await fileToBase64(file);
-    attachments.push({
-      name: file.name,
-      type: file.type,
-      data: base64
-    });
-  }
-
-  // AFTER
   const attachmentCards = getAttachmentsSnapshot();
   addUserMessage(text || (files.length > 0 ? t("chat_uploaded_files", { n: files.length }) : ""), attachmentCards); // ← new
   window.attachedFiles = [];   // must stay AFTER snapshot
@@ -532,7 +518,19 @@ function autoResize() {
   }
 }
 
-// Helper function to read files as Base64
+async function readAttachments(files) {
+  const attachments = [];
+  for (const file of files) {
+    try {
+      attachments.push({ name: file.name, type: file.type, data: await fileToBase64(file) });
+    } catch {
+      window.showErrorModal?.(t("chat_file_unreadable", { name: file.name }));
+      return null;
+    }
+  }
+  return attachments;
+}
+
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

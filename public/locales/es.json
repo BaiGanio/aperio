@@ -643,5 +643,6 @@
   "label_choose_folder":      "Elegir una carpeta",
   "label_document_type":      "Tipo de documento",
   "label_search_articles":    "Buscar artículos",
-  "label_filter_rows":        "Filtrar filas"
+  "label_filter_rows":        "Filtrar filas",
+  "chat_file_unreadable":     "No se pudo leer «{name}». Quítalo y adjúntalo de nuevo."
 }

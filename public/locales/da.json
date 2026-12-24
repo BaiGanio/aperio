@@ -643,5 +643,6 @@
   "label_choose_folder":      "Vælg en mappe",
   "label_document_type":      "Dokumenttype",
   "label_search_articles":    "Søg i artikler",
-  "label_filter_rows":        "Filtrer rækker"
+  "label_filter_rows":        "Filtrer rækker",
+  "chat_file_unreadable":     "\"{name}\" kunne ikke læses. Fjern filen, og vedhæft den igen."
 }

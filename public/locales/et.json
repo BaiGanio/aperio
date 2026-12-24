@@ -643,5 +643,6 @@
   "label_choose_folder":      "Vali kaust",
   "label_document_type":      "Dokumendi tüüp",
   "label_search_articles":    "Otsi artikleid",
-  "label_filter_rows":        "Filtreeri ridu"
+  "label_filter_rows":        "Filtreeri ridu",
+  "chat_file_unreadable":     "Faili „{name}“ ei saanud lugeda. Eemalda see ja lisa uuesti."
 }
