@@ -11,6 +11,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 
 
+
+## [0.81.2] — 2026-12-24
+
+### Fixed
+- fix the real SonarQube findings
+
+---
+
 ## [0.81.1] — 2026-12-24
 
 ### Fixed
