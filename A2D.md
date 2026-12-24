@@ -35,7 +35,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 ## Refactor
 
 - 2026-10-30 `lib/agent/index.js`: `createAgent()` is one big closure with shared mutable state. Before any split, hoist that state into an explicit object, with `npm run test:harness` green at each step.
-- 2026-10-30 `SqliteStore.init()` (`db/sqlite/store.js`) is a separate lifecycle concern. Move it to `db/sqlite/bootstrap.js` as its own step, with the contract suite on both backends.
 
 ## Agent
 

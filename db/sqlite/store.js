@@ -20,27 +20,13 @@
 //   • FTS5 BM25 returns *negative* scores (smaller = better). We negate so
 //     "higher = better" matches Postgres' ts_rank.
 
-import { isLite } from '../../lib/config.js';
-import Database from 'better-sqlite3';
-import { loadVectorExtension, fallbackVecTableSql, reconcileVecSidecars } from './vecSupport.js';
-import { sqlitePath } from './path.js';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, existsSync } from 'fs';
-import { dirname } from 'path';
-import { runSqliteMigrations } from '../migrate-sqlite.js';
-import logger, { logError } from '../../lib/helpers/logger.js';
+import { logError } from '../../lib/helpers/logger.js';
 import { recordRebuiltVectorStores } from '../../lib/helpers/vecMeta.js';
 import { cosineSimilarity } from '../../lib/helpers/vectorMath.js';
-import { getOrCreateKey, prepareDatabase, finalizeDatabase, isEncryptionEnabled, isPlaintextSqlite } from '../encrypt.js';
-import { WIKI_SEED } from '../wiki-seed.js';
-import { MEMORY_SEED } from '../memory-seed.js';
-import { MEMORY_SEED_LITE } from '../memory-seed-lite.js';
-import { SELF_MEMORY_SEED } from '../self-memory-seed.js';
-import { AGENT_JOB_SEED } from '../agent-job-seed.js';
-import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
+import { finalizeDatabase } from '../encrypt.js';
+import { openDatabase, seedDatabase } from './bootstrap.js';
 import { DB_TABLES, isAllowedTable } from '../tables.js';
-import { decryptDbFileInPlace } from './encryption.js';
-import { restrictFileMode, precreateSecureFile } from '../../lib/helpers/secureFile.js';
 import { SqliteWiki, SELF_WIKI_TABLES } from './wiki.js';
 import { recallMemories, recallSelfMemories } from './search.js';
 import { assertJsonPersistable, deleteInTagBatches, mergeMemoryUpdate } from '../storeShared.js';
@@ -93,27 +79,6 @@ const SqliteStoreBase = composeStore(
   withIssueTriage,
 );
 
-const EMBED_DIMS = parseInt(process.env.EMBEDDING_DIMS || '1024', 10);
-const DEFAULT_PATH = sqlitePath();
-// The database file plus every sidecar SQLite may put beside it. All of them
-// carry the same rows, so all of them get the same 0600 treatment.
-const DB_FILE_SUFFIXES = ['', '-wal', '-shm', '-journal'];
-
-// Tighten a database file and every sidecar that can hold the same rows, for each
-// given root path. Two roots matter when encryption is on: openPath is the
-// decrypted temp copy we actually read/write, while dbPath holds the encrypted
-// blob — but a pre-#466 unclean shutdown in WAL mode can have left *plaintext*
-// -wal/-shm next to dbPath, and nothing else ever revisits them.
-export function _hardenDbFiles(...roots) {
-  for (const root of new Set(roots.filter(Boolean))) {
-    for (const suffix of DB_FILE_SUFFIXES) restrictFileMode(root + suffix);
-  }
-}
-
-// Logical vector store name → its vec0 sidecar table. Single source for
-// clearing (all or one) and resizing, so a new store can't be added to one
-// path and forgotten in the other. Keys must match VECTOR_STORES in
-// lib/helpers/vecMeta.js — a test asserts that.
 // ── Main store ──────────────────────────────────────────────────────────────
 export class SqliteStore extends SqliteStoreBase {
   constructor(db) {
@@ -141,133 +106,16 @@ export class SqliteStore extends SqliteStoreBase {
   }
 
   static async init() {
-    const memory = DEFAULT_PATH === ':memory:';
-    const dbPath = DEFAULT_PATH;
-    if (!memory) mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 });
-
-    if (!memory && !isEncryptionEnabled() && existsSync(dbPath) && !isPlaintextSqlite(dbPath)) {
-      decryptDbFileInPlace(dbPath);
-    }
-
-    const encryptKey = memory ? null : getOrCreateKey();
-    const tempDbPath = encryptKey ? prepareDatabase(dbPath, encryptKey) : null;
-    const encrypted = tempDbPath !== null;
-    const isFresh = encrypted
-      ? !existsSync(dbPath)
-      : (memory ? true : !existsSync(dbPath));
-
-    const openPath = encrypted ? tempDbPath : dbPath;
-    if (!memory) precreateSecureFile(openPath);
-
-    if (!memory) _hardenDbFiles(openPath, dbPath);
-
-    let rebuiltVectorStores = [];
-    try {
-      if (!memory && !isFresh && existsSync(openPath)) {
-        rebuiltVectorStores = reconcileVecSidecars(openPath).rebuilt;
-      }
-    } finally {
-      if (!memory) _hardenDbFiles(openPath, dbPath);
-    }
-
-    const db = new Database(openPath);
-    if (!memory) _hardenDbFiles(openPath, dbPath);
-    db.pragma(encrypted ? 'journal_mode = DELETE' : 'journal_mode = WAL');
-    db.pragma('foreign_keys = ON');
-    db.pragma('synchronous = NORMAL');
-    db.pragma('busy_timeout = 5000');
-
-    const vectorSupported = loadVectorExtension(db);
-    if (!isFresh && vectorSupported) {
-      try {
-        const probe = db.prepare(`SELECT vec_length(?) AS d`).get(vecBuf(new Array(EMBED_DIMS).fill(0)));
-        if (probe.d !== EMBED_DIMS) {
-          throw new Error(`vector dim mismatch — set EMBEDDING_DIMS=${probe.d} or delete ${dbPath}`);
-        }
-      } catch (err) {
-        logger.debug(`[sqlite] dim probe skipped: ${err.message}`);
-      }
-    }
-
-    await runSqliteMigrations(db, { vectorSupported });
-    if (!memory) _hardenDbFiles(openPath, dbPath);
+    const { db, dbPath, encryptKey, tempDbPath, vectorSupported, rebuiltVectorStores } = await openDatabase();
     const store = new SqliteStore(db);
     store._vectorSupported = vectorSupported;
     store._rebuiltVectorStores = rebuiltVectorStores;
     if (rebuiltVectorStores.length) await recordRebuiltVectorStores(store, rebuiltVectorStores);
-    store._encrypted        = encrypted;
-    store._encryptKey       = encryptKey;
-    store._encryptTempPath  = tempDbPath;
+    store._encrypted         = tempDbPath !== null;
+    store._encryptKey        = encryptKey;
+    store._encryptTempPath   = tempDbPath;
     store._encryptSourcePath = dbPath;
-
-    const memorySeed = isLite() ? MEMORY_SEED_LITE : MEMORY_SEED;
-    const memoryCount = db.prepare(`SELECT COUNT(*) AS n FROM memories`).get().n;
-    if (memoryCount === 0) {
-      const insMem = db.prepare(`
-        INSERT INTO memories (id, type, title, content, tags, importance, source, pinned)
-        VALUES (?, ?, ?, ?, ?, ?, 'system', ?)
-      `);
-      const txMem = db.transaction(() => {
-        for (const m of memorySeed) {
-          insMem.run(
-            randomUUID(), m.type, m.title, m.content,
-            JSON.stringify(m.tags ?? []),
-            m.importance ?? 3,
-            m.pinned ? 1 : 0,
-          );
-        }
-      });
-      txMem();
-      logger.info(`[sqlite] Seeded ${memorySeed.length} baseline memories.`);
-    }
-
-    const articleCount = db.prepare(`SELECT COUNT(*) AS n FROM wiki_articles`).get().n;
-    if (articleCount === 0) {
-      const ins = db.prepare(`
-        INSERT INTO wiki_articles (id, slug, title, summary, body_md, tags, generated_by, source_hash, revision)
-        VALUES (?, ?, ?, ?, ?, ?, 'system', NULL, 1)
-      `);
-      const tx = db.transaction(() => {
-        for (const a of WIKI_SEED) {
-          ins.run(randomUUID(), a.slug, a.title, a.summary ?? null, a.body_md,
-                  JSON.stringify(a.tags ?? []));
-        }
-      });
-      tx();
-      logger.info(`[sqlite] Seeded ${WIKI_SEED.length} baseline wiki articles.`);
-    }
-
-    const selfCount = db.prepare(`SELECT COUNT(*) AS n FROM self_memories`).get().n;
-    if (selfCount === 0) {
-      const insSelf = db.prepare(`
-        INSERT INTO self_memories (id, title, content, tags, importance, source, lang, confidence, generated_by)
-        VALUES (?, ?, ?, ?, ?, 'system', 'english', 1.0, 'seed')
-      `);
-      const txSelf = db.transaction(() => {
-        for (const s of SELF_MEMORY_SEED) {
-          insSelf.run(randomUUID(), s.title, s.content, JSON.stringify(s.tags ?? []), s.importance ?? 3);
-        }
-      });
-      txSelf();
-      logger.info(`[sqlite] Seeded ${SELF_MEMORY_SEED.length} baseline self-memories.`);
-    }
-
-    const jobCount = db.prepare(`SELECT COUNT(*) AS n FROM agent_jobs`).get().n;
-    if (jobCount === 0) {
-      const insJob = db.prepare(`
-        INSERT INTO agent_jobs (id, enabled, definition, updated_at)
-        VALUES (?, ?, ?, ?)
-      `);
-      const txJobs = db.transaction(() => {
-        for (const job of AGENT_JOB_SEED) {
-          const { id, enabled, created_at, updated_at, ...definition } = normalizeAgentJobDefinition(job);
-          insJob.run(id, enabled ? 1 : 0, JSON.stringify(definition), nowIso());
-        }
-      });
-      txJobs();
-      logger.info(`[sqlite] Seeded ${AGENT_JOB_SEED.length} baseline background-agent job(s).`);
-    }
-
+    seedDatabase(db);
     return store;
   }
 

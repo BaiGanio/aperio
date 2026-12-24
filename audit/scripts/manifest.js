@@ -34,6 +34,7 @@ export const A14_INCLUDED = [
   { path: "db/migrate-sqlite.js", bucket: "migrations", reason: "sqlite migration runner" },
   { path: "db/sqlite.js", bucket: "sqlite", reason: "sqlite adapter barrel" },
   { path: "db/sqlite/store.js", bucket: "sqlite", reason: "sqlite adapter implementation" },
+  { path: "db/sqlite/bootstrap.js", bucket: "sqlite", reason: "sqlite open, migrate and seed steps" },
   { path: "db/sqlite/encryption.js", bucket: "sqlite", reason: "sqlite encrypt-at-rest implementation" },
   { path: "db/sqlite/mappers.js", bucket: "sqlite", reason: "sqlite row<->domain mapping" },
   { path: "db/sqlite/search.js", bucket: "sqlite", reason: "sqlite FTS5/vector search implementation" },

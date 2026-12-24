@@ -22,8 +22,8 @@ export const REVIEWED_EXCEPTIONS = {
   seedBaseline: {
     backend: "postgres",
     reason: "PostgresStore factors baseline-row seeding into a named method called from " +
-      "init(); SqliteStore seeds inline inside its own init() transaction blocks (same " +
-      "behavior, different shape — see db/sqlite/store.js's init()).",
+      "init(); SqliteStore calls seedDatabase() from db/sqlite/bootstrap.js in its init() (same " +
+      "behavior, different shape).",
   },
 };
 
