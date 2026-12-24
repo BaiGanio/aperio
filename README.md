@@ -7,7 +7,6 @@
 Built on SQLite or Postgres with on-device embeddings. Runs 100% local by default.
 No API keys. No cloud dependency. Your data never leaves your machine.</p>
 
-<!-- [![Bounties Available](https://img.shields.io/badge/bounties-active-brightgreen)](./PAYMENT.md) --> 
 [![Downloads](https://img.shields.io/github/downloads/baiganio/aperio/total?style=flat-square)](https://github.com/baiganio/aperio/releases)
 ![Latest Release](https://img.shields.io/github/v/release/BaiGanio/aperio) 
 ![GitHub contributors](https://img.shields.io/github/contributors/baiganio/aperio)

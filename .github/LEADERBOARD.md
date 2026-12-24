@@ -1,23 +1,22 @@
 # 📊 Project Contribution Ledger
 
 This document tracks all contributions to the project. 
-**🛡️ Bounty XP** represents high-prestige voluntary contributions for future recognition. This data serves as the primary record for future financial distributions and project equity.
+**🛡️ XP** stands for voluntary contributions. Contributions are unpaid.
 
 ## 📈 Aggregated Contributions
 <!-- LEDGER_ROWS_START -->
 
-| Rank | Contributor | 🛡️ | ☠️ | Tasks Completed | Last Active |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | @BaiGanio | XP 200 | $ 0 | 3 | 2026-03-26 |
+| Rank | Contributor | 🛡️ | Tasks Completed | Last Active |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | @BaiGanio | XP 200 | 3 | 2026-03-26 |
 
 <!-- LEDGER_ROWS_END -->
 
 ---
 
 ## ⚖️ Valuation Methodology
-*   **☠️ (Bounty Track):** Direct correlation to immediate or pending payout values (like $1).
-*   **🛡️ (Robin Hood Track):** Voluntary contributions tracked for future retrospective funding.
-*   **Audit Trail:** All XPs and Bounties are verified via merged Pull Requests and tagged GitHub Issues.
+*   **🛡️ (Robin Hood Track):** Voluntary, unpaid contributions.
+*   **Audit Trail:** All XPs are verified via merged Pull Requests and tagged GitHub Issues.
 
 > [!IMPORTANT]
-> This ledger is updated automatically. Errors in XP attribution should be reported via a GitHub Issue with a link to the relevant PR if needed.
+> Errors in XP attribution should be reported via a GitHub Issue with a link to the relevant PR if needed.
