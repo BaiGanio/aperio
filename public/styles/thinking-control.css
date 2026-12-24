@@ -1,0 +1,31 @@
+.think-menu { position: relative; flex-shrink: 0 }
+.think-btn { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 11px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg-hover); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-micro); cursor: pointer; transition: all var(--transition); white-space: nowrap }
+.think-btn:hover,.think-menu.is-open .think-btn { border-color: var(--accent); color: var(--text) }
+.think-btn:focus-visible,.think-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.think-btn .bi { font-size: var(--fs-ui) }
+.think-menu[data-think="on"] .think-btn .bi { color: var(--accent) }
+.think-btn-state { color: var(--text); font-weight: 600 }
+.think-popover { position: absolute; top: calc(100% + 8px); right: 0; width: 330px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-panel); box-shadow: var(--shadow-lg); z-index: 300; display: none }
+.think-menu.is-open .think-popover { display: block }
+.think-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 11px 10px }
+.think-row+.think-row { border-top: 1px solid var(--border) }
+.think-name { font-family: var(--font-sans); font-size: var(--fs-ui); font-weight: 500; color: var(--text) }
+.think-help { grid-column: 1/-1; font-family: var(--font-sans); font-size: var(--fs-chrome); line-height: 1.45; color: var(--text-muted) }
+.think-control { display: flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: var(--fs-chrome) }
+.think-switch { background: none; border: none; padding: 4px 0; cursor: pointer; display: flex; align-items: center }
+.think-menu[hidden],.think-menu [hidden] { display: none }
+:root[data-ambient="auto"] .think-popover { background: rgb(var(--glass-rgb)) }
+:root[data-show-thinking="off"] .reasoning-wrap { display: none }
+.think-switch[aria-checked="true"] .reasoning-toggle-track { background: var(--accent); border-color: var(--accent) }
+.think-switch[aria-checked="true"] .reasoning-toggle-thumb { transform: translateX(13px) }
+.think-switch .reasoning-toggle-track { display: block }
+.think-switch:disabled { cursor: not-allowed }
+.think-switch:disabled .reasoning-toggle-track { opacity: .45 }
+@media (max-width:760px){
+ .think-menu { position: static }
+ .think-btn { width: 40px; height: 40px; justify-content: center; padding: 0; border-radius: var(--radius-sm) }
+ .think-btn-text { display: none }
+ .think-popover { left: 10px; right: 10px; width: auto }
+ .think-row { padding: 14px 12px }
+ .think-switch { min-height: 40px }
+ }

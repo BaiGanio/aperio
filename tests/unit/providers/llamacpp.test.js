@@ -102,7 +102,7 @@ after(() => {
 
 // ─── Dynamic import ───────────────────────────────────────────────────────
 
-let runLlamaCppLoop, warmLlamaCppCache, thinkingDisabledByConfig;
+let runLlamaCppLoop, warmLlamaCppCache;
 
 // Vision/tool-calling capability is now measured from the GGUF cache
 // (modelCapabilitiesSync — never touches the network, cache-only), not a
@@ -134,7 +134,6 @@ before(async () => {
   const mod = await import("../../../lib/agent/providers/llamacpp.js");
   runLlamaCppLoop = mod.runLlamaCppLoop;
   warmLlamaCppCache = mod.warmLlamaCppCache;
-  thinkingDisabledByConfig = mod.thinkingDisabledByConfig;
 });
 
 after(() => { rmSync(FIXTURE_CACHE, { recursive: true, force: true }); });
@@ -859,14 +858,6 @@ describe("runLlamaCppLoop — empty-completion retry", () => {
     }
     assert.equal(bodies.length, 1);
     assert.deepEqual(bodies[0].chat_template_kwargs, { enable_thinking: false });
-  });
-
-  test("thinkingDisabledByConfig reads only an explicit off", () => {
-    assert.equal(thinkingDisabledByConfig({ LLAMACPP_THINKING: "off" }), true);
-    assert.equal(thinkingDisabledByConfig({ LLAMACPP_THINKING: " OFF " }), true);
-    for (const v of [undefined, "", "on", "false", "0"]) {
-      assert.equal(thinkingDisabledByConfig(v === undefined ? {} : { LLAMACPP_THINKING: v }), false, `${JSON.stringify(v)} keeps thinking on`);
-    }
   });
 
   test("gives up after one retry and returns the no-response fallback", async () => {

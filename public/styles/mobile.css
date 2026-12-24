@@ -7,7 +7,6 @@
   header .sidebar-toggle { order: -1; width: 40px; height: 40px; flex: none; }
   header .quit-btn { width: 40px; height: 40px; flex: none; }
   header .status-pill { flex: 0 1 auto; margin-right: auto; }
-  header .reasoning-toggle-label { display: none; }
   header .theme-switcher { display: none; }
   header .ctx-window { position: absolute; left: 0; right: 0; bottom: -1px; width: auto; max-width: none; min-width: 0; margin: 0; padding: 0; }
   header .ctx-header { display: none; }
@@ -44,7 +43,7 @@
   .mic-continuous-chip, .discuss-btn, .input-hint { display: none; }
   .input-warning { margin-top: 5px; font-size: 11px; }
 
-  :root[data-ambient="auto"] :is(.sidebar, .power-popover, .settings-panel, .sessions-panel, .wiki-panel, .db-panel, .cg-panel, .system-panel, .stov-card) { background: rgba(var(--glass-rgb), 1); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-ambient="auto"] :is(.sidebar, .power-popover, .think-popover, .settings-panel, .sessions-panel, .wiki-panel, .db-panel, .cg-panel, .system-panel, .stov-card) { background: rgba(var(--glass-rgb), 1); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .settings-panel, .sessions-panel, .wiki-panel, .db-panel, .cg-panel, .system-panel { width: 100vw; max-width: 100vw; height: 100dvh; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }

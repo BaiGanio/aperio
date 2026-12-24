@@ -13,6 +13,7 @@ export const STREAMING_SCRIPTS = [
   "public/scripts/streaming/roundtable.js",
   "public/scripts/streaming/deliverables.js",
   "public/scripts/streaming/badges.js",
+  "public/scripts/streaming/thinking-control.js",
   "public/scripts/streaming/tool-cards.js",
   "public/scripts/streaming/interrupts.js",
   "public/scripts/streaming/events/lifecycle.js",

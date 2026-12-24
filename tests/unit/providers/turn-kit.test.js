@@ -158,7 +158,7 @@ describe("adoptThinking", () => {
     adoptThinking({ state, provider, emitter: { send: (e) => sent.push(e) } });
     adoptThinking({ state, provider, emitter: { send: (e) => sent.push(e) } });
     assert.equal(state.thinks, true);
-    assert.deepEqual(sent, [{ type: "provider", name: "llamacpp", model: "org/New-GGUF:Q4", thinks: true }]);
+    assert.deepEqual(sent, [{ type: "provider", name: "llamacpp", model: "org/New-GGUF:Q4", thinks: true, thinking: { mode: "always", on: true } }]);
   });
 
   test("does nothing for a model already known to think", () => {

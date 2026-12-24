@@ -11,8 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 - web UI: save the steps of a finished task as a workflow, and see the steps fill in when Aperio follows one again (#707)
+- web UI: a "thinking" button with two switches. "Model thinks" turns thinking off for llama.cpp models, for all chats and without a restart. "Show thinking" only shows or hides the text. For a model or provider that Aperio cannot switch, the panel says why
 
 ### Changed
+- terminal: `/reasoning` and `/status` now say "show thinking", because the command only shows or hides the text
 - document parsers (PDF, Word, Excel, PowerPoint) load on first use, so the server starts faster and uses less memory
 - a saved workflow is followed from its saved steps: Aperio compares the tool calls with them, so the model does not have to write a plan first
 

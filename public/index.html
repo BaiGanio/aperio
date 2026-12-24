@@ -66,13 +66,32 @@
       <span class="model-chip-state" id="statusText" data-i18n="status_connecting">connecting…</span>
       <span class="model-chip-name csp-style-2" id="providerBadge"></span>
     </div>
-    <label id="reasoningToggle" class="reasoning-toggle csp-style-2" data-action="toggleReasoning"
-      data-i18n-attr-title="nav_reasoning_title" title="Show reasoning">
-      <span class="reasoning-toggle-label" data-i18n="nav_reasoning_label">reasoning</span>
-      <span class="reasoning-toggle-track" id="reasoningToggleTrack">
-        <span class="reasoning-toggle-thumb"></span>
-      </span>
-    </label>
+    <div class="think-menu" id="thinkMenu" hidden>
+      <button type="button" class="think-btn" id="thinkBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="thinkPopover"
+              data-i18n-attr-title="thinking_title" title="Thinking — turn it off, or hide its text">
+        <i class="bi bi-lightbulb" id="thinkIcon" aria-hidden="true"></i>
+        <span class="think-btn-text"><span data-i18n="thinking_label">thinking</span>: <span class="think-btn-state" id="thinkState"></span></span>
+      </button>
+      <div class="think-popover" id="thinkPopover" role="dialog" aria-labelledby="thinkBtn">
+        <div class="think-row">
+          <span class="think-name" id="modelThinksName" data-i18n="thinking_model">Model thinks</span>
+          <span class="think-control">
+            <i class="bi bi-lock-fill" id="modelThinksLock" aria-hidden="true" hidden></i>
+            <button type="button" class="think-switch" id="modelThinksSwitch" role="switch" aria-checked="false" aria-labelledby="modelThinksName" aria-describedby="modelThinksHelp">
+              <span class="reasoning-toggle-track"><span class="reasoning-toggle-thumb"></span></span>
+            </button>
+          </span>
+          <p class="think-help" id="modelThinksHelp" aria-live="polite"></p>
+        </div>
+        <div class="think-row">
+          <span class="think-name" id="showThinkingName" data-i18n="thinking_show">Show thinking</span>
+          <button type="button" class="think-switch" id="showThinkingSwitch" role="switch" aria-checked="false" aria-labelledby="showThinkingName" aria-describedby="showThinkingHelp">
+            <span class="reasoning-toggle-track"><span class="reasoning-toggle-thumb"></span></span>
+          </button>
+          <p class="think-help" id="showThinkingHelp"></p>
+        </div>
+      </div>
+    </div>
     <div class="ctx-window csp-style-3" id="ctxWindow">
       <div class="ctx-header">
         <span class="ctx-label" data-i18n="ctx_label">context</span>
@@ -903,6 +922,7 @@
 <script src="scripts/streaming/roundtable.js"></script>
 <script src="scripts/streaming/deliverables.js"></script>
 <script src="scripts/streaming/badges.js"></script>
+<script src="scripts/streaming/thinking-control.js"></script>
 <script src="scripts/streaming/tool-cards.js"></script>
 <script src="scripts/streaming/interrupts.js"></script>
 <script src="scripts/streaming/events/lifecycle.js"></script>

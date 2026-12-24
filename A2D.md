@@ -38,7 +38,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## UX
 
-- 2026-12-04 Two separate controls: "model thinks" (`LLAMACPP_THINKING`) and "show thinking" (display only). Today users read the reasoning button as the first. Needs a standalone UI preview first.
 - 2026-10-24 Terminal event output (`lib/emitters/cliEmitter.js`, `lib/terminal/confirm.js`) is English only. Plumb `resolveStrings(lang)` in.
 
 ## Audit tooling

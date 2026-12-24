@@ -25,21 +25,30 @@ fetch('/api/version')
   ping(); // immediate ping on load
 })();
 
-// ── Power menu (navbar) — Restart / Quit popover ─────────────────
-(function initPowerMenu() {
-  const menu = document.getElementById('powerMenu');
-  const btn  = document.getElementById('powerBtn');
-  if (!menu || !btn) return;
+function initPopoverMenu(menuId, btnId, { onOpen } = {}) {
+  const menu = document.getElementById(menuId);
+  const btn  = document.getElementById(btnId);
+  if (!menu || !btn) return false;
 
-  const close  = () => { menu.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); };
-  const toggle = () => {
-    const open = menu.classList.toggle('is-open');
+  const setOpen = (open) => {
+    menu.classList.toggle('is-open', open);
     btn.setAttribute('aria-expanded', String(open));
+    if (open) onOpen?.();
   };
+  const isOpen = () => menu.classList.contains('is-open');
 
-  btn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
-  document.addEventListener('click', (e) => { if (!menu.contains(e.target)) close(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  btn.addEventListener('click', () => setOpen(!isOpen()));
+  document.addEventListener('click', (e) => { if (isOpen() && !menu.contains(e.target)) setOpen(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !isOpen()) return;
+    setOpen(false);
+    btn.focus();
+  });
+  return true;
+}
+
+(function initPowerMenu() {
+  if (!initPopoverMenu('powerMenu', 'powerBtn')) return;
 
   fetch('/api/config/client')
     .then(r => r.json())

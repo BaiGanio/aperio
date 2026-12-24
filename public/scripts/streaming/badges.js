@@ -108,25 +108,6 @@ function _annotateTokenBadges(inputTok, thinkTok) {
   lastReasoningWrapForTok = null;
 }
 
-function toggleReasoning() {
-  const cur = localStorage.getItem("aperio-reasoning") !== "false";
-  window.Aperio?.settings?.set("aperio-reasoning", cur ? "false" : "true");
-  updateReasoningBtn();
-}
-
-function updateReasoningBtn() {
-  const on  = localStorage.getItem("aperio-reasoning") !== "false";
-  const btn = document.getElementById("reasoningToggle");
-  if (!btn) return;
-  btn.classList.toggle("is-on", on);
-  btn.title = on ? "Hide reasoning" : "Show reasoning";
-}
-
-// Adopt a server value picked up at boot (localStorage already synced).
-window.Aperio?.settings?.register("aperio-reasoning", updateReasoningBtn);
-
-window.addEventListener("DOMContentLoaded", updateReasoningBtn);
-
 function _humanExpiry(isoStr) {
   const days = Math.round((new Date(isoStr) - Date.now()) / 86400000);
   if (days <= 0) return t("ttl_chip_expired");

@@ -63,8 +63,7 @@ onStreamEvent("provider", (msg) => {
   }
 
   _modelThinks = !!msg.thinks;
-  const toggle = document.getElementById("reasoningToggle");
-  if (toggle) toggle.style.display = msg.thinks ? "flex" : "none";
+  applyThinkingControl(msg.thinking);
 
   if (msg.contextWindow) maxCtx = msg.contextWindow;
   // Sparse re-announces (llamacpp mid-turn ctx grow) omit this key entirely —

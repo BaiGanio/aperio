@@ -19,6 +19,29 @@ afterEach(async () => {
   }
 });
 
+describe("live thinking switch", () => {
+  const THINK = "LLAMACPP_THINKING";
+  const thinkStore = (value) => ({ getSetting: async (key) => (key === configSettingKey(THINK) ? value : null) });
+  const before = process.env[THINK];
+  afterEach(() => { if (before === undefined) delete process.env[THINK]; else process.env[THINK] = before; });
+
+  test("a saved value applies without a restart, and the default comes back", async () => {
+    delete process.env[THINK];
+    await refreshLiveConfig(thinkStore("off"));
+    assert.equal(process.env[THINK], "off");
+    await refreshLiveConfig(thinkStore(null));
+    assert.equal(process.env[THINK], undefined);
+  });
+
+  test("saving another live key keeps an old saved thinking value", async () => {
+    delete process.env[THINK];
+    const both = { getSetting: async (key) => ({ [configSettingKey(THINK)]: "off", [configSettingKey(KEY)]: "off" })[key] ?? null };
+    await refreshLiveConfig(both);
+    assert.equal(process.env[THINK], "off");
+    await refreshLiveConfig(thinkStore(null));
+  });
+});
+
 describe("live shell switch (#647)", () => {
   test("a Settings value wins over the environment at run time", async () => {
     process.env[KEY] = "on";

@@ -234,14 +234,14 @@ describe("redrawHeader", () => {
     const cap = captureStdout();
     initHeader("chat", "model", true);
     cap.restore();
-    assert.ok(cap.output.includes("reasoning"));
+    assert.ok(cap.output.includes("show thinking"));
   });
 
   test("reasoning indicator absent when false", () => {
     const cap = captureStdout();
     initHeader("chat", "model", false);
     cap.restore();
-    assert.ok(!cap.output.includes("reasoning"));
+    assert.ok(!cap.output.includes("show thinking"));
   });
 
   test("help hint line always present", () => {
@@ -305,7 +305,7 @@ describe("updateHeaderReasoning", () => {
     const cap = captureStdout();
     redrawHeader();
     cap.restore();
-    assert.ok(cap.output.includes("reasoning"));
+    assert.ok(cap.output.includes("show thinking"));
   });
 
   test("false disables reasoning line on next redraw", () => {
@@ -314,7 +314,7 @@ describe("updateHeaderReasoning", () => {
     const cap = captureStdout();
     redrawHeader();
     cap.restore();
-    assert.ok(!cap.output.includes("reasoning"));
+    assert.ok(!cap.output.includes("show thinking"));
   });
 });
 

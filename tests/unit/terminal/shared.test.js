@@ -25,6 +25,15 @@ describe("runViewCommand", () => {
     assert.match(text(), /stats: off/);
   });
 
+  test("/reasoning says that it only shows thinking", () => {
+    const view = { showReasoning: false, showStats: false, showExamples: false, lang: "en" };
+    const { out, text } = collector();
+    runViewCommand("reasoning", { view, out, proxy: true, version: "0", onLang: () => {} });
+    assert.equal(view.showReasoning, true);
+    assert.match(text(), /show thinking: on/);
+    runViewCommand("reasoning", { view, out, proxy: true, version: "0", onLang: () => {} });
+  });
+
   test("returns false for a command it does not own", () => {
     const view = { showReasoning: false, showStats: false, showExamples: false, lang: "en" };
     const { out, text } = collector();

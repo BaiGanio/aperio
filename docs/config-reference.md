@@ -376,7 +376,7 @@ CPU threads llama-server uses for generation and prompt processing (written as `
 
 select · tier 1 (Settings UI, restart to apply) · default: `on` · options: `on | off` · advanced
 
-on (default): reasoning models think before they answer. off: every llama.cpp request asks the chat template to skip thinking (chat_template_kwargs.enable_thinking = false) — shorter turns and less CPU, at some cost on hard questions. Unlike the UI's reasoning toggle, which only hides the reasoning bubble, this stops the model from producing it.
+on (default): reasoning models think before they answer. off: every llama.cpp request asks the chat template to skip thinking (chat_template_kwargs.enable_thinking = false) — shorter turns and less CPU, at some cost on hard questions. The "Model thinks" switch in the web UI sets this for all chats, at once. "Show thinking" only shows or hides the text.
 
 #### `LLAMACPP_MTP`
 
