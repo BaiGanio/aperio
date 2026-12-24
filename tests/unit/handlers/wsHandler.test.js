@@ -114,7 +114,17 @@ describe("onConnection — immediate sends", () => {
     assert.strictEqual(p.type,  "provider");
     assert.strictEqual(p.name,  "ollama");
     assert.strictEqual(p.model, "llama3.1");
-    assert.ok(["postgres", "sqlite"].includes(p.db));
+    assert.equal(p.db, "sqlite");
+  });
+
+  test("provider message names the database that is open", (t) => {
+    const dbFor = (store) => {
+      const ws = makeWs(t);
+      makeWsHandler({ agent: makeAgent(), store: { listAll: async () => [], ...store }, varRoot: TEST_DIR })(ws);
+      return ws.sent[1].db;
+    };
+    assert.equal(dbFor({ pool: {} }), "postgres");
+    assert.equal(dbFor({ db: {} }), "sqlite");
   });
 
   test("provider message includes the current THINKS flag", (t) => {

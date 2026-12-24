@@ -113,3 +113,5 @@ export const agentRunValues = (run) => [
   run.tools != null ? JSON.stringify(run.tools) : null, run.answer ?? null,
   run.artifactCount ?? 0, run.artifactBytes ?? 0,
 ];
+
+export const storeBackend = (store) => (store?.pool ? "postgres" : "sqlite");

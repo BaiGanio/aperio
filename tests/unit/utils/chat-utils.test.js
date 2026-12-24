@@ -18,7 +18,7 @@ import {
   HIDE_CURSOR, SHOW_CURSOR, RESET_SCROLL, HEADER_LINES,
   moveTo,
   // header
-  initDockerState, initHeader, setHeaderStatus, getHeaderInfo,
+  updateHeaderStorage, initHeader, setHeaderStatus, getHeaderInfo,
   updateHeaderModel, updateHeaderReasoning, redrawHeader,
   // spinner
   SPINNER_FRAMES, SPINNER_STAGES,
@@ -80,7 +80,7 @@ function withMockFetch(mockFn, fn) {
 // Reset header state before each test so module-level vars don't leak
 beforeEach(() => {
   const cap = captureStdout();
-  initDockerState(false);
+  updateHeaderStorage(null);
   initHeader("", "", false);
   setHeaderStatus("");
   cap.restore();
@@ -121,29 +121,26 @@ describe("parseServerPort", () => {
   test("undefined falls to default",    () => assert.equal(parseServerPort({ SERVER_PORT: undefined }),     31337));
 });
 
-// ─── initDockerState ──────────────────────────────────────────────────────────
-describe("initDockerState", () => {
-  // Docker/DB show in the dim navbar (line 4) and are also reported by getHeaderInfo().
-  test("docker on → 'postgres' in navbar and getHeaderInfo", () => {
+// ─── updateHeaderStorage ──────────────────────────────────────────────────────
+describe("updateHeaderStorage", () => {
+  const banner = () => {
     const cap = captureStdout();
-    initDockerState(true);
     redrawHeader();
     cap.restore();
-    assert.ok(cap.output.includes("postgres"));
-    assert.ok(cap.output.includes("Docker on"));
-    assert.strictEqual(getHeaderInfo().dockerOn, true);
-    assert.strictEqual(getHeaderInfo().db, "postgres");
-  });
+    return cap.output;
+  };
 
-  test("docker off → 'sqlite' in navbar and getHeaderInfo", () => {
-    const cap = captureStdout();
-    initDockerState(false);
-    redrawHeader();
-    cap.restore();
-    assert.ok(cap.output.includes("sqlite"));
-    assert.ok(cap.output.includes("Docker off"));
-    assert.strictEqual(getHeaderInfo().dockerOn, false);
-    assert.strictEqual(getHeaderInfo().db, "sqlite");
+  for (const db of ["postgres", "sqlite"]) {
+    test(`shows ${db} when that database is open`, () => {
+      updateHeaderStorage(db);
+      assert.ok(banner().includes(db));
+      assert.equal(getHeaderInfo().db, db);
+    });
+  }
+
+  test("names no database while none is known", () => {
+    updateHeaderStorage(null);
+    assert.doesNotMatch(banner(), /postgres|sqlite|docker/i);
   });
 });
 

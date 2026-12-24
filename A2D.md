@@ -51,7 +51,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Tests
 
-- 2026-12-24 Every web client that connects runs `docker info` (up to 2 s, blocks the server), and the page shows "postgres" when Docker runs, also with SQLite. Use the open store instead (`lib/emitters/handlers/wsHandler.js:45`, `lib/terminal.js:44`)
 - 2026-12-24 Some tests read `~/.cache/huggingface`. The test box blocks writes, not reads (`scripts/test-box.js`)
 - 2026-12-24 Delete `vms/mac/`, `vms/win/` and their tests if Parallels stays unused — the developer said so (`tests/integration/vms/`)
 
