@@ -1,6 +1,7 @@
 // bootstrap.js
 import { spawn, execSync, exec } from 'child_process';
-import { createWriteStream, existsSync, writeFileSync, readFileSync, mkdirSync } from 'fs';
+import { createHash } from 'crypto';
+import { chmodSync, createWriteStream, existsSync, writeFileSync, readFileSync, mkdirSync, rmSync } from 'fs';
 import { resolve } from 'path';
 import { EventEmitter } from 'events';
 import net from 'net';
@@ -137,51 +138,49 @@ const LLAMACPP_URL_LINUX      = process.arch === 'arm64' ? LLAMACPP_LINUX_ARM64 
 const LLAMACPP_SHA_LINUX      = process.arch === 'arm64'
   ? '69db3ad52797ee959dcfe0069504220ab4b34360a20cd66141405e417326ffb9'
   : 'a79ff739931ca3da1401250892a5e0a492bfc81743b925a7afd05ba4cc538cd9';
-const installLlamaCppMac = async () => {
-  setStep('engine', 'running', 'Downloading the llama.cpp engine (~50 MB, one time)…');
-  const vendorDir = resolveLlamaCppVendorDir();
+const LLAMACPP_TARBALLS = {
+  darwin: { url: LLAMACPP_MAC_URL, sha: LLAMACPP_SHA_MAC, size: '~50 MB', file: 'llamacpp-macos.tgz' },
+  linux: { url: LLAMACPP_URL_LINUX, sha: LLAMACPP_SHA_LINUX, size: '~80 MB', file: 'llamacpp-linux.tgz' },
+};
+
+const assertChecksum = (path, expected) => {
+  const got = createHash('sha256').update(readFileSync(path)).digest('hex');
+  if (got !== expected) throw new Error('llama.cpp checksum mismatch — refusing to install');
+};
+
+export const installTarball = async ({ url, sha, archive, vendorDir }) => {
   mkdirSync(vendorDir, { recursive: true });
-  const tgz = varDir('llamacpp-macos.tgz');
-  await runSilently('sh', ['-c', `curl -fL "${LLAMACPP_MAC_URL}" -o "${tgz}"`]);
-  const got = execSync(`shasum -a 256 "${tgz}"`, { encoding: 'utf8' }).trim().split(/\s+/)[0];
-  if (got !== LLAMACPP_SHA_MAC) throw new Error('llama.cpp checksum mismatch — refusing to install');
-  await runSilently('sh', ['-c',
-    `tar -xzf "${tgz}" -C "${vendorDir}" --strip-components=1 && rm -f "${tgz}" && chmod +x "${vendorDir}/llama-server"`
-  ]);
+  await runSilently('curl', ['-fL', url, '-o', archive]);
+  assertChecksum(archive, sha);
+  await runSilently('tar', ['-xzf', archive, '-C', vendorDir, '--strip-components=1']);
+  rmSync(archive, { force: true });
+  chmodSync(resolve(vendorDir, 'llama-server'), 0o755);
+};
+
+const installZip = async ({ url, sha, archive, vendorDir }) => {
+  mkdirSync(vendorDir, { recursive: true });
+  const env = { ...process.env, APERIO_ZIP_URL: url, APERIO_ZIP: archive, APERIO_ZIP_DEST: vendorDir };
+  const ps = (command) => runSilently('powershell', ['-NoProfile', '-NonInteractive', '-Command', command], { env });
+  await ps('Invoke-WebRequest -Uri $env:APERIO_ZIP_URL -OutFile $env:APERIO_ZIP');
+  assertChecksum(archive, sha);
+  await ps('Expand-Archive -LiteralPath $env:APERIO_ZIP -DestinationPath $env:APERIO_ZIP_DEST -Force');
+  rmSync(archive, { force: true });
+};
+
+const installLlamaCpp = async () => {
+  const vendorDir = resolveLlamaCppVendorDir();
+  if (process.platform === 'win32') {
+    setStep('engine', 'running', 'Downloading the llama.cpp engine (one time)…');
+    await installZip({ url: LLAMACPP_WIN_URL, sha: LLAMACPP_SHA_WIN, archive: varDir('llamacpp-windows.zip'), vendorDir });
+  } else {
+    const { url, sha, size, file } = LLAMACPP_TARBALLS[process.platform] ?? LLAMACPP_TARBALLS.linux;
+    setStep('engine', 'running', `Downloading the llama.cpp engine (${size}, one time)…`);
+    await installTarball({ url, sha, archive: varDir(file), vendorDir });
+  }
   ensureLlamaCppVendorOnPath();
   setStep('engine', 'done', `Bundled llama.cpp engine installed (official ggml-org release ${LLAMACPP_VER})`);
 };
 
-const installLlamaCppWin = async () => {
-  setStep('engine', 'running', 'Downloading the llama.cpp engine (one time)…');
-  const vendorDir = resolveLlamaCppVendorDir();
-  mkdirSync(vendorDir, { recursive: true });
-  const zip = varDir('llamacpp-windows.zip');
-  const ps = (cmd) => runSilently('powershell', ['-NoProfile', '-NonInteractive', '-Command', cmd]);
-  await ps(`Invoke-WebRequest -Uri '${LLAMACPP_WIN_URL}' -OutFile '${zip}'`);
-  const got = execSync(`powershell -NoProfile -Command "(Get-FileHash '${zip}' -Algorithm SHA256).Hash"`, { encoding: 'utf8' }).trim().toLowerCase();
-  if (got !== LLAMACPP_SHA_WIN) throw new Error('llama.cpp checksum mismatch — refusing to install');
-  await ps(`Expand-Archive -Path '${zip}' -DestinationPath '${vendorDir}' -Force; Remove-Item '${zip}'`);
-  ensureLlamaCppVendorOnPath();
-  setStep('engine', 'done', `Bundled llama.cpp engine installed (official ggml-org release ${LLAMACPP_VER})`);
-};
-
-const installLlamaCppLinux = async () => {
-  setStep('engine', 'running', 'Downloading the llama.cpp engine (~80 MB, one time)…');
-  const vendorDir = resolveLlamaCppVendorDir();
-  mkdirSync(vendorDir, { recursive: true });
-  const tgz = varDir('llamacpp-linux.tgz');
-  await runSilently('sh', ['-c', `curl -fL "${LLAMACPP_URL_LINUX}" -o "${tgz}"`]);
-  const got = execSync(`sha256sum "${tgz}"`, { encoding: 'utf8' }).trim().split(/\s+/)[0];
-  if (got !== LLAMACPP_SHA_LINUX) throw new Error('llama.cpp checksum mismatch — refusing to install');
-  await runSilently('sh', ['-c',
-    `tar -xzf "${tgz}" -C "${vendorDir}" --strip-components=1 && rm -f "${tgz}" && chmod +x "${vendorDir}/llama-server"`
-  ]);
-  ensureLlamaCppVendorOnPath();
-  setStep('engine', 'done', `Bundled llama.cpp engine installed (official ggml-org release ${LLAMACPP_VER})`);
-};
-
-// Install if missing.
 const checkLlamaCpp = async () => {
   setStep('engine', 'running', 'Checking llama.cpp…');
   try {
@@ -192,9 +191,7 @@ const checkLlamaCpp = async () => {
         : 'llama.cpp engine already available on PATH');
       return;
     }
-    if (process.platform === 'darwin') await installLlamaCppMac();
-    else if (process.platform === 'win32') await installLlamaCppWin();
-    else await installLlamaCppLinux();
+    await installLlamaCpp();
   } catch (err) {
     setStep('engine', 'error', err.message);
     throw err;
@@ -220,9 +217,9 @@ const checkNode = async () => {
         'curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | sh'
       ]);
     }
-    await runSilently('sh', ['-c',
-      `export NVM_DIR="${nmvDir}" && source "$NVM_DIR/nvm.sh" && nvm install --lts`
-    ]);
+    await runSilently('sh', ['-c', '. "$NVM_DIR/nvm.sh" && nvm install --lts'], {
+      env: { ...process.env, NVM_DIR: nmvDir },
+    });
     setStep('node', 'done', 'Node.js installed');
     return false;
   } catch (err) {

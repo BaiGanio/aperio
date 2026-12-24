@@ -20,6 +20,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - the AI output cleaner now also removes a `<script>` tag that was split into pieces
 - the pptx unpack script refuses a file with a path outside the output folder
 - text such as `&amp;lt;` in web results and emails is decoded one time only
+- the first-run setup no longer puts folder names into shell commands, so a folder name with quotes cannot break it or run code
 - update `fast-uri`, `uuid` (in exceljs), `glob` and `minimatch` (in c8) to versions without known advisories
 
 ## [0.79.3] — 2026-12-20
