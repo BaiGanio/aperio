@@ -225,6 +225,8 @@ describe("runShellHandler", () => {
 
   test("rejects disallowed cwd", async () => {
     const r = await shell.runShellHandler({ command: "ls", cwd: "/etc" });
+    assert.match(r.content[0].text, /Working folder not allowed: .*etc/);
+    assert.match(r.content[0].text, /Leave cwd empty/);
     assert.ok(r.content[0].text.includes("not allowed"));
   });
 

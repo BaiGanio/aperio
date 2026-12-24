@@ -676,13 +676,11 @@ describe("run_shell cwd injection", () => {
     return captured.find((c) => c.name === "run_shell");
   }
 
-  test("injects the project root as cwd when the model omits it", async (t) => {
+  test("never fills in the Aperio folder as cwd when the model omits it", async (t) => {
     const call = await runShellTurn(t, { command: "ls" });
     assert.ok(call, "run_shell should reach the MCP boundary");
     assert.strictEqual(call.args.command, "ls");
-    // No session scratch dir exists in the test, so the agent falls back to
-    // process.cwd() at tool-execution time (independent of the createAgent root).
-    assert.strictEqual(call.args.cwd, process.cwd());
+    assert.strictEqual(call.args.cwd, undefined);
   });
 
   test("preserves an explicit cwd supplied by the model", async (t) => {

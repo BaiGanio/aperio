@@ -15,7 +15,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { boxedCommand } from "./test-box.js";
+import { boxedCommand, readBlocked } from "./test-box.js";
 
 function findTestFiles(dir) {
   const out = [];
@@ -102,7 +102,10 @@ nodeArgs.push(...reporterArgs, ...files);
 
 const testRuntimeRoot = mkdtempSync(path.join(os.tmpdir(), "aperio-test-runtime-"));
 const nodeCommand = { file: process.execPath, args: nodeArgs };
-const { file, args } = realSystem ? nodeCommand : boxedCommand({ ...nodeCommand, root: process.cwd() });
+const boxed = !realSystem && process.platform === "darwin";
+const tag = `aperio-test-box-${process.pid}`;
+const startedAt = Date.now();
+const { file, args } = boxed ? boxedCommand({ ...nodeCommand, root: process.cwd(), tag }) : nodeCommand;
 const result = spawnSync(file, args, {
   stdio: "inherit",
   env: {
@@ -113,6 +116,14 @@ const result = spawnSync(file, args, {
   },
 });
 rmSync(testRuntimeRoot, { recursive: true, force: true });
+
+if (boxed) {
+  const blocked = readBlocked({ tag, seconds: Math.ceil((Date.now() - startedAt) / 1000) + 5 });
+  if (blocked.length) {
+    console.error(`\nThe test box blocked ${blocked.length} kind(s) of access to this Mac:`);
+    for (const { what, times } of blocked) console.error(`  ${times}x ${what}`);
+  }
+}
 
 if (result.error) {
   console.error(`run-tests.js: failed to spawn node: ${result.error.message}`);

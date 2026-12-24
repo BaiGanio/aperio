@@ -1295,6 +1295,24 @@ describe("sandbox ask — a script blocked outside the allowed folders", () => {
   });
 });
 
+describe("run_shell working folder", () => {
+  const cwdFor = async (scratch, args) => {
+    let sent;
+    const { callToolHooked } = makeHooks({ scratch, callTool: async (_name, input) => { sent = input; return "✅ Exit 0"; }, summarizeResult: () => ({ ok: true, summary: "" }) });
+    await callToolHooked("run_shell", { command: "ls -R /notes", ...args });
+    return sent.cwd;
+  };
+
+  test("is the chat's own folder, also before that folder exists", async () => {
+    assert.equal(await cwdFor("/scratch/new-chat", {}), "/scratch/new-chat");
+    assert.equal(await cwdFor("/scratch/new-chat", { cwd: "" }), "/scratch/new-chat");
+  });
+
+  test("stays what the model asked for", async () => {
+    assert.equal(await cwdFor("/scratch/new-chat", { cwd: "/notes" }), "/notes");
+  });
+});
+
 describe("network ask — a sandboxed script asks for a website", () => {
   test("a progress message from the tool shows the network card", async () => {
     const message = NET_ASK_MARK + JSON.stringify({ id: "net_0123456789ab", host: "pypi.org", port: 443 });

@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - muted text in the light and dark themes is easier to read: contrast is now 4.5 or more on every background (#669)
+- the shell tool works again in a new chat: Aperio no longer sends it to its own folder, which it is not allowed to use
 
 
 ## [0.80.0] — 2026-12-24

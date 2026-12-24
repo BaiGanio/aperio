@@ -51,8 +51,8 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Tests
 
-- 2026-12-24 86 test files still do more than write temp files (start programs, use ports, read `~/.cache`, call `openrouter.ai`) — against the Mocking Policy (`id/reference/testing.md`)
-- 2026-12-24 Run the tests in a locked macOS sandbox that blocks writes outside temp, the internet and named programs — finds what child programs and SQLite do (`scripts/run-tests.js`)
+- 2026-12-24 Fix the tests behind the list that `npm test` prints at the end ("The test box blocked …"): Docker, `openrouter.ai`, `git status` lock, `:memory:.ses` in the repo, model cache — against the Mocking Policy (`scripts/test-box.js`)
+- 2026-12-24 `test:e2e`, `test:e2e:real`, `test:skills`, `test:store`, `test:memory` and other scripts that call `node --test` directly run outside the test box (`package.json`)
 - 2026-12-24 Delete `vms/mac/`, `vms/win/` and their tests if Parallels stays unused — the developer said so (`tests/integration/vms/`)
 
 ## Audit tooling

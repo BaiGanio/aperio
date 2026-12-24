@@ -1,0 +1,45 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { boxedCommand, boxProfile, parseBlocked } from "../../../scripts/test-box.js";
+
+const command = { file: "/bin/node", args: ["--test", "a.test.js"], root: "/repo", tag: "box-1", tmp: "/private/tmp-x" };
+
+describe("test box", () => {
+  test("on macOS the tests start inside sandbox-exec", () => {
+    const { file, args } = boxedCommand({ ...command, platform: "darwin" });
+    assert.equal(file, "/usr/bin/sandbox-exec");
+    assert.deepEqual(args.slice(2), ["/bin/node", "--test", "a.test.js"]);
+  });
+
+  test("on other systems the command does not change", () => {
+    assert.deepEqual(boxedCommand({ ...command, platform: "linux" }), { file: command.file, args: command.args });
+  });
+
+  test("only temp and test result folders are writable", () => {
+    const { args } = boxedCommand({ ...command, platform: "darwin" });
+    const allowed = args[1].split("\n").find((line) => line.startsWith("(allow file-write*"));
+    assert.deepEqual([...allowed.matchAll(/subpath "([^"]+)"/g)].map((m) => m[1]),
+      ["/private/tmp-x", "/private/tmp", "/repo/coverage", "/repo/tests/results", "/dev"]);
+  });
+
+  test("the internet, LibreOffice, Parallels and Docker are blocked", () => {
+    const profile = boxProfile({ writable: ["/t"], tag: "box-1" });
+    assert.match(profile, /\(deny network-outbound /);
+    for (const name of ["LibreOffice.app", "Parallels Desktop.app", "soffice", "prlctl", "docker"]) assert.ok(profile.includes(name), name);
+  });
+
+  test("the report counts repeats and ignores other tags", () => {
+    const line = (eventMessage) => JSON.stringify({ eventMessage });
+    const text = [
+      line("Sandbox: node(12) deny(1) file-write-create /repo/x\nbox-1"),
+      line("2 duplicate reports for Sandbox: node(13) deny(1) file-write-create /repo/x\nbox-1"),
+      line("Sandbox: git(14) deny(1) file-write-create /repo/.git/index.lock\nbox-1"),
+      line("Sandbox: node(15) deny(1) file-write-create /repo/y\nbox-2"),
+      "not json",
+    ].join("\n");
+    assert.deepEqual(parseBlocked(text, "box-1"), [
+      { what: "node file-write-create /repo/x", times: 3 },
+      { what: "git file-write-create /repo/.git/index.lock", times: 1 },
+    ]);
+  });
+});
