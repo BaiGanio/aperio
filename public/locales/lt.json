@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond reikia atsakymo teksto, pvz., {example}",
   "cli_confirm_need_json":    "/edit reikia naujų argumentų JSON formatu, pvz., {example}",
   "cli_confirm_bad_json":     "/edit: netinkamas JSON: {error}",
-  "cli_confirm_not_object":   "/edit: argumentai turi būti JSON objektas"
+  "cli_confirm_not_object":   "/edit: argumentai turi būti JSON objektas",
+  "label_search_symbols":     "Ieškoti simbolių",
+  "label_choose_repo":        "Pasirinkti saugyklą",
+  "label_symbol_kind":        "Simbolio rūšis",
+  "label_search_documents":   "Ieškoti dokumentų",
+  "label_choose_folder":      "Pasirinkti aplanką",
+  "label_document_type":      "Dokumento tipas",
+  "label_search_articles":    "Ieškoti straipsnių",
+  "label_filter_rows":        "Filtruoti eilutes"
 }

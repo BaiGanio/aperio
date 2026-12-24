@@ -636,5 +636,13 @@
   "cli_confirm_need_text":    "/respond needs the text to send back, e.g. {example}",
   "cli_confirm_need_json":    "/edit needs the replacement arguments as JSON, e.g. {example}",
   "cli_confirm_bad_json":     "/edit arguments are not valid JSON: {error}",
-  "cli_confirm_not_object":   "/edit arguments must be a JSON object"
+  "cli_confirm_not_object":   "/edit arguments must be a JSON object",
+  "label_search_symbols":     "Search symbols",
+  "label_choose_repo":        "Choose a repo",
+  "label_symbol_kind":        "Symbol kind",
+  "label_search_documents":   "Search documents",
+  "label_choose_folder":      "Choose a folder",
+  "label_document_type":      "Document type",
+  "label_search_articles":    "Search articles",
+  "label_filter_rows":        "Filter rows"
 }

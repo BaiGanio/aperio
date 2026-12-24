@@ -555,6 +555,14 @@ const TRANSLATIONS = {
     stov_reconnecting_msg: "Aperio is starting back up.",
     stov_still_starting_title: "Still starting…",
     stov_still_starting_msg: "This is taking longer than usual — the page will reload automatically as soon as Aperio is back.",
+    label_search_symbols: "Search symbols",
+    label_choose_repo: "Choose a repo",
+    label_symbol_kind: "Symbol kind",
+    label_search_documents: "Search documents",
+    label_choose_folder: "Choose a folder",
+    label_document_type: "Document type",
+    label_search_articles: "Search articles",
+    label_filter_rows: "Filter rows",
   },
 };
 
@@ -643,6 +651,9 @@ function applyTranslations(root = document) {
   });
   root.querySelectorAll("[data-i18n-attr-placeholder]").forEach(el => {
     el.placeholder = t(el.dataset.i18nAttrPlaceholder);
+  });
+  root.querySelectorAll("[data-i18n-attr-aria-label]").forEach(el => {
+    el.setAttribute("aria-label", t(el.dataset.i18nAttrAriaLabel));
   });
   if (root === document) {
     document.title = t("page_title");

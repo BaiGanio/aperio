@@ -262,6 +262,13 @@
 
     /* ---- Grades (collapsible) ---- */
     .grades-toggle {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
       display: flex;
       align-items: center;
       cursor: pointer;
@@ -578,10 +585,10 @@
       <!-- Previous Output (collapsible) -->
       <div class="section" id="prev-outputs-section" style="display:none;">
         <div class="section-header">
-          <div class="grades-toggle" onclick="togglePrevOutputs()">
+          <button type="button" class="grades-toggle" onclick="togglePrevOutputs()">
             <span class="arrow" id="prev-outputs-arrow">&#9654;</span>
             Previous Output
-          </div>
+          </button>
         </div>
         <div class="grades-content" id="prev-outputs-content"></div>
       </div>
@@ -589,10 +596,10 @@
       <!-- Grades (collapsible) -->
       <div class="section" id="grades-section" style="display:none;">
         <div class="section-header">
-          <div class="grades-toggle" onclick="toggleGrades()">
+          <button type="button" class="grades-toggle" onclick="toggleGrades()">
             <span class="arrow" id="grades-arrow">&#9654;</span>
             Formal Grades
-          </div>
+          </button>
         </div>
         <div class="grades-content" id="grades-content"></div>
       </div>
@@ -604,6 +611,7 @@
           <textarea
             class="feedback-textarea"
             id="feedback"
+            aria-label="Your Feedback"
             placeholder="What do you think of this output? Any issues, suggestions, or things that look great?"
           ></textarea>
           <div class="feedback-status" id="feedback-status"></div>

@@ -25,6 +25,7 @@ import { join } from "node:path";
 import {
   parseIntegrityRefs,
   findHashConflicts,
+  findUnpinnedAssets,
   verifyRefs,
   summarize,
   checkSri,
@@ -82,6 +83,29 @@ describe("parsing", () => {
     const html = page(`sha384-${"A".repeat(64)} ${ICON_SRI}`);
     const [ref] = parseIntegrityRefs(html, "index.html");
     assert.equal(ref.hashes.length, 2);
+  });
+});
+
+describe("a CDN asset with no hash", () => {
+  test("is reported with its file and line", () => {
+    const html = `<!doctype html>\n<script src="${MERMAID_URL}"></script>`;
+    assert.deepEqual(findUnpinnedAssets(html, "docs/index.html"), [{ source: "docs/index.html", line: 2, url: MERMAID_URL }]);
+  });
+
+  test("a pinned asset is not reported", () => {
+    assert.deepEqual(findUnpinnedAssets(page(ICON_SRI), "docs/index.html"), []);
+  });
+
+  test("fails the check", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "aperio-sri-"));
+    try {
+      await writeFile(join(dir, "index.html"), `<script src="${MERMAID_URL}"></script>`);
+      const summary = await checkSri({ dir, fetchImpl: fakeFetch({}) });
+      assert.equal(summary.unpinned.length, 1);
+      assert.equal(summary.exitCode, 1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -238,15 +262,17 @@ describe("end to end over a directory of pages", () => {
       await writeFile(join(dir, "setup.html"), page(ICON_SRI));
       await writeFile(join(dir, "codegraph-atlas.html"), page(`sha384-${"B".repeat(64)}`));
 
+      const fetched = [];
       const summary = await checkSri({
         dir,
-        fetchImpl: fakeFetch({ [ICON_URL]: ICON_BYTES }),
+        fetchImpl: fakeFetch({ [ICON_URL]: ICON_BYTES }, fetched),
         retries: 0,
         retryDelayMs: 0,
       });
 
       assert.equal(summary.exitCode, 1);
       assert.equal(summary.conflicts.length, 1);
+      assert.ok(fetched.length <= 3);
       assert.equal(summary.results.filter((r) => r.status === "mismatch").length, 1);
       assert.equal(summary.results.filter((r) => r.status === "ok").length, 2);
     } finally {
@@ -272,5 +298,7 @@ describe("end to end over a directory of pages", () => {
       }
     }
     assert.deepEqual(refs.conflicts, [], "the committed pages must agree on every shared URL");
+    assert.deepEqual(refs.unpinned, [], "every committed CDN asset must carry a hash");
+    assert.ok(refs.refs.some((r) => r.source === join("docs", "index.html")), "docs/ pages must be checked too");
   });
 });

@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond tarvitsee vastaustekstin, esim. {example}",
   "cli_confirm_need_json":    "/edit tarvitsee uudet argumentit JSON-muodossa, esim. {example}",
   "cli_confirm_bad_json":     "/edit: virheellinen JSON: {error}",
-  "cli_confirm_not_object":   "/edit: argumenttien on oltava JSON-objekti"
+  "cli_confirm_not_object":   "/edit: argumenttien on oltava JSON-objekti",
+  "label_search_symbols":     "Hae symboleja",
+  "label_choose_repo":        "Valitse repositorio",
+  "label_symbol_kind":        "Symbolin laji",
+  "label_search_documents":   "Hae asiakirjoja",
+  "label_choose_folder":      "Valitse kansio",
+  "label_document_type":      "Asiakirjan tyyppi",
+  "label_search_articles":    "Hae artikkeleita",
+  "label_filter_rows":        "Suodata rivejä"
 }

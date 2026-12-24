@@ -3,6 +3,7 @@ import { createHash } from "crypto";
 import { basename } from "path";
 import { gatedRead, isSecretFile, isWritePathAllowed } from "../../../lib/routes/paths.js";
 import { createInterruptService, decideInterrupt } from "../../../lib/security/interruptService.js";
+import { confirmToken } from "../../../lib/security/confirmToken.js";
 import { textOut } from "./helpers.js";
 import { performWrite, performAppend, performEdit, performDelete } from "./perform.js";
 
@@ -10,7 +11,6 @@ const WRITE_TOKEN_TTL_MS = parseInt(process.env.APERIO_INTERRUPT_TTL_MS, 10) || 
 export const FILE_INTERRUPT_SESSION_ID = "mcp-file-actions";
 
 function expiresAtFromNow() { return new Date(Date.now() + WRITE_TOKEN_TTL_MS).toISOString(); }
-export function fileToken(prefix) { return `${prefix}_${Math.random().toString(36).slice(2, 8)}`; }
 
 export function readConfirmToken(args) {
   return args.confirmation_token ?? args.token ?? args.confirm ?? args.confirmationToken ?? null;
@@ -100,7 +100,7 @@ export async function decideFileInterrupt(ctx, token, decisionInput = {}) {
 // Phase 1: persist the write and return a preview whose `Token:` line the agent
 // turns into a confirm button (and strips from the model's view).
 export async function proposeWrite(ctx, { kind, label, summaryLines, canonicalArguments }) {
-  const token = fileToken("wr");
+  const token = confirmToken("wr");
   await fileInterruptService(ctx).create({
     id: token,
     sessionId: ctx?.sessionId ?? process.env.APERIO_SESSION_ID ?? FILE_INTERRUPT_SESSION_ID,

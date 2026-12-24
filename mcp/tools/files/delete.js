@@ -1,11 +1,12 @@
 // mcp/tools/files/delete.js — delete_file, two-phase commit (always requires
 // confirmation; there is no confirm-bypass path for deletes).
 
+import { confirmToken } from "../../../lib/security/confirmToken.js";
 import { isWritePathAllowed, pathExists } from "../../../lib/routes/paths.js";
 import { formatPathError } from "./helpers.js";
 import {
   fileInterruptService, commitFileInterrupt, currentTargetDigest,
-  fileToken, FILE_INTERRUPT_SESSION_ID,
+  FILE_INTERRUPT_SESSION_ID,
 } from "./interrupt.js";
 
 const DELETE_TOKEN_TTL_MS = 2 * 60 * 1000; // 2 minutes
@@ -42,7 +43,7 @@ export async function deleteFileHandler(args, ctx = {}) {
       };
   }
 
-  const token = fileToken("del");
+  const token = confirmToken("del");
   await service.create({
     id: token,
     sessionId: ctx?.sessionId ?? process.env.APERIO_SESSION_ID ?? FILE_INTERRUPT_SESSION_ID,

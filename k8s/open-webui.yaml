@@ -57,6 +57,7 @@ spec:
       labels:
         app: ollama
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: ollama
           image: ollama/ollama:latest
@@ -91,9 +92,11 @@ spec:
             requests:
               memory: "1Gi"
               cpu: "500m"
+              ephemeral-storage: "100Mi"
             limits:
               memory: "4.5Gi"
               cpu: "4"
+              ephemeral-storage: "4Gi"
           volumeMounts:
             - name: models
               mountPath: /root/.ollama
@@ -150,6 +153,7 @@ spec:
       labels:
         app: open-webui
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: open-webui
           # Slim image (~200 MB, ~300 MiB idle RAM). It has no local embedding
@@ -211,9 +215,11 @@ spec:
             requests:
               memory: "512Mi"
               cpu: "250m"
+              ephemeral-storage: "100Mi"
             limits:
               memory: "1.5Gi"
               cpu: "2"
+              ephemeral-storage: "4Gi"
           volumeMounts:
             - name: data
               mountPath: /app/backend/data

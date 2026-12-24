@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 //
-// scripts/check-sri.js — verify every Subresource Integrity pin in public/*.html
+// scripts/check-sri.js — verify every Subresource Integrity pin in public/ and docs/
 //
 // Three pages load CDN assets with hand-written SRI hashes (#466). A version
 // bump that forgets to update the hash fails *silently*: the browser drops the
@@ -24,12 +24,12 @@
 
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const PUBLIC_DIR = join(ROOT, "public");
+const PAGE_DIRS = [join(ROOT, "public"), join(ROOT, "docs")];
 
 const SUPPORTED_ALGORITHMS = new Set(["sha256", "sha384", "sha512"]);
 
@@ -82,6 +82,18 @@ export function parseIntegrityRefs(html, source) {
   return refs;
 }
 
+const CDN_TAG_RE = /<(?:link|script)\b[^>]*https:\/\/cdn\.jsdelivr\.net\/npm\/[^>]*>/gi;
+
+export function findUnpinnedAssets(html, source) {
+  return [...html.matchAll(CDN_TAG_RE)]
+    .filter(([tag]) => !attr(tag, "integrity"))
+    .map((match) => ({
+      source,
+      line: html.slice(0, match.index).split("\n").length,
+      url: attr(match[0], "href") ?? attr(match[0], "src"),
+    }));
+}
+
 // ── Cross-file consistency ───────────────────────────────────────────────────
 
 /**
@@ -116,7 +128,7 @@ const isRemote = (url) => /^https?:\/\//i.test(url);
 async function readBytes(ref, opts) {
   if (!isRemote(ref.url)) {
     if (/^\/\//.test(ref.url)) return { kind: "unreachable", detail: "protocol-relative URL" };
-    const root = opts.localRoot ?? PUBLIC_DIR;
+    const root = opts.localRoot ?? ref.localRoot;
     const rel = ref.url.replace(/^\//, "").split(/[?#]/)[0];
     try {
       return { kind: "bytes", bytes: await readFile(join(root, rel)) };
@@ -219,26 +231,43 @@ export function summarize(results, conflicts) {
 // ── Orchestration ────────────────────────────────────────────────────────────
 
 async function collectRefs(dir) {
-  const files = (await readdir(dir)).filter((f) => f.endsWith(".html")).sort();
+  const files = (await readdir(dir, { recursive: true })).filter((f) => f.endsWith(".html")).sort();
   const refs = [];
+  const unpinned = [];
   for (const file of files) {
-    refs.push(...parseIntegrityRefs(await readFile(join(dir, file), "utf8"), file));
+    const html = await readFile(join(dir, file), "utf8");
+    const source = join(basename(dir), file);
+    refs.push(...parseIntegrityRefs(html, source).map((ref) => ({ ...ref, localRoot: dir })));
+    unpinned.push(...findUnpinnedAssets(html, source));
   }
-  return refs;
+  return { refs, unpinned };
 }
 
-/**
- * Parse a directory of pages, check cross-file agreement, verify the bytes.
- * `parseOnly: true` stops before any fetch — used by the unit suite to keep
- * `npm test` off the network.
- */
+function fetchEachUrlOnce(fetchImpl = globalThis.fetch) {
+  const bodies = new Map();
+  return async (url, init) => {
+    if (bodies.has(url)) return bodies.get(url);
+    const response = await fetchImpl(url, init);
+    if (!response.ok) return response;
+    const bytes = await response.arrayBuffer();
+    const reusable = { ok: true, status: response.status, arrayBuffer: async () => bytes };
+    bodies.set(url, reusable);
+    return reusable;
+  };
+}
+
 export async function checkSri(opts = {}) {
-  const dir = opts.dir ?? PUBLIC_DIR;
-  const refs = await collectRefs(dir);
+  const dirs = opts.dir ? [opts.dir] : PAGE_DIRS;
+  const pages = await Promise.all(dirs.map(collectRefs));
+  const refs = pages.flatMap((page) => page.refs);
+  const unpinned = pages.flatMap((page) => page.unpinned);
   const conflicts = findHashConflicts(refs);
-  if (opts.parseOnly) return { refs, conflicts, results: [], exitCode: conflicts.length ? 1 : 0 };
-  const results = await verifyRefs(refs, { localRoot: dir, ...opts });
-  return { refs, ...summarize(results, conflicts) };
+  if (opts.parseOnly) {
+    return { refs, conflicts, unpinned, results: [], exitCode: conflicts.length || unpinned.length ? 1 : 0 };
+  }
+  const results = await verifyRefs(refs, { ...opts, fetchImpl: fetchEachUrlOnce(opts.fetchImpl) });
+  const summary = summarize(results, conflicts);
+  return { refs, unpinned, ...summary, exitCode: unpinned.length ? 1 : summary.exitCode };
 }
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
@@ -256,6 +285,9 @@ function report(summary) {
   for (const c of summary.conflicts) {
     const detail = c.variants.map((v) => `    ${v.integrity}\n      ${v.sources.join(", ")}`).join("\n");
     console.error(annotate("error", `${c.url} is pinned to ${c.variants.length} different hashes:\n${detail}`));
+  }
+  for (const asset of summary.unpinned) {
+    console.error(annotate("error", `${asset.source}:${asset.line} loads ${asset.url} with no integrity hash`));
   }
   for (const r of summary.failures) {
     console.error(annotate("error", `SRI ${r.status}: ${r.detail}`));

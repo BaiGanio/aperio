@@ -635,5 +635,13 @@
     "cli_confirm_need_text":    "/respond には返す文が必要です。例：{example}",
     "cli_confirm_need_json":    "/edit には新しい引数の JSON が必要です。例：{example}",
     "cli_confirm_bad_json":     "/edit：JSON が正しくありません：{error}",
-    "cli_confirm_not_object":   "/edit：引数は JSON オブジェクトにしてください"
+    "cli_confirm_not_object":   "/edit：引数は JSON オブジェクトにしてください",
+  "label_search_symbols":     "シンボルを検索",
+  "label_choose_repo":        "リポジトリを選択",
+  "label_symbol_kind":        "シンボルの種類",
+  "label_search_documents":   "ドキュメントを検索",
+  "label_choose_folder":      "フォルダーを選択",
+  "label_document_type":      "ドキュメントの種類",
+  "label_search_articles":    "記事を検索",
+  "label_filter_rows":        "行を絞り込む"
 }

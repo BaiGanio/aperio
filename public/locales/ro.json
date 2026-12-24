@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond are nevoie de textul răspunsului, de ex. {example}",
   "cli_confirm_need_json":    "/edit are nevoie de noile argumente ca JSON, de ex. {example}",
   "cli_confirm_bad_json":     "/edit: JSON nevalid: {error}",
-  "cli_confirm_not_object":   "/edit: argumentele trebuie să fie un obiect JSON"
+  "cli_confirm_not_object":   "/edit: argumentele trebuie să fie un obiect JSON",
+  "label_search_symbols":     "Caută simboluri",
+  "label_choose_repo":        "Alege un depozit",
+  "label_symbol_kind":        "Tipul simbolului",
+  "label_search_documents":   "Caută documente",
+  "label_choose_folder":      "Alege un dosar",
+  "label_document_type":      "Tipul documentului",
+  "label_search_articles":    "Caută articole",
+  "label_filter_rows":        "Filtrează rândurile"
 }

@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond behöver svarstexten, t.ex. {example}",
   "cli_confirm_need_json":    "/edit behöver de nya argumenten som JSON, t.ex. {example}",
   "cli_confirm_bad_json":     "/edit: ogiltig JSON: {error}",
-  "cli_confirm_not_object":   "/edit: argumenten måste vara ett JSON-objekt"
+  "cli_confirm_not_object":   "/edit: argumenten måste vara ett JSON-objekt",
+  "label_search_symbols":     "Sök symboler",
+  "label_choose_repo":        "Välj ett repo",
+  "label_symbol_kind":        "Symboltyp",
+  "label_search_documents":   "Sök dokument",
+  "label_choose_folder":      "Välj en mapp",
+  "label_document_type":      "Dokumenttyp",
+  "label_search_articles":    "Sök artiklar",
+  "label_filter_rows":        "Filtrera rader"
 }

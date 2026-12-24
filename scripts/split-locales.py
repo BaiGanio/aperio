@@ -2,7 +2,7 @@
 """Split combined translations-data.js into per-locale files."""
 import os
 
-data = open('/tmp/translations-data.js').read()
+data = open('var/translations-data.js').read()
 
 locales = {
     'en': (9, 297),

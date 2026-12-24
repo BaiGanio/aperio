@@ -1,4 +1,4 @@
-import { randomBytes } from "crypto";
+import { confirmToken } from "../../../lib/security/confirmToken.js";
 import { configText } from "../../../lib/config.js";
 import { configSettingKey, isConfigLocked } from "../../../lib/config-resolver.js";
 import { NET_ASK_MARK } from "../../../lib/helpers/sandboxAsk.js";
@@ -38,7 +38,7 @@ function finish(id, answer) {
 export function askNetwork({ host, port }) {
   if (always.has(host)) return Promise.resolve(true);
   if (!listeners.size) return Promise.resolve({ allow: false, reason: `${host} is not on the allowed sites list (APERIO_SANDBOX_ALLOWED_DOMAINS)` });
-  const id = `net_${randomBytes(6).toString("hex")}`;
+  const id = confirmToken("net");
   const message = NET_ASK_MARK + JSON.stringify({ id, host, port: port ?? null });
   for (const notify of listeners) notify(message);
   return new Promise((resolve) => {

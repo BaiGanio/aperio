@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond richiede il testo della risposta, es. {example}",
   "cli_confirm_need_json":    "/edit richiede i nuovi argomenti in JSON, es. {example}",
   "cli_confirm_bad_json":     "/edit: JSON non valido: {error}",
-  "cli_confirm_not_object":   "/edit: gli argomenti devono essere un oggetto JSON"
+  "cli_confirm_not_object":   "/edit: gli argomenti devono essere un oggetto JSON",
+  "label_search_symbols":     "Cerca simboli",
+  "label_choose_repo":        "Scegli un repository",
+  "label_symbol_kind":        "Tipo di simbolo",
+  "label_search_documents":   "Cerca documenti",
+  "label_choose_folder":      "Scegli una cartella",
+  "label_document_type":      "Tipo di documento",
+  "label_search_articles":    "Cerca articoli",
+  "label_filter_rows":        "Filtra righe"
 }

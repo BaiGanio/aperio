@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "το /respond χρειάζεται το κείμενο της απάντησης, π.χ. {example}",
   "cli_confirm_need_json":    "το /edit χρειάζεται τα νέα ορίσματα σε JSON, π.χ. {example}",
   "cli_confirm_bad_json":     "/edit: μη έγκυρο JSON: {error}",
-  "cli_confirm_not_object":   "/edit: τα ορίσματα πρέπει να είναι αντικείμενο JSON"
+  "cli_confirm_not_object":   "/edit: τα ορίσματα πρέπει να είναι αντικείμενο JSON",
+  "label_search_symbols":     "Αναζήτηση συμβόλων",
+  "label_choose_repo":        "Επιλογή αποθετηρίου",
+  "label_symbol_kind":        "Είδος συμβόλου",
+  "label_search_documents":   "Αναζήτηση εγγράφων",
+  "label_choose_folder":      "Επιλογή φακέλου",
+  "label_document_type":      "Τύπος εγγράφου",
+  "label_search_articles":    "Αναζήτηση άρθρων",
+  "label_filter_rows":        "Φιλτράρισμα γραμμών"
 }

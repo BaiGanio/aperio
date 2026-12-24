@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond vajag atbildes tekstu, piem., {example}",
   "cli_confirm_need_json":    "/edit vajag jaunos argumentus JSON formātā, piem., {example}",
   "cli_confirm_bad_json":     "/edit: nederīgs JSON: {error}",
-  "cli_confirm_not_object":   "/edit: argumentiem jābūt JSON objektam"
+  "cli_confirm_not_object":   "/edit: argumentiem jābūt JSON objektam",
+  "label_search_symbols":     "Meklēt simbolus",
+  "label_choose_repo":        "Izvēlēties repozitoriju",
+  "label_symbol_kind":        "Simbola veids",
+  "label_search_documents":   "Meklēt dokumentus",
+  "label_choose_folder":      "Izvēlēties mapi",
+  "label_document_type":      "Dokumenta veids",
+  "label_search_articles":    "Meklēt rakstus",
+  "label_filter_rows":        "Filtrēt rindas"
 }

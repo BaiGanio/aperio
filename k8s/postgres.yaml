@@ -50,6 +50,7 @@ spec:
       labels:
         app: postgres
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: postgres
           # pgvector-enabled Postgres 16 — ARM64 compatible (runs on Pi 5)
@@ -74,9 +75,11 @@ spec:
             requests:
               memory: "256Mi"
               cpu: "100m"
+              ephemeral-storage: "100Mi"
             limits:
               memory: "1Gi"
               cpu: "1000m"
+              ephemeral-storage: "4Gi"
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data

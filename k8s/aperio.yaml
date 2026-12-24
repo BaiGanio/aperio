@@ -133,9 +133,11 @@ spec:
             requests:
               memory: "1Gi"
               cpu: "1000m"
+              ephemeral-storage: "100Mi"
             limits:
               memory: "5.5Gi"
               cpu: "4"
+              ephemeral-storage: "4Gi"
           volumeMounts:
             - name: var
               mountPath: /app/var

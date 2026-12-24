@@ -261,11 +261,8 @@
         <pre class="db-json">${escapeHtml(json)}</pre>
       </div>`;
     document.getElementById("dbt-back").addEventListener("click", renderPage);
-    document.getElementById("dbt-copy").addEventListener("click", (e) => {
-      navigator.clipboard?.writeText(json);
-      const btn = e.currentTarget;
-      btn.innerHTML = '<i class="bi bi-check2"></i> Copied';
-      setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard"></i> Copy'; }, 1200);
+    document.getElementById("dbt-copy").addEventListener("click", async (e) => {
+      await copyWithFeedback(e.currentTarget, json, '<i class="bi bi-check2"></i> Copied', '<i class="bi bi-clipboard"></i> Copy', 1200);
     });
     wrapper.scrollTop = 0;
   }

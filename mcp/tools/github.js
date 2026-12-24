@@ -12,6 +12,7 @@ import { textOut }     from "./files/helpers.js";
 import { safeFetch }     from "../../lib/helpers/ssrfGuard.js";
 import { logEgress }       from "../../lib/helpers/egressLog.js";
 import { createInterruptService } from "../../lib/security/interruptService.js";
+import { confirmToken } from "../../lib/security/confirmToken.js";
 
 const execFileP = promisify(execFile);
 
@@ -385,9 +386,6 @@ function pruneActions() {
   const now = Date.now();
   for (const [t, e] of pendingActions) if (now >= e.expiresAt) pendingActions.delete(t);
 }
-function actionToken() {
-  return "iss_" + Math.random().toString(36).slice(2, 8);
-}
 
 // Phase 1: stash the action and return a preview the agent turns into a button.
 // Refuses up front if no token is configured, so the user is never shown a
@@ -406,7 +404,7 @@ function githubInterruptService(ctx) {
 async function proposeAction({ summaryLines, label, execute, token: authToken, ctx, toolName, canonicalArguments }) {
   if (!authToken)
     return textOut("❌ No GitHub token configured. Writing to GitHub needs a token with `repo` (issues:write) scope — add it in Settings → GitHub triage, or set GITHUB_TOKEN in .env.");
-  const token = actionToken();
+  const token = confirmToken("iss");
   if (hasDurableInterrupts(ctx)) {
     await githubInterruptService(ctx).create({
       id: token,

@@ -69,7 +69,7 @@ for (const artifact of generated) {
   byFormat[artifact.format] = (byFormat[artifact.format] ?? 0) + 1;
   if (dryRun) continue;
   await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, typeof body === "string" ? body : body);
+  await writeFile(target, body);
   written += 1;
 }
 

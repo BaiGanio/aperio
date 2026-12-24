@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond изисква текст за отговор, напр. {example}",
   "cli_confirm_need_json":    "/edit изисква новите аргументи като JSON, напр. {example}",
   "cli_confirm_bad_json":     "/edit: невалиден JSON: {error}",
-  "cli_confirm_not_object":   "/edit: аргументите трябва да са JSON обект"
+  "cli_confirm_not_object":   "/edit: аргументите трябва да са JSON обект",
+  "label_search_symbols":     "Търсене на символи",
+  "label_choose_repo":        "Избор на хранилище",
+  "label_symbol_kind":        "Вид символ",
+  "label_search_documents":   "Търсене на документи",
+  "label_choose_folder":      "Избор на папка",
+  "label_document_type":      "Вид документ",
+  "label_search_articles":    "Търсене на статии",
+  "label_filter_rows":        "Филтриране на редове"
 }

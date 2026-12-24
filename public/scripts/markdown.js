@@ -438,32 +438,33 @@ function highlightAll(root) {
   else Prism.highlightAll();
 }
 
-function copyCode(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  navigator.clipboard.writeText(el.innerText).then(() => {
-    const btn = el.closest(".code-block")?.querySelector(".copy-btn");
-    if (!btn) return;
-    btn.innerHTML = '<i class="bi bi-clipboard-check"></i> copied!';
-    btn.classList.add("copied");
-    setTimeout(() => {
-      btn.innerHTML = '<i class="bi bi-clipboard"></i> copy';
-      btn.classList.remove("copied");
-    }, 2000);
-  });
+async function copyWithFeedback(btn, text, copiedHtml, idleHtml, ms = 2000) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    return false;
+  }
+  if (!btn) return true;
+  btn.innerHTML = copiedHtml;
+  btn.classList.add("copied");
+  setTimeout(() => {
+    btn.innerHTML = idleHtml;
+    btn.classList.remove("copied");
+  }, ms);
+  return true;
 }
 
-function copyBubble(btn) {
+async function copyCode(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const btn = el.closest(".code-block")?.querySelector(".copy-btn");
+  await copyWithFeedback(btn, el.innerText, '<i class="bi bi-clipboard-check"></i> copied!', '<i class="bi bi-clipboard"></i> copy');
+}
+
+async function copyBubble(btn) {
   const raw = btn.dataset.raw || btn.closest(".bubble")?.dataset?.raw;
   if (!raw) return;
-  navigator.clipboard.writeText(raw).then(() => {
-    btn.innerHTML = '<i class="bi bi-clipboard-check"></i>';
-    btn.classList.add("copied");
-    setTimeout(() => {
-      btn.innerHTML = '<i class="bi bi-clipboard"></i>';
-      btn.classList.remove("copied");
-    }, 2000);
-  });
+  await copyWithFeedback(btn, raw, '<i class="bi bi-clipboard-check"></i>', '<i class="bi bi-clipboard"></i>');
 }
 
 function _attachBubbleCopyBtn(bubble, rawText) {

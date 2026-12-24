@@ -202,9 +202,9 @@ body.result-dashboard .shell{max-width:1280px;margin:auto;padding:48px 28px 64px
     body.result-dashboard .g-Public{--g-color:#f78c6c}
     body.result-dashboard .g-Docs{--g-color:#89ddff}
     body.result-dashboard .g-VMs{--g-color:#f07178}
-    body.result-dashboard .g-DB\\ Connect{--g-color:#e5c07b}
-    body.result-dashboard .g-Code\\ Graph{--g-color:#b392f0}
-    body.result-dashboard .g-Doc\\ Graph{--g-color:#79b8ff}
+    body.result-dashboard .g-DB_Connect{--g-color:#e5c07b}
+    body.result-dashboard .g-Code_Graph{--g-color:#b392f0}
+    body.result-dashboard .g-Doc_Graph{--g-color:#79b8ff}
     body.result-dashboard .g-Other{--g-color:var(--muted)}
     body.result-dashboard .group-head{border-left:3px solid var(--g-color,var(--border))}
 

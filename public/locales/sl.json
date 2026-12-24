@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond potrebuje besedilo odgovora, npr. {example}",
   "cli_confirm_need_json":    "/edit potrebuje nove argumente kot JSON, npr. {example}",
   "cli_confirm_bad_json":     "/edit: neveljaven JSON: {error}",
-  "cli_confirm_not_object":   "/edit: argumenti morajo biti objekt JSON"
+  "cli_confirm_not_object":   "/edit: argumenti morajo biti objekt JSON",
+  "label_search_symbols":     "Išči simbole",
+  "label_choose_repo":        "Izberi repozitorij",
+  "label_symbol_kind":        "Vrsta simbola",
+  "label_search_documents":   "Išči dokumente",
+  "label_choose_folder":      "Izberi mapo",
+  "label_document_type":      "Vrsta dokumenta",
+  "label_search_articles":    "Išči članke",
+  "label_filter_rows":        "Filtriraj vrstice"
 }

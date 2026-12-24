@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond heeft de antwoordtekst nodig, bijv. {example}",
   "cli_confirm_need_json":    "/edit heeft de nieuwe argumenten als JSON nodig, bijv. {example}",
   "cli_confirm_bad_json":     "/edit: ongeldige JSON: {error}",
-  "cli_confirm_not_object":   "/edit: de argumenten moeten een JSON-object zijn"
+  "cli_confirm_not_object":   "/edit: de argumenten moeten een JSON-object zijn",
+  "label_search_symbols":     "Symbolen zoeken",
+  "label_choose_repo":        "Kies een repository",
+  "label_symbol_kind":        "Soort symbool",
+  "label_search_documents":   "Documenten zoeken",
+  "label_choose_folder":      "Kies een map",
+  "label_document_type":      "Documenttype",
+  "label_search_articles":    "Artikelen zoeken",
+  "label_filter_rows":        "Rijen filteren"
 }

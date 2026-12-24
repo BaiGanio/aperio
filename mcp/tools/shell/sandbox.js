@@ -105,14 +105,9 @@ function allowedDomains() {
   return configText("APERIO_SANDBOX_ALLOWED_DOMAINS").split(",").map((domain) => domain.trim()).filter(Boolean);
 }
 
-function probeSandbox() {
-  return new Promise(async (resolve, reject) => {
-    let wrapped;
-    try {
-      wrapped = await SandboxManager.wrapWithSandboxArgv("true", undefined, undefined, undefined, process.cwd());
-    } catch (err) {
-      return reject(new SandboxUnavailableError(err.message));
-    }
+async function probeSandbox() {
+  const wrapped = await SandboxManager.wrapWithSandboxArgv("true", undefined, undefined, undefined, process.cwd());
+  await new Promise((resolve, reject) => {
     const child = spawn(wrapped.argv[0], wrapped.argv.slice(1), { env: scriptChildEnv(), stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "";
     child.stderr.on("data", (chunk) => { stderr += chunk; });

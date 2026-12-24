@@ -283,7 +283,7 @@ async function _delete(ctx, { id, name }) {
 const createBoundHandlers = (ctx, { completeFn = complete } = {}) => {
   const llmFallback = buildLlmFieldFallback(completeFn);
   return {
-    list:      safeHandler("template_list", (args) => _list(ctx, args)),
+    list:      safeHandler("template_list", () => _list(ctx)),
     get:       safeHandler("template_get", (args) => _get(ctx, args)),
     match:     safeHandler("template_match", (args) => _match(ctx, args)),
     propose:   safeHandler("template_propose", (args) => _propose(ctx, args)),

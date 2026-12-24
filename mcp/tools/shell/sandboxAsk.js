@@ -1,4 +1,4 @@
-import { randomBytes } from "crypto";
+import { confirmToken } from "../../../lib/security/confirmToken.js";
 import { homedir } from "os";
 import { dirname, join } from "path";
 import { getActivePaths, getActiveScratchDir, getUserPaths, isInside, isReadPathAllowed, isSecretFile, isWritePathAllowed, runWithPaths, setAllowlist } from "../../../lib/routes/paths.js";
@@ -50,7 +50,7 @@ function prune(now = Date.now()) {
 
 function remember(entry) {
   prune();
-  const token = `sbx_${randomBytes(6).toString("hex")}`;
+  const token = confirmToken("sbx");
   const { readPaths, writePaths } = getActivePaths();
   pending.set(token, { ...entry, readPaths, writePaths, scratch: getActiveScratchDir(), expiresAt: Date.now() + ASK_TTL_MS });
   return token;

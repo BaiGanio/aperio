@@ -27,7 +27,7 @@ jobs:
           ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Install pin-github-action
-        run: npm install --ignore-scripts -g pin-github-action
+        run: npm install --ignore-scripts -g pin-github-action@3.5.2
 
       - name: Pin all workflow SHAs
         run: |

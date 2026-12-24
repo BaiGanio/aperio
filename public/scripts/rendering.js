@@ -401,13 +401,9 @@ function ensureFileModal() {
       btn.disabled = false;
     }
   });
-  overlay.querySelector(".fpm-copy-btn").addEventListener("click", () => {
+  overlay.querySelector(".fpm-copy-btn").addEventListener("click", async () => {
     const text = overlay.dataset.source ?? overlay.querySelector(".fpm-code").textContent;
-    navigator.clipboard.writeText(text).then(() => {
-      const btn = overlay.querySelector(".fpm-copy-btn");
-      btn.innerHTML = '<i class="bi bi-copy-check"></i> Copied!';
-      setTimeout(() => btn.innerHTML = '<i class="bi bi-copy"></i> Copy', 2000);
-    });
+    await copyWithFeedback(overlay.querySelector(".fpm-copy-btn"), text, '<i class="bi bi-copy-check"></i> Copied!', '<i class="bi bi-copy"></i> Copy');
   });
 
   document.addEventListener("keydown", e => {

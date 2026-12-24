@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "teastaíonn téacs an fhreagra ó /respond, m.sh. {example}",
   "cli_confirm_need_json":    "teastaíonn na hargóintí nua mar JSON ó /edit, m.sh. {example}",
   "cli_confirm_bad_json":     "/edit: JSON neamhbhailí: {error}",
-  "cli_confirm_not_object":   "/edit: caithfidh na hargóintí a bheith ina réad JSON"
+  "cli_confirm_not_object":   "/edit: caithfidh na hargóintí a bheith ina réad JSON",
+  "label_search_symbols":     "Cuardaigh siombailí",
+  "label_choose_repo":        "Roghnaigh stór",
+  "label_symbol_kind":        "Cineál siombaile",
+  "label_search_documents":   "Cuardaigh doiciméid",
+  "label_choose_folder":      "Roghnaigh fillteán",
+  "label_document_type":      "Cineál doiciméid",
+  "label_search_articles":    "Cuardaigh ailt",
+  "label_filter_rows":        "Scag sraitheanna"
 }

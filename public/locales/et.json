@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond vajab vastuse teksti, nt {example}",
   "cli_confirm_need_json":    "/edit vajab uusi argumente JSON-ina, nt {example}",
   "cli_confirm_bad_json":     "/edit: vigane JSON: {error}",
-  "cli_confirm_not_object":   "/edit: argumendid peavad olema JSON-objekt"
+  "cli_confirm_not_object":   "/edit: argumendid peavad olema JSON-objekt",
+  "label_search_symbols":     "Otsi sümboleid",
+  "label_choose_repo":        "Vali repositoorium",
+  "label_symbol_kind":        "Sümboli liik",
+  "label_search_documents":   "Otsi dokumente",
+  "label_choose_folder":      "Vali kaust",
+  "label_document_type":      "Dokumendi tüüp",
+  "label_search_articles":    "Otsi artikleid",
+  "label_filter_rows":        "Filtreeri ridu"
 }

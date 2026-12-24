@@ -87,14 +87,23 @@ sections.forEach(s => { if (window.scrollY >= s.offsetTop - 80) current = s.id; 
 navAs.forEach(a => { a.style.color = a.getAttribute('href') === '#' + current ? 'var(--purple)' : ''; });
 }, { passive: true });
 
-document.addEventListener('click', e => {
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+document.addEventListener('click', async e => {
   const btn = e.target.closest('.copy-btn');
   if (!btn) return;
   const selector = btn.dataset.target;
   const cmds = [...btn.closest('.code-block').querySelectorAll(selector)]
     .map(el => el.textContent)
     .join('\n');
-  navigator.clipboard.writeText(cmds);
+  if (!(await copyText(cmds))) return;
   btn.textContent = typeof t === 'function' ? t('copy_done') : '✓ Copied';
   setTimeout(() => {
     btn.textContent = typeof t === 'function' ? t('copy') : 'Copy';
@@ -126,8 +135,8 @@ document.querySelectorAll('.mg-prompt').forEach(box => {
   btn.type = 'button';
   btn.className = 'prompt-copy';
   btn.textContent = 'Copy';
-  btn.addEventListener('click', () => {
-    navigator.clipboard.writeText(text);
+  btn.addEventListener('click', async () => {
+    if (!(await copyText(text))) return;
     btn.textContent = '✓ Copied';
     btn.classList.add('copied');
     setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);

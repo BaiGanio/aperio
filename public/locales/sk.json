@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond potrebuje text odpovede, napr. {example}",
   "cli_confirm_need_json":    "/edit potrebuje nové argumenty ako JSON, napr. {example}",
   "cli_confirm_bad_json":     "/edit: neplatný JSON: {error}",
-  "cli_confirm_not_object":   "/edit: argumenty musia byť objekt JSON"
+  "cli_confirm_not_object":   "/edit: argumenty musia byť objekt JSON",
+  "label_search_symbols":     "Hľadať symboly",
+  "label_choose_repo":        "Vybrať repozitár",
+  "label_symbol_kind":        "Druh symbolu",
+  "label_search_documents":   "Hľadať dokumenty",
+  "label_choose_folder":      "Vybrať priečinok",
+  "label_document_type":      "Typ dokumentu",
+  "label_search_articles":    "Hľadať články",
+  "label_filter_rows":        "Filtrovať riadky"
 }

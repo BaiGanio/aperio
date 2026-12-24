@@ -56,7 +56,7 @@ else
     warn "Node.js $MIN_NODE_VERSION+ not found — installing (user-local, one time)…"
     if [ ! -s "$NVM_DIR/nvm.sh" ]; then
         set +u
-        curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash >>"$LOG" 2>&1
+        curl --proto '=https' -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash >>"$LOG" 2>&1
         _nvm_bootstrap_status=$?
         set -u
         [ "$_nvm_bootstrap_status" -eq 0 ] || die "Could not install nvm."

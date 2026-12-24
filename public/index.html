@@ -158,7 +158,7 @@
     <div class="sidebar-header">
       <div class="search-box">
         <span class="search-icon">⌕</span>
-        <input type="text" id="searchInput" data-i18n-attr-placeholder="sidebar_search" placeholder="Search memories…" />
+        <input type="text" id="searchInput" data-i18n-attr-aria-label="sidebar_search" aria-label="Search memories…" data-i18n-attr-placeholder="sidebar_search" placeholder="Search memories…" />
         <span id="memoryCountBadge" class="search-count-badge"></span>
       </div>
     </div>
@@ -281,7 +281,7 @@
         </div>
         <input type="file" id="fileInput" accept="image/*,.pdf,.txt,.md,.js,.py,.html,.css,.json,.docx,.pptx" multiple hidden>
         <textarea
-          id="chatInput"
+          id="chatInput" data-i18n-attr-aria-label="chat_placeholder" aria-label="Ask anything — or say 'scan my project at ~/…'"
           data-i18n-attr-placeholder="chat_placeholder"
           placeholder="Ask anything — or say 'scan my project at ~/…'"
           rows="1"
@@ -342,7 +342,7 @@
     <div class="mem-table-toolbar">
       <div class="search-box csp-style-12">
         <span class="search-icon">⌕</span>
-        <input type="text" id="memory-search" placeholder="Filter by title, content, tags…" data-action-input="handleSearch" />
+        <input type="text" id="memory-search" data-i18n-attr-aria-label="sidebar_search" aria-label="Search memories…" placeholder="Filter by title, content, tags…" data-action-input="handleSearch" />
       </div>
       <span id="mem-filter-info" class="mem-col-filter-info"></span>
     </div>
@@ -384,7 +384,7 @@
     <div class="mem-table-toolbar">
       <div class="search-box csp-style-12">
         <span class="search-icon">⌕</span>
-        <input type="text" id="self-memory-search" placeholder="Filter by title, content, tags…" data-action-input="handleSelfSearch" />
+        <input type="text" id="self-memory-search" data-i18n-attr-aria-label="sidebar_search" aria-label="Search memories…" placeholder="Filter by title, content, tags…" data-action-input="handleSelfSearch" />
       </div>
       <span id="self-mem-filter-info" class="mem-col-filter-info"></span>
     </div>
@@ -443,7 +443,7 @@
       <button class="confirm-close" id="inputModalClose" type="button" aria-label="Close">&times;</button>
     </div>
     <p class="confirm-message" id="inputModalMessage"></p>
-    <textarea id="inputModalField" class="input-modal-field" rows="8"></textarea>
+    <textarea id="inputModalField" aria-labelledby="inputModalTitle" class="input-modal-field" rows="8"></textarea>
     <p id="inputModalError" class="input-modal-error" role="alert" hidden></p>
     <div class="confirm-actions">
       <button class="confirm-btn confirm-btn--cancel" id="inputModalCancel" type="button">Cancel</button>
@@ -519,7 +519,7 @@
     <button class="wiki-panel-close" data-action="toggleWikiPanel"><i class="bi bi-x-lg"></i></button>
   </div>
   <div id="wiki-panel-toolbar" class="wiki-panel-toolbar">
-    <input type="text" id="wikiSearchInput" class="wiki-search-input" placeholder="Search articles…" />
+    <input type="text" id="wikiSearchInput" data-i18n-attr-aria-label="label_search_articles" aria-label="Search articles" class="wiki-search-input" placeholder="Search articles…" />
     <div class="wiki-status-chips">
       <button class="wiki-chip wiki-chip--active" data-status="all">all</button>
       <button class="wiki-chip" data-status="fresh">fresh</button>
@@ -582,7 +582,7 @@
     <div class="mem-table-toolbar">
       <div class="search-box csp-style-12">
         <span class="search-icon">⌕</span>
-        <input type="text" id="dbt-search" placeholder="Filter rows…" />
+        <input type="text" id="dbt-search" data-i18n-attr-aria-label="label_filter_rows" aria-label="Filter rows" placeholder="Filter rows…" />
       </div>
       <span id="dbt-filter-info" class="mem-col-filter-info"></span>
     </div>
@@ -606,13 +606,13 @@
     <button class="cg-panel-close" data-action="toggleCodegraphPanel"><i class="bi bi-x-lg"></i></button>
   </div>
   <div class="cg-panel-toolbar" id="cgToolbar">
-    <input type="text" id="cgSearchInput" class="cg-search-input" placeholder="Search symbols…" />
+    <input type="text" id="cgSearchInput" data-i18n-attr-aria-label="label_search_symbols" aria-label="Search symbols" class="cg-search-input" placeholder="Search symbols…" />
     <div class="cg-toolbar-row">
       <button id="cgMapOpenBtn" class="cg-map-btn" type="button" title="Open the code graph atlas in a new tab">
         <i class="bi bi-map"></i> <span data-i18n="cg_mode_map">Map</span>
       </button>
-      <select id="cgRepoSelect" class="cg-select"><option value="">All repos</option></select>
-      <select id="cgKindSelect" class="cg-select">
+      <select id="cgRepoSelect" data-i18n-attr-aria-label="label_choose_repo" aria-label="Choose a repo" class="cg-select"><option value="">All repos</option></select>
+      <select id="cgKindSelect" data-i18n-attr-aria-label="label_symbol_kind" aria-label="Symbol kind" class="cg-select">
         <option value="">All kinds</option>
         <option value="function">function</option>
         <option value="class">class</option>
@@ -632,10 +632,10 @@
     <button class="cg-panel-close" data-action="toggleDocgraphPanel"><i class="bi bi-x-lg"></i></button>
   </div>
   <div class="cg-panel-toolbar">
-    <input type="text" id="dgSearchInput" class="cg-search-input" placeholder="Search documents…" />
+    <input type="text" id="dgSearchInput" data-i18n-attr-aria-label="label_search_documents" aria-label="Search documents" class="cg-search-input" placeholder="Search documents…" />
     <div class="cg-toolbar-row">
-      <select id="dgFolderSelect" class="cg-select"><option value="">All folders</option></select>
-      <select id="dgMimeSelect" class="cg-select"><option value="">All types</option></select>
+      <select id="dgFolderSelect" data-i18n-attr-aria-label="label_choose_folder" aria-label="Choose a folder" class="cg-select"><option value="">All folders</option></select>
+      <select id="dgMimeSelect" data-i18n-attr-aria-label="label_document_type" aria-label="Document type" class="cg-select"><option value="">All types</option></select>
     </div>
   </div>
   <div class="cg-panel-body" id="dg-panel-body"></div>
@@ -649,7 +649,7 @@
     <button class="cg-panel-close" data-action="toggleSkillsPanel"><i class="bi bi-x-lg"></i></button>
   </div>
   <div class="cg-panel-toolbar">
-    <input type="text" id="skSearchInput" class="cg-search-input" data-i18n-attr-placeholder="skills_panel_search_ph" placeholder="Search skills…" />
+    <input type="text" id="skSearchInput" data-i18n-attr-aria-label="skills_panel_search_ph" aria-label="Search skills…" class="cg-search-input" data-i18n-attr-placeholder="skills_panel_search_ph" placeholder="Search skills…" />
     <button id="skNewBtn" class="sk-new-btn"><i class="bi bi-plus-lg"></i> <span data-i18n="skills_panel_new_btn">New skill</span></button>
   </div>
   <div class="cg-panel-body" id="sk-panel-body"></div>
@@ -696,7 +696,7 @@
           <p class="paths-section-hint" data-i18n="paths_allowed_hint">Folders the AI can read and edit. Generated files (pptx, xlsx) go to the session workspace.</p>
           <div class="paths-chips" id="paths-chips"></div>
           <div class="paths-add-row">
-            <input type="text" id="path-input" class="paths-text-input" data-i18n-attr-placeholder="paths_input_placeholder" placeholder="/Users/you/your-project" />
+            <input type="text" id="path-input" data-i18n-attr-aria-label="paths_allowed_label" aria-label="Allowed folders" class="paths-text-input" data-i18n-attr-placeholder="paths_input_placeholder" placeholder="/Users/you/your-project" />
             <button class="paths-pick-btn" data-action="_pickFolder" data-i18n-attr-title="paths_pick_title" title="Browse for folder (opens Finder)"><i class="bi bi-folder2-open"></i></button>
             <button class="paths-add-btn" data-action="addPathChip"><i class="bi bi-plus-lg"></i></button>
           </div>
@@ -713,12 +713,12 @@
         </div>
         <div class="stov-special-panel" data-cat="github">
           <h3><i class="bi bi-github"></i> GitHub triage</h3>
-          <p class="paths-section-hint">Repos for the daily issue-triage agent to rank. One per line — either <code>owner/repo</code> or an allowed folder name.</p>
-          <textarea id="triageReposInput" class="busy-words-input" rows="3" spellcheck="false" placeholder="octocat/Hello-World&#10;my-project"></textarea>
-          <p class="paths-section-hint">GitHub token — optional for public repos; required for private repos and issue writes. <span id="githubTokenState"></span></p>
-          <input type="password" id="githubTokenInput" class="paths-text-input" autocomplete="off" placeholder="ghp_… (leave blank to keep current)" />
-          <p class="paths-section-hint">Webhook secret — needed for instant issue capture. <span id="githubWebhookSecretState"></span></p>
-          <input type="password" id="githubWebhookSecretInput" class="paths-text-input" autocomplete="off" placeholder="(leave blank to keep current)" />
+          <p id="triageReposHint" class="paths-section-hint">Repos for the daily issue-triage agent to rank. One per line — either <code>owner/repo</code> or an allowed folder name.</p>
+          <textarea id="triageReposInput" aria-labelledby="triageReposHint" class="busy-words-input" rows="3" spellcheck="false" placeholder="octocat/Hello-World&#10;my-project"></textarea>
+          <p id="githubTokenHint" class="paths-section-hint">GitHub token — optional for public repos; required for private repos and issue writes. <span id="githubTokenState"></span></p>
+          <input type="password" id="githubTokenInput" aria-labelledby="githubTokenHint" class="paths-text-input" autocomplete="off" placeholder="ghp_… (leave blank to keep current)" />
+          <p id="githubWebhookSecretHint" class="paths-section-hint">Webhook secret — needed for instant issue capture. <span id="githubWebhookSecretState"></span></p>
+          <input type="password" id="githubWebhookSecretInput" aria-labelledby="githubWebhookSecretHint" class="paths-text-input" autocomplete="off" placeholder="(leave blank to keep current)" />
           <div class="paths-saved-note"><i class="bi bi-info-circle"></i> Triage runs as a background agent.</div>
           <div class="model-select-status" id="githubTriageStatus"></div>
           <button class="paths-apply-btn" data-action="saveGithubTriageSettings"><i class="bi bi-check-lg"></i> Save</button>
@@ -762,7 +762,7 @@
       </div>
       <div class="langmap-list-pane">
         <div class="langmap-search">
-          <input id="langMapSearch" type="text" data-i18n-attr-placeholder="langmap_search" placeholder="Search languages…">
+          <input id="langMapSearch" data-i18n-attr-aria-label="langmap_search" aria-label="Search languages…" type="text" data-i18n-attr-placeholder="langmap_search" placeholder="Search languages…">
         </div>
         <div class="langmap-list" id="langMapList"></div>
         <div class="langmap-foot" data-i18n="langmap_foot">Don't see yours? Aperio's agent understands you anyway — just write in any language.</div>
@@ -842,11 +842,11 @@
     <details class="settings-section" id="busyWordsSection">
       <summary>
         <i class="bi bi-chat-square-dots"></i>
-        <span>Busy words</span>
+        <span id="busyWordsTitle">Busy words</span>
       </summary>
       <div class="settings-section-body">
         <span class="paths-section-hint">Words Aperio shows while it's busy. Add your own (one per line) — they join the built-in set.</span>
-        <textarea id="busyWordsInput" class="busy-words-input" rows="5" spellcheck="false"
+        <textarea id="busyWordsInput" aria-labelledby="busyWordsTitle" class="busy-words-input" rows="5" spellcheck="false"
                   placeholder="Marinating&#10;Percolating&#10;Compiling thoughts"></textarea>
       </div>
     </details>

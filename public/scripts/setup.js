@@ -505,4 +505,5 @@ fetch("/api/bootstrap/state")
       startProgress();
     }
     // else: bootstrap not started yet → leave the wizard visible (default)
-  });
+  })
+  .catch(() => {});

@@ -470,6 +470,9 @@ function applyTranslations() {
   document.querySelectorAll("[data-i18n-attr-title]").forEach((element) => {
     element.title = t(element.dataset.i18nAttrTitle);
   });
+  document.querySelectorAll("[data-i18n-attr-aria-label]").forEach((element) => {
+    element.setAttribute("aria-label", t(element.dataset.i18nAttrAriaLabel));
+  });
   document.title = t("page_title");
   document.documentElement.lang = currentLang;
   document.dispatchEvent(new CustomEvent("aperio:lang-changed", { detail: { lang: currentLang } }));

@@ -1,6 +1,6 @@
 name: (ci) SRI pins
 
-# Verify the Subresource Integrity hashes hand-pinned in public/*.html (#466).
+# Verify the Subresource Integrity hashes hand-pinned in public/ and docs/ (#466).
 #
 #   bootstrap-icons@1.11.3 CSS  → index.html, setup.html, codegraph-atlas.html
 #   mermaid@11.12.0 JS          → index.html
@@ -35,6 +35,7 @@ on:
     branches: [master]
     paths:
       - public/**.html
+      - docs/**.html
       - scripts/check-sri.js
       - tests/unit/security/sri-check.test.js
       - .github/workflows/ci.sri-pins.yml
@@ -42,6 +43,7 @@ on:
     branches: [master]
     paths:
       - public/**.html
+      - docs/**.html
       - scripts/check-sri.js
       - tests/unit/security/sri-check.test.js
       - .github/workflows/ci.sri-pins.yml

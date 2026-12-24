@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "a /respond parancshoz kell a válasz szövege, pl. {example}",
   "cli_confirm_need_json":    "az /edit parancshoz az új argumentumok kellenek JSON-ban, pl. {example}",
   "cli_confirm_bad_json":     "/edit: érvénytelen JSON: {error}",
-  "cli_confirm_not_object":   "/edit: az argumentumoknak JSON-objektumnak kell lenniük"
+  "cli_confirm_not_object":   "/edit: az argumentumoknak JSON-objektumnak kell lenniük",
+  "label_search_symbols":     "Szimbólumok keresése",
+  "label_choose_repo":        "Tároló kiválasztása",
+  "label_symbol_kind":        "Szimbólum fajtája",
+  "label_search_documents":   "Dokumentumok keresése",
+  "label_choose_folder":      "Mappa kiválasztása",
+  "label_document_type":      "Dokumentum típusa",
+  "label_search_articles":    "Cikkek keresése",
+  "label_filter_rows":        "Sorok szűrése"
 }

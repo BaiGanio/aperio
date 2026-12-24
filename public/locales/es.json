@@ -635,5 +635,13 @@
   "cli_confirm_need_text":    "/respond necesita el texto de respuesta, p. ej. {example}",
   "cli_confirm_need_json":    "/edit necesita los nuevos argumentos en JSON, p. ej. {example}",
   "cli_confirm_bad_json":     "/edit: JSON no válido: {error}",
-  "cli_confirm_not_object":   "/edit: los argumentos deben ser un objeto JSON"
+  "cli_confirm_not_object":   "/edit: los argumentos deben ser un objeto JSON",
+  "label_search_symbols":     "Buscar símbolos",
+  "label_choose_repo":        "Elegir un repositorio",
+  "label_symbol_kind":        "Tipo de símbolo",
+  "label_search_documents":   "Buscar documentos",
+  "label_choose_folder":      "Elegir una carpeta",
+  "label_document_type":      "Tipo de documento",
+  "label_search_articles":    "Buscar artículos",
+  "label_filter_rows":        "Filtrar filas"
 }

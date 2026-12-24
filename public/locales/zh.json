@@ -635,5 +635,13 @@
     "cli_confirm_need_text":    "/respond 需要回复内容，例如 {example}",
     "cli_confirm_need_json":    "/edit 需要 JSON 格式的新参数，例如 {example}",
     "cli_confirm_bad_json":     "/edit：JSON 无效：{error}",
-    "cli_confirm_not_object":   "/edit：参数必须是 JSON 对象"
+    "cli_confirm_not_object":   "/edit：参数必须是 JSON 对象",
+  "label_search_symbols":     "搜索符号",
+  "label_choose_repo":        "选择仓库",
+  "label_symbol_kind":        "符号类型",
+  "label_search_documents":   "搜索文档",
+  "label_choose_folder":      "选择文件夹",
+  "label_document_type":      "文档类型",
+  "label_search_articles":    "搜索文章",
+  "label_filter_rows":        "筛选行"
 }
