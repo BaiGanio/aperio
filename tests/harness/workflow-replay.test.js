@@ -88,6 +88,38 @@ describe("Workflow replay — saved steps are followed without a written plan", 
   });
 });
 
+describe("Workflow suggestion — a loose match must not hide it", () => {
+  const write = (path) => ({ tool: "write_file", args: { path, content: "x" } });
+  const read = (path) => ({ tool: "read_file", args: { path } });
+  const shopping = (...steps) => loadScenario("workflow-replay", {
+    userMessage: "Make a shopping list.",
+    providerScript: [...steps, { text: "Done." }],
+  });
+
+  test("the saved workflow matched the request, but the turn did other steps: the new steps are offered", async (t) => {
+    const { events } = await runScenario(t, shopping(write("a.csv"), write("b.py"), write("c.md"), read("c.md")));
+    assert.equal(ofType(events, "workflow_replay").length, 0);
+    const [suggestion] = ofType(events, "workflow_suggestion");
+    assert.deepEqual(suggestion.steps, ["write_file a.csv", "write_file b.py", "write_file c.md", "read_file c.md"]);
+  });
+
+  test("the turn starts like the saved workflow and then does more: the new steps are offered", async (t) => {
+    const { events } = await runScenario(t, loadScenario("workflow-replay", {
+      userMessage: "Make two files.",
+      providerScript: [write("a.csv"), write("b.py"), write("c.md"), read("c.md"), { text: "Done." }],
+    }));
+    assert.equal(ofType(events, "workflow_replay").length, 1);
+    const [suggestion] = ofType(events, "workflow_suggestion");
+    assert.deepEqual(suggestion.steps, ["write_file a.csv", "write_file b.py", "write_file c.md", "read_file c.md"]);
+  });
+
+  test("the saved workflow was followed: there is nothing new to save", async (t) => {
+    const { events } = await runScenario(t, shopping(write("a.md"), read("a.md"), write("a.md")));
+    assert.equal(ofType(events, "workflow_replay").length, 1);
+    assert.equal(ofType(events, "workflow_suggestion").length, 0);
+  });
+});
+
 describe("Workflow replay — no match keeps today's behavior", () => {
   test("a request with no saved workflow emits no plan or replay events and no plan request", async (t) => {
     const scenario = loadScenario("happy-5-tool-chain");

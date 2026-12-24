@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 suggerimento salvato in memoria",
   "ctx_suggestions_saved_many":"✓ {n} suggerimenti salvati in memoria",
 
+  "wf_ask": "Salvare questi passaggi?",
+  "wf_hint": "La prossima volta che chiedi qualcosa di simile, Aperio li seguirà.",
+  "wf_not_now": "Non ora",
+  "wf_retry": "Riprova",
+  "wf_save_failed": "Impossibile salvare il flusso di lavoro. Il nome è ancora qui.",
+  "wf_saved": "Flusso di lavoro salvato",
+  "wf_following": "Sto seguendo il tuo flusso di lavoro salvato",
+  "wf_followed": "Seguito il tuo flusso di lavoro salvato",
+  "wf_show_all": "Mostra tutti i {n} passaggi",
+  "wf_drift": "Prima è stato usato {tool}",
+
   "discuss_button_label":     "Discutere",
   "discuss_button_tooltip":   "Due agenti effettueranno un esame incrociato delle risposte",
   "roundtable_phase_answer":  "rispondendo",

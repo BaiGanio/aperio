@@ -323,6 +323,17 @@
     "ctx_suggestions_saved_one":"✓ 1 条建议已保存到记忆",
     "ctx_suggestions_saved_many":"✓ {n} 条建议已保存到记忆",
 
+    "wf_ask": "保存这些步骤？",
+    "wf_hint": "下次提出类似请求时，Aperio 会按这些步骤执行。",
+    "wf_not_now": "暂不",
+    "wf_retry": "重试",
+    "wf_save_failed": "无法保存工作流。你输入的名称仍在。",
+    "wf_saved": "工作流已保存",
+    "wf_following": "正在按已保存的工作流执行",
+    "wf_followed": "已按保存的工作流执行",
+    "wf_show_all": "显示全部 {n} 个步骤",
+    "wf_drift": "先使用了 {tool}",
+
     "discuss_button_label":     "讨论",
     "discuss_button_tooltip":   "两个代理将交叉审查答案",
     "roundtable_phase_answer":  "回答中",

@@ -38,6 +38,7 @@ const EXPECTED_TYPES = [
   // round table + discuss
   "roundtable_phase", "roundtable_agreed", "roundtable_no_agreement", "roundtable_error",
   "discuss_summary", "discuss_staged", "discuss_declined",
+  "workflow_suggestion", "workflow_saved", "workflow_replay", "plan_step", "plan_drift", "turn_complete",
 ].sort();
 
 class FakeClassList {

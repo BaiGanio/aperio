@@ -9,11 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- web UI: save the steps of a finished task as a workflow, and see the steps fill in when Aperio follows one again (#707)
+
 ### Changed
 - document parsers (PDF, Word, Excel, PowerPoint) load on first use, so the server starts faster and uses less memory
 - a saved workflow is followed from its saved steps: Aperio compares the tool calls with them, so the model does not have to write a plan first
 
 ### Fixed
+- the offer to save a workflow shows again when an older saved workflow only looks similar to the request
 - muted text in the light and dark themes is easier to read: contrast is now 4.5 or more on every background (#669)
 - the shell tool works again in a new chat: Aperio no longer sends it to its own folder, which it is not allowed to use
 - the terminal shows the database that is really open, not "postgres" whenever Docker runs; it no longer shows Docker

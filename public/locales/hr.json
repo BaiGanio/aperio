@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 prijedlog spremljen u sjećanje",
   "ctx_suggestions_saved_many":"✓ {n} prijedloga spremljeno u sjećanje",
 
+  "wf_ask": "Spremiti ove korake?",
+  "wf_hint": "Sljedeći put kad zatražiš nešto slično, Aperio će ih slijediti.",
+  "wf_not_now": "Ne sada",
+  "wf_retry": "Pokušaj ponovno",
+  "wf_save_failed": "Tijek rada nije spremljen. Naziv je još ovdje.",
+  "wf_saved": "Tijek rada spremljen",
+  "wf_following": "Slijedi tvoj spremljeni tijek rada",
+  "wf_followed": "Slijeđen je tvoj spremljeni tijek rada",
+  "wf_show_all": "Prikaži sve korake ({n})",
+  "wf_drift": "Najprije korišten {tool}",
+
   "discuss_button_label":     "Razgovarajte",
   "discuss_button_tooltip":   "Dva agenta će unakrsno pregledati odgovore",
   "roundtable_phase_answer":  "odgovarajući",

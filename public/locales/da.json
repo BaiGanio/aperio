@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 forslag gemt i mindet",
   "ctx_suggestions_saved_many":"✓ {n} forslag gemt i mindet",
 
+  "wf_ask": "Gem disse trin?",
+  "wf_hint": "Næste gang du beder om noget lignende, følger Aperio dem.",
+  "wf_not_now": "Ikke nu",
+  "wf_retry": "Prøv igen",
+  "wf_save_failed": "Arbejdsgangen kunne ikke gemmes. Dit navn er her stadig.",
+  "wf_saved": "Arbejdsgang gemt",
+  "wf_following": "Følger din gemte arbejdsgang",
+  "wf_followed": "Fulgte din gemte arbejdsgang",
+  "wf_show_all": "Vis alle {n} trin",
+  "wf_drift": "Brugte {tool} først",
+
   "discuss_button_label":     "Diskuter",
   "discuss_button_tooltip":   "To agenter gennemgår svarene på kryds og tværs",
   "roundtable_phase_answer":  "besvare",

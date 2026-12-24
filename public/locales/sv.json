@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 förslag sparat i minnet",
   "ctx_suggestions_saved_many":"✓ {n} förslag sparade i minnet",
 
+  "wf_ask": "Spara de här stegen?",
+  "wf_hint": "Nästa gång du ber om något liknande följer Aperio dem.",
+  "wf_not_now": "Inte nu",
+  "wf_retry": "Försök igen",
+  "wf_save_failed": "Arbetsflödet kunde inte sparas. Ditt namn är kvar.",
+  "wf_saved": "Arbetsflöde sparat",
+  "wf_following": "Följer ditt sparade arbetsflöde",
+  "wf_followed": "Följde ditt sparade arbetsflöde",
+  "wf_show_all": "Visa alla {n} steg",
+  "wf_drift": "Använde {tool} först",
+
   "discuss_button_label":     "Diskutera",
   "discuss_button_tooltip":   "Två agenter kommer att korsgranska svaren",
   "roundtable_phase_answer":  "svara",

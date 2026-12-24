@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 suggestie opgeslagen in geheugen",
   "ctx_suggestions_saved_many":"✓ {n} suggesties opgeslagen in geheugen",
 
+  "wf_ask": "Deze stappen opslaan?",
+  "wf_hint": "Als je de volgende keer iets soortgelijks vraagt, volgt Aperio ze.",
+  "wf_not_now": "Niet nu",
+  "wf_retry": "Opnieuw proberen",
+  "wf_save_failed": "De workflow kon niet worden opgeslagen. Je naam staat er nog.",
+  "wf_saved": "Workflow opgeslagen",
+  "wf_following": "Volgt je opgeslagen workflow",
+  "wf_followed": "Je opgeslagen workflow is gevolgd",
+  "wf_show_all": "Alle {n} stappen tonen",
+  "wf_drift": "Eerst {tool} gebruikt",
+
   "discuss_button_label":     "Bespreek",
   "discuss_button_tooltip":   "Twee agenten zullen de antwoorden met elkaar vergelijken",
   "roundtable_phase_answer":  "beantwoorden",

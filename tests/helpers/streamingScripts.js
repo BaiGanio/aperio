@@ -21,4 +21,5 @@ export const STREAMING_SCRIPTS = [
   "public/scripts/streaming/events/knowledge.js",
   "public/scripts/streaming/events/tools.js",
   "public/scripts/streaming/events/roundtable.js",
+  "public/scripts/streaming/events/workflow.js",
 ];

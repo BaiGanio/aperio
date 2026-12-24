@@ -20,6 +20,7 @@ test("a failed save answers with an error, not a receipt", async () => {
   await handleSaveWorkflow({ title: "x", steps: ["write_file a"] }, { callTool: async () => { throw new Error("db down"); }, send, sessionLogger: { error() {} }, store: null });
   assert.equal(send.mock.calls[0].arguments[0], "error");
   assert.match(send.mock.calls[0].arguments[1].text, /db down/);
+  assert.equal(send.mock.calls[0].arguments[1].code, "workflow_save_failed");
 });
 
 test("the save_workflow frame is accepted with a title and steps, and refused without steps", () => {

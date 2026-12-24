@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 ehdotus tallennettu muistiin",
   "ctx_suggestions_saved_many":"✓ {n} ehdotusta tallennettu muistiin",
 
+  "wf_ask": "Tallennetaanko nämä vaiheet?",
+  "wf_hint": "Kun seuraavan kerran pyydät jotain vastaavaa, Aperio noudattaa niitä.",
+  "wf_not_now": "Ei nyt",
+  "wf_retry": "Yritä uudelleen",
+  "wf_save_failed": "Työnkulkua ei voitu tallentaa. Nimi on yhä tässä.",
+  "wf_saved": "Työnkulku tallennettu",
+  "wf_following": "Noudatetaan tallennettua työnkulkuasi",
+  "wf_followed": "Tallennettua työnkulkuasi noudatettiin",
+  "wf_show_all": "Näytä kaikki {n} vaihetta",
+  "wf_drift": "Ensin käytettiin työkalua {tool}",
+
   "discuss_button_label":     "Keskustele",
   "discuss_button_tooltip":   "Kaksi agenttia arvioi vastaukset ristiin",
   "roundtable_phase_answer":  "vastaamalla",

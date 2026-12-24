@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 suġġeriment salvat fil-memorja",
   "ctx_suggestions_saved_many":"✓ {n} suġġerimenti salvati fil-memorja",
 
+  "wf_ask": "Issalva dawn il-passi?",
+  "wf_hint": "Id-darba li jmiss li titlob xi ħaġa simili, Aperio jsegwihom.",
+  "wf_not_now": "Mhux issa",
+  "wf_retry": "Erġa' pprova",
+  "wf_save_failed": "Il-fluss tax-xogħol ma setax jiġi salvat. L-isem għadu hawn.",
+  "wf_saved": "Fluss tax-xogħol salvat",
+  "wf_following": "Qed isegwi l-fluss tax-xogħol salvat tiegħek",
+  "wf_followed": "Segwa l-fluss tax-xogħol salvat tiegħek",
+  "wf_show_all": "Uri l-passi kollha ({n})",
+  "wf_drift": "L-ewwel intuża {tool}",
+
   "discuss_button_label":     "Iddiskuti",
   "discuss_button_tooltip":   "Żewġ aġenti se jirrevedu t-tweġibiet",
   "roundtable_phase_answer":  "iwieġeb",

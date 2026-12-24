@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 javaslat elmentve az emlékezetbe",
   "ctx_suggestions_saved_many":"✓ {n} javaslat elmentve az emlékezetbe",
 
+  "wf_ask": "Elmented ezeket a lépéseket?",
+  "wf_hint": "Ha legközelebb hasonlót kérsz, az Aperio ezeket követi.",
+  "wf_not_now": "Most nem",
+  "wf_retry": "Próbáld újra",
+  "wf_save_failed": "A munkafolyamatot nem sikerült menteni. A név megmaradt.",
+  "wf_saved": "Munkafolyamat elmentve",
+  "wf_following": "A mentett munkafolyamatod követése",
+  "wf_followed": "A mentett munkafolyamatod követve",
+  "wf_show_all": "Mind a(z) {n} lépés megjelenítése",
+  "wf_drift": "Előbb ezt használta: {tool}",
+
   "discuss_button_label":     "Beszéljétek meg",
   "discuss_button_tooltip":   "Két ügynök keresztellenőrzi a válaszokat",
   "roundtable_phase_answer":  "válaszolva",

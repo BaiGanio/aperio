@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 Vorschlag im Gedächtnis gespeichert",
   "ctx_suggestions_saved_many":"✓ {n} Vorschläge im Gedächtnis gespeichert",
 
+  "wf_ask": "Diese Schritte speichern?",
+  "wf_hint": "Wenn du das nächste Mal etwas Ähnliches möchtest, folgt Aperio ihnen.",
+  "wf_not_now": "Nicht jetzt",
+  "wf_retry": "Erneut versuchen",
+  "wf_save_failed": "Der Ablauf konnte nicht gespeichert werden. Dein Name ist noch da.",
+  "wf_saved": "Ablauf gespeichert",
+  "wf_following": "Folgt deinem gespeicherten Ablauf",
+  "wf_followed": "Deinem gespeicherten Ablauf gefolgt",
+  "wf_show_all": "Alle {n} Schritte anzeigen",
+  "wf_drift": "Zuerst {tool} verwendet",
+
   "discuss_button_label":     "Besprechen",
   "discuss_button_tooltip":   "Zwei Agenten prüfen die Antworten gegenseitig",
   "roundtable_phase_answer":  "antworten",

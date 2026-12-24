@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 mholadh sábháilte sa chuimhne",
   "ctx_suggestions_saved_many":"✓ {n} moladh sábháilte sa chuimhne",
 
+  "wf_ask": "Sábháil na céimeanna seo?",
+  "wf_hint": "An chéad uair eile a iarrfaidh tú rud cosúil leis, leanfaidh Aperio iad.",
+  "wf_not_now": "Ní anois",
+  "wf_retry": "Bain triail eile as",
+  "wf_save_failed": "Níorbh fhéidir an sreabhadh oibre a shábháil. Tá an t-ainm fós anseo.",
+  "wf_saved": "Sreabhadh oibre sábháilte",
+  "wf_following": "Ag leanúint do shreabhadh oibre sábháilte",
+  "wf_followed": "Leanadh do shreabhadh oibre sábháilte",
+  "wf_show_all": "Taispeáin gach céim ({n})",
+  "wf_drift": "Úsáideadh {tool} ar dtús",
+
   "discuss_button_label":     "Pléigh",
   "discuss_button_tooltip":   "Déanfaidh beirt ghníomhaire tras-athbhreithniú ar fhreagraí",
   "roundtable_phase_answer":  "ag freagairt",

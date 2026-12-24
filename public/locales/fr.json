@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 suggestion sauvegardée en mémoire",
   "ctx_suggestions_saved_many":"✓ {n} suggestions sauvegardées en mémoire",
 
+  "wf_ask": "Enregistrer ces étapes ?",
+  "wf_hint": "La prochaine fois que vous demanderez quelque chose de similaire, Aperio les suivra.",
+  "wf_not_now": "Pas maintenant",
+  "wf_retry": "Réessayer",
+  "wf_save_failed": "Impossible d'enregistrer le workflow. Le nom est toujours là.",
+  "wf_saved": "Workflow enregistré",
+  "wf_following": "Suit votre workflow enregistré",
+  "wf_followed": "Votre workflow enregistré a été suivi",
+  "wf_show_all": "Afficher les {n} étapes",
+  "wf_drift": "{tool} utilisé d'abord",
+
   "discuss_button_label":     "Discuter",
   "discuss_button_tooltip":   "Deux agents examineront les réponses de manière croisée",
   "roundtable_phase_answer":  "répondre",

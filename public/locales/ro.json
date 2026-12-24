@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 sugestie salvată în memorie",
   "ctx_suggestions_saved_many":"✓ {n} sugestii salvate în memorie",
 
+  "wf_ask": "Salvezi acești pași?",
+  "wf_hint": "Data viitoare când ceri ceva asemănător, Aperio îi va urma.",
+  "wf_not_now": "Nu acum",
+  "wf_retry": "Încearcă din nou",
+  "wf_save_failed": "Fluxul de lucru nu a putut fi salvat. Numele este încă aici.",
+  "wf_saved": "Flux de lucru salvat",
+  "wf_following": "Urmează fluxul tău de lucru salvat",
+  "wf_followed": "A urmat fluxul tău de lucru salvat",
+  "wf_show_all": "Arată toți pașii ({n})",
+  "wf_drift": "Mai întâi s-a folosit {tool}",
+
   "discuss_button_label":     "Discutați",
   "discuss_button_tooltip":   "Doi agenți vor analiza răspunsurile încrucișate",
   "roundtable_phase_answer":  "răspunzând",

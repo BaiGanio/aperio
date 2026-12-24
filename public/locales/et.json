@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 soovitus salvestatud mällu",
   "ctx_suggestions_saved_many":"✓ {n} soovitust salvestatud mällu",
 
+  "wf_ask": "Kas salvestada need sammud?",
+  "wf_hint": "Kui palud järgmine kord midagi sarnast, järgib Aperio neid.",
+  "wf_not_now": "Mitte praegu",
+  "wf_retry": "Proovi uuesti",
+  "wf_save_failed": "Töövoogu ei õnnestunud salvestada. Nimi on alles.",
+  "wf_saved": "Töövoog salvestatud",
+  "wf_following": "Järgin sinu salvestatud töövoogu",
+  "wf_followed": "Järgisin sinu salvestatud töövoogu",
+  "wf_show_all": "Näita kõiki {n} sammu",
+  "wf_drift": "Enne kasutati tööriista {tool}",
+
   "discuss_button_label":     "Arutage",
   "discuss_button_tooltip":   "Kaks agenti vaatavad vastused üle",
   "roundtable_phase_answer":  "vastates",

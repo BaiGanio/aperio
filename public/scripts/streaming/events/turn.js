@@ -322,6 +322,7 @@ onStreamEvent("stream_end", (msg) => {
 });
 
 onStreamEvent("error", (msg) => {
+  if (msg.code === "workflow_save_failed" && failWorkflowSave()) return;
   lastReasoningWrapForTok = null;
   removeThinking();
   removeToolIndicator();

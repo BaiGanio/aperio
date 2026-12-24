@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 ieteikums saglabāts atmiņā",
   "ctx_suggestions_saved_many":"✓ {n} ieteikumi saglabāti atmiņā",
 
+  "wf_ask": "Vai saglabāt šos soļus?",
+  "wf_hint": "Nākamreiz, kad lūgsiet ko līdzīgu, Aperio tos ievēros.",
+  "wf_not_now": "Ne tagad",
+  "wf_retry": "Mēģināt vēlreiz",
+  "wf_save_failed": "Darbplūsmu neizdevās saglabāt. Nosaukums joprojām ir šeit.",
+  "wf_saved": "Darbplūsma saglabāta",
+  "wf_following": "Tiek ievērota jūsu saglabātā darbplūsma",
+  "wf_followed": "Jūsu saglabātā darbplūsma tika ievērota",
+  "wf_show_all": "Rādīt visus soļus ({n})",
+  "wf_drift": "Vispirms izmantots {tool}",
+
   "discuss_button_label":     "Apspriediet",
   "discuss_button_tooltip":   "Divi aģenti pārskatīs atbildes",
   "roundtable_phase_answer":  "atbildot",

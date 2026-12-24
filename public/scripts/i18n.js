@@ -386,6 +386,17 @@ const TRANSLATIONS = {
     ctx_suggestions_saved_one:  "✓ 1 suggestion saved to memory",
     ctx_suggestions_saved_many: "✓ {n} suggestions saved to memory",
 
+    wf_ask:                   "Save these steps?",
+    wf_hint:                  "Next time you ask for something similar, Aperio follows them.",
+    wf_not_now:               "Not now",
+    wf_retry:                 "Try again",
+    wf_save_failed:           "Could not save the workflow. Your name is still here.",
+    wf_saved:                 "Workflow saved",
+    wf_following:             "Following your saved workflow",
+    wf_followed:              "Followed your saved workflow",
+    wf_show_all:              "Show all {n} steps",
+    wf_drift:                 "Used {tool} first",
+
     discuss_button_label:     "Discuss",
     discuss_button_tooltip:   "Two agents will cross-review answers",
 

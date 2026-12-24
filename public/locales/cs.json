@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 návrh uložen do paměti",
   "ctx_suggestions_saved_many":"✓ {n} návrhů uloženo do paměti",
 
+  "wf_ask": "Uložit tyto kroky?",
+  "wf_hint": "Až příště požádáte o něco podobného, Aperio se jimi bude řídit.",
+  "wf_not_now": "Teď ne",
+  "wf_retry": "Zkusit znovu",
+  "wf_save_failed": "Postup se nepodařilo uložit. Název zůstal zachován.",
+  "wf_saved": "Postup uložen",
+  "wf_following": "Podle vašeho uloženého postupu",
+  "wf_followed": "Dokončeno podle vašeho uloženého postupu",
+  "wf_show_all": "Zobrazit všechny kroky ({n})",
+  "wf_drift": "Nejprve použit nástroj {tool}",
+
   "discuss_button_label":     "Diskutujte",
   "discuss_button_tooltip":   "Dva agenti zkontrolují odpovědi",
   "roundtable_phase_answer":  "odpovídání",

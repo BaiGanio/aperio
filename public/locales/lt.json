@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 pasiūlymas išsaugotas atmintyje",
   "ctx_suggestions_saved_many":"✓ {n} pasiūlymai išsaugoti atmintyje",
 
+  "wf_ask": "Išsaugoti šiuos veiksmus?",
+  "wf_hint": "Kitą kartą, kai paprašysite ko nors panašaus, „Aperio“ jų laikysis.",
+  "wf_not_now": "Ne dabar",
+  "wf_retry": "Bandyti dar kartą",
+  "wf_save_failed": "Nepavyko išsaugoti darbo eigos. Pavadinimas tebėra čia.",
+  "wf_saved": "Darbo eiga išsaugota",
+  "wf_following": "Laikomasi jūsų išsaugotos darbo eigos",
+  "wf_followed": "Laikytasi jūsų išsaugotos darbo eigos",
+  "wf_show_all": "Rodyti visus veiksmus ({n})",
+  "wf_drift": "Pirmiau panaudota {tool}",
+
   "discuss_button_label":     "Aptarti",
   "discuss_button_tooltip":   "Du agentai kryžmiškai peržiūrės atsakymus",
   "roundtable_phase_answer":  "atsakydamas",

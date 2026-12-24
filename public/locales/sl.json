@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 predlog shranjen v spomin",
   "ctx_suggestions_saved_many":"✓ {n} predlogov shranjenih v spomin",
 
+  "wf_ask": "Želiš shraniti te korake?",
+  "wf_hint": "Ko naslednjič želiš nekaj podobnega, jim bo Aperio sledil.",
+  "wf_not_now": "Ne zdaj",
+  "wf_retry": "Poskusi znova",
+  "wf_save_failed": "Poteka dela ni bilo mogoče shraniti. Ime je še tukaj.",
+  "wf_saved": "Potek dela shranjen",
+  "wf_following": "Sledi tvojemu shranjenemu poteku dela",
+  "wf_followed": "Sledil je tvojemu shranjenemu poteku dela",
+  "wf_show_all": "Prikaži vse korake ({n})",
+  "wf_drift": "Najprej uporabljen {tool}",
+
   "discuss_button_label":     "Razpravljajte",
   "discuss_button_tooltip":   "Dva agenta bosta navzkrižno pregledala odgovore",
   "roundtable_phase_answer":  "odgovarjanje",

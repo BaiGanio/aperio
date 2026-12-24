@@ -323,6 +323,17 @@
     "ctx_suggestions_saved_one":"✓ 1件の提案をメモリーに保存しました",
     "ctx_suggestions_saved_many":"✓ {n}件の提案をメモリーに保存しました",
 
+    "wf_ask": "この手順を保存しますか？",
+    "wf_hint": "次に似た依頼をすると、Aperio はこの手順に従います。",
+    "wf_not_now": "今はしない",
+    "wf_retry": "もう一度試す",
+    "wf_save_failed": "ワークフローを保存できませんでした。入力した名前は残っています。",
+    "wf_saved": "ワークフローを保存しました",
+    "wf_following": "保存したワークフローに従っています",
+    "wf_followed": "保存したワークフローに従いました",
+    "wf_show_all": "{n} 件の手順をすべて表示",
+    "wf_drift": "先に {tool} を使用しました",
+
     "discuss_button_label":     "討論",
     "discuss_button_tooltip":   "2つのエージェントが回答を相互レビューします",
     "roundtable_phase_answer":  "回答中",

@@ -45,6 +45,12 @@ export function createHarnessHostTools({ scratchDir }) {
           if (args.query?.includes("quarterly report")) {
             return "[WORKFLOW] Quarterly report [similarity: 84.0%] (importance: 3)\nRequest: Do the quarterly report.\nSteps:\n1. fetch_data\n2. analyze_data sales\n3. save_report q1.txt\nTags: workflow\nID: wf-quarterly";
           }
+          if (args.query?.includes("shopping list")) {
+            return "[WORKFLOW] add-items [similarity: 65.1%] (importance: 3)\nRequest: Write a list, check it, then write it again.\nSteps:\n1. write_file list.md\n2. read_file list.md\n3. write_file list.md\nTags: workflow\nID: wf-items";
+          }
+          if (args.query?.includes("two files")) {
+            return "[WORKFLOW] two-files [similarity: 70.0%] (importance: 3)\nRequest: Make two files.\nSteps:\n1. write_file a.md\n2. write_file b.md\nTags: workflow\nID: wf-two";
+          }
           return args.query?.includes("weekly report")
             ? "[WORKFLOW] Weekly report [similarity: 82.0%] (importance: 3)\nfetch_data, then analyze_data, then save_report.\nTags: none\nID: wf-weekly"
             : "No memories found.";

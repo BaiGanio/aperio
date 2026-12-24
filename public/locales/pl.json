@@ -323,6 +323,17 @@
   "ctx_suggestions_saved_one":"✓ 1 sugestia zapisana w pamięci",
   "ctx_suggestions_saved_many":"✓ {n} sugestii zapisanych w pamięci",
 
+  "wf_ask": "Zapisać te kroki?",
+  "wf_hint": "Gdy następnym razem poprosisz o coś podobnego, Aperio będzie się ich trzymać.",
+  "wf_not_now": "Nie teraz",
+  "wf_retry": "Spróbuj ponownie",
+  "wf_save_failed": "Nie udało się zapisać przepływu pracy. Nazwa nadal tu jest.",
+  "wf_saved": "Przepływ pracy zapisany",
+  "wf_following": "Według zapisanego przepływu pracy",
+  "wf_followed": "Wykonano według zapisanego przepływu pracy",
+  "wf_show_all": "Pokaż wszystkie kroki ({n})",
+  "wf_drift": "Najpierw użyto {tool}",
+
   "discuss_button_label":     "Porozmawiaj",
   "discuss_button_tooltip":   "Dwóch agentów sprawdzi odpowiedzi",
   "roundtable_phase_answer":  "odpowiadanie",
