@@ -14,6 +14,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - the shell tool works again in a new chat: Aperio no longer sends it to its own folder, which it is not allowed to use
 
 
+
+## [0.80.1] — 2026-12-24
+
+### Fixed
+- limit calls to the login return page and capabilities
+- keep folder names out of shell commands
+- apply Dependabot bumps and fix code scanning alerts
+
+---
+
 ## [0.80.0] — 2026-12-24
 
 ### Added
