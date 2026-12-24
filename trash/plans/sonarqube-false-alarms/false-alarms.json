@@ -1,9 +1,5 @@
 {
   "project": "BaiGanio_aperio",
-  "requiredFix": {
-    "file": "public/scripts/api.js",
-    "text": "setTimeout(startHeartbeat"
-  },
   "groups": [
     {
       "rule": "javascript:S4036",

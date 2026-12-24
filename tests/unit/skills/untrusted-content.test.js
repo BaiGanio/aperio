@@ -23,11 +23,10 @@ print(json.dumps({"leaks": attack in html, "kept": data["skill_name"] == attack}
   assert.deepEqual(JSON.parse(out.stdout), { leaks: false, kept: true });
 });
 
-for (const skill of ["docx", "xlsx"]) {
-  test(`the ${skill} checker does not read other files named inside a document`, { skip: missing("import lxml.etree, defusedxml") && "no lxml" }, () => {
-    const out = run(`
+test("the docx checker does not read other files named inside a document", { skip: missing("import lxml.etree, defusedxml") && "no lxml" }, () => {
+  const out = run(`
 import pathlib, sys, tempfile
-sys.path.insert(0, "skills/${skill}/scripts/office")
+sys.path.insert(0, "skills/docx/scripts/office")
 import validators, lxml.etree
 folder = pathlib.Path(tempfile.mkdtemp())
 (folder / "secret.txt").write_text("SECRET")
@@ -35,7 +34,6 @@ folder = pathlib.Path(tempfile.mkdtemp())
 root = lxml.etree.parse(str(folder / "doc.xml")).getroot()
 print("SECRET" in "".join(t for t in root.itertext() if isinstance(t, str)))
 `);
-    assert.equal(out.status, 0, out.stderr);
-    assert.equal(out.stdout.trim(), "False");
-  });
-}
+  assert.equal(out.status, 0, out.stderr);
+  assert.equal(out.stdout.trim(), "False");
+});

@@ -58,11 +58,13 @@ function loadPanel(kind) {
     },
   });
   context.window = context;
-  vm.runInContext(
-    readFileSync(new URL(`../../../public/scripts/${kind}-panel.js`, import.meta.url), "utf8"),
-    context,
-    { filename: `public/scripts/${kind}-panel.js` },
-  );
+  for (const script of ["graph-panel.js", `${kind}-panel.js`]) {
+    vm.runInContext(
+      readFileSync(new URL(`../../../public/scripts/${script}`, import.meta.url), "utf8"),
+      context,
+      { filename: `public/scripts/${script}` },
+    );
+  }
 
   return {
     context,

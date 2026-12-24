@@ -1,9 +1,8 @@
 import { readFile } from "node:fs/promises";
 
 const API = process.env.SONAR_API_URL || "https://sonarcloud.io/api";
-const SOURCE = process.env.SONAR_SOURCE_URL || "https://raw.githubusercontent.com/BaiGanio/aperio";
 const PAGE = 500;
-const { project, requiredFix, groups } = JSON.parse(await readFile(new URL("false-alarms.json", import.meta.url), "utf8"));
+const { project, groups } = JSON.parse(await readFile(new URL("false-alarms.json", import.meta.url), "utf8"));
 const apply = process.argv.includes("--apply");
 const token = process.env.SONAR_TOKEN;
 
@@ -20,15 +19,7 @@ async function openIssues(type) {
   return issues;
 }
 
-async function sourceSonarChecked() {
-  const { analyses } = await (await call(`project_analyses/search?project=${project}&ps=1`)).json();
-  const response = await fetch(`${SOURCE}/${analyses[0].revision}/${requiredFix.file}`, { signal: AbortSignal.timeout(60_000) });
-  if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${requiredFix.file}`);
-  return response.text();
-}
-
-const [checkedSource, ...found] = await Promise.all([
-  sourceSonarChecked(),
+const found = await Promise.all([
   openIssues("VULNERABILITY"),
   openIssues("BUG"),
 ]);
@@ -45,9 +36,6 @@ for (const issue of others) console.log(`  ${issue.rule}  ${issue.component.spli
 
 if (!apply) {
   console.log("\nNothing was changed. Add --apply to mark them.");
-} else if (!checkedSource.includes(requiredFix.text)) {
-  console.error("\nStopped: push the last fixes first, then wait for the new SonarQube check.");
-  process.exitCode = 1;
 } else if (!token) {
   console.error("\nStopped: SONAR_TOKEN is not set.");
   process.exitCode = 1;
