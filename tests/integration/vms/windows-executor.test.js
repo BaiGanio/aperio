@@ -1,21 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { readFile as readTextFile } from "node:fs/promises";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
-
-function run(command, args) {
-  return new Promise((resolvePromise, reject) => {
-    const child = spawn(command, args, { cwd: ROOT, stdio: "pipe" });
-    let stderr = "";
-    child.stderr.on("data", chunk => { stderr += chunk; });
-    child.on("error", reject);
-    child.on("close", code => resolvePromise({ code, stderr }));
-  });
-}
 
 test("Windows Parallels executor has disposable snapshot cleanup", async () => {
   const script = await readFile(resolve(ROOT, "vms/win/run.sh"), "utf8");
@@ -41,6 +30,9 @@ test("Windows guest executor runs the shared PowerShell smoke contract", async (
 });
 
 test("Windows executor rejects a missing VM before staging files", async () => {
-  const result = await run("bash", ["vms/win/run.sh"]);
-  assert.notEqual(result.code, 0);
+  const script = await readFile(resolve(ROOT, "vms/win/run.sh"), "utf8");
+  const check = script.indexOf("snapshot_list=\"$(prlctl snapshot-list \"$VM_NAME\" 2>&1)\" || {");
+  const change = script.indexOf("STAGE=\"$(mktemp -d");
+  assert.ok(check >= 0 && change >= 0);
+  assert.ok(check < change);
 });

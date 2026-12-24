@@ -10,10 +10,10 @@ process.env.APERIO_ENABLE_SHELL = "1";
 process.env.APERIO_SANDBOX_ALLOWED_DOMAINS = "github.com";
 
 const { SandboxManager } = await import("@anthropic-ai/sandbox-runtime");
-const { setAllowlist, getUserPaths, runWithPaths } = await import("../../../../lib/routes/paths.js");
-const shell = await import("../../../../mcp/tools/shell.js");
-const { sandboxAvailable } = await import("../../../../mcp/tools/shell/sandbox.js");
-const { readSandboxAsk, readNetAsk } = await import("../../../../lib/helpers/sandboxAsk.js");
+const { setAllowlist, getUserPaths, runWithPaths } = await import("../../lib/routes/paths.js");
+const shell = await import("../../mcp/tools/shell.js");
+const { sandboxAvailable } = await import("../../mcp/tools/shell/sandbox.js");
+const { readSandboxAsk, readNetAsk } = await import("../../lib/helpers/sandboxAsk.js");
 const available = await sandboxAvailable();
 const skip = available.ok ? false : `OS sandbox not available: ${available.reason}`;
 
@@ -226,7 +226,7 @@ describe("ask when a script is blocked (macOS)", { skip: skip || (process.platfo
     mkdirSync(outside, { recursive: true });
     writeFileSync(join(outside, "data.txt"), "outside-data");
     shell.register({ registerTool: (name, _config, handler) => { handlers[name] = handler; } });
-    ask = await import("../../../../mcp/tools/shell/sandboxAsk.js");
+    ask = await import("../../mcp/tools/shell/sandboxAsk.js");
   });
 
   after(async () => {
@@ -289,7 +289,7 @@ describe("network ask (real)", { skip }, () => {
 
   before(async () => {
     shell.register({ registerTool: (name, _config, handler) => { handlers[name] = handler; } });
-    net = await import("../../../../mcp/tools/shell/netAsk.js");
+    net = await import("../../mcp/tools/shell/netAsk.js");
   });
 
   after(() => net?.resetNetAsk());

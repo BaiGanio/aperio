@@ -15,6 +15,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { boxedCommand } from "./test-box.js";
 
 function findTestFiles(dir) {
   const out = [];
@@ -39,10 +40,13 @@ function parseArgs(argv) {
   let timeout = null;
   let minFiles = 1;
   let agentQuiet = false;
+  let realSystem = false;
 
   for (const arg of argv) {
     if (arg === "--agent-quiet") {
       agentQuiet = true;
+    } else if (arg === "--real-system") {
+      realSystem = true;
     } else if (arg.startsWith("--concurrency=")) {
       concurrency = arg.slice("--concurrency=".length);
     } else if (arg.startsWith("--timeout=")) {
@@ -68,10 +72,10 @@ function parseArgs(argv) {
     }
   }
 
-  return { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet };
+  return { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet, realSystem };
 }
 
-const { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet } = parseArgs(process.argv.slice(2));
+const { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet, realSystem } = parseArgs(process.argv.slice(2));
 
 if (dirs.length === 0) {
   console.error("run-tests.js: at least one test directory is required");
@@ -97,7 +101,9 @@ if (agentQuiet && process.env.APERIO_AGENT_RUN) {
 nodeArgs.push(...reporterArgs, ...files);
 
 const testRuntimeRoot = mkdtempSync(path.join(os.tmpdir(), "aperio-test-runtime-"));
-const result = spawnSync(process.execPath, nodeArgs, {
+const nodeCommand = { file: process.execPath, args: nodeArgs };
+const { file, args } = realSystem ? nodeCommand : boxedCommand({ ...nodeCommand, root: process.cwd() });
+const result = spawnSync(file, args, {
   stdio: "inherit",
   env: {
     ...process.env,

@@ -14,9 +14,9 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import ExcelJS from "exceljs";
 
-const CORPUS_ROOT = process.env.APERIO_HOUSEHOLD_CORPUS ?? "/Users/lk/Projects/household";
+const CORPUS_ROOT = process.env.APERIO_HOUSEHOLD_CORPUS ?? "";
 const BILL_PATH = join(CORPUS_ROOT, "2026", "June", "heating-bill-15-jun.txt");
-const corpusPresent = existsSync(BILL_PATH);
+const corpusPresent = CORPUS_ROOT !== "" && existsSync(BILL_PATH);
 
 // Oracle values for this exact document (tests/fixtures/household-gen/ground-truth.json,
 // "2026-06-utilities-heating"): amount_bgn 64.8, document_date 2026-06-15,
@@ -27,7 +27,7 @@ const ORACLE = {
   periodStart: "2026-05-01", periodEnd: "2026-05-31",
 };
 
-describe("T-G5.2 — sample bill end to end", { skip: corpusPresent ? false : `household corpus not present at ${CORPUS_ROOT}` }, () => {
+describe("T-G5.2 — sample bill end to end", { skip: corpusPresent ? false : "set APERIO_HOUSEHOLD_CORPUS to run this against a household folder" }, () => {
   let store, oldPath;
   let templateHandlers, extractHandlers;
   let registeredExtraction, registeredDatabase;

@@ -49,6 +49,12 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 - 2026-12-04 Two separate controls: "model thinks" (`LLAMACPP_THINKING`) and "show thinking" (display only). Today users read the reasoning button as the first. Needs a standalone UI preview first.
 - 2026-10-24 Terminal event output (`lib/emitters/cliEmitter.js`, `lib/terminal/confirm.js`) is English only. Plumb `resolveStrings(lang)` in.
 
+## Tests
+
+- 2026-12-24 86 test files still do more than write temp files (start programs, use ports, read `~/.cache`, call `openrouter.ai`) — against the Mocking Policy (`id/reference/testing.md`)
+- 2026-12-24 Run the tests in a locked macOS sandbox that blocks writes outside temp, the internet and named programs — finds what child programs and SQLite do (`scripts/run-tests.js`)
+- 2026-12-24 Delete `vms/mac/`, `vms/win/` and their tests if Parallels stays unused — the developer said so (`tests/integration/vms/`)
+
 ## Audit tooling
 
 - 2026-08-23 `checkLensBudget`'s default `isLocalModel` (`audit/scripts/slice-execution.js`) trusts the record's own `provider` field. Inject a roster-backed classifier.

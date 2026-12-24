@@ -11,7 +11,8 @@
 
 import { describe, test, mock, before, after, afterEach , beforeEach} from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
+import { createRequire, syncBuiltinESMExports } from "node:module";
+import { promisify } from "node:util";
 
 const require = createRequire(import.meta.url);
 const fs = require("fs");
@@ -89,9 +90,8 @@ mock.method(cp, "execFileSync", (cmd, args, opts) => {
   throw new Error(`execFileSync not mocked for cmd=${cmd}`);
 });
 
-// execFile is the callback-based version. It's promisified inside the module
-// (promisify(execFile)). Our mock must accept the callback pattern.
-mock.method(cp, "execFile", (...args) => {
+const execFileCalls = [];
+const fakeExecFile = (...args) => {
   // Normalize arguments: execFile(file, args?, options?, callback)
   let cmd, cmdArgs, opts, cb;
 
@@ -141,7 +141,13 @@ mock.method(cp, "execFile", (...args) => {
 
   // Unknown command — don't fall through to real (that would spawn processes).
   cb(new Error(`execFile not mocked for cmd=${cmd}`));
+};
+fakeExecFile[promisify.custom] = (cmd, args, opts) => new Promise((resolve, reject) => {
+  execFileCalls.push([cmd, ...args]);
+  fakeExecFile(cmd, args, opts, (err, result) => (err ? reject(err) : resolve(result)));
 });
+cp.execFile = fakeExecFile;
+syncBuiltinESMExports();
 
 mock.method(os, "platform", () => _mockPlatform ?? REAL.platform());
 
@@ -364,80 +370,33 @@ describe("detectCapabilities — edge cases", () => {
 describe("installPipDeps()", () => {
   afterEach(() => { resetMocks(); });
 
+  beforeEach(() => { execFileCalls.length = 0; });
+
+  const venvPythonPath = () => require("path").join(cap.VENV_DIR, "bin", "python3");
+  const pipCalls = () => [
+    [venvPythonPath(), "-m", "pip", "install", "--upgrade", "pip"],
+    [venvPythonPath(), "-m", "pip", "install", "-r", cap.DOCX_REQUIREMENTS],
+  ];
+
   test("creates venv then installs pip packages", async () => {
-    // venv does not exist initially
-    // existsSync(VENV_DIR) returns false → triggers "python3 -m venv"
-    // Then existsSync for venv python returns true after creation... but our
-    // mock existsSync only checks _existingPaths. We need to set venv python
-    // exists, but NOT the VENV_DIR, so the creation is triggered.
-    // Actually, the code checks existsSync(VENV_DIR), not the venv python path.
-    // We need VENV_DIR to NOT exist, but the venv python path TO exist for
-    // the next check.
-
-    // Steps in installPipDeps:
-    // 1. Check existsSync(VENV_DIR) → false → create venv
-    // 2. Call venvPython() → check existsSync(venv bin path) → need it to exist
-    //    for the function to succeed after creation
-    // 3. Upgrade pip
-    // 4. Install requirements
-
-    const venvPythonPath = require("path").join(cap.VENV_DIR, "bin", "python3");
-
-    // Set up real-time path changes: VENV_DIR doesn't exist (triggers creation),
-    // but the venv python path does (from a previous run or test setup)
-    // Actually, to simulate "venv was just created", we need to add the paths
-    // during the execFile callbacks. Let me simplify: just have VENV_DIR not
-    // exist initially but venv python path exists.
-    // For the first check: existsSync(VENV_DIR) → false (not in _existingPaths)
-    // For venvPython() after creation: existsSync(venv bin path) → true
-
-    setExists(venvPythonPath);
-    // VENV_DIR is NOT in setExists, so existsSync returns false → triggers creation
-
-    // Set up execFile behaviors. Mock matches full paths by basename.
-    setExecFileBehavior("python3", { succeed: true, stdout: "pip upgraded", stderr: "" });
-
-    const result = await cap.installPipDeps();
-
-    assert.equal(result.ok, true);
-    assert.ok(typeof result.log === "string");
+    setExists(venvPythonPath());
+    setExecFileBehavior("python3", { stdout: "pip upgraded" });
+    assert.deepEqual(await cap.installPipDeps(), { ok: true, log: "pip upgraded" });
+    assert.deepEqual(execFileCalls, [["python3", "-m", "venv", cap.VENV_DIR], ...pipCalls()]);
   });
 
   test("skips venv creation when venv already exists", async () => {
-    const venvPythonPath = require("path").join(cap.VENV_DIR, "bin", "python3");
-
-    // Both VENV_DIR and venv python exist
-    setExists(cap.VENV_DIR, venvPythonPath);
-
-    // Only pip commands run (no venv creation). Matches by basename "python3".
-    setExecFileBehavior("python3", { succeed: true, stdout: "pip upgraded", stderr: "" });
-
-    const result = await cap.installPipDeps();
-    assert.equal(result.ok, true);
+    setExists(cap.VENV_DIR, venvPythonPath());
+    setExecFileBehavior("python3", { stdout: "pip upgraded" });
+    assert.equal((await cap.installPipDeps()).ok, true);
+    assert.deepEqual(execFileCalls, pipCalls());
   });
 
-  test("throws when venv creation fails", async () => {
-    const venvPythonPath = require("path").join(cap.VENV_DIR, "bin", "python3");
-
-    // VENV_DIR doesn't exist → triggers creation, but venv python path doesn't
-    // exist either, so even after "creation", venvPython() returns null
-    // Actually, the code checks venvPython() AFTER creation. If it fails,
-    // the function returns null, and installPipDeps throws.
-    // To simulate this: set VENV_DIR to NOT exist, and don't set venvPythonPath
-    // (so venvPython returns null even after "creation")
-
-    setExecFileBehavior("python3", { succeed: true });  // venv creation "succeeds"
-
-    await assert.rejects(
-      () => cap.installPipDeps(),
-      { message: /venv creation failed/ }
-    );
+  test("throws when pip fails", async () => {
+    setExists(cap.VENV_DIR, venvPythonPath());
+    setExecFileBehavior("python3", { succeed: false, errorMsg: "no network" });
+    await assert.rejects(() => cap.installPipDeps(), { message: "no network" });
   });
-
-  // NOTE: Testing the pip install failure path is tricky because
-  // util.promisify(execFile) uses a custom promisify symbol on the real
-  // execFile that our mock doesn't replicate. The venv creation failure
-  // test above exercises the error path through a different route.
 
   test("throws when venv python not found after creation", async () => {
     // VENV_DIR doesn't exist (triggers creation), and after creation

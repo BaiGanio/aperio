@@ -1,39 +1,18 @@
-// tests/lib/helpers/envFile.test.js
-// Tests for .env file helpers.
-//
-// envQuote and setKey are pure string-transform functions and are tested
-// directly. writeEnvFromWizard touches the filesystem at hardcoded paths
-// (ROOT/.env and ROOT/.env.example) determined at module load time — we
-// save/restore those files around the tests.
-
-import { describe, test, before, beforeEach, after } from "node:test";
+import { describe, test, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync, existsSync, copyFileSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
+import { installMemfs } from "../../helpers/memfs.js";
 
-import { envQuote, setKey, writeEnvFromWizard } from "../../../lib/helpers/envFile.js";
+const mem = installMemfs();
+const { existsSync, readFileSync, writeFileSync } = mem.fs;
+const { envQuote, setKey, writeEnvFromWizard: writeEnvAt } = await import("../../../lib/helpers/envFile.js");
 
-const ROOT = resolve(import.meta.dirname, "../../..");
-const ENV_PATH = resolve(ROOT, ".env");
-const EXAMPLE_PATH = resolve(ROOT, ".env.example");
+const ENV_PATH = `${mem.root}/.env`;
+const EXAMPLE_PATH = `${mem.root}/.env.example`;
+const SHIPPED_EXAMPLE = readFileSync(resolve(import.meta.dirname, "../../../.env.example"), "utf8");
+const writeEnvFromWizard = (choices) => writeEnvAt(choices, { envPath: ENV_PATH, examplePath: EXAMPLE_PATH });
 
-// Snapshots of the real files so we can restore after tests that modify them.
-let originalEnv = null;
-let originalExample = null;
-
-before(() => {
-  if (existsSync(ENV_PATH))    originalEnv     = readFileSync(ENV_PATH, "utf8");
-  if (existsSync(EXAMPLE_PATH)) originalExample = readFileSync(EXAMPLE_PATH, "utf8");
-});
-
-after(() => {
-  // Restore originals, or delete files that didn't exist originally
-  if (originalEnv !== null) writeFileSync(ENV_PATH, originalEnv, "utf8");
-  else if (existsSync(ENV_PATH)) unlinkSync(ENV_PATH);
-
-  if (originalExample !== null) writeFileSync(EXAMPLE_PATH, originalExample, "utf8");
-  else if (existsSync(EXAMPLE_PATH)) unlinkSync(EXAMPLE_PATH);
-});
+after(() => mem.restore());
 
 // =============================================================================
 // envQuote
@@ -108,15 +87,13 @@ describe("setKey", () => {
 });
 
 // =============================================================================
-// writeEnvFromWizard  (filesystem — save/restore)
+// writeEnvFromWizard  (in-memory filesystem)
 // =============================================================================
 
 describe("writeEnvFromWizard", () => {
   beforeEach(() => {
-    // The wizard only CREATES a .env, so each "writes …" case starts from a
-    // clean slate (no .env → seeds from .env.example). The preservation test
-    // below writes its own .env first to exercise the never-overwrite guard.
-    if (existsSync(ENV_PATH)) unlinkSync(ENV_PATH);
+    mem.reset();
+    writeFileSync(EXAMPLE_PATH, SHIPPED_EXAMPLE);
   });
 
   // ── Validation ──────────────────────────────────────────────────────────────
@@ -212,7 +189,9 @@ describe("writeEnvFromWizard", () => {
     assert.equal(readFileSync(ENV_PATH, "utf8"), original);
   });
 
-  after(() => {
-    if (existsSync(ENV_PATH)) unlinkSync(ENV_PATH);
+  test("a new .env is readable by its owner only", () => {
+    writeEnvFromWizard({ provider: "codex" });
+    assert.ok(existsSync(ENV_PATH));
+    assert.equal(mem.vfs.get(ENV_PATH).mode, 0o600);
   });
 });

@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Fixed
+- muted text in the light and dark themes is easier to read: contrast is now 4.5 or more on every background (#669)
+
 
 ## [0.80.0] — 2026-12-24
 

@@ -148,11 +148,11 @@ const assertChecksum = (path, expected) => {
   if (got !== expected) throw new Error('llama.cpp checksum mismatch — refusing to install');
 };
 
-export const installTarball = async ({ url, sha, archive, vendorDir }) => {
+export const installTarball = async ({ url, sha, archive, vendorDir }, run = runSilently) => {
   mkdirSync(vendorDir, { recursive: true });
-  await runSilently('curl', ['-fL', url, '-o', archive]);
+  await run('curl', ['-fL', url, '-o', archive]);
   assertChecksum(archive, sha);
-  await runSilently('tar', ['-xzf', archive, '-C', vendorDir, '--strip-components=1']);
+  await run('tar', ['-xzf', archive, '-C', vendorDir, '--strip-components=1']);
   rmSync(archive, { force: true });
   chmodSync(resolve(vendorDir, 'llama-server'), 0o755);
 };

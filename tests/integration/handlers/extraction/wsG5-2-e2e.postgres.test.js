@@ -26,12 +26,12 @@ import ExcelJS from "exceljs";
 import { createProbeDatabase } from "../../../helpers/probeDatabase.js";
 
 const PG_URL = process.env.APERIO_E2E_POSTGRES_URL;
-const CORPUS_ROOT = process.env.APERIO_HOUSEHOLD_CORPUS ?? "/Users/lk/Projects/household";
+const CORPUS_ROOT = process.env.APERIO_HOUSEHOLD_CORPUS ?? "";
 const BILL_PATH = join(CORPUS_ROOT, "2026", "June", "heating-bill-15-jun.txt");
-const corpusPresent = existsSync(BILL_PATH);
+const corpusPresent = CORPUS_ROOT !== "" && existsSync(BILL_PATH);
 
 const skip = !PG_URL ? "APERIO_E2E_POSTGRES_URL not set"
-  : !corpusPresent ? `household corpus not present at ${CORPUS_ROOT}`
+  : !corpusPresent ? "set APERIO_HOUSEHOLD_CORPUS to run this against a household folder"
   : false;
 
 // Oracle values for this exact document (tests/fixtures/household-gen/ground-truth.json,

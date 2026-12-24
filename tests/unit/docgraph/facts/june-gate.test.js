@@ -22,7 +22,7 @@ import { extname, join } from "node:path";
 import { aggregateDocuments } from "../../../../lib/docgraph/facts/index.js";
 
 const ORACLE_PATH = "tests/fixtures/household-gen/ground-truth.json";
-const CORPUS_ROOT = process.env.APERIO_HOUSEHOLD_CORPUS ?? "/Users/lk/Projects/household";
+const CORPUS_ROOT = process.env.APERIO_HOUSEHOLD_CORPUS ?? "";
 const PERIOD = "2026-06";
 
 describe("deterministic aggregation composes end to end", () => {
@@ -97,9 +97,9 @@ describe("deterministic aggregation composes end to end", () => {
 
 // ─── The real corpus ─────────────────────────────────────────────────────
 
-const corpusPresent = existsSync(join(CORPUS_ROOT, "2026", "June"));
+const corpusPresent = CORPUS_ROOT !== "" && existsSync(join(CORPUS_ROOT, "2026", "June"));
 
-describe("T-R5 gate against the household corpus", { skip: corpusPresent ? false : `corpus not present at ${CORPUS_ROOT}` }, () => {
+describe("T-R5 gate against the household corpus", { skip: corpusPresent ? false : "set APERIO_HOUSEHOLD_CORPUS to run this against a household folder" }, () => {
   test("reproduces every June figure the oracle declares", async () => {
     const oracle = JSON.parse(readFileSync(ORACLE_PATH, "utf8"));
     const expected = oracle.periods[PERIOD];

@@ -6,8 +6,8 @@
 
 import AdmZip from 'adm-zip';
 import { readFileSync, writeFileSync, existsSync, statSync } from 'fs';
-import { resolve, sep } from 'path';
-import { runScript, requireArg, assertExists } from './_lib.js';
+import { resolve } from 'path';
+import { runScript, requireArg, assertExists, assertInside } from './_lib.js';
 
 const SMART_QUOTES = {
   '“': '&#x201C;',
@@ -39,13 +39,6 @@ function escapeSmartQuotes(content) {
     out = out.replaceAll(char, entity);
   }
   return out;
-}
-
-function assertInside(outPath, entryName) {
-  if (resolve(outPath, entryName).startsWith(outPath + sep)) return;
-  const err = new Error(`Unsafe path in pptx: ${entryName}`);
-  err.code = 'UNSAFE_ENTRY';
-  throw err;
 }
 
 runScript('unpack', () => {

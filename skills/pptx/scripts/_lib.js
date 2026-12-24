@@ -14,7 +14,7 @@
  */
 
 import { statSync, existsSync } from "fs";
-import { resolve } from "path";
+import { resolve, sep } from "path";
 
 const MARKER = "APERIO_PPTX:";
 
@@ -107,4 +107,11 @@ export function assertExists(path, label = "input") {
     throw err;
   }
   return abs;
+}
+
+export function assertInside(folder, entryName) {
+  if (resolve(folder, entryName).startsWith(resolve(folder) + sep)) return;
+  const err = new Error(`Unsafe path in pptx: ${entryName}`);
+  err.code = "UNSAFE_ENTRY";
+  throw err;
 }

@@ -14,13 +14,13 @@ process.env.APERIO_SANDBOX = "on";
 process.env.APERIO_ENABLE_SHELL = "1";
 
 const { SandboxManager } = await import("@anthropic-ai/sandbox-runtime");
-const { setAllowlist, getUserPaths, runWithPaths } = await import("../../../../lib/routes/paths.js");
-const { officeConvertHandler } = await import("../../../../mcp/tools/office.js");
-const { findSoffice } = await import("../../../../mcp/tools/office/libreoffice.js");
-const shell = await import("../../../../mcp/tools/shell.js");
-const { sandboxAvailable } = await import("../../../../mcp/tools/shell/sandbox.js");
+const { setAllowlist, getUserPaths, runWithPaths } = await import("../../lib/routes/paths.js");
+const { officeConvertHandler } = await import("../../mcp/tools/office.js");
+const { findSoffice } = await import("../../mcp/tools/office/libreoffice.js");
+const shell = await import("../../mcp/tools/shell.js");
+const { sandboxAvailable } = await import("../../mcp/tools/shell/sandbox.js");
 
-const REPO = realpathSync(fileURLToPath(new URL("../../../../", import.meta.url)));
+const REPO = realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
 const skip = findSoffice() ? false : "LibreOffice is not installed";
 const hasPdftoppm = (() => { try { execFileSync("pdftoppm", ["-v"], { stdio: "ignore" }); return true; } catch { return false; } })();
 const sandbox = await sandboxAvailable();

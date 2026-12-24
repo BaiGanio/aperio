@@ -41,11 +41,13 @@ function invoke(router, method, url, { body = {}, query = {}, params = {} } = {}
       path: url,
       headers: {}, baseUrl: "", originalUrl: url,
       ip: "127.0.0.1", socket: { remoteAddress: "127.0.0.1" },
+      app: { get: () => undefined },
     };
     const res = {
       _status: 200, headersSent: false, _headers: {},
       status(code) { this._status = code; return this; },
       json(data)   { resolve({ status: this._status, body: data }); },
+      send(data)   { resolve({ status: this._status, body: data }); },
       setHeader(k, v) { this._headers[String(k).toLowerCase()] = v; },
       getHeader(k)    { return this._headers[String(k).toLowerCase()]; },
       set()           { return this; },
@@ -90,6 +92,16 @@ function makeRouter(agentOverrides = {}, storeOverrides = {}, watchdogOverrides 
 // =============================================================================
 // Skills endpoints
 // =============================================================================
+
+describe("GET /capabilities", () => {
+  test("refuses a flood of calls without looking at the computer again", async () => {
+    const detectCapabilities = mock.fn(() => ({ platform: "test", tiers: [] }));
+    const router = makeRouter({}, {}, {}, { detectCapabilities, metricsSampler: { start() {}, stop() {}, getMetrics: () => ({}) } });
+    for (let i = 0; i < 30; i++) assert.equal((await invoke(router, "GET", "/capabilities")).status, 200);
+    assert.equal((await invoke(router, "GET", "/capabilities")).status, 429);
+    assert.equal(detectCapabilities.mock.callCount(), 30);
+  });
+});
 
 describe("GET /skill", () => {
   test("returns skill doc when found", async () => {

@@ -164,6 +164,9 @@ jobs:
       - name: Run full test suite
         shell: bash
         run: npm run test:ci
+      - name: Real sandbox tests (disposable macOS runner)
+        if: runner.os == 'macOS'
+        run: npm run test:system
 
   windows-arm-smoke:
     name: install smoke (windows-11-arm)

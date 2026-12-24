@@ -548,7 +548,7 @@ export async function runShellHandler({ command, steps, stop_on_error = true, cw
     const resolved = resolvePath(cwdArg);
     if (!await isWritePathAllowed(resolved)) {
       logger.warn(`[run_shell] cwd not allowed: ${resolved}`);
-      return formatPathError(resolved);
+      return { content: [{ type: "text", text: `❌ Working folder not allowed: ${resolved}\nLeave cwd empty to use the chat's own folder. Allowed folders: ${getWritablePaths().join(", ")}` }] };
     }
     cwd = resolved;
   }
@@ -714,7 +714,7 @@ export function register(server) {
           args: z.array(z.string()).max(100).optional().describe("Exact argv values; no shell quoting or expansion"),
         })).min(1).max(MAX_SHELL_STEPS).optional().describe("Sequential commands. Use this instead of &&, ||, or ;"),
         stop_on_error: z.boolean().optional().describe("Stop after the first failed step (default true)"),
-        cwd: z.string().optional().describe("Working directory inside an allowed path. Defaults to the project root, or the session workspace once files are generated there."),
+        cwd: z.string().optional().describe("Working directory inside an allowed path. Leave it empty to use the session workspace."),
       }).refine(value => (value.command == null) !== (value.steps == null), {
         message: "Provide exactly one of command or steps",
       }),

@@ -1,20 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
-
-function run(command, args) {
-  return new Promise((resolvePromise, reject) => {
-    const child = spawn(command, args, { cwd: ROOT, stdio: "pipe" });
-    let stderr = "";
-    child.stderr.on("data", chunk => { stderr += chunk; });
-    child.on("error", reject);
-    child.on("close", code => resolvePromise({ code, stderr }));
-  });
-}
 
 test("macOS executor uses a linked clone and excludes host dependencies", async () => {
   const script = await readFile(resolve(ROOT, "vms/mac/run.sh"), "utf8");
@@ -61,6 +50,9 @@ test("macOS executor exposes the required command configuration", async () => {
 });
 
 test("macOS executor rejects a missing pristine VM before staging files", async () => {
-  const result = await run("bash", ["vms/mac/run.sh"]);
-  assert.notEqual(result.code, 0);
+  const script = await readFile(resolve(ROOT, "vms/mac/run.sh"), "utf8");
+  const check = script.indexOf("vm_exists \"$PRISTINE_VM\" || {");
+  const change = script.indexOf("STAGE=\"$(mktemp -d");
+  assert.ok(check >= 0 && change >= 0);
+  assert.ok(check < change);
 });

@@ -1,45 +1,51 @@
-import { test } from "node:test";
+import { after, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { installTarball } from "../../bootstrap.js";
+import { resolve } from "node:path";
+import { installMemfs } from "../helpers/memfs.js";
 
-const skip = process.platform === "win32" ? "the tarball install is for macOS and Linux" : false;
+const mem = installMemfs();
+const savedRoot = process.env.APERIO_RUNTIME_ROOT;
+process.env.APERIO_RUNTIME_ROOT = `${mem.root}/runtime`;
+const { installTarball } = await import("../../bootstrap.js");
 
-function setup(t) {
-  const root = mkdtempSync(join(tmpdir(), "aperio-engine-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  mkdirSync(join(root, "build"));
-  writeFileSync(join(root, "build/llama-server"), "engine");
-  const source = join(root, "source.tgz");
-  execFileSync("tar", ["-czf", source, "-C", root, "build"]);
-  const odd = join(root, 'a "$(touch pwned)" b');
-  mkdirSync(odd);
-  return {
-    source,
-    url: pathToFileURL(source).href,
-    sha: createHash("sha256").update(readFileSync(source)).digest("hex"),
-    archive: join(odd, "engine.tgz"),
-    vendorDir: join(odd, "vendor"),
-  };
-}
+const URL = "https://example.invalid/engine.tgz";
+const ODD = `${mem.root}/a "$(touch pwned)" b`;
+const archive = `${ODD}/engine.tgz`;
+const vendorDir = `${ODD}/vendor`;
+const binary = resolve(vendorDir, "llama-server");
+const sha = createHash("sha256").update("tarball").digest("hex");
 
-test("installs into a folder whose name has quotes and shell code", { skip }, async (t) => {
-  const { url, sha, archive, vendorDir } = setup(t);
-  await installTarball({ url, sha, archive, vendorDir });
-  const binary = join(vendorDir, "llama-server");
-  assert.equal(readFileSync(binary, "utf8"), "engine");
-  assert.equal(statSync(binary).mode & 0o777, 0o755);
-  assert.ok(!existsSync(archive));
-  assert.ok(!existsSync("pwned"));
+let calls;
+const fakeRun = async (program, args) => {
+  calls.push([program, args]);
+  if (program === "curl") mem.writeFile(archive, "tarball");
+  if (program === "tar") mem.writeFile(binary, "engine");
+};
+
+beforeEach(() => {
+  mem.reset();
+  mem.mkdirp(ODD);
+  calls = [];
 });
 
-test("refuses a download with a wrong checksum", { skip }, async (t) => {
-  const { url, archive, vendorDir } = setup(t);
-  await assert.rejects(installTarball({ url, sha: "0".repeat(64), archive, vendorDir }), /checksum mismatch/);
-  assert.ok(!existsSync(join(vendorDir, "llama-server")));
+after(() => {
+  mem.restore();
+  if (savedRoot === undefined) delete process.env.APERIO_RUNTIME_ROOT;
+  else process.env.APERIO_RUNTIME_ROOT = savedRoot;
+});
+
+test("passes a folder name with quotes and shell code as one plain argument", async () => {
+  await installTarball({ url: URL, sha, archive, vendorDir }, fakeRun);
+  assert.deepEqual(calls, [
+    ["curl", ["-fL", URL, "-o", archive]],
+    ["tar", ["-xzf", archive, "-C", vendorDir, "--strip-components=1"]],
+  ]);
+  assert.equal(mem.vfs.get(mem.toKey(binary)).mode, 0o755);
+  assert.equal(mem.exists(archive), false);
+});
+
+test("refuses a download with a wrong checksum and never unpacks it", async () => {
+  await assert.rejects(installTarball({ url: URL, sha: "0".repeat(64), archive, vendorDir }, fakeRun), /checksum mismatch/);
+  assert.deepEqual(calls.map(([program]) => program), ["curl"]);
 });

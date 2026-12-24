@@ -1,20 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
-
-function run(command, args) {
-  return new Promise((resolvePromise, reject) => {
-    const child = spawn(command, args, { cwd: ROOT, stdio: "pipe" });
-    let stderr = "";
-    child.stderr.on("data", chunk => { stderr += chunk; });
-    child.on("error", reject);
-    child.on("close", code => resolvePromise({ code, stderr }));
-  });
-}
 
 test("Docker runner requires an image and never pulls missing local tags", async () => {
   const script = await readFile(resolve(ROOT, "vms/docker/run.sh"), "utf8");
@@ -62,7 +51,9 @@ test("Docker workflow builds local image and accepts an explicit published refer
 });
 
 test("Docker runner rejects a missing image before creating resources", async () => {
-  const result = await run("bash", ["vms/docker/run.sh", "--image", "aperio:missing-static-test"]);
-  assert.notEqual(result.code, 0);
-  assert.match(result.stderr, /no pull attempted|docker is required|choose a valid/);
+  const script = await readFile(resolve(ROOT, "vms/docker/run.sh"), "utf8");
+  const check = script.indexOf("local image is missing (no pull attempted)");
+  const change = script.indexOf("docker volume create \"$VOLUME\"");
+  assert.ok(check >= 0 && change >= 0);
+  assert.ok(check < change);
 });
