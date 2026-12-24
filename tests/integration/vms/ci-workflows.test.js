@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
@@ -37,6 +37,17 @@ test("every test folder of npm test also runs on each push to master", async () 
   const onPush = new Set(workflows.flat());
   assert.ok(roots(scripts.test).length >= 6);
   assert.deepEqual(roots(scripts.test).filter((root) => !onPush.has(root)), []);
+});
+
+test("a push starts workflows only on master, never on the release branch", async () => {
+  const directory = resolve(ROOT, ".github/workflows");
+  const files = (await readdir(directory)).filter((name) => name.endsWith(".yml"));
+  const anyBranch = [];
+  for (const name of files) {
+    const workflow = await readFile(resolve(directory, name), "utf8");
+    if (/^  push:/m.test(workflow) && !/^  push:\n    branches: \[ ?"?master"? ?\]/m.test(workflow)) anyBranch.push(name);
+  }
+  assert.deepEqual(anyBranch, []);
 });
 
 test("SonarQube analyses the tested commit with the coverage of the same run", async () => {
