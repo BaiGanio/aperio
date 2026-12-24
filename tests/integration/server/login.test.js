@@ -117,6 +117,14 @@ describe("without a login", () => {
   });
 });
 
+describe("too many calls to the login return page", () => {
+  test("are refused before the login server is asked, and other pages still work", async () => {
+    for (let i = 0; i < 120; i++) assert.equal((await call("/auth/callback")).status, 302);
+    assert.equal((await call("/auth/callback")).status, 429);
+    assert.equal((await call("/")).status, 302);
+  });
+});
+
 describe("with a login", () => {
   test("the owner gets in, and back to the page they asked for", async () => {
     const { callback, cookie } = await signIn("/codegraph-atlas?x=1");
