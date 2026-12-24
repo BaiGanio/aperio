@@ -27,11 +27,10 @@ import { WebSocketServer } from "ws";
 
 const plain = (s) => s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
 
-let wss, port, serverSocket, root, prevPrefs, prevRealWrite, prevProvider, prevModel, proxyHandle;
+let wss, port, serverSocket, root, prevPrefs, prevProvider, prevModel, proxyHandle;
 let runProxy, stopSpinner, state;
 let stdin;
 
-/** Everything printed, from either stream. */
 let captured = [];
 /** Frames the stub server received from the proxy. */
 let received = [];
@@ -140,13 +139,6 @@ before(async () => {
     });
   });
 
-  // Forwarding is not optional — see the note in standalone-loop.test.js.
-  prevRealWrite = process.stdout.write.bind(process.stdout);
-  process.stdout.write = (chunk, ...rest) => {
-    captured.push(String(chunk));
-    return prevRealWrite(chunk, ...rest);
-  };
-
   stdin = new PassThrough();
   const stdout = new Writable({
     write(chunk, _enc, cb) { captured.push(chunk.toString()); cb(); },
@@ -173,7 +165,6 @@ before(async () => {
 
 after(() => {
   mock.restoreAll();
-  if (prevRealWrite) process.stdout.write = prevRealWrite;
   // Without this the client re-dials every 1.5s forever and the process never
   // exits — the suite ran green and then hung the first time round.
   try { proxyHandle?.close(); } catch { /* already closed */ }

@@ -47,13 +47,6 @@ function captureStdout() {
   return { get output() { return chunks.join(""); }, restore() { process.stdout.write = orig; } };
 }
 
-function captureConsole() {
-  const lines = [];
-  const orig = console.log.bind(console);
-  console.log = (...args) => lines.push(args.join(" "));
-  return { lines, restore() { console.log = orig; } };
-}
-
 function withTerminalSize(cols, rows, fn) {
   const oc = process.stdout.columns, or = process.stdout.rows;
   Object.defineProperty(process.stdout, "columns", { value: cols, configurable: true, writable: true });
@@ -557,85 +550,85 @@ describe("probeServer", () => {
 // ─── printMemories ────────────────────────────────────────────────────────────
 describe("printMemories", () => {
   test("null → no memories yet", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories(null);
     cap.restore();
-    assert.ok(cap.lines.some(l => l.includes("no memories yet")));
+    assert.ok(cap.output.includes("no memories yet"));
   });
 
   test("empty array → no memories yet", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories([]);
     cap.restore();
-    assert.ok(cap.lines.some(l => l.includes("no memories yet")));
+    assert.ok(cap.output.includes("no memories yet"));
   });
 
   test("shows count in header", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories([{ title: "A", content: "a", importance: 3 }, { title: "B", content: "b", importance: 3 }]);
     cap.restore();
-    assert.ok(cap.lines.some(l => l.includes("memories (2)")));
+    assert.ok(cap.output.includes("memories (2)"));
   });
 
   test("shows title and content", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories([{ title: "My Title", content: "My Content", importance: 3 }]);
     cap.restore();
-    assert.ok(cap.lines.some(l => l.includes("My Title")));
-    assert.ok(cap.lines.some(l => l.includes("My Content")));
+    assert.ok(cap.output.includes("My Title"));
+    assert.ok(cap.output.includes("My Content"));
   });
 
   test("importance 5 → 5 filled stars", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories([{ title: "T", content: "C", importance: 5 }]);
     cap.restore();
-    assert.ok(cap.lines.some(l => l.includes("★★★★★")));
+    assert.ok(cap.output.includes("★★★★★"));
   });
 
   test("importance 1 → 1 filled star", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories([{ title: "T", content: "C", importance: 1 }]);
     cap.restore();
-    assert.ok(cap.lines.some(l => l.includes("★☆☆☆☆")));
+    assert.ok(cap.output.includes("★☆☆☆☆"));
   });
 
   test("missing importance defaults to 3", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories([{ title: "T", content: "C" }]);
     cap.restore();
-    assert.ok(cap.lines.some(l => l.includes("★★★☆☆")));
+    assert.ok(cap.output.includes("★★★☆☆"));
   });
 
   test("importance > 5 clamped to 5", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories([{ title: "T", content: "C", importance: 99 }]);
     cap.restore();
-    assert.ok(cap.lines.some(l => l.includes("★★★★★")));
+    assert.ok(cap.output.includes("★★★★★"));
   });
 
   test("tags displayed when present", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories([{ title: "T", content: "C", importance: 3, tags: ["work", "urgent"] }]);
     cap.restore();
-    assert.ok(cap.lines.some(l => l.includes("work") && l.includes("urgent")));
+    assert.ok(cap.output.includes("[work, urgent]"));
   });
 
   test("no tag brackets when tags empty", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories([{ title: "T", content: "C", importance: 3, tags: [] }]);
     cap.restore();
-    assert.ok(!cap.lines.some(l => /\[[^\]]*\]/.test(l)));
+    assert.ok(!cap.output.includes("]"));
   });
 
   test("multiple memories all printed", () => {
-    const cap = captureConsole();
+    const cap = captureStdout();
     printMemories([
       { title: "Alpha", content: "first",  importance: 2 },
       { title: "Beta",  content: "second", importance: 4 },
     ]);
     cap.restore();
-    assert.ok(cap.lines.some(l => l.includes("Alpha")));
-    assert.ok(cap.lines.some(l => l.includes("Beta")));
+    assert.ok(cap.output.includes("Alpha"));
+    assert.ok(cap.output.includes("Beta"));
   });
 });
 

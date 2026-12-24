@@ -12,13 +12,7 @@
 //   /help  /pending  /attach  /restart, and the full propose → approve → tool
 //   path plus propose → reject, which is the P1 safety gap this step closes.
 //
-// Two notes on what is being read:
-//
-//   • Output is captured from BOTH the injected stream and process.stdout. The
-//     module's own prints go through the injected one, which an explicit test
-//     below asserts; lib/terminal/ui.js and lib/utils/chat-utils.js (so /help's
-//     body, the welcome banner, the prompt and the spinner) still write to
-//     process.stdout directly. Threading `out` through those is its own step.
+// Output is read only from the injected stream.
 //
 //   • APERIO_CLI_PREFS is set BEFORE the dynamic import. Several modules behind
 //     standalone.js read process.env into module-level constants at import
@@ -35,13 +29,10 @@ import { PassThrough, Writable } from "node:stream";
 /** Drop ANSI so assertions read as the user's eyes see the line. */
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, "").replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
 
-let root, attachPath, prevPrefs, prevRealWrite;
+let root, attachPath, prevPrefs;
 let runStandalone, stopSpinner, SYNTHETIC_USER;
 
-/** Everything printed, from either stream. */
 let captured = [];
-/** Only what the module itself printed, through the injected stream. */
-let injected = [];
 /** Every callTool invocation the fake agent saw. */
 let toolCalls = [];
 /** Pushed into the next turn's emitter by the fake agent. */
@@ -57,9 +48,7 @@ const output = () => plain(captured.join(""));
 function makeStdout() {
   return new Writable({
     write(chunk, _enc, cb) {
-      const text = chunk.toString();
-      captured.push(text);
-      injected.push(text);
+      captured.push(chunk.toString());
       cb();
     },
   });
@@ -139,18 +128,6 @@ before(async () => {
   ({ stopSpinner } = await import("../../../lib/utils/chat-utils.js"));
   ({ SYNTHETIC_USER } = await import("../../../lib/agent/tool-profiles.js"));
 
-  // ui.js / chat-utils.js still print to process.stdout. Capture that too, and
-  // keep forwarding so the test runner's own reporter output survives.
-  // Forwarding is not optional: node:test's own reporter writes through
-  // process.stdout.write, so a stub that captures without forwarding swallows
-  // the test results themselves — tried, and it silently hid 11 of 16. The
-  // price is a noisy log while this file runs, which is the cheaper mistake.
-  prevRealWrite = process.stdout.write.bind(process.stdout);
-  process.stdout.write = (chunk, ...rest) => {
-    captured.push(String(chunk));
-    return prevRealWrite(chunk, ...rest);
-  };
-
   stdin = new PassThrough();
   await runStandalone(false, {
     stdin,
@@ -166,7 +143,6 @@ before(async () => {
 });
 
 after(() => {
-  if (prevRealWrite) process.stdout.write = prevRealWrite;
   try { stopSpinner?.(); } catch { /* the spinner may already be stopped */ }
   try { stdin?.destroy(); } catch { /* already gone */ }
   if (prevPrefs === undefined) delete process.env.APERIO_CLI_PREFS;
@@ -181,7 +157,6 @@ after(() => {
 describe("runStandalone boot", () => {
   test("boots with an injected agent and greets through the injected stream", () => {
     assert.match(output(), /FAKE-GREETING/);
-    assert.match(plain(injected.join("")), /FAKE-GREETING/, "the greeting must go through deps.stdout");
   });
 
   test("wrote nothing into the repository — var/ stayed under the scratch root", () => {
