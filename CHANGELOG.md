@@ -12,6 +12,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 
 
+
+## [0.81.3] — 2026-12-24
+
+### Fixed
+- keep the heartbeat alive and report unreadable files
+
+---
+
 ## [0.81.2] — 2026-12-24
 
 ### Fixed
