@@ -1,9 +1,9 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { boxedCommand, boxProfile, parseBlocked } from "../../../scripts/test-box.js";
+import { boxedCommand, boxEnv, boxProfile, parseBlocked } from "../../../scripts/test-box.js";
 
-const command = { file: "/bin/node", args: ["--test", "a.test.js"], root: "/repo", tag: "box-1", tmp: "/private/tmp-x" };
+const command = { file: "/bin/node", args: ["--test", "a.test.js"], root: "/repo", tag: "box-1", tmp: "/private/tmp-x", home: "/Users/me" };
 
 describe("test box", () => {
   test("on macOS the tests start inside sandbox-exec", () => {
@@ -24,10 +24,46 @@ describe("test box", () => {
   });
 
   test("the internet, LibreOffice, Parallels and Docker are blocked", () => {
-    const profile = boxProfile({ writable: ["/t"], tag: "box-1", fakePrograms: "/repo/tests/bin" });
+    const profile = boxProfile({ writable: ["/t"], tag: "box-1", fakePrograms: "/repo/tests/bin", home: "/Users/me", root: "/repo", node: "/bin/node" });
     assert.match(profile, /\(deny network-outbound /);
     for (const name of ["LibreOffice.app", "Parallels Desktop.app", "soffice", "prlctl", "docker"]) assert.ok(profile.includes(name), name);
     assert.ok(profile.indexOf('(allow process-exec (subpath "/repo/tests/bin"))') > profile.indexOf("(deny process-exec"));
+  });
+
+  test("the home folder is closed, except the repo and the Node folder", () => {
+    const profile = boxProfile({
+      writable: ["/t"], tag: "box-1", fakePrograms: "/Users/me/repo/tests/bin",
+      home: "/Users/me", root: "/Users/me/repo", node: "/Users/me/.nvm/v26/bin/node",
+    });
+    const lines = profile.split("\n");
+    const closed = lines.findIndex((line) => line.startsWith('(deny file-read* (subpath "/Users/me")'));
+    const opened = lines.findIndex((line) => line.startsWith("(allow file-read* "));
+    assert.ok(closed >= 0 && opened > closed);
+    assert.deepEqual([...lines[opened].matchAll(/subpath "([^"]+)"/g)].map((m) => m[1]), ["/Users/me/repo", "/t", "/Users/me/.nvm/v26"]);
+  });
+
+  test("a Node program in ~/bin does not open the home folder", () => {
+    const profile = boxProfile({
+      writable: ["/t"], tag: "box-1", fakePrograms: "/Users/me/repo/tests/bin",
+      home: "/Users/me", root: "/Users/me/repo", node: "/Users/me/bin/node",
+    });
+    assert.doesNotMatch(profile, /\(allow file-read\* .*subpath "\/Users\/me"/);
+    assert.match(profile, /\(allow file-read\* .*literal "\/Users\/me\/bin\/node"/);
+  });
+
+  test("private files inside the repo stay closed", () => {
+    const lines = boxedCommand({ ...command, platform: "darwin" }).args[1].split("\n");
+    const opened = lines.findIndex((line) => line.startsWith("(allow file-read* "));
+    const closed = lines.slice(opened).filter((line) => line.startsWith("(deny file-read-data")).join("\n");
+    for (const name of [".env", ".sqlite", "var", "trash"]) assert.ok(closed.includes(`"/repo/${name}"`), name);
+  });
+
+  test("the tests get an empty home and no programs from the real one", () => {
+    const env = boxEnv({
+      env: { PATH: "/Users/me/.local/bin:~/.dotnet/tools:/usr/bin", HOME: "/Users/me", KEEP: "1" },
+      root: "/repo", node: "/opt/node/bin/node", fakeHome: "/t/home", home: "/Users/me",
+    });
+    assert.deepEqual(env, { PATH: "/repo/tests/bin:/opt/node/bin:/usr/bin", HOME: "/t/home", KEEP: "1" });
   });
 
   test("no npm script starts the tests outside the box", () => {

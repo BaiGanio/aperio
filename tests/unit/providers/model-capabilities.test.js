@@ -9,9 +9,9 @@
 
 import { describe, test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readdirSync, existsSync } from "fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";
 import { join } from "path";
-import { tmpdir, homedir } from "os";
+import { tmpdir } from "os";
 import { chatTemplateCapabilities, hasCachedMmproj, hasToolCallingTemplate } from "../../../lib/helpers/ggufModelFacts.js";
 import { modelCapabilities, modelCapabilitiesSync } from "../../../lib/providers/model-capabilities.js";
 
@@ -419,38 +419,20 @@ describe("modelCapabilities() resolution order", () => {
   });
 });
 
-// ─── G4 — real-cache oracle ─────────────────────────────────────────────────
-// Independent ground truth, computed here (not via hasCachedMmproj) against
-// whatever the developer's real ~/.cache/huggingface/hub actually holds.
-// Skips cleanly in CI or any environment with no such cache.
-
-function realCacheGroundTruth(root) {
-  const results = [];
-  let entries;
-  try { entries = readdirSync(root, { withFileTypes: true }); } catch { return results; }
-  for (const entry of entries) {
-    if (!entry.isDirectory() || !entry.name.startsWith("models--")) continue;
-    const repo = entry.name.slice("models--".length).replace("--", "/");
-    let revision;
-    try { revision = readdirSync(join(root, entry.name, "snapshots"))[0]; } catch { continue; }
-    if (!revision) continue;
-    const snap = join(root, entry.name, "snapshots", revision);
-    let files;
-    try { files = readdirSync(snap); } catch { continue; }
-    const vision = files.some(f => /^mmproj.*\.gguf$/i.test(f));
-    results.push({ repo, vision });
-  }
-  return results;
-}
-
-describe("G4 — real HF cache oracle", () => {
-  const HF_HUB = join(homedir(), ".cache", "huggingface", "hub");
-  const groundTruth = existsSync(HF_HUB) ? realCacheGroundTruth(HF_HUB) : null;
-
-  test("modelCapabilitiesSync().vision matches independently-computed disk truth for every real cached repo", { skip: !groundTruth || groundTruth.length === 0 }, () => {
-    for (const { repo, vision } of groundTruth) {
-      const result = modelCapabilitiesSync(repo, { LLAMA_CACHE: HF_HUB });
-      assert.equal(result.vision, vision, `mismatch for ${repo}: expected vision=${vision}, got ${result.vision}`);
+describe("G4 — a cache with many repos", () => {
+  test("modelCapabilitiesSync().vision is right for each repo in one cache", () => {
+    const cache = fakeCache();
+    const repos = [
+      { repo: "org/Sees-GGUF", files: ["model-Q4_K_M.gguf", "mmproj-BF16.gguf"], vision: true },
+      { repo: "org/Blind-GGUF", files: ["model-Q4_K_M.gguf"], vision: false },
+      { repo: "org/Sees-Too--GGUF", files: ["MMPROJ-F16.gguf", "model-Q8_0.gguf"], vision: true },
+    ];
+    for (const { repo, files } of repos) {
+      const snap = fakeRepoDir(cache, repo);
+      for (const name of files) writeFileSync(join(snap, name), Buffer.alloc(16));
+    }
+    for (const { repo, vision } of repos) {
+      assert.equal(modelCapabilitiesSync(repo, { LLAMA_CACHE: cache }).vision, vision, repo);
     }
   });
 });

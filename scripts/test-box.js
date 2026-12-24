@@ -9,15 +9,38 @@ const BLOCKED_PROGRAMS = ["soffice", "prlctl", "docker", "llama-server", "securi
 
 export const FAKE_PROGRAMS = path.join("tests", "bin");
 
+const PRIVATE_IN_REPO = [".sqlite", "var", "trash"];
+
 const subpaths = (dirs) => dirs.map((dir) => `(subpath ${JSON.stringify(dir)})`).join(" ");
 
-export function boxProfile({ writable, tag, fakePrograms }) {
+const isInside = (dir, parent) => dir.startsWith(parent + path.sep);
+
+function foldersAbove(dir) {
+  const parent = path.dirname(dir);
+  return parent === dir ? [dir] : [parent, ...foldersAbove(parent)];
+}
+
+function homeReadRules({ home, root, node, writable, report }) {
+  const nodeFolder = path.dirname(path.dirname(node));
+  const readable = [root, ...writable, ...(isInside(nodeFolder, home) ? [nodeFolder] : [])];
+  const above = [...new Set(readable.flatMap(foldersAbove))].map((dir) => `(literal ${JSON.stringify(dir)})`).join(" ");
+  return [
+    `(deny file-read* ${subpaths([home])} ${report})`,
+    `(allow file-read-metadata ${above})`,
+    `(allow file-read* ${subpaths(readable)} (literal ${JSON.stringify(node)}))`,
+    `(deny file-read-data ${subpaths(PRIVATE_IN_REPO.map((name) => path.join(root, name)))} ${report})`,
+    `(deny file-read-data (literal ${JSON.stringify(path.join(root, ".env"))}) (with no-report))`,
+  ];
+}
+
+export function boxProfile({ writable, tag, fakePrograms, home, root, node }) {
   const report = `(with message ${JSON.stringify(tag)})`;
   return [
     "(version 1)",
     "(allow default)",
     `(deny file-write* ${report})`,
     `(allow file-write* ${subpaths(writable)} (subpath "/dev"))`,
+    ...homeReadRules({ home, root, node, writable, report }),
     `(deny network-outbound ${report})`,
     `(allow network-outbound (remote ip "localhost:*") ${subpaths(writable)})`,
     `(deny process-exec ${subpaths(BLOCKED_APPS)} (regex #"/(${BLOCKED_PROGRAMS.join("|")})$") ${report})`,
@@ -26,10 +49,22 @@ export function boxProfile({ writable, tag, fakePrograms }) {
   ].join("\n");
 }
 
-export function boxedCommand({ file, args, root, tag, platform = process.platform, tmp = realpathSync(os.tmpdir()) }) {
+export function boxedCommand({
+  file, args, root, tag, platform = process.platform,
+  tmp = realpathSync(os.tmpdir()), home = realpathSync(os.userInfo().homedir),
+}) {
   if (platform !== "darwin") return { file, args };
   const writable = [tmp, "/private/tmp", path.join(root, "coverage"), path.join(root, "tests", "results")];
-  return { file: SANDBOX_EXEC, args: ["-p", boxProfile({ writable, tag, fakePrograms: path.join(root, FAKE_PROGRAMS) }), file, ...args] };
+  return { file: SANDBOX_EXEC, args: ["-p", boxProfile({ writable, tag, fakePrograms: path.join(root, FAKE_PROGRAMS), home, root, node: file }), file, ...args] };
+}
+
+export function boxEnv({ env, root, node, fakeHome, home = os.userInfo().homedir }) {
+  const programs = env.PATH.split(path.delimiter).filter((dir) => dir !== home && !isInside(dir, home) && !dir.startsWith("~"));
+  return {
+    ...env,
+    HOME: fakeHome,
+    PATH: [path.join(root, FAKE_PROGRAMS), path.dirname(node), ...programs].join(path.delimiter),
+  };
 }
 
 const parseLine = (line) => {

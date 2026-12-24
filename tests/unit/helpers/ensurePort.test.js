@@ -2,8 +2,21 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { spawn } from "node:child_process";
+import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
 import { ensurePort, isEphemeralPort } from "../../../lib/helpers/ensurePort.js";
+
+const BROWSER_PID = 424242;
+
+function mockLsof(t, { listeners, connected = [] }) {
+  const lsof = t.mock.method(childProcess, "execSync", (command) =>
+    (command.includes("-sTCP:LISTEN") ? listeners : [...listeners, ...connected]).join("\n"));
+  syncBuiltinESMExports();
+  t.after(() => {
+    lsof.mock.restore();
+    syncBuiltinESMExports();
+  });
+}
 
 // Helper: bind port 0 and return the assigned port, leaving the server open
 async function occupyPort() {
@@ -60,24 +73,20 @@ describe("ensurePort — port in use, then freed", () => {
   test("resolves after the occupying process is killed", async (t) => {
     const { srv, port } = await occupyPort();
 
-    // Mock process.kill so the "kill" action closes our test server instead
+    mockLsof(t, { listeners: [process.pid] });
     t.mock.method(process, "kill", () => {
       srv.close();
     });
 
-    // Fallback: close server after 100 ms if lsof didn't find a PID to kill
-    const fallback = setTimeout(() => srv.close(), 100);
-
     await ensurePort(port);
 
-    clearTimeout(fallback);
     // If we reach here without throwing, the port was freed and ensurePort returned.
   });
 
   test("resolves when port frees on its own during polling", async (t) => {
     const { srv, port } = await occupyPort();
 
-    // Prevent lsof from triggering a real kill on our test process
+    mockLsof(t, { listeners: [] });
     t.mock.method(process, "kill", () => {});
 
     // Close the server after a short delay — the poll loop will find it free
@@ -91,7 +100,7 @@ describe("ensurePort — port in use, then freed", () => {
 describe("ensurePort — port stays occupied (timeout)", () => {
 
   test("throws descriptive error when port is not freed within MAX_WAIT_MS", async (t) => {
-    // Block process.kill to prevent the test process from being killed
+    mockLsof(t, { listeners: [process.pid] });
     t.mock.method(process, "kill", () => {});
 
     // Enable fake Date + setTimeout to skip the 8-second real wait
@@ -143,11 +152,7 @@ describe("ensurePort — wait mode (self-restart respawn)", () => {
 describe("ensurePort — only the listener is killed", { skip: process.platform === "win32" }, () => {
   test("a program that is only connected to the port, such as a browser, is left alone", async (t) => {
     const { srv, port } = await occupyPort();
-    const client = spawn(process.execPath, ["-e",
-      `const s = require("node:net").connect(${port}, "127.0.0.1", () => console.log("up")); s.on("error", () => {}); setInterval(() => {}, 1000);`,
-    ], { stdio: ["ignore", "pipe", "ignore"] });
-    t.after(() => client.kill("SIGKILL"));
-    await new Promise((resolve) => client.stdout.once("data", resolve));
+    mockLsof(t, { listeners: [process.pid], connected: [BROWSER_PID] });
 
     const killed = [];
     t.mock.method(process, "kill", (pid) => {
@@ -156,7 +161,6 @@ describe("ensurePort — only the listener is killed", { skip: process.platform 
     });
     await ensurePort(port);
 
-    assert.ok(!killed.includes(client.pid), `the connected program ${client.pid} was killed`);
-    assert.ok(killed.includes(process.pid), "the listening process was not found");
+    assert.deepEqual(killed, [process.pid]);
   });
 });

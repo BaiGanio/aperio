@@ -51,7 +51,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 ## Tests
 
-- 2026-12-24 Some tests read `~/.cache/huggingface`. The test box blocks writes, not reads (`scripts/test-box.js`)
 - 2026-12-24 Delete `vms/mac/`, `vms/win/` and their tests if Parallels stays unused — the developer said so (`tests/integration/vms/`)
 
 ## Audit tooling

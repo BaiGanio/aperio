@@ -1,9 +1,6 @@
 import { describe, test, mock } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, rmSync, existsSync, mkdirSync } from "fs";
-import { join } from "path";
-
-const HANDOFFS_DIR = join(process.cwd(), "var/handoffs");
+import { readFileSync, rmSync, existsSync } from "fs";
 
 // =============================================================================
 // handleHandoff — generate handoff document, write to disk, rotate context
@@ -58,9 +55,6 @@ describe("handleHandoff", () => {
     const { handleHandoff } = await import(
       "../../../../lib/emitters/handlers/ws/handoff.js"
     );
-    // Ensure clean state
-    mkdirSync(HANDOFFS_DIR, { recursive: true });
-
     const deps = makeDeps();
     await handleHandoff("Continue auth work", deps);
 

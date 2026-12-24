@@ -12,10 +12,10 @@
 // JS instead, so the behavior is identical on every platform, and it
 // refuses to report success when no test files were found.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { boxedCommand, FAKE_PROGRAMS, readBlocked } from "./test-box.js";
+import { boxedCommand, boxEnv, readBlocked } from "./test-box.js";
 
 function findTestFiles(dir) {
   if (dir.endsWith(".test.js")) return existsSync(dir) ? [dir] : [];
@@ -115,11 +115,13 @@ const boxed = !realSystem && process.platform === "darwin";
 const tag = `aperio-test-box-${process.pid}`;
 const startedAt = Date.now();
 const { file, args } = boxed ? boxedCommand({ ...nodeCommand, root: process.cwd(), tag }) : nodeCommand;
+const fakeHome = path.join(testRuntimeRoot, "home");
+mkdirSync(fakeHome);
+const env = boxed ? boxEnv({ env: process.env, root: process.cwd(), node: process.execPath, fakeHome }) : process.env;
 const result = spawnSync(file, args, {
   stdio: "inherit",
   env: {
-    ...process.env,
-    ...(boxed && { PATH: `${path.resolve(FAKE_PROGRAMS)}${path.delimiter}${process.env.PATH}` }),
+    ...env,
     NODE_ENV: "test",
     APERIO_RUNTIME_ROOT: testRuntimeRoot,
     APERIO_LLAMACPP_RUNTIME_DIR: path.join(testRuntimeRoot, "var", "llamacpp"),

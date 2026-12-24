@@ -10,7 +10,8 @@
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Router } from "express";
-import { existsSync, writeFileSync, mkdirSync, unlinkSync, rmdirSync } from "node:fs";
+import fs, { existsSync, writeFileSync, mkdirSync, unlinkSync, rmdirSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
@@ -23,14 +24,27 @@ const SETTINGS_KEY = "db.connections";
 
 // ─── Bootstrap ───────────────────────────────────────────────────────────────
 
+const isKeyFile = (file) => String(file).endsWith(join("var", "db-connect.key"));
+
+function mockKeyFile() {
+  const { existsSync: realExists, readFileSync: realRead } = fs;
+  mock.method(fs, "existsSync", (file) => isKeyFile(file) || realExists(file));
+  mock.method(fs, "readFileSync", (file, ...rest) => (isKeyFile(file) ? "ab".repeat(32) : realRead(file, ...rest)));
+  syncBuiltinESMExports();
+}
+
 before(() => {
+  mockKeyFile();
   mock.method(logger, "error", () => {});
   mock.method(logger, "warn",  () => {});
   mock.method(logger, "info",  () => {});
   mock.method(logger, "debug", () => {});
 });
 
-after(() => mock.restoreAll());
+after(() => {
+  mock.restoreAll();
+  syncBuiltinESMExports();
+});
 
 // ─── Invoke helper ────────────────────────────────────────────────────────────
 
