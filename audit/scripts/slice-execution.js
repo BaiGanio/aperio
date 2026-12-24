@@ -1292,28 +1292,17 @@ const DEFAULT_PRECISION_MODEL_MARKER =
   /opus|sonnet|fable|gpt-5|\bo1\b|\bo3\b|frontier|reason(?:er|ing)|codex|(?:^|[\s._/-])pro(?:$|[\s._/-])/i;
 const defaultIsPrecisionModel = (model) => DEFAULT_PRECISION_MODEL_MARKER.test(String(model ?? ""));
 
-// local-reconnaissance is exempt from the budget for exactly ONE reason — §3.3:
-// it never leaves the machine. That exemption is a claim about WHERE the call
-// ran, and `kind` is the declaration being checked, so it cannot also be the
-// proof. Otherwise a routine cloud call labeled local-reconnaissance spends a
-// second cloud lens for free, which is the precise thing T6.3 forbids.
-// So locality must be established from something OTHER than the budget label,
-// and it fails CLOSED: a recon entry naming a model nobody can place as local
-// is budgeted as the cloud call it probably is.
-//
-// The model NAME cannot carry this on its own — the repo's own local model is
-// "qwen2.5-coder-7b", a name that reads exactly like a hosted one, and a name
-// list would rot the moment the roster changes. The primary signal is therefore
-// the run's `provider`, the same field the runtime already records, with model
-// markers only as a fallback for names that state the runtime outright.
-// Callers with a real roster should inject `isLocalModel` the way they inject
-// `isPrecisionModel` — a self-declared `provider` is a weaker claim than a
-// classifier that knows what actually ran.
+const HOSTED_MODEL_MARKER = /(?:^|\/)(?:claude|gemini|gpt-\d|deepseek-(?:chat|coder|reasoner|v\d))/i;
+const LOCAL_WEIGHTS_MARKER = /gguf/i;
+const isHostedModel = (model) => HOSTED_MODEL_MARKER.test(model) && !LOCAL_WEIGHTS_MARKER.test(model);
 const DEFAULT_LOCAL_MODEL_MARKER = /llama[\s._-]?cpp|llama-server|\bgguf\b|\bollama\b|\blocal\b|localhost|127\.0\.0\.1|transformers|ripgrep|tree-sitter/i;
 const DEFAULT_LOCAL_PROVIDERS = ["llamacpp", "llama.cpp", "ollama", "local", "transformers"];
-const defaultIsLocalModel = (model, usage = {}) =>
-  DEFAULT_LOCAL_PROVIDERS.includes(String(usage?.provider ?? "").trim().toLowerCase()) ||
-  DEFAULT_LOCAL_MODEL_MARKER.test(String(model ?? ""));
+const defaultIsLocalModel = (model, usage = {}) => {
+  const name = String(model ?? "").trim();
+  if (isHostedModel(name)) return false;
+  return DEFAULT_LOCAL_PROVIDERS.includes(String(usage?.provider ?? "").trim().toLowerCase()) ||
+    DEFAULT_LOCAL_MODEL_MARKER.test(name);
+};
 
 /**
  * Enforce T6.3: at most one primary-cloud lens per slice without a recorded
@@ -1441,7 +1430,7 @@ export function checkLensBudget({
       return {
         ...u, effectiveKind: PRIMARY_LENS_KIND,
         reclassifyReason: `model "${u.model}" is labeled ${RECON_LENS_KIND} but cannot be placed as ` +
-          `a local model (no local \`provider\` recorded) — the recon exemption exists only because ` +
+          `a local model (it is a hosted model, or no local \`provider\` is recorded) — the recon exemption exists only because ` +
           `the call never leaves the machine, so this is budgeted as a ${PRIMARY_LENS_KIND} lens`,
       };
     }

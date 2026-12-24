@@ -40,10 +40,6 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 
 - 2026-12-24 Short command replies in the terminal ("bye", "unknown command", `/status` labels, usage lines) are still English (`lib/terminal/shared.js`, `proxy.js`, `standalone.js`, `ui.js`), and so are labels that the server sends (`lib/agent/tool-hooks.js`). Use `resolveStrings(lang)`, as `cliEmitter.js` does.
 
-## Audit tooling
-
-- 2026-08-23 `checkLensBudget`'s default `isLocalModel` (`audit/scripts/slice-execution.js`) trusts the record's own `provider` field. Inject a roster-backed classifier.
-
 ## Platform
 
 - 2026-12-11 Local Aperio runs on port 31337 (`npm run start:local`), but the dev Keycloak realm and `docs/briefs/accounts.md` know only `http://localhost:3000`. Ask the platform to add `http://localhost:31337/auth/callback`; until then a dev-realm reset loses it.

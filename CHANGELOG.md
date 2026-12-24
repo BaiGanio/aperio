@@ -34,6 +34,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a saved workflow is followed from its saved steps: Aperio compares the tool calls with them, so the model does not have to write a plan first
 
 ### Fixed
+- terminal: `/self` shows the notes again instead of an "expected number to be <=50" error
 - Ctrl+C stops Aperio also after "Restart server" in the web UI: the restarted server stays in the same terminal instead of moving to the background
 - the Preview and Download buttons stay inside the file card when four files or a large text size make the card narrow
 - the model no longer tells the user about a saved workflow that does not fit the request

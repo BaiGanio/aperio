@@ -1498,6 +1498,31 @@ describe("audit/scripts/slice-execution.js — T6.3 lens and escalation budget",
     assert.ok(result.errors.some((e) => e.includes("no recorded human override")));
   });
 
+  const reconWith = (model, provider = "llamacpp") => checkLensBudget({
+    sliceId: "A06",
+    lensUsage: [
+      { id: "u1", kind: "primary-cloud", model: "deepseek-chat" },
+      { id: "u2", kind: "local-reconnaissance", provider, model },
+    ],
+  });
+
+  test("negative: a hosted model that claims a local provider is still a second cloud lens", () => {
+    for (const model of ["claude-haiku-4-5-20251001", "deepseek-chat", "deepseek-v4-flash", "gemini-2.5-flash", "google/gemini-2.5-flash", "gpt-4o-mini"]) {
+      const result = reconWith(model);
+      assert.strictEqual(result.ok, false, `expected "${model}" not to pass as local`);
+      assert.strictEqual(result.primaryLensCount, 2);
+      assert.ok(result.errors.some((e) => e.includes("u2") && e.includes("hosted model")));
+    }
+  });
+
+  test("positive: local weights stay free, also when a hosted vendor is in their name", () => {
+    for (const model of ["qwen2.5-coder-7b", "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS", "unsloth/gemma-4-E4B-it-qat-GGUF:UD-Q4_K_XL", "unsloth/DeepSeek-V4-Flash-GGUF:Q4_K_M"]) {
+      const result = reconWith(model);
+      assert.strictEqual(result.ok, true, JSON.stringify(result.errors));
+      assert.strictEqual(result.primaryLensCount, 1);
+    }
+  });
+
   test("negative: a frontier model hidden under ANY cheap kind still needs an override", () => {
     for (const kind of ["local-reconnaissance", "primary-cloud"]) {
       const result = checkLensBudget({

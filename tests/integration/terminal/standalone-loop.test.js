@@ -25,6 +25,7 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough, Writable } from "node:stream";
+import { noteFilterFields } from "../../../mcp/tools/shared/register.js";
 
 /** Drop ANSI so assertions read as the user's eyes see the line. */
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, "").replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
@@ -182,6 +183,14 @@ describe("runStandalone commands", () => {
     const seen = await type("/help pending", /pending/);
     assert.match(seen, /\/approve/);
     assert.match(seen, /\/reject/);
+  });
+
+  test("/self asks for no more notes than the tool allows", async () => {
+    toolCalls = [];
+    await type("/self", "wrote 12 bytes");
+    const [{ name, args }] = toolCalls;
+    assert.equal(name, "self_recall");
+    assert.equal(noteFilterFields().limit.safeParse(args.limit).success, true);
   });
 
   test("/pending says so when nothing is waiting", async () => {
