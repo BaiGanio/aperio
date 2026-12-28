@@ -48,9 +48,15 @@ and is meant to run on a machine you trust.
   Node/Python install folders. It cannot read the home folder, the rest of
   Aperio's `var/` data, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`,
   `~/.docker`, or secret files such as `.env` and keys, even inside an
-  allowed folder. It can write only in the allowed folders, and never to a
-  `.git/config` or `.git/hooks` there (on macOS also for repos it creates;
-  Linux protects the repos that exist when it starts). Network goes only to
+  allowed folder. It can write only in the allowed folders. On macOS it cannot
+  create, replace, rename or delete a `.git` entry there, and cannot change the
+  settings or hooks inside one, submodules and worktrees included. On Linux
+  only `.git/config` and `.git/hooks` of repos that exist when it starts are
+  protected: a script can still replace `.git` or make a new repo. On both
+  systems a script can make a folder that git reads as a bare repo, with its
+  own settings. So do not run git in a folder that a script made and you did
+  not check. `git config --global safe.bareRepository explicit` makes git
+  ignore such bare repos. Network goes only to
   the hosts in `APERIO_SANDBOX_ALLOWED_DOMAINS` (default `github.com`). The
   policy is rebuilt before each run, so a newly allowed folder works at once.
 - **Every child gets a minimal environment** (`mcp/tools/shell/childEnv.js`):

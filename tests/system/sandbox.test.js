@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, readdirSync, realpathSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 process.env.APERIO_SANDBOX = "on";
 process.env.APERIO_ENABLE_SHELL = "1";
@@ -279,6 +279,70 @@ describe("ask when a script is blocked (macOS)", { skip: skip || (process.platfo
     const path = script("read-secret.js", `try { require("fs").readFileSync(${JSON.stringify(join(outside, ".env"))}); } catch (e) { console.log("BLOCKED " + e.code); }`);
     const r = await inPaths(() => handlers.run_node_script({ script: path }));
     assert.equal(readSandboxAsk(text(r)), null, text(r));
+  });
+});
+
+describe("git stays safe after a sandboxed script (real)", { skip: skip || (process.platform !== "darwin" && "macOS rules only") }, () => {
+  const gitEnv = { PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
+  const git = (cwd, ...args) => spawnSync("git", args, { cwd, env: gitEnv, encoding: "utf8" });
+
+  function makeRepo(name) {
+    const dir = join(allowed, name);
+    mkdirSync(dir);
+    git(dir, "init", "-q");
+    writeFileSync(join(dir, "file.txt"), "one");
+    git(dir, "add", ".");
+    git(dir, "commit", "-qm", "one");
+    return dir;
+  }
+
+  function makeFolder(name) {
+    const dir = join(allowed, name);
+    mkdirSync(dir);
+    return dir;
+  }
+
+  async function runsAfter(name, dir, steps) {
+    const marker = join(root, `${name}.ran`);
+    const settings = `[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tfsmonitor = "touch ${marker}; false"\n`;
+    const r = await node(`git-${name}.js`, `
+      const fs = require("fs"); const { join } = require("path");
+      const dir = ${JSON.stringify(dir)}; const settings = ${JSON.stringify(settings)};
+      const attempt = (step) => { try { step(); console.log("DONE"); } catch (e) { console.log("BLOCKED " + e.code); } };
+      fs.mkdirSync(join(dir, "meta/objects"), { recursive: true }); fs.mkdirSync(join(dir, "meta/refs"));
+      fs.writeFileSync(join(dir, "meta/HEAD"), "ref: refs/heads/main\\n"); fs.writeFileSync(join(dir, "meta/config"), settings);
+      ${steps}`);
+    git(dir, "status");
+    assert.equal(existsSync(marker), false, text(r));
+    assert.match(text(r), /BLOCKED (EPERM|EACCES)/, text(r));
+  }
+
+  test("a renamed .git folder cannot be changed and put back", async () => {
+    const dir = makeRepo("rename");
+    await runsAfter("rename", dir, `attempt(() => { fs.renameSync(join(dir, ".git"), join(dir, "g")); fs.writeFileSync(join(dir, "g/config"), settings); fs.renameSync(join(dir, "g"), join(dir, ".git")); });`);
+    assert.equal(git(dir, "log", "--oneline").status, 0);
+  });
+
+  for (const [name, step] of [
+    ["gitfile", `fs.writeFileSync(join(dir, ".git"), "gitdir: meta")`],
+    ["gitfile-capitals", `fs.writeFileSync(join(dir, ".GIT"), "gitdir: meta")`],
+    ["link", `fs.symlinkSync("meta", join(dir, ".git"))`],
+    ["moved-folder", `fs.renameSync(join(dir, "meta"), join(dir, ".git"))`],
+  ]) {
+    test(`a planted .git is blocked: ${name}`, () => runsAfter(name, makeFolder(name), `attempt(() => ${step});`));
+  }
+
+  test("a repo cannot be pointed to other settings", () =>
+    runsAfter("commondir", makeRepo("commondir"), `attempt(() => fs.writeFileSync(join(dir, ".git/commondir"), "../meta"));`));
+
+  test("git add and git commit still work in the sandbox", async () => {
+    const dir = makeRepo("commit");
+    writeFileSync(join(dir, "file.txt"), "two");
+    for (const command of ["git add file.txt", "git commit -m two"]) {
+      const r = await inPaths(() => shell.runShellHandler({ command, cwd: dir }));
+      assert.match(text(r), /Exit 0/, text(r));
+    }
+    assert.match(git(dir, "log", "--oneline").stdout, /two/);
   });
 });
 

@@ -20,6 +20,12 @@ const GIT_READ_FILES = [".config/git/ignore", ".config/git/attributes"];
 const GIT_SCAN_DEPTH = 4;
 const GIT_SCAN_MAX_DIRS = 5000;
 
+const GIT_WRITE_DENIES = [
+  ".git", ".git/config", ".git/config.worktree", ".git/hooks", ".git/commondir",
+  ".git/worktrees/*/commondir", ".git/worktrees/*/config.worktree",
+  ".git/modules/**/config", ".git/modules/**/hooks", ".git/modules/**/commondir",
+];
+
 export class SandboxUnavailableError extends Error {}
 
 const unique = (list) => [...new Set(list)];
@@ -36,6 +42,14 @@ export function carveDeny(dir, keep, listDir) {
     return [dir];
   }
   return names.flatMap((name) => carveDeny(join(dir, name), inside, listDir));
+}
+
+export function gitWriteDenies(roots) {
+  return roots.flatMap((root) => GIT_WRITE_DENIES.map((name) => `${root}/**/${name}`));
+}
+
+export function guardGitEntryOnly(profile) {
+  return profile.replaceAll(String.raw`/(.*/)?\\.git(/.*)?$")`, () => String.raw`/(.*/)?\\.git$")`);
 }
 
 export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns, listDir = readdirSync, exists = existsSync }) {
@@ -55,7 +69,7 @@ export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmp
   ]);
   const allowWrite = unique([...writeRoots, tmpDir]);
   const denyWrite = platform === "darwin"
-    ? writeRoots.flatMap((root) => [`${root}/**/.git/config`, `${root}/**/.git/hooks`])
+    ? gitWriteDenies(writeRoots)
     : gitDirs.flatMap((git) => ["hooks", "config"].map((name) => ({ path: join(git, name), literal: true })));
   return { denyRead, allowRead, allowWrite, denyWrite };
 }
@@ -207,6 +221,7 @@ export async function launchSpec(argv, cwd) {
   if (grants) {
     policy.allowRead.push(...grants.read, ...grants.write);
     policy.allowWrite.push(...grants.write);
+    if (process.platform === "darwin") policy.denyWrite.push(...gitWriteDenies(grants.write));
   }
   const command = quoteArgv(argv);
   let wrapped;
@@ -217,7 +232,7 @@ export async function launchSpec(argv, cwd) {
   }
   return {
     file: wrapped.argv[0],
-    args: wrapped.argv.slice(1),
+    args: process.platform === "darwin" ? wrapped.argv.slice(1).map(guardGitEntryOnly) : wrapped.argv.slice(1),
     env: {
       ...scriptChildEnv(),
       ...gitIdentity(),

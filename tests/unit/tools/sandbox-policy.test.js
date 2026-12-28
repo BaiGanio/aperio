@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { sandboxPolicy, quoteArgv, carveDeny, gitIdentity, resetGitIdentity, dropHarmlessViolations } from "../../../mcp/tools/shell/sandbox.js";
+import { sandboxPolicy, quoteArgv, carveDeny, gitIdentity, resetGitIdentity, dropHarmlessViolations, gitWriteDenies, guardGitEntryOnly } from "../../../mcp/tools/shell/sandbox.js";
 import { askBeforeRun, sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
 
 const base = "/Users/u/aperio";
@@ -140,6 +140,21 @@ describe("sandboxPolicy", () => {
       assert.ok(p.denyWrite.includes(root + "/**/.git/config"), root);
       assert.ok(p.denyWrite.includes(root + "/**/.git/hooks"), root);
     }
+  });
+
+  test("macOS: blocks the .git entry and every file that can point git to other settings", () => {
+    const denied = sandboxPolicy({ ...input, platform: "darwin" }).denyWrite;
+    for (const root of input.writeRoots) {
+      for (const name of ["", "/config.worktree", "/commondir", "/worktrees/*/commondir", "/worktrees/*/config.worktree", "/modules/**/config", "/modules/**/hooks", "/modules/**/commondir"]) {
+        assert.ok(denied.includes(`${root}/**/.git${name}`), `${root} ${name}`);
+      }
+    }
+    assert.deepEqual(denied, gitWriteDenies(input.writeRoots));
+  });
+
+  test("macOS: the rule for .git covers the entry itself, so git can still commit", () => {
+    const profile = String.raw`(deny file-write* (regex "^/w/(.*/)?\\.git(/.*)?$") (regex "^/w/(.*/)?\\.git/hooks(/.*)?$") (regex "^/w/(.*/)?\\.env(/.*)?$"))`;
+    assert.equal(guardGitEntryOnly(profile), String.raw`(deny file-write* (regex "^/w/(.*/)?\\.git$") (regex "^/w/(.*/)?\\.git/hooks(/.*)?$") (regex "^/w/(.*/)?\\.env(/.*)?$"))`);
   });
 
   test("Linux: no macOS-only folders", () => {
