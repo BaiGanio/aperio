@@ -14,6 +14,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+
+## [0.81.4] — 2026-12-28
+
+### Fixed
+- do not use another quant's facts for a model that is not cached
+
+---
+
 ## [0.81.3] — 2026-12-24
 
 ### Fixed
