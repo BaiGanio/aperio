@@ -9,6 +9,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.81.7] — 2026-12-28
+
+### Fixed
+- keep GITHUB_TOKEN out of cloned repos
+- block private addresses in IPv6 form, hidden SQL writes and private memories in cloud SQL
+- close sandbox escape, secret reads and /API auth bypass
+
+---
+
 ### Security
 - `run_node_script`: the temporary copy of a CommonJS script gets a random name and never follows a link, so a script cannot write outside the sandbox
 - `db_query` on the built-in `aperio` connection reads only a fixed list of tables. Settings (API keys), confirm tokens and the agent's own memories are refused. A cloud model cannot read the `memories` table with SQL; it uses `recall`, which holds back private memories
