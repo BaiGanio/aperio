@@ -955,7 +955,7 @@ describe("runGeminiLoop — per-turn tool-step cap", () => {
 
   // Records what each getGenerativeModel() call was configured with, and walks a
   // different tool name/argument every pass so no repeat detector can fire.
-  function cappedCtx(toolPasses) {
+  function cappedCtx(toolPasses, callFor = (n) => ({ name: `probe_${n}`, args: { n } })) {
     const configs = [];
     let calls = 0;
     return {
@@ -979,7 +979,7 @@ describe("runGeminiLoop — per-turn tool-step cap", () => {
                   stream: makeStream(useTool ? [] : [textChunk("Done.")]),
                   response: {
                     usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 0 },
-                    functionCalls: () => (useTool ? [{ name: `probe_${n}`, args: { n } }] : []),
+                    functionCalls: () => (useTool ? [callFor(n)] : []),
                   },
                 }),
               };
@@ -1007,6 +1007,21 @@ describe("runGeminiLoop — per-turn tool-step cap", () => {
     assert.ok(capped, "the cap is observable to the UI");
     assert.equal(capped.steps, 3);
     assert.equal(capped.limit, 3);
+  });
+
+  test("the same tool call 3 times in a row loses the tools and must answer", async () => {
+    const { ctx, configs, passes } = cappedCtx(5, () => ({ name: "probe", args: { q: "same" } }));
+    const emitter = { send: mock.fn() };
+
+    const result = await runGeminiLoop([{ role: "user", content: "Look into it." }], emitter, {}, undefined, undefined, ctx);
+
+    assert.equal(result, "Done.");
+    assert.equal(passes(), 4);
+    assert.equal(configs[3].tools, undefined);
+    assert.match(configs[3].systemInstruction, /No tools are available for this reply/);
+    const breaks = emitter.send.mock.calls.map(c => c.arguments[0]).filter(e => e.type === "tool_repeat_break");
+    assert.equal(breaks.length, 1);
+    assert.equal(breaks[0].repeats, 3);
   });
 
   test("a turn that finishes under the cap keeps its tools and emits nothing", async () => {

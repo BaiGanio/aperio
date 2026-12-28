@@ -838,6 +838,14 @@ describe("runAnthropicLoop — per-turn tool-step cap", () => {
     yield { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 3 } };
   });
 
+  const assertForcedAnswer = params => {
+    const forced = params.at(-1);
+    assert.deepEqual(forced.tool_choice, { type: "none" });
+    assert.deepEqual(forced.tools, params[0].tools);
+    assert.deepEqual(forced.system, params[0].system);
+    assert.match(forced.messages.at(-1).content.at(-1).content, /No tools are available for this reply/);
+  };
+
   test("alternating tool calls hit the cap, lose the tools and must answer", async () => {
     process.env.APERIO_TURN_MAX_TOOL_STEPS = "3";
     const params = [];
@@ -849,7 +857,7 @@ describe("runAnthropicLoop — per-turn tool-step cap", () => {
         calls++;
         // Guard rail on the test itself: without the cap this model never stops.
         assert.ok(calls <= 6, "the loop did not break — the model was still offered tools");
-        return p.tools ? walkingToolStream(calls) : answerStream();
+        return p.tool_choice?.type === "none" ? answerStream() : walkingToolStream(calls);
       }),
     });
     const emitter = { send: mock.fn() };
@@ -858,14 +866,37 @@ describe("runAnthropicLoop — per-turn tool-step cap", () => {
 
     assert.equal(result, "Done.", "the turn ends with a real answer, not a timeout");
     assert.equal(calls, 4, "three tool passes, then exactly one tool-free pass");
-    assert.ok(params.slice(0, 3).every(p => Array.isArray(p.tools)), "tools stay available up to the cap");
-    assert.equal(params[3].tools, undefined, "the forced pass carries no tool schemas at all");
-    assert.match(params[3].system[0].text, /No tools are available for this reply/);
+    assert.ok(params.slice(0, 3).every(p => p.tool_choice === undefined), "tools stay available up to the cap");
+    assertForcedAnswer(params);
     assert.equal(ctx.callTool.mock.calls.length, 3, "every distinct call really ran");
     const capped = emitter.send.mock.calls.map(c => c.arguments[0]).find(e => e.type === "tool_step_limit");
     assert.ok(capped, "the cap is observable to the UI");
     assert.equal(capped.steps, 3);
     assert.equal(capped.limit, 3);
+  });
+
+  test("the same tool call 3 times in a row turns the tools off and must answer", async () => {
+    const params = [];
+    const ctx = baseCtx({
+      getAnthropicTools: () => [{ name: "probe_1", description: "", inputSchema: { type: "object", properties: {} } }],
+      provider: testProvider((p) => {
+        params.push(p);
+        assert.ok(params.length <= 6, "the loop did not break");
+        return p.tool_choice?.type === "none" ? answerStream() : walkingToolStream(1);
+      }),
+    });
+    const emitter = { send: mock.fn() };
+    const messages = [{ role: "user", content: "Look into it." }];
+
+    const result = await runAnthropicLoop(messages, emitter, {}, undefined, undefined, ctx);
+
+    assert.equal(result, "Done.");
+    assert.equal(params.length, 4);
+    assertForcedAnswer(params);
+    assert.match(messages.at(-2).content.at(-1).content, /No tools are available for this reply/);
+    const events = emitter.send.mock.calls.map(c => c.arguments[0]);
+    assert.equal(events.filter(e => e.type === "tool_repeat_break").length, 1);
+    assert.equal(events.find(e => e.type === "tool_repeat_break").repeats, 3);
   });
 
   test("a turn that finishes under the cap keeps its tools and emits nothing", async () => {

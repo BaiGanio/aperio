@@ -257,8 +257,8 @@ describe("Anthropic", () => {
   test("two cut calls end the turn without tools", async () => {
     const run = await runClaude(claudeReply("max_tokens", claudeTool("a", "write_file", '{"a')), claudeReply("max_tokens", claudeTool("b", "write_file", '{"b')), FINAL_CLAUDE);
     assert.equal(run.requests.length, 3);
-    assert.equal(run.requests[2].tools, undefined);
-    assert.match(JSON.stringify(run.requests[2].system), /not done/);
+    assert.deepEqual(run.requests[2].tool_choice, { type: "none" });
+    assert.match(JSON.stringify(run.requests[2].messages.at(-1)), /not done/);
   });
 
   test("a cut text answer shows one note and keeps the history clean", async () => {

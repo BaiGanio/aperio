@@ -35,6 +35,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - llama.cpp: with `VISION_PROVIDER=cloud` or `off`, the local vision model is no longer offered next to a main model that cannot read images, so it does not take RAM. An image then goes to the vision provider you chose, never as raw pixels to a model that cannot see it (#685)
+- Anthropic and Gemini: a model that sends the same tool call 3 times in a row must now answer without tools, as DeepSeek and llama.cpp already did (#683)
+- Anthropic: when Aperio forces an answer, it keeps the tool list and the system prompt the same and sends `tool_choice: none`. Newer Claude models can refuse a request when these change in the middle of a turn
 
 
 

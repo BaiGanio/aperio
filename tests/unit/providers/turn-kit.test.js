@@ -133,17 +133,13 @@ describe("createTurn", () => {
     assert.deepEqual(sent.map((e) => e.type), ["tool", "tool"]);
   });
 
-  test("afterToolPass with repeatBreaker stops repeated identical tool calls", () => {
+  test("afterToolPass stops repeated identical tool calls", () => {
     mock.method(logger, "warn", () => {});
     const messages = [];
     for (let i = 0; i < TOOL_REPEAT_LIMIT; i++) messages.push(...toolPair(`c${i}`));
-    const plain = makeTurn();
-    plain.turn.beginPass();
-    plain.turn.afterToolPass(messages);
-    assert.equal(plain.sent.some((e) => e.type === "tool_repeat_break"), false);
     const guarded = makeTurn();
     guarded.turn.beginPass();
-    guarded.turn.afterToolPass(messages, { repeatBreaker: true });
+    guarded.turn.afterToolPass(messages);
     assert.deepEqual(guarded.sent.filter((e) => e.type === "tool_repeat_break"), [{ type: "tool_repeat_break", repeats: TOOL_REPEAT_LIMIT, model: "m1" }]);
     assert.equal(guarded.turn.forceAnswerOnly, true);
     assert.equal(guarded.turn.answerOnlyNudge, TOOL_REPEAT_NUDGE);
