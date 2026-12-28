@@ -33,6 +33,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `git clone` from github.com through `run_shell` no longer saves `GITHUB_TOKEN` in `.git/config`. Old clones are not cleaned: see `SECURITY.md`
 - the API token and the cross-site checks now ignore letter case in `/api`, as the router does
 
+### Fixed
+- llama.cpp: with `VISION_PROVIDER=cloud` or `off`, the local vision model is no longer offered next to a main model that cannot read images, so it does not take RAM. An image then goes to the vision provider you chose, never as raw pixels to a model that cannot see it (#685)
+
 
 
 ## [0.81.6] — 2026-12-28

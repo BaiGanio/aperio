@@ -788,6 +788,35 @@ describe("runLlamaCppLoop — successful response", () => {
     assert.equal(chatCalls, 0);
   });
 
+  test("with VISION_PROVIDER=cloud a main-only server does not mean the main model can see", async () => {
+    const before = process.env.VISION_PROVIDER;
+    process.env.VISION_PROVIDER = "cloud";
+    try {
+      mock.method(globalThis, "fetch", async (url) => {
+        const tag = String(url);
+        if (tag.includes("/health")) return { ok: true, status: 200, text: async () => "" };
+        if (tag.includes("/v1/models")) {
+          return { ok: true, status: 200, text: async () => "", json: async () => ({ data: [{ id: "aperio-main" }] }) };
+        }
+        assert.fail("a blind model must never receive the raw image request");
+      });
+      const callTool = mock.fn(async () => "A red bicycle.");
+      const result = await runLlamaCppLoop(
+        [{ role: "user", content: [
+          { type: "text", text: "Describe this image" },
+          { type: "image", source: { type: "base64", media_type: "image/png", data: "pixels" } },
+        ]}],
+        { send: makeEmittersend() }, {}, undefined, () => {},
+        baseCtx("qwen3:32b", { callTool }),
+      );
+      assert.equal(result, "A red bicycle.");
+      assert.equal(callTool.mock.callCount(), 1);
+    } finally {
+      if (before === undefined) delete process.env.VISION_PROVIDER;
+      else process.env.VISION_PROVIDER = before;
+    }
+  });
+
 });
 
 // =============================================================================

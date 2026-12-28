@@ -357,6 +357,24 @@ describe("buildModelsPreset", () => {
     assert.doesNotMatch(ini, /models-max/);
   });
 
+  for (const kind of ["cloud", "off"]) {
+    test(`VISION_PROVIDER=${kind} leaves the local vision model out for a blind main model`, async () => {
+      const env = { LLAMACPP_MODEL: MODEL_FACTS["qwen3.6:35b-a3b-mtp"].hf, VISION_PROVIDER: kind };
+      const hardware = { totalRamGB: 16, modelCacheDir: "/definitely/not/a/cache" };
+      const ini = await buildModelsPreset(env, hardware);
+      assert.match(ini, /\[aperio-main\]/);
+      assert.doesNotMatch(ini, /\[aperio-vlm\]/);
+      assert.doesNotMatch(ini, /models-max/);
+      assert.equal(vlmPresetMode(env.LLAMACPP_MODEL, DEFAULT_LOCAL_MODEL, env, hardware), `omitted (VISION_PROVIDER=${kind})`);
+    });
+  }
+
+  test("VISION_PROVIDER=local keeps the local vision model for a blind main model", async () => {
+    const env = { LLAMACPP_MODEL: MODEL_FACTS["qwen3.6:35b-a3b-mtp"].hf, VISION_PROVIDER: "local" };
+    const ini = await buildModelsPreset(env, { totalRamGB: 64, modelCacheDir: "/definitely/not/a/cache" });
+    assert.match(ini, /\[aperio-vlm\]/);
+  });
+
   // The bridge model is always DEFAULT_LOCAL_MODEL (gemma-4-E4B) now — no
   // separate LLAMACPP_VLM_MODEL config exists to point it elsewhere. Both
   // tests below pass DEFAULT_LOCAL_MODEL explicitly to mainPlusVlmFit/
