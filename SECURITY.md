@@ -281,7 +281,7 @@ and not with the sharp edges filed off.
   byte or a `\\?\` / `\\.\` device path is refused before any file
   call. The secret check runs on the requested name and on the real name, so
   `notes.txt` linked to `.env` is refused. Known gaps, still check-then-use:
-  `delete_file`, `grep_files`, the image tools and
+  `delete_file`, `grep_files` and
   `lib/helpers/artifactActions.js`. `create_dirs` can still leave an empty
   folder outside the list if a parent is swapped during the create.
 

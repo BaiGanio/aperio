@@ -9,13 +9,11 @@
 // Requires: npm install sharp
 
 import { z }                                    from "zod";
-import { readFileSync, existsSync, statSync }   from "fs";
-import { extname, resolve as resolvePath }      from "path";
-import { homedir }                              from "os";
-import { isReadPathAllowed, getActivePaths }    from "../../lib/routes/paths.js";
+import { extname }                              from "path";
+import { gatedRead, getActivePaths }            from "../../lib/routes/paths.js";
 import logger                                   from "../../lib/helpers/logger.js";
 import { textOut }                              from "./files/helpers.js";
-import { preprocessImage, preprocessBase64 }   from "../../lib/handlers/attachments/workers/preprocessImage.js";
+import { preprocessImage }                     from "../../lib/handlers/attachments/workers/preprocessImage.js";
 import { LLAMACPP_MAIN_ALIAS, LLAMACPP_VLM_ALIAS } from "../../lib/helpers/llamacppAliases.js";
 import { modelCapabilitiesSync }               from "../../lib/providers/model-capabilities.js";
 import { DEFAULT_LOCAL_MODEL as CURATED_LOCAL_MODEL } from "../../lib/providers/index.js";
@@ -26,13 +24,7 @@ import { missingCloudVisionSettings, visionRoute } from "../../lib/helpers/visio
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const MIME = {
-  ".jpg":  "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".png":  "image/png",
-  ".gif":  "image/gif",
-  ".webp": "image/webp",
-};
+const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp"]);
 
 const MAX_BYTES = 20 * 1024 * 1024; // 20 MB — same limit as before
 
@@ -142,93 +134,64 @@ function pickVisionCall(route, base64, prompt, model) {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Expands a leading `~` to the home directory and makes the path absolute. */
-function expandImagePath(filePath) {
-  const expanded = filePath.startsWith("~") ? filePath.replace(/^~/, homedir()) : filePath;
-  return resolvePath(expanded);
+export function detectMime(buffer) {
+  const head = buffer.subarray(0, 12).toString("latin1");
+  if (head.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
+  if (head.startsWith("\xff\xd8\xff")) return "image/jpeg";
+  if (head.startsWith("GIF8")) return "image/gif";
+  if (head.startsWith("RIFF") && head.slice(8) === "WEBP") return "image/webp";
+  return null;
 }
 
-/** Resolves and allowlist-checks a file path; returns an error content block on rejection. */
-async function resolveAllowedImagePath(filePath) {
-  const resolved = expandImagePath(filePath);
-  if (!await isReadPathAllowed(resolved)) {
-    const { readPaths } = getActivePaths();
-    return { error: { content: [{ type: "text", text: `❌ File not in allowed read path: ${resolved}\nAllowed paths: ${readPaths.join(", ")}` }] } };
-  }
-  return { resolved };
+const tooLargeOut = (approxBytes) =>
+  textOut(`❌ Image too large${approxBytes ? ` (~${Math.round(approxBytes / 1024 / 1024)}MB)` : ""}. Max 20MB.`);
+
+function readFailure(file, filePath) {
+  if (file.code === "E_NOT_ALLOWED") return textOut(`❌ File not in allowed read path: ${filePath}\nAllowed paths: ${getActivePaths().readPaths.join(", ")}`);
+  if (file.code === "E_NOT_FOUND") return textOut(`❌ File not found: ${filePath}`);
+  if (file.code === "E_TOO_LARGE") return tooLargeOut();
+  return textOut(`❌ ${file.message}`);
 }
 
-export function detectMime(buffer, ext) {
-  if (buffer[0] === 0x89 && buffer[1] === 0x50) return "image/png";
-  if (buffer[0] === 0xFF && buffer[1] === 0xD8) return "image/jpeg";
-  if (buffer[0] === 0x47 && buffer[1] === 0x49) return "image/gif";
-  if (buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[8] === 0x57) return "image/webp";
-  return MIME[ext] ?? "image/jpeg";
+async function loadFromPath(filePath) {
+  const ext = extname(filePath).toLowerCase();
+  if (!IMAGE_EXTENSIONS.has(ext)) return { error: textOut(`❌ Unsupported image format: ${ext}. Supported: jpg, png, gif, webp.`) };
+  const file = await gatedRead(filePath, { encoding: null, maxBytes: MAX_BYTES });
+  return file.ok ? { buffer: file.buffer, source: file.realPath } : { error: readFailure(file, filePath) };
 }
 
-const tooLargeOut = (bytes, approx = false) =>
-  textOut(`❌ Image too large (${approx ? "~" : ""}${Math.round(bytes / 1024 / 1024)}MB). Max 20MB.`);
+function loadFromBase64(rawData) {
+  const [, claimedMime, body] = rawData.match(/^data:([^;]+);base64,(.+)$/is) ?? [null, null, rawData];
+  if (!/^[A-Za-z0-9+/=\r\n]+$/.test(body.slice(0, 64))) return { error: textOut("❌ 'data' does not look like valid base64.") };
+  const approxBytes = Math.ceil(body.length * 0.75);
+  if (approxBytes > MAX_BYTES) return { error: tooLargeOut(approxBytes) };
+  return { buffer: Buffer.from(body, "base64"), claimedMime, source: "base64 data" };
+}
 
-const approxBase64Bytes = (rawData) => Math.ceil(rawData.replace(/^data:[^;]+;base64,/i, "").length * 0.75);
-
-async function checkImageFile(filePath) {
-  const { resolved, error } = await resolveAllowedImagePath(filePath);
-  if (error) return { error };
-  if (!existsSync(resolved)) return { error: textOut(`❌ File not found: ${resolved}`) };
-  const stat = statSync(resolved);
-  if (stat.size > MAX_BYTES) return { error: tooLargeOut(stat.size) };
-  const ext = extname(resolved).toLowerCase();
-  if (!MIME[ext]) return { error: textOut(`❌ Unsupported image format: ${ext}. Supported: jpg, png, gif, webp.`) };
-  return { resolved, stat, ext };
+async function loadImage({ filePath, rawData }) {
+  if (!filePath && !rawData) return { error: textOut("❌ Provide either 'path' or 'data'.") };
+  const image = filePath ? await loadFromPath(filePath) : loadFromBase64(rawData);
+  if (image.error) return image;
+  const mimeType = detectMime(image.buffer);
+  return mimeType ? { ...image, mimeType } : { error: textOut("❌ This is not a real JPEG, PNG, GIF or WebP image.") };
 }
 
 async function preprocessToPng({ filePath, rawData, size, background }) {
-  if (filePath) {
-    const file = await checkImageFile(filePath);
-    if (file.error) return file;
-    const buffer = await preprocessImage(file.resolved, { size, background });
-    return { base64: buffer.toString("base64"), source: file.resolved };
-  }
-  if (rawData) {
-    const approxBytes = approxBase64Bytes(rawData);
-    if (approxBytes > MAX_BYTES) return { error: tooLargeOut(approxBytes, true) };
-    return { base64: await preprocessBase64(rawData, { size, background }), source: "base64 input" };
-  }
-  return { error: textOut("❌ Provide either 'path' or 'data'.") };
+  const image = await loadImage({ filePath, rawData });
+  if (image.error) return image;
+  const png = await preprocessImage(image.buffer, { size, background });
+  return { base64: png.toString("base64"), source: image.source };
 }
 
 export async function readImageHandler({ path: filePath, data: rawData, mime_type, prompt }) {
-  let base64, mimeType;
-
-  if (filePath) {
-    const { resolved, stat, ext, error } = await checkImageFile(filePath);
-    if (error) return error;
-    const buffer = readFileSync(resolved);
-    mimeType     = mime_type ?? detectMime(buffer, ext);
-    base64       = buffer.toString("base64");
-    logger.warn(`🖼️ read_image: ${resolved} (${Math.round(stat.size / 1024)}KB, ${mimeType})`);
-
-  } else {
-    const headerMatch = rawData.match(/^data:([^;]+);base64,(.+)$/s);
-    if (headerMatch) {
-      mimeType = mime_type ?? headerMatch[1];
-      base64   = headerMatch[2];
-    } else {
-      if (!/^[A-Za-z0-9+/=\r\n]+$/.test(rawData.slice(0, 64)))
-        return textOut("❌ 'data' does not look like valid base64.");
-      base64   = rawData.replace(/[\r\n]/g, "");
-      mimeType = mime_type ?? "image/jpeg";
-    }
-
-    const approxBytes = Math.ceil(base64.length * 0.75);
-    if (approxBytes > MAX_BYTES) return tooLargeOut(approxBytes, true);
-
-    logger.warn(`🖼️  read_image: base64 data (${Math.round(approxBytes / 1024)}KB, ${mimeType})`);
-  }
+  const image = await loadImage({ filePath, rawData });
+  if (image.error) return image.error;
+  const mimeType = mime_type ?? image.claimedMime ?? image.mimeType;
+  logger.warn(`🖼️ read_image: ${image.source} (${Math.round(image.buffer.length / 1024)}KB, ${mimeType})`);
 
   const content = [];
   if (prompt) content.push({ type: "text", text: prompt });
-  content.push({ type: "image", data: base64, mimeType });
+  content.push({ type: "image", data: image.buffer.toString("base64"), mimeType });
   return { content };
 }
 
