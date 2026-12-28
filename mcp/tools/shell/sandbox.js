@@ -1,12 +1,14 @@
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
 import { AsyncLocalStorage } from "async_hooks";
-import { homedir } from "os";
-import { dirname, join } from "path";
+import { homedir, tmpdir } from "os";
+import { basename, dirname, join } from "path";
 import { existsSync, mkdirSync, readdirSync } from "fs";
 import { spawn, spawnSync } from "child_process";
 import { configText } from "../../../lib/config.js";
 import { sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
 import { VENV_DIR } from "../../../lib/helpers/capabilities.js";
+import { APP_ROOT, sqlitePath } from "../../../db/sqlite/path.js";
+import { runtimeRoot } from "../../../lib/helpers/runtimeRoot.js";
 import { getActivePaths, getWritablePaths, realpathSafe, secretPathPatterns } from "../../../lib/routes/paths.js";
 import { scriptChildEnv } from "./childEnv.js";
 import { gitCreateLaunch } from "./gitCreate.js";
@@ -14,9 +16,10 @@ import { disarmPlantedGit, existingGitDenies, gitWriteDenies, guardGitEntryOnly,
 import { askNetwork } from "./netAsk.js";
 import logger from "../../../lib/helpers/logger.js";
 
-export const HOME_SECRET_DIRS = [".ssh", ".aws", ".gnupg", ".config/gh", ".kube", ".docker", "Library/Keychains"];
+export const HOME_SECRET_DIRS = [".ssh", ".aws", ".gnupg", ".config/gh", ".kube", ".docker", ".aperio", "Library/Keychains"];
 const HOME_RUNTIME_DIRS = [".nvm", ".volta", ".asdf", ".pyenv", ".bun", ".local/bin", ".local/lib", "Library/Python"];
 const MAC_READ_FILES = [".CFUserTextEncoding", "Library/Preferences/.GlobalPreferences.plist", "Library/Preferences/.GlobalPreferences_m.plist"];
+const OPEN_COPY_NAMES = ["aperio-db-", "aperio-legacy-recovery-"];
 const GIT_READ_FILES = [".config/git/ignore", ".config/git/attributes"];
 
 export class SandboxUnavailableError extends Error {}
@@ -37,11 +40,20 @@ export function carveDeny(dir, keep, listDir) {
   return names.flatMap((name) => carveDeny(join(dir, name), inside, listDir));
 }
 
-export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitPaths, secretPatterns, listDir = readdirSync, exists = existsSync }) {
+function filesStartingWith(path, listDir) {
+  try {
+    return listDir(dirname(path)).filter((name) => name.startsWith(basename(path))).map((name) => join(dirname(path), name));
+  } catch {
+    return [];
+  }
+}
+
+export function sandboxPolicy({ platform, home, ownRoots, dataFiles, readRoots, writeRoots, tmpDir, runtimeDirs, gitPaths, secretPatterns, listDir = readdirSync, exists = existsSync }) {
   const roots = unique([...readRoots, ...writeRoots]);
   const denyRead = unique([
     home,
-    ...carveDeny(join(base, "var"), [...roots, tmpDir, ...runtimeDirs], listDir),
+    ...ownRoots.filter((root) => root !== "/").flatMap((root) => [...(roots.includes(root) ? [] : [root]), join(root, ".sqlite"), ...carveDeny(join(root, "var"), [...roots, tmpDir, ...runtimeDirs], listDir)]),
+    ...dataFiles.map((file) => `${file}*`),
     ...(platform === "darwin" ? ["/Volumes"] : []),
     ...HOME_SECRET_DIRS.map((dir) => join(home, dir)),
     ...roots.flatMap((root) => secretPatterns.map((pattern) => `${root}/${pattern}`)),
@@ -54,8 +66,8 @@ export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmp
   ]);
   const allowWrite = unique([...writeRoots, tmpDir]);
   const denyWrite = platform === "darwin"
-    ? gitWriteDenies(writeRoots)
-    : gitPaths.map((path) => ({ path, literal: true }));
+    ? [...gitWriteDenies(writeRoots), ...dataFiles.map((file) => `${file}*`)]
+    : [...gitPaths, ...dataFiles.flatMap((file) => filesStartingWith(file, listDir))].map((path) => ({ path, literal: true }));
   return { denyRead, allowRead, allowWrite, denyWrite };
 }
 
@@ -70,6 +82,10 @@ function sandboxSecretPatterns() {
 async function currentPolicy() {
   const home = await realpathSafe(homedir());
   const base = await realpathSafe(process.cwd());
+  const ownRoots = unique(await Promise.all([base, APP_ROOT, runtimeRoot(APP_ROOT)].map(realpathSafe)));
+  const database = sqlitePath();
+  const systemTmp = await realpathSafe(tmpdir());
+  const dataFiles = [...(database === ":memory:" ? [] : [await realpathSafe(database)]), ...OPEN_COPY_NAMES.map((name) => join(systemTmp, name))];
   const readRoots = await Promise.all(getActivePaths().readPaths.map(realpathSafe));
   const writeRoots = await Promise.all(getWritablePaths().map(realpathSafe));
   const tmpDir = join(writeRoots[0], ".sandbox-tmp");
@@ -78,7 +94,7 @@ async function currentPolicy() {
   const runtimeDirs = [dirname(dirname(process.execPath)), VENV_DIR, ...aperioCode, ...HOME_RUNTIME_DIRS.map((dir) => join(home, dir))].filter(existsSync);
   const gitBefore = process.platform === "darwin" ? null : scanGitEntries(writeRoots);
   const gitPaths = gitBefore ? existingGitDenies(gitBefore) : [];
-  const policy = sandboxPolicy({ platform: process.platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitPaths, secretPatterns: sandboxSecretPatterns() });
+  const policy = sandboxPolicy({ platform: process.platform, home, ownRoots, dataFiles, readRoots, writeRoots, tmpDir, runtimeDirs, gitPaths, secretPatterns: sandboxSecretPatterns() });
   return { policy, tmpDir, disarmGit: () => (gitBefore ? disarmPlantedGit(writeRoots, gitBefore) : []) };
 }
 

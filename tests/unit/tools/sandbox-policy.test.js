@@ -14,6 +14,8 @@ const input = {
   tmpDir: base + "/var/scratch/.sandbox-tmp",
   runtimeDirs: ["/Users/u/.nvm"],
   gitPaths: [],
+  ownRoots: [base],
+  dataFiles: [base + "/.sqlite/aperio.db"],
   secretPatterns: ["**/.env", "**/id_rsa"],
   exists: () => true,
 };
@@ -88,6 +90,33 @@ describe("sandboxPolicy", () => {
     assert.ok(p.denyRead.includes(base + "/var"));
   });
 
+  test("hides Aperio's own folder, also when it is outside the home folder", () => {
+    const p = sandboxPolicy({ ...input, base: "/opt/aperio", ownRoots: ["/opt/aperio", "/srv/aperio-data"], readRoots: ["/Users/u/Docs"] });
+    for (const dir of ["/opt/aperio", "/opt/aperio/var", "/srv/aperio-data", "/srv/aperio-data/var"]) assert.ok(p.denyRead.includes(dir), dir);
+  });
+
+  test("hides the database, its side files and the default data folder, also in an allowed folder", () => {
+    const p = sandboxPolicy({ ...input, dataFiles: ["/Users/u/Docs/my.db"] });
+    for (const path of ["/Users/u/Docs/my.db*", base + "/.sqlite"]) assert.ok(p.denyRead.includes(path), path);
+  });
+
+  test("never lets a script change the database", () => {
+    const dataFiles = ["/Users/u/Docs/my.db"];
+    assert.ok(sandboxPolicy({ ...input, dataFiles }).denyWrite.includes("/Users/u/Docs/my.db*"));
+    const listDir = (dir) => { if (dir !== "/Users/u/Docs") throw new Error("ENOTDIR"); return ["my.db", "my.db-wal", "other.db"]; };
+    assert.deepEqual(paths(sandboxPolicy({ ...input, platform: "linux", dataFiles, listDir }).denyWrite), ["/Users/u/Docs/my.db", "/Users/u/Docs/my.db-wal"]);
+  });
+
+  test("does not hide Aperio's folder when the user allowed it, because that would also lock the workspace on Linux", () => {
+    const p = sandboxPolicy({ ...input, base: "/opt/aperio", ownRoots: ["/opt/aperio"], readRoots: ["/opt/aperio"] });
+    assert.ok(!p.denyRead.includes("/opt/aperio"));
+    for (const path of ["/opt/aperio/.sqlite", "/opt/aperio/var", "/opt/aperio/**/.env"]) assert.ok(p.denyRead.includes(path), path);
+  });
+
+  test("a whole disk is never hidden as Aperio's own folder", () => {
+    assert.ok(!sandboxPolicy({ ...input, base: "/", ownRoots: ["/", base] }).denyRead.includes("/"));
+  });
+
   test("keeps the workspace and the Python packages readable inside Aperio's data folder", () => {
     const tree = { [base + "/var"]: ["db", "logs", "scratch", "venv", "keys.json"], [base + "/var/scratch"]: ["s1", ".sandbox-tmp"] };
     const listDir = (dir) => { if (!tree[dir]) throw new Error("ENOTDIR"); return tree[dir]; };
@@ -106,7 +135,7 @@ describe("sandboxPolicy", () => {
 
   test("hides well-known secret folders in the home folder", () => {
     const p = sandboxPolicy(input);
-    for (const dir of [".ssh", ".aws", ".gnupg", ".config/gh", ".kube", ".docker"]) {
+    for (const dir of [".ssh", ".aws", ".gnupg", ".config/gh", ".kube", ".docker", ".aperio"]) {
       assert.ok(p.denyRead.includes("/Users/u/" + dir), dir);
     }
   });
@@ -150,7 +179,7 @@ describe("sandboxPolicy", () => {
         assert.ok(denied.includes(`${root}/**/.git${name}`), `${root} ${name}`);
       }
     }
-    assert.deepEqual(denied, gitWriteDenies(input.writeRoots));
+    for (const path of gitWriteDenies(input.writeRoots)) assert.ok(denied.includes(path), path);
   });
 
   test("macOS: the rule for .git covers the entry itself, so git can still commit", () => {

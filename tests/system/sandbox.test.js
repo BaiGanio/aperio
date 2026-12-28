@@ -1,6 +1,6 @@
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, readdirSync, realpathSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync, realpathSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -204,6 +204,23 @@ describe("OS sandbox with the default allowed folder (the Aperio folder)", { ski
     const r = await inSession(() => shell.runShellHandler({ steps: [{ program: "cat", args: [join(session, "note.txt")] }], cwd: session }));
     assert.match(text(r), /session-data/, text(r));
     assert.doesNotMatch(text(r), /kern\.iossupportversion|vfs\.disk-space|sandbox_violations/);
+  });
+
+  test("a script cannot read or change the database", async () => {
+    const savedPath = process.env.SQLITE_PATH;
+    const database = join(session, "my.db");
+    process.env.SQLITE_PATH = database;
+    try {
+      for (const file of [database, `${database}-wal`]) writeFileSync(file, FAKE_SECRET);
+      const path = join(session, "database.js");
+      writeFileSync(path, `const fs = require("fs"); for (const file of ${JSON.stringify([database, `${database}-wal`])}) { for (const step of [() => console.log(fs.readFileSync(file, "utf8")), () => fs.writeFileSync(file, "changed")]) { try { step(); } catch (e) { console.log("BLOCKED=" + e.code); } } }`);
+      const r = await inSession(() => shell.runNodeScriptHandler({ script: path }));
+      assert.ok(!text(r).includes(FAKE_SECRET), text(r));
+      for (const file of [database, `${database}-wal`]) assert.equal(readFileSync(file, "utf8"), FAKE_SECRET);
+    } finally {
+      if (savedPath === undefined) delete process.env.SQLITE_PATH;
+      else process.env.SQLITE_PATH = savedPath;
+    }
   });
 
   test("the rest of Aperio's data folder stays hidden", async () => {

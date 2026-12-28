@@ -46,7 +46,8 @@ and is meant to run on a machine you trust.
   Inside it a program can read only the allowed folders, the session
   workspace, Aperio's `skills/` and `node_modules/`, system files and the
   Node/Python install folders. It cannot read the home folder, the rest of
-  Aperio's `var/` data, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`,
+  Aperio's `var/` data, the database (`.sqlite/` or the file in `SQLITE_PATH`)
+  and its open copy in the temp folder, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`,
   `~/.docker`, or secret files such as `.env` and keys, even inside an
   allowed folder. It can write only in the allowed folders. On macOS it cannot
   create, replace, rename or delete a `.git` entry there, and cannot change the
