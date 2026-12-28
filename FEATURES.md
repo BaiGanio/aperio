@@ -323,7 +323,7 @@ Defenses for the local-first → LAN/hosted threat model (see `security-plan.md`
 - Memory sensitivity tiers: `tier: 1` (normal, always shared), `tier: 2` (sensitive, withheld or PII-redacted on cloud), `tier: 3` (private, never leaves the machine). Legacy `local-only` tag maps to tier 2.
 - Cloud sensitive mode (`APERIO_CLOUD_SENSITIVE_MODE`): `withhold` (default — tier-2 filtered on cloud) or `redact` (PII-scrubbed via `lib/privacy/redact.js`)
 - PII redaction library — EMAIL, PHONE, CARD, IBAN regex-based detection; server-side redact before cloud send, restore on return
-- Memory inference/dedup workers gated to local provider (`APERIO_CLOUD_MEMORY_WORKERS` opt-in)
+- Memory dedup worker gated to local provider (`APERIO_CLOUD_MEMORY_WORKERS` opt-in)
 - At-rest `0600` perms + secret scrubbing for sessions, handoffs, and error logs
 - SQLite at-rest encryption — AES-256-GCM with key in OS keychain (macOS Keychain, Linux libsecret, Windows DPAPI); plaintext in `$TMPDIR` only while running; auto-migrates existing plaintext DB on first enable; DELETE journal when encrypted (no WAL plaintext leakage); crash recovery from leftover temp files (`APERIO_DB_ENCRYPT=1`)
 

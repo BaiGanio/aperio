@@ -1,9 +1,9 @@
-// Tests for backgroundWorkers.js — memory dedup/infer workers (gated to local
+// Tests for backgroundWorkers.js — memory dedup worker (gated to local
 // providers) plus always-on pruners.
 //
 // Uses real modules throughout. Workers create timers (setTimeout/setInterval)
 // which are cleaned up via .stop() after assertions. callTool is a mock fn
-// so dedup/infer never touch the real agent loop.
+// so dedup never touches the real agent loop.
 
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -40,7 +40,7 @@ before(async () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("createBackgroundWorkers", () => {
-  /** Shared callTool mock — returns an empty-string result for dedup/infer. */
+  /** Shared callTool mock — returns an empty-string result for dedup. */
   const callTool = mock.fn(async () => "");
   /** Minimal store that satisfies createAgentRunPruner (noop when retention unset). */
   const store = {
@@ -57,7 +57,6 @@ describe("createBackgroundWorkers", () => {
   /** Call stop() on every worker so timers never hold the process open. */
   async function stopWorkers(w) {
     w.dedup.stop?.();
-    w.infer.stop?.();
     w.pruner.stop?.();
     w.logPruner.stop?.();
     w.redactionMapPruner.stop?.();
@@ -66,7 +65,7 @@ describe("createBackgroundWorkers", () => {
 
   // ─── Return shape ─────────────────────────────────────────────────────
 
-  test("returns the expected 6-field shape with local provider (llamacpp)", async () => {
+  test("returns the expected 5-field shape with local provider (llamacpp)", async () => {
     const w = await createBackgroundWorkers({
       providerName: "llamacpp",
       callTool,
@@ -77,14 +76,12 @@ describe("createBackgroundWorkers", () => {
     try {
       assert.ok(w, "result is defined");
       assert.ok(w.dedup,      ".dedup");
-      assert.ok(w.infer,      ".infer");
       assert.ok(w.pruner,     ".pruner");
       assert.ok(w.logPruner,  ".logPruner");
       assert.ok(w.redactionMapPruner, ".redactionMapPruner");
       assert.ok(w.runPruner,  ".runPruner");
 
       assert.strictEqual(typeof w.dedup.stop,     "function", ".dedup.stop");
-      assert.strictEqual(typeof w.infer.stop,     "function", ".infer.stop");
       assert.strictEqual(typeof w.pruner.stop,    "function", ".pruner.stop");
       assert.strictEqual(typeof w.logPruner.stop,  "function", ".logPruner.stop");
       assert.strictEqual(typeof w.redactionMapPruner.stop, "function", ".redactionMapPruner.stop");
@@ -94,7 +91,7 @@ describe("createBackgroundWorkers", () => {
     }
   });
 
-  test("returns the same 6-field shape with cloud provider", async () => {
+  test("returns the same 5-field shape with cloud provider", async () => {
     const w = await createBackgroundWorkers({
       providerName: "anthropic",
       callTool,
@@ -104,7 +101,6 @@ describe("createBackgroundWorkers", () => {
 
     try {
       assert.ok(w.dedup);
-      assert.ok(w.infer);
       assert.ok(w.pruner);
       assert.ok(w.logPruner);
       assert.ok(w.redactionMapPruner);
@@ -116,7 +112,7 @@ describe("createBackgroundWorkers", () => {
 
   // ─── Provider-based gating ────────────────────────────────────────────
 
-  test("dedup and infer have a stop() that works when local provider (dedup/infer are real workers)", async () => {
+  test("dedup has a stop() that works when local provider (dedup is a real worker)", async () => {
     const w = await createBackgroundWorkers({
       providerName: "llamacpp",
       callTool,
@@ -127,13 +123,12 @@ describe("createBackgroundWorkers", () => {
     try {
       // Real workers schedule timers; stop() clears them without error
       w.dedup.stop();
-      w.infer.stop();
     } finally {
       await stopWorkers(w);
     }
   });
 
-  test("dedup and infer are noop workers when cloud provider (anthropic) without override", async () => {
+  test("dedup is a noop worker when cloud provider (anthropic) without override", async () => {
     const w = await createBackgroundWorkers({
       providerName: "anthropic",
       callTool,
@@ -144,13 +139,12 @@ describe("createBackgroundWorkers", () => {
     try {
       // noopWorker: { stop() {} } — calling stop is always safe
       w.dedup.stop();
-      w.infer.stop();
     } finally {
       await stopWorkers(w);
     }
   });
 
-  test("dedup and infer are REAL workers when cloud provider with APERIO_CLOUD_MEMORY_WORKERS=1", async () => {
+  test("dedup is a REAL worker when cloud provider with APERIO_CLOUD_MEMORY_WORKERS=1", async () => {
     process.env.APERIO_CLOUD_MEMORY_WORKERS = "1";
 
     const w = await createBackgroundWorkers({
@@ -164,13 +158,12 @@ describe("createBackgroundWorkers", () => {
       // With the override, real workers are created even for cloud providers
       // Real workers schedule timers; stop() clears them
       assert.doesNotThrow(() => w.dedup.stop());
-      assert.doesNotThrow(() => w.infer.stop());
     } finally {
       await stopWorkers(w);
     }
   });
 
-  test("dedup and infer are REAL workers when provider is codex (local)", async () => {
+  test("dedup is a REAL worker when provider is codex (local)", async () => {
     const w = await createBackgroundWorkers({
       providerName: "codex",
       callTool,
@@ -180,7 +173,6 @@ describe("createBackgroundWorkers", () => {
 
     try {
       assert.doesNotThrow(() => w.dedup.stop());
-      assert.doesNotThrow(() => w.infer.stop());
     } finally {
       await stopWorkers(w);
     }
@@ -200,7 +192,7 @@ describe("createBackgroundWorkers", () => {
 
     try {
       const privacyLog = logger.info.mock.calls.find((c) =>
-        c.arguments[0].includes("[privacy] memory inference/dedup workers disabled")
+        c.arguments[0].includes("[privacy] memory dedup worker disabled")
       );
       assert.ok(privacyLog, "expected privacy log message");
       assert.ok(privacyLog.arguments[0].includes('deepseek'),
@@ -222,7 +214,7 @@ describe("createBackgroundWorkers", () => {
 
     try {
       const privacyLog = logger.info.mock.calls.find((c) =>
-        c.arguments[0].includes("[privacy] memory inference/dedup workers disabled")
+        c.arguments[0].includes("[privacy] memory dedup worker disabled")
       );
       assert.strictEqual(privacyLog, undefined,
         "no privacy disabled message for local provider");

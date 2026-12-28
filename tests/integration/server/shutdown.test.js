@@ -47,7 +47,6 @@ function mockDeps(overrides = {}) {
     markShuttingDown:    mock.fn(),
     watchdog:            { stop: mock.fn() },
     dedup:               { stop: mock.fn() },
-    infer:               { stop: mock.fn() },
     pruner:              { stop: mock.fn() },
     logPruner:           { stop: mock.fn() },
     redactionMapPruner:  { stop: mock.fn() },
@@ -107,7 +106,6 @@ describe("createGracefulShutdown", () => {
     await shutdown();
     assert.strictEqual(deps.watchdog.stop.mock.callCount(), 1);
     assert.strictEqual(deps.dedup.stop.mock.callCount(), 1);
-    assert.strictEqual(deps.infer.stop.mock.callCount(), 1);
     assert.strictEqual(deps.pruner.stop.mock.callCount(), 1);
     assert.strictEqual(deps.logPruner.stop.mock.callCount(), 1);
     assert.strictEqual(deps.redactionMapPruner.stop.mock.callCount(), 1);

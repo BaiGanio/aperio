@@ -984,7 +984,7 @@ Opt-in shared-secret auth. When set, every /api request and WebSocket must prese
 
 boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
 
-By default the memory inference/dedup workers run only on the local llama.cpp provider. Set to 1 to let them run on a cloud provider too (your memories get sent to it).
+By default the memory dedup worker runs only on a local provider. Set to 1 to run it with a cloud provider too. It compares stored vectors in the database and does not call the model.
 
 #### `APERIO_ALLOW_INTERNAL_FETCH`
 

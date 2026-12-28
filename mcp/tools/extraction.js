@@ -149,14 +149,6 @@ async function _logRecord(ctx, { source_hash, template_id, template_name, source
   return asText({ status: "recorded", log: row });
 }
 
-// One targeted completion for exactly the fields regex/label lookup left
-// unresolved (plan §5 Step 2, point 2) — never a full re-extraction of the
-// document. `completeFn` is injected (default: the real `complete()` from
-// lib/helpers/completion.js, same helper lib/workers/infer.js's background
-// loop uses) so tests can swap in a stub instead of a live model call — a
-// genuine ESM function export can't be mocked in place (verified: node:test's
-// mock.method throws "Cannot redefine property" on a real named export), so
-// this follows infer.js's own `deps.complete` DI pattern instead.
 function buildLlmFieldFallback(completeFn) {
   return async ({ text, fields }) => {
     const prompt = [
@@ -275,11 +267,6 @@ async function _delete(ctx, { id, name }) {
   return asText({ status: "deleted", id: id ?? null, name: name ?? null });
 }
 
-// completeFn: injectable override for extraction_apply's LLM fallback, same
-// DI shape as lib/workers/infer.js's `deps.complete` — defaults to the real
-// shared completion helper, never wired via ctx (ctx's field set is a T-G5.1
-// invariant checked elsewhere; this is a tool-file-local, backward-compatible
-// optional 3rd argument to register()/createBoundHandlers instead).
 const createBoundHandlers = (ctx, { completeFn = complete } = {}) => {
   const llmFallback = buildLlmFieldFallback(completeFn);
   return {
