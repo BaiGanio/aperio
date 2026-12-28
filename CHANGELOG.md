@@ -18,6 +18,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - the API token and the cross-site checks now ignore letter case in `/api`, as the router does
 
 
+
+## [0.81.6] — 2026-12-28
+
+### Fixed
+- notice answers that are cut off (#670)
+
+---
+
 ## [0.81.5] — 2026-12-28
 
 ### Fixed
