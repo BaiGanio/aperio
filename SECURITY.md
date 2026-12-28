@@ -51,9 +51,12 @@ and is meant to run on a machine you trust.
   allowed folder. It can write only in the allowed folders. On macOS it cannot
   create, replace, rename or delete a `.git` entry there, and cannot change the
   settings or hooks inside one, submodules and worktrees included. On Linux
-  only `.git/config` and `.git/hooks` of repos that exist when it starts are
-  protected: a script can still replace `.git` or make a new repo. On both
-  systems a script can make a folder that git reads as a bare repo, with its
+  the settings and hooks of repos that exist are read-only too. A new `.git`
+  entry cannot be blocked there, so Aperio checks after each run: it renames
+  an entry that can start programs to `git-disarmed-…` and says so. That check
+  looks 4 folder levels deep, in at most 5000 folders, and not in
+  `node_modules` (`mcp/tools/shell/gitGuard.js`). On both systems a script
+  can make a folder that git reads as a bare repo, with its
   own settings. So do not run git in a folder that a script made and you did
   not check. `git config --global safe.bareRepository explicit` makes git
   ignore such bare repos. Network goes only to

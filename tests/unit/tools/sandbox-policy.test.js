@@ -1,6 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { sandboxPolicy, quoteArgv, carveDeny, gitIdentity, resetGitIdentity, dropHarmlessViolations, gitWriteDenies, guardGitEntryOnly } from "../../../mcp/tools/shell/sandbox.js";
+import { sandboxPolicy, quoteArgv, carveDeny, gitIdentity, resetGitIdentity, dropHarmlessViolations } from "../../../mcp/tools/shell/sandbox.js";
+import { gitWriteDenies, guardGitEntryOnly } from "../../../mcp/tools/shell/gitGuard.js";
 import { askBeforeRun, sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
 
 const base = "/Users/u/aperio";
@@ -12,7 +13,7 @@ const input = {
   writeRoots: [base + "/var/scratch", "/Users/u/Docs"],
   tmpDir: base + "/var/scratch/.sandbox-tmp",
   runtimeDirs: ["/Users/u/.nvm"],
-  gitDirs: [],
+  gitPaths: [],
   secretPatterns: ["**/.env", "**/id_rsa"],
   exists: () => true,
 };
@@ -128,8 +129,8 @@ describe("sandboxPolicy", () => {
     assert.ok(p.allowRead.includes("/Users/u/.CFUserTextEncoding"));
   });
 
-  test("Linux: blocks writes to git hooks and config of the repos found in the allowed folders", () => {
-    const p = sandboxPolicy({ ...input, platform: "linux", gitDirs: ["/Users/u/Docs/repo/.git"] });
+  test("Linux: blocks writes to the git paths found in the allowed folders", () => {
+    const p = sandboxPolicy({ ...input, platform: "linux", gitPaths: ["/Users/u/Docs/repo/.git/hooks", "/Users/u/Docs/repo/.git/config"] });
     assert.ok(paths(p.denyWrite).includes("/Users/u/Docs/repo/.git/hooks"));
     assert.ok(paths(p.denyWrite).includes("/Users/u/Docs/repo/.git/config"));
   });

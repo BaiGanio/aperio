@@ -10,6 +10,7 @@ import { VENV_DIR } from "../../../lib/helpers/capabilities.js";
 import { getActivePaths, getWritablePaths, realpathSafe, secretPathPatterns } from "../../../lib/routes/paths.js";
 import { scriptChildEnv } from "./childEnv.js";
 import { gitCreateLaunch } from "./gitCreate.js";
+import { disarmPlantedGit, existingGitDenies, gitWriteDenies, guardGitEntryOnly, scanGitEntries } from "./gitGuard.js";
 import { askNetwork } from "./netAsk.js";
 import logger from "../../../lib/helpers/logger.js";
 
@@ -17,14 +18,6 @@ export const HOME_SECRET_DIRS = [".ssh", ".aws", ".gnupg", ".config/gh", ".kube"
 const HOME_RUNTIME_DIRS = [".nvm", ".volta", ".asdf", ".pyenv", ".bun", ".local/bin", ".local/lib", "Library/Python"];
 const MAC_READ_FILES = [".CFUserTextEncoding", "Library/Preferences/.GlobalPreferences.plist", "Library/Preferences/.GlobalPreferences_m.plist"];
 const GIT_READ_FILES = [".config/git/ignore", ".config/git/attributes"];
-const GIT_SCAN_DEPTH = 4;
-const GIT_SCAN_MAX_DIRS = 5000;
-
-const GIT_WRITE_DENIES = [
-  ".git", ".git/config", ".git/config.worktree", ".git/hooks", ".git/commondir",
-  ".git/worktrees/*/commondir", ".git/worktrees/*/config.worktree",
-  ".git/modules/**/config", ".git/modules/**/hooks", ".git/modules/**/commondir",
-];
 
 export class SandboxUnavailableError extends Error {}
 
@@ -44,15 +37,7 @@ export function carveDeny(dir, keep, listDir) {
   return names.flatMap((name) => carveDeny(join(dir, name), inside, listDir));
 }
 
-export function gitWriteDenies(roots) {
-  return roots.flatMap((root) => GIT_WRITE_DENIES.map((name) => `${root}/**/${name}`));
-}
-
-export function guardGitEntryOnly(profile) {
-  return profile.replaceAll(String.raw`/(.*/)?\\.git(/.*)?$")`, () => String.raw`/(.*/)?\\.git$")`);
-}
-
-export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns, listDir = readdirSync, exists = existsSync }) {
+export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitPaths, secretPatterns, listDir = readdirSync, exists = existsSync }) {
   const roots = unique([...readRoots, ...writeRoots]);
   const denyRead = unique([
     home,
@@ -70,31 +55,12 @@ export function sandboxPolicy({ platform, home, base, readRoots, writeRoots, tmp
   const allowWrite = unique([...writeRoots, tmpDir]);
   const denyWrite = platform === "darwin"
     ? gitWriteDenies(writeRoots)
-    : gitDirs.flatMap((git) => ["hooks", "config"].map((name) => ({ path: join(git, name), literal: true })));
+    : gitPaths.map((path) => ({ path, literal: true }));
   return { denyRead, allowRead, allowWrite, denyWrite };
 }
 
 export function quoteArgv(argv) {
   return argv.map((arg) => `'${String(arg).replace(/'/g, "'\\''")}'`).join(" ");
-}
-
-function findGitDirs(roots) {
-  const found = [];
-  const queue = roots.map((dir) => ({ dir, depth: 0 }));
-  let seen = 0;
-  while (queue.length && seen < GIT_SCAN_MAX_DIRS) {
-    const { dir, depth } = queue.shift();
-    seen++;
-    let entries;
-    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { continue; }
-    for (const entry of entries) {
-      if (!entry.isDirectory() || entry.name === "node_modules") continue;
-      const full = join(dir, entry.name);
-      if (entry.name === ".git") found.push(full);
-      else if (depth < GIT_SCAN_DEPTH) queue.push({ dir: full, depth: depth + 1 });
-    }
-  }
-  return found;
 }
 
 function sandboxSecretPatterns() {
@@ -110,9 +76,10 @@ async function currentPolicy() {
   mkdirSync(join(tmpDir, "git-template"), { recursive: true });
   const aperioCode = ["skills", "node_modules", "package.json"].map((name) => join(base, name));
   const runtimeDirs = [dirname(dirname(process.execPath)), VENV_DIR, ...aperioCode, ...HOME_RUNTIME_DIRS.map((dir) => join(home, dir))].filter(existsSync);
-  const gitDirs = process.platform === "darwin" ? [] : findGitDirs(writeRoots);
-  const policy = sandboxPolicy({ platform: process.platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitDirs, secretPatterns: sandboxSecretPatterns() });
-  return { policy, tmpDir };
+  const gitBefore = process.platform === "darwin" ? null : scanGitEntries(writeRoots);
+  const gitPaths = gitBefore ? existingGitDenies(gitBefore) : [];
+  const policy = sandboxPolicy({ platform: process.platform, home, base, readRoots, writeRoots, tmpDir, runtimeDirs, gitPaths, secretPatterns: sandboxSecretPatterns() });
+  return { policy, tmpDir, disarmGit: () => (gitBefore ? disarmPlantedGit(writeRoots, gitBefore) : []) };
 }
 
 function allowedDomains() {
@@ -216,7 +183,7 @@ export async function launchSpec(argv, cwd) {
   if (!sandboxWanted({ mode }) || !(await sandboxReady(mode))) {
     return { file: argv[0], args: argv.slice(1), env: scriptChildEnv(), sandboxed: false };
   }
-  const { policy, tmpDir } = await currentPolicy();
+  const { policy, tmpDir, disarmGit } = await currentPolicy();
   const grants = grantStore.getStore();
   if (grants) {
     policy.allowRead.push(...grants.read, ...grants.write);
@@ -243,6 +210,7 @@ export async function launchSpec(argv, cwd) {
     },
     sandboxed: true,
     command,
+    disarmGit,
   };
 }
 
@@ -259,5 +227,7 @@ export function sandboxReport(launches, stderr) {
   const sandboxed = launches.filter((launch) => launch.sandboxed);
   if (!sandboxed.length) return stderr;
   SandboxManager.cleanupAfterCommand();
-  return dropHarmlessViolations(sandboxed.reduce((text, launch) => SandboxManager.annotateStderrWithSandboxFailures(launch.command, text), stderr));
+  const warnings = sandboxed.flatMap((launch) => launch.disarmGit());
+  const report = dropHarmlessViolations(sandboxed.reduce((text, launch) => SandboxManager.annotateStderrWithSandboxFailures(launch.command, text), stderr));
+  return [report, ...warnings].filter(Boolean).join("\n");
 }

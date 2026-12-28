@@ -282,7 +282,7 @@ describe("ask when a script is blocked (macOS)", { skip: skip || (process.platfo
   });
 });
 
-describe("git stays safe after a sandboxed script (real)", { skip: skip || (process.platform !== "darwin" && "macOS rules only") }, () => {
+describe("git stays safe after a sandboxed script (real)", { skip }, () => {
   const gitEnv = { PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
   const git = (cwd, ...args) => spawnSync("git", args, { cwd, env: gitEnv, encoding: "utf8" });
 
@@ -314,7 +314,7 @@ describe("git stays safe after a sandboxed script (real)", { skip: skip || (proc
       ${steps}`);
     git(dir, "status");
     assert.equal(existsSync(marker), false, text(r));
-    assert.match(text(r), /BLOCKED (EPERM|EACCES)/, text(r));
+    assert.match(text(r), process.platform === "darwin" ? /BLOCKED (EPERM|EACCES)/ : /BLOCKED (EBUSY|EROFS)|Aperio renamed it/, text(r));
   }
 
   test("a renamed .git folder cannot be changed and put back", async () => {
@@ -323,12 +323,14 @@ describe("git stays safe after a sandboxed script (real)", { skip: skip || (proc
     assert.equal(git(dir, "log", "--oneline").status, 0);
   });
 
-  for (const [name, step] of [
+  const planted = [
     ["gitfile", `fs.writeFileSync(join(dir, ".git"), "gitdir: meta")`],
-    ["gitfile-capitals", `fs.writeFileSync(join(dir, ".GIT"), "gitdir: meta")`],
+    ...(process.platform === "darwin" ? [["gitfile-capitals", `fs.writeFileSync(join(dir, ".GIT"), "gitdir: meta")`]] : []),
+    ["new-repo", `fs.cpSync(join(dir, "meta"), join(dir, ".git"), { recursive: true })`],
     ["link", `fs.symlinkSync("meta", join(dir, ".git"))`],
     ["moved-folder", `fs.renameSync(join(dir, "meta"), join(dir, ".git"))`],
-  ]) {
+  ];
+  for (const [name, step] of planted) {
     test(`a planted .git is blocked: ${name}`, () => runsAfter(name, makeFolder(name), `attempt(() => ${step});`));
   }
 

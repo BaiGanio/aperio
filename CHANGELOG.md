@@ -11,11 +11,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Security
 - macOS sandbox: a script can no longer rename, replace or create a `.git` entry in an allowed folder, or point a repo to other settings; `git add` and `git commit` still work. `SECURITY.md` now says what is not covered
+- Linux sandbox: the settings of submodules and worktrees are read-only too, and after each run Aperio renames a new `.git` entry that can start programs
 - only the user can approve a delete, a database write, a GitHub write, a new extraction template or a write after untrusted content: a tool call with a confirm token is refused. With Codex or another MCP host, approve in the Aperio window or with `/pending` in the terminal
 - after a script run, Aperio links only to images that are really inside the chat workspace and no longer copies files that the script names; an image saved in another folder stays there and is not shown in the chat
 - `fetch_url` and the GitHub image download stop when the address check fails, stop at 20 MB, and no longer wait forever after a broken connection
 
 
+
+### Fixed
+- Linux sandbox: scripts and shell commands work again when a repo in an allowed folder has no `hooks` folder, for example after `git init` in Aperio
 
 ## [0.81.8] — 2026-12-28
 
