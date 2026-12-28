@@ -31,9 +31,7 @@ export function knownCtxFields() {
   const returnBlock = body.match(/return\s*\{([\s\S]*)\n\};?\s*$/);
   if (!returnBlock) throw new Error(`could not locate createContext()'s return object in ${MCP_INDEX}`);
   const fields = new Set();
-  // Matches a top-level `key,` / `key:` / `key(` (getter shorthand) at the
-  // start of a line inside the return object literal.
-  const re = /^\s+([A-Za-z_][A-Za-z0-9_]*)\s*[,:(]/gm;
+  const re = /^\s+(?:get\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*[,:(]/gm;
   let m;
   while ((m = re.exec(returnBlock[1]))) fields.add(m[1]);
   return fields;

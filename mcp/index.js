@@ -14,6 +14,7 @@ import logger from "../lib/helpers/logger.js";
 import { configOn } from "../lib/config.js";
 import { refreshSettingsBeforeTools } from "./allowed-folders.js";
 import { refuseToolApprovals } from "./tool-approvals.js";
+import { servesCloudModel, trackCloudCalls } from "./cloud-calls.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // dotenv writes its logs via console.log (stdout), and stdout is the JSON-RPC
@@ -58,13 +59,15 @@ export async function createContext(store, opts) {
     setEmbedding: (id, embedding) => store.setSelfEmbedding(id, embedding),
   });
 
+  const startedForLocalModel = configOn("APERIO_PROVIDER_LOCAL");
+
   return {
     store,
     generateEmbedding: embeddingFn,
     vectorEnabled: () => vectorEnabled,
     embeddingQueue,
     selfEmbeddingQueue,
-    providerIsLocal: configOn("APERIO_PROVIDER_LOCAL"),
+    get providerIsLocal() { return startedForLocalModel && !servesCloudModel(); },
   };
 }
 
@@ -123,6 +126,7 @@ export async function startServer(opts = {}) {
 
   refreshSettingsBeforeTools(server, store);
   refuseToolApprovals(server);
+  trackCloudCalls(server);
 
   registerMemory(server, ctx);
   registerSelfMemory(server, ctx);

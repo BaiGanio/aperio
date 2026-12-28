@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Security
+- after a switch from a local to a cloud model, the cloud model no longer gets private or sensitive memories, the memory table or the agent's own notes; recalled text, tool results and thoughts of the local model are removed from the chat history before the first cloud request. Answers that are already in the chat stay in it
 - macOS sandbox: a script can no longer rename, replace or create a `.git` entry in an allowed folder, or point a repo to other settings; `git add` and `git commit` still work. `SECURITY.md` now says what is not covered
 - Linux sandbox: the settings of submodules and worktrees are read-only too, and after each run Aperio renames a new `.git` entry that can start programs
 - only the user can approve a delete, a database write, a GitHub write, a new extraction template or a write after untrusted content: a tool call with a confirm token is refused. With Codex or another MCP host, approve in the Aperio window or with `/pending` in the terminal
