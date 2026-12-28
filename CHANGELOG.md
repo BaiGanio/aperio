@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Security
+- the file tools (`read_file`, `grep_files`, `write_file`, `edit_file`, `delete_file`), `office_convert` and data export/import refuse Aperio's own database, its side files and its open copy, also through a link
 - a sandboxed script can no longer read Aperio's database (memories, chats, saved keys). With the default settings it could, on every system. It also cannot change the database file, or read `.env` and the rest of Aperio's folder when Aperio is installed outside the home folder
 - after a switch from a local to a cloud model, the cloud model no longer gets private or sensitive memories, the memory table or the agent's own notes; recalled text, tool results and thoughts of the local model are removed from the chat history before the first cloud request. Answers that are already in the chat stay in it
 - macOS sandbox: a script can no longer rename, replace or create a `.git` entry in an allowed folder, or point a repo to other settings; `git add` and `git commit` still work. `SECURITY.md` now says what is not covered
