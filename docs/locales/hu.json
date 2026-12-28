@@ -16,6 +16,7 @@
     "hero_developer_install": "Fejlesztői telepítés",
     "hero_github": "Megtekintés a GitHub-on",
     "badge_local_embeddings": "Helyi Beágyazások",
+    "badge_languages": "Alkalmazás 26 nyelven",
     "terminal_title": "aperio — helyi · privát · a tiéd",
     "terminal_provider": "Szolgáltató: llama.cpp (gemma-4-E4B-it-qat)",
     "terminal_db_connected": "Aperio adatbázishoz csatlakozva",

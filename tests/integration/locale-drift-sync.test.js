@@ -87,6 +87,14 @@ describe("locale-drift-sync", () => {
       `Extra docs/locales/*.json not in LOCALE_META: ${extra.join(", ")}`);
   });
 
+  it("the landing page badge states the real number of app languages in every locale", () => {
+    const count = String(listLocaleFiles("public/locales").length);
+    for (const locale of listLocaleFiles("docs/locales")) {
+      const texts = JSON.parse(readFileSync(resolve(ROOT, "docs", "locales", `${locale}.json`), "utf8"));
+      assert.equal(texts.badge_languages?.match(/\d+/)?.[0], count, locale);
+    }
+  });
+
   // English is never fetched from /locales/en.json — i18n.js bundles it inline
   // as the immediate fallback and pre-seeds _localeLoaded with "en". A key in
   // en.json but not in the bundle therefore renders as a raw key for English

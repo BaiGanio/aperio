@@ -38,6 +38,7 @@ const EN_LOCALE = {
     "hero_developer_install": "Developer install",
     "hero_github": "View on GitHub",
     "badge_local_embeddings": "Local Embeddings",
+    "badge_languages": "App in 26 languages",
     "terminal_title": "aperio — local · private · yours",
     "terminal_provider": "Provider: llama.cpp (gemma-4-E4B-it-qat)",
     "terminal_db_connected": "Connected to Aperio database",
