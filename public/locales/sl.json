@@ -583,6 +583,7 @@
   "cli_stat_out":             "izhod",
   "cli_stat_think":           "razmišljanje",
   "cli_ev_error":             "napaka",
+  "cli_ev_switch_question":   "Ta klepet vsebuje odgovore modela na tem računalniku. V njih so lahko zasebne stvari. Vpiši /model new za nov klepet z {model} ali /model keep, da mu pošlješ ta klepet.",
   "cli_ev_slow":              "{model} piše počasi (~{tps} žet/s).",
   "cli_ev_slow_hint":         "Poskusite profil fast-low-vram.",
   "cli_ev_repeat":            "{model} je {n}× zapored ponovil isti klic orodja — tokrat odgovarja brez orodij",

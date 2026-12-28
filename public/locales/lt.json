@@ -583,6 +583,7 @@
   "cli_stat_out":             "išvestis",
   "cli_stat_think":           "mąstymas",
   "cli_ev_error":             "klaida",
+  "cli_ev_switch_question":   "Šiame pokalbyje yra šio kompiuterio modelio atsakymų. Juose gali būti asmeninių dalykų. Įrašyk /model new, kad pradėtum naują pokalbį su {model}, arba /model keep, kad išsiųstum jam šį pokalbį.",
   "cli_ev_slow":              "{model} rašo lėtai (~{tps} žet./s).",
   "cli_ev_slow_hint":         "Išbandykite profilį fast-low-vram.",
   "cli_ev_repeat":            "{model} tą patį įrankį iškvietė {n}× iš eilės — šįkart atsako be įrankių",

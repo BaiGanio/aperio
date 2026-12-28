@@ -583,6 +583,7 @@
   "cli_stat_out":             "ut",
   "cli_stat_think":           "tänkande",
   "cli_ev_error":             "fel",
+  "cli_ev_switch_question":   "Den här chatten har svar från en modell på den här datorn. De kan innehålla privata saker. Skriv /model new för att starta en ny chatt med {model}, eller /model keep för att skicka den här chatten till den.",
   "cli_ev_slow":              "{model} skriver långsamt (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Prova profilen fast-low-vram.",
   "cli_ev_repeat":            "{model} upprepade samma verktygsanrop {n}× i rad — svarar utan verktyg den här gången",

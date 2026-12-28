@@ -91,7 +91,9 @@ and is meant to run on a machine you trust.
   anything when the sandbox cannot start. `APERIO_SANDBOX=off` turns off the
   sandbox and the asking: programs then run with your user's full rights.
 - **The shell switch.** `APERIO_ENABLE_SHELL=auto` (the default) turns
-  `run_shell` on only where the sandbox is active. `on` turns it on
+  `run_shell` on where the sandbox is active, and in a container, where each
+  command waits for your click. In a container an approved command can read
+  Aperio's own data, as an approved script can. `on` turns it on
   everywhere, also without the sandbox. `off` turns it off.
   `run_node_script` and `run_python_script` are not behind this switch, by
   decision: eight bundled skills (`pptx`, `docx`, `docx-advanced`,

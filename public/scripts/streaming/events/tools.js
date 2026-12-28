@@ -19,6 +19,10 @@ onStreamEvent("action_confirm_pending", (msg) => {
   else _renderActionConfirmButton(msg.token, msg.label, msg.summary, msg.tool);
 });
 
+onStreamEvent("switch_needs_choice", (msg) => {
+  _renderSwitchChoice(msg);
+});
+
 onStreamEvent("sandbox_net_ask", (msg) => {
   _renderSandboxNetAsk(msg);
 });

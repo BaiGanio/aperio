@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  createDecisionInbox, runViewCommand, parseModelCommand, planDecisionCommand,
+  createDecisionInbox, runViewCommand, parseModelCommand, createModelSwitch, planDecisionCommand,
   onOffLabel, rejectedLine, queuedLine, unknownCommandLine,
 } from "../../../lib/terminal/shared.js";
 
@@ -41,6 +41,16 @@ describe("runViewCommand", () => {
       assert.equal(runViewCommand(cmd, { view, out, proxy: false, version: "0", onLang: () => {} }), false, cmd);
     }
     assert.equal(text(), "");
+  });
+});
+
+describe("createModelSwitch", () => {
+  test("remembers the last model for the answers new and keep", () => {
+    const { out } = collector();
+    const modelSwitch = createModelSwitch();
+    assert.deepEqual(modelSwitch.read("model deepseek chat", out), { provider: "deepseek", model: "chat" });
+    assert.deepEqual(modelSwitch.read("/model new", out), { provider: "deepseek", model: "chat", history: "new" });
+    assert.equal(modelSwitch.read("model keep", out), null, "an answer counts once");
   });
 });
 

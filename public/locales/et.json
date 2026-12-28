@@ -583,6 +583,7 @@
   "cli_stat_out":             "välja",
   "cli_stat_think":           "mõtlemine",
   "cli_ev_error":             "viga",
+  "cli_ev_switch_question":   "Selles vestluses on vastuseid selle arvuti mudelilt. Neis võib olla privaatseid asju. Kirjuta /model new, et alustada uut vestlust mudeliga {model}, või /model keep, et saata talle see vestlus.",
   "cli_ev_slow":              "{model} kirjutab aeglaselt (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Proovi profiili fast-low-vram.",
   "cli_ev_repeat":            "{model} kordas sama tööriistakutset {n}× järjest — vastab seekord ilma tööriistadeta",

@@ -583,6 +583,7 @@
   "cli_stat_out":             "ulos",
   "cli_stat_think":           "ajattelu",
   "cli_ev_error":             "virhe",
+  "cli_ev_switch_question":   "Tässä keskustelussa on vastauksia tämän tietokoneen mallilta. Niissä voi olla yksityisiä asioita. Kirjoita /model new aloittaaksesi uuden keskustelun mallin {model} kanssa tai /model keep lähettääksesi tämän keskustelun sille.",
   "cli_ev_slow":              "{model} kirjoittaa hitaasti (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Kokeile profiilia fast-low-vram.",
   "cli_ev_repeat":            "{model} toisti saman työkalukutsun {n}× peräkkäin — vastaa nyt ilman työkaluja",

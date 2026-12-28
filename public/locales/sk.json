@@ -583,6 +583,7 @@
   "cli_stat_out":             "výstup",
   "cli_stat_think":           "premýšľanie",
   "cli_ev_error":             "chyba",
+  "cli_ev_switch_question":   "Tento chat obsahuje odpovede modelu na tomto počítači. Môžu obsahovať súkromné veci. Napíš /model new pre nový chat s {model}, alebo /model keep, aby sa mu tento chat odoslal.",
   "cli_ev_slow":              "{model} píše pomaly (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Skúste profil fast-low-vram.",
   "cli_ev_repeat":            "{model} zopakoval rovnaké volanie nástroja {n}× za sebou — tentoraz odpovedá bez nástrojov",

@@ -2,7 +2,14 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { sandboxPolicy, quoteArgv, carveDeny, gitIdentity, resetGitIdentity, dropHarmlessViolations } from "../../../mcp/tools/shell/sandbox.js";
 import { gitWriteDenies, guardGitEntryOnly } from "../../../mcp/tools/shell/gitGuard.js";
-import { askBeforeRun, sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
+import { askBeforeRun, sandboxWanted, shellOffered, shellSetting } from "../../../lib/helpers/sandboxMode.js";
+
+function withEnv(key, value, fn) {
+  const saved = process.env[key];
+  const set = (next) => { if (next === undefined) delete process.env[key]; else process.env[key] = next; };
+  set(value);
+  try { fn(); } finally { set(saved); }
+}
 
 const base = "/Users/u/aperio";
 const input = {
@@ -205,6 +212,19 @@ describe("sandboxPolicy", () => {
     const p = sandboxPolicy({ ...input, readRoots: [base, base], writeRoots: ["/Users/u/Docs", "/Users/u/Docs"] });
     assert.equal(new Set(p.allowRead).size, p.allowRead.length);
     assert.equal(new Set(p.allowWrite).size, p.allowWrite.length);
+  });
+});
+
+describe("the shell in a container", () => {
+  const container = { platform: "linux", container: true };
+
+  test("is offered by default, because each command asks first", () => {
+    withEnv("APERIO_ENABLE_SHELL", undefined, () => {
+      assert.equal(shellOffered({ ...container, mode: "auto" }), true);
+      assert.equal(shellOffered({ ...container, mode: "off" }), false, "no sandbox and no question: no shell");
+      assert.equal(shellOffered({ platform: "win32", container: false, mode: "auto" }), false);
+    });
+    withEnv("APERIO_ENABLE_SHELL", "off", () => assert.equal(shellOffered({ ...container, mode: "auto" }), false));
   });
 });
 

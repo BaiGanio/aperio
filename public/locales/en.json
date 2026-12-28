@@ -584,6 +584,7 @@
   "cli_stat_out":             "out",
   "cli_stat_think":           "think",
   "cli_ev_error":             "error",
+  "cli_ev_switch_question":   "This chat has answers from a model on this computer. They can hold private things. Type /model new to start a new chat with {model}, or /model keep to send this chat to it.",
   "cli_ev_slow":              "{model} is generating slowly (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Try the fast-low-vram profile.",
   "cli_ev_repeat":            "{model} repeated the same tool call {n}× in a row — answering without tools this turn",

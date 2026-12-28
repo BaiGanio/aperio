@@ -583,6 +583,7 @@
   "cli_stat_out":             "uit",
   "cli_stat_think":           "denken",
   "cli_ev_error":             "fout",
+  "cli_ev_switch_question":   "Deze chat bevat antwoorden van een model op deze computer. Daar kunnen privézaken in staan. Typ /model new om een nieuwe chat met {model} te beginnen, of /model keep om deze chat ernaartoe te sturen.",
   "cli_ev_slow":              "{model} schrijft langzaam (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Probeer het profiel fast-low-vram.",
   "cli_ev_repeat":            "{model} herhaalde dezelfde toolaanroep {n}× achter elkaar — antwoordt deze keer zonder tools",

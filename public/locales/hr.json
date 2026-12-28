@@ -583,6 +583,7 @@
   "cli_stat_out":             "izlaz",
   "cli_stat_think":           "razmišljanje",
   "cli_ev_error":             "greška",
+  "cli_ev_switch_question":   "Ovaj razgovor sadrži odgovore modela na ovom računalu. U njima može biti privatnih stvari. Upiši /model new za novi razgovor s {model} ili /model keep da mu pošalješ ovaj razgovor.",
   "cli_ev_slow":              "{model} piše sporo (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Isprobajte profil fast-low-vram.",
   "cli_ev_repeat":            "{model} je ponovio isti poziv alata {n}× zaredom — ovaj put odgovara bez alata",

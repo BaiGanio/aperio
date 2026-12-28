@@ -1332,3 +1332,32 @@ describe("resume_session clears the CONNECTION's doc_batch dedup cache immediate
     }
   });
 });
+
+describe("switch_model to a cloud model with a new chat", () => {
+  test("the next message goes to the cloud model without the old chat", async (t) => {
+    const seen = [];
+    const provider = { name: "llamacpp", model: "qwen" };
+    const ws = makeWs(t);
+    makeHandler({
+      provider,
+      setProvider: (next) => Object.assign(provider, next),
+      runAgentLoop: async (messages) => {
+        seen.push(JSON.stringify(messages));
+        messages.push({ role: "assistant", content: "PRIVATE-ANSWER" });
+        return "PRIVATE-ANSWER";
+      },
+    })(ws);
+    await ws.emit({ type: "chat", text: "PRIVATE-QUESTION" });
+    const firstSession = sentOf(ws, "session_created")[0].id;
+    await ws.emit({ type: "switch_model", provider: "deepseek", model: "deepseek-chat" });
+    assert.equal(sentOf(ws, "switch_needs_choice").length, 1);
+    assert.equal(provider.name, "llamacpp");
+    await ws.emit({ type: "switch_model", provider: "deepseek", model: "deepseek-chat", history: "new" });
+    assert.equal(provider.name, "deepseek");
+    assert.notEqual(sentOf(ws, "session_created").at(-1).id, firstSession);
+    await ws.emit({ type: "chat", text: "Hello" });
+    assert.equal(seen.length, 2);
+    assert.doesNotMatch(seen[1], /PRIVATE-/);
+    ws.triggerClose();
+  });
+});

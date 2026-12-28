@@ -583,6 +583,7 @@
   "cli_stat_out":             "ki",
   "cli_stat_think":           "gondolkodás",
   "cli_ev_error":             "hiba",
+  "cli_ev_switch_question":   "Ez a csevegés egy ezen a gépen futó modell válaszait tartalmazza. Ezekben lehetnek magánjellegű dolgok. Írd be: /model new, ha új csevegést kezdenél ezzel: {model}, vagy /model keep, ha elküldenéd neki ezt a csevegést.",
   "cli_ev_slow":              "{model} lassan ír (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Próbáld a fast-low-vram profilt.",
   "cli_ev_repeat":            "{model} {n}× egymás után ugyanazt az eszközt hívta — most eszközök nélkül válaszol",

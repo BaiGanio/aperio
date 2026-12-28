@@ -583,6 +583,7 @@
   "cli_stat_out":             "amach",
   "cli_stat_think":           "smaointeoireacht",
   "cli_ev_error":             "earráid",
+  "cli_ev_switch_question":   "Tá freagraí ó shamhail ar an ríomhaire seo sa chomhrá seo. D'fhéadfadh rudaí príobháideacha a bheith iontu. Clóscríobh /model new chun comhrá nua a thosú le {model}, nó /model keep chun an comhrá seo a sheoladh chuige.",
   "cli_ev_slow":              "Tá {model} ag scríobh go mall (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Bain triail as an bpróifíl fast-low-vram.",
   "cli_ev_repeat":            "Rinne {model} an glao céanna ar uirlis {n}× as a chéile — freagraíonn sé gan uirlisí an uair seo",

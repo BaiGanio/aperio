@@ -583,6 +583,7 @@
   "cli_stat_out":             "ieșire",
   "cli_stat_think":           "gândire",
   "cli_ev_error":             "eroare",
+  "cli_ev_switch_question":   "Acest chat conține răspunsuri de la un model de pe acest computer. Ele pot conține lucruri private. Scrie /model new pentru a începe un chat nou cu {model} sau /model keep pentru a-i trimite acest chat.",
   "cli_ev_slow":              "{model} scrie încet (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Încearcă profilul fast-low-vram.",
   "cli_ev_repeat":            "{model} a repetat același apel de instrument de {n}× la rând — acum răspunde fără instrumente",

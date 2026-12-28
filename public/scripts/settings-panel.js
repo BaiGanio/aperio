@@ -136,19 +136,40 @@
     }
   }
 
-  function selectModel(provider, model) {
-    window.syncModelSelection(provider, model);
+  window.providerLabel = (provider) => PROVIDER_LABELS[provider] || provider;
+
+  let pendingModel = null;
+
+  function setModelStatus(text, kind = "is-ok") {
     const status = document.getElementById("modelStatus");
     if (!status) return;
+    status.textContent = text;
+    status.className = `model-select-status ${kind}`;
+  }
+
+  window.modelSwitchSettled = function (model) {
+    if (pendingModel === null) return;
+    if (pendingModel === model) setModelStatus(`Switched to ${model}`);
+    pendingModel = null;
+  };
+
+  window.modelSwitchWaits = function (current) {
+    pendingModel = null;
+    window.syncModelSelection(current.name, current.model);
+    setModelStatus("Answer the question in the chat first");
+    if (isOpen()) window.toggleSettingsPanel();
+  };
+
+  function selectModel(provider, model) {
+    window.syncModelSelection(provider, model);
     // Send via WebSocket so the server can clear cross-provider history and
     // re-emit the provider event (which updates the badge automatically).
     if (typeof window.wsSafeSend === "function") {
+      pendingModel = model;
       window.wsSafeSend({ type: "switch_model", provider, model });
-      status.textContent = `Switched to ${model}`;
-      status.className = "model-select-status is-ok";
+      setModelStatus(`Switching to ${model}…`);
     } else {
-      status.textContent = "Not connected — reload and try again";
-      status.className = "model-select-status is-err";
+      setModelStatus("Not connected — reload and try again", "is-err");
     }
   }
 

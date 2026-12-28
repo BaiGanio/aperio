@@ -155,7 +155,7 @@ APERIO_ALLOWED_PATHS=/Users/you/projects,/Users/you/documents
 home folder or secret files, and they reach only the sites in `APERIO_SANDBOX_ALLOWED_DOMAINS`.
 Linux needs `bubblewrap`, `socat` and `ripgrep`. Without them, on Windows and in containers, Aperio asks before each script instead.
 
-**Shell.** `APERIO_ENABLE_SHELL=auto` allows shell commands only where the sandbox works.
+**Shell.** `APERIO_ENABLE_SHELL=auto` allows shell commands where the sandbox works, and in a container, where Aperio asks before each command.
 `off` never allows them. `on` always allows them, also without a sandbox.
 
 Read [SECURITY.md](../SECURITY.md) before you make Aperio reachable from other machines.

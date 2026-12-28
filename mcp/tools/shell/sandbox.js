@@ -5,7 +5,7 @@ import { basename, dirname, join } from "path";
 import { existsSync, mkdirSync, readdirSync } from "fs";
 import { spawn, spawnSync } from "child_process";
 import { configText } from "../../../lib/config.js";
-import { askBeforeRun, sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
+import { askBeforeRun, sandboxWanted, shellAsksInContainer, shellSetting } from "../../../lib/helpers/sandboxMode.js";
 import { VENV_DIR } from "../../../lib/helpers/capabilities.js";
 import { DATA_DIR, ownRoots, privateFilePrefixes } from "../../../lib/helpers/privateData.js";
 import { getActivePaths, getWritablePaths, realpathSafe, secretPathPatterns } from "../../../lib/routes/paths.js";
@@ -185,6 +185,7 @@ export async function shellAllowed() {
   const setting = shellSetting();
   if (setting !== "auto") return { ok: setting === "on", reason: "APERIO_ENABLE_SHELL is off" };
   const mode = configText("APERIO_SANDBOX");
+  if (shellAsksInContainer({ mode })) return { ok: true };
   if (!sandboxWanted({ mode })) return { ok: false, reason: "the OS sandbox is off on this machine, and the shell is on by default only inside it" };
   try {
     if (await sandboxReady(mode)) return { ok: true };

@@ -583,6 +583,7 @@
   "cli_stat_out":             "wyjście",
   "cli_stat_think":           "myślenie",
   "cli_ev_error":             "błąd",
+  "cli_ev_switch_question":   "Ten czat zawiera odpowiedzi modelu z tego komputera. Mogą zawierać prywatne informacje. Wpisz /model new, aby zacząć nowy czat z {model}, lub /model keep, aby wysłać mu ten czat.",
   "cli_ev_slow":              "{model} pisze powoli (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Wypróbuj profil fast-low-vram.",
   "cli_ev_repeat":            "{model} powtórzył to samo wywołanie narzędzia {n}× z rzędu — tym razem odpowiada bez narzędzi",

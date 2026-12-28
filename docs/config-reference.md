@@ -232,7 +232,7 @@ Lets the model run a single allowlisted shell command inside the session workspa
 
 select · tier 1 (Settings UI, restart to apply) · default: `auto` · options: `auto | on | off`
 
-Gates the run_shell tool ONLY (allowlisted programs in the session workspace). auto: on when the OS sandbox (APERIO_SANDBOX) is active on this machine, off otherwise. on: always on, also without the sandbox, where it runs programs as your user. off: never. It does NOT gate run_node_script or run_python_script: those always run, because the bundled pptx/docx/pdf skills generate documents by writing a script and running it; see SECURITY.md.
+Gates the run_shell tool ONLY (allowlisted programs in the session workspace). auto: on when the OS sandbox (APERIO_SANDBOX) is active on this machine, and on in a container, where Aperio asks before each command; off otherwise. on: always on, also without the sandbox, where it runs programs as your user. off: never. It does NOT gate run_node_script or run_python_script: those always run, because the bundled pptx/docx/pdf skills generate documents by writing a script and running it; see SECURITY.md.
 
 #### `APERIO_SHELL_MAX_OUTPUT_BYTES`
 

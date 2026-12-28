@@ -583,6 +583,7 @@
   "cli_stat_out":             "aus",
   "cli_stat_think":           "Denken",
   "cli_ev_error":             "Fehler",
+  "cli_ev_switch_question":   "Dieser Chat enthält Antworten von einem Modell auf diesem Computer. Sie können Privates enthalten. Gib /model new ein, um einen neuen Chat mit {model} zu beginnen, oder /model keep, um diesen Chat dorthin zu senden.",
   "cli_ev_slow":              "{model} schreibt langsam (~{tps} Tok/s).",
   "cli_ev_slow_hint":         "Versuche das Profil fast-low-vram.",
   "cli_ev_repeat":            "{model} hat denselben Tool-Aufruf {n}× hintereinander wiederholt — antwortet diesmal ohne Tools",

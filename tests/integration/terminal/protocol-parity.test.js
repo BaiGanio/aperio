@@ -109,6 +109,7 @@ const CLI_EVENT_POLICY = {
   paths_updated: HANDLED,
   status: HANDLED,
   provider: HANDLED,
+  switch_needs_choice: HANDLED,
   memories: HANDLED,
   deleted: HANDLED,
   self_memories: [INTERCEPTED, "proxy.js reads it directly to print /self, before the emitter"],

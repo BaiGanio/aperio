@@ -283,3 +283,55 @@ function _renderSandboxNetAsk({ id, host, tool }) {
   scrollToBottom();
   setTimeout(() => _sandboxNetAnswered({ id, choice: "deny", ok: false, host }), SANDBOX_NET_ASK_MS);
 }
+
+let _newChatAfterSwitch = false;
+
+function _finishModelSwitch(provider, model) {
+  window.modelSwitchSettled?.(model);
+  const card = document.querySelector(".action-confirm-wrap[data-model-switch]");
+  if (card?.dataset.modelSwitch !== `${provider}/${model}`) return;
+  card.remove();
+  if (_newChatAfterSwitch) window.location.reload();
+}
+
+function _renderSwitchChoice({ provider, model, current }) {
+  _newChatAfterSwitch = false;
+  window.modelSwitchWaits?.(current);
+  document.querySelector(".action-confirm-wrap[data-model-switch]")?.remove();
+  const name = window.providerLabel?.(provider) || provider;
+  const wrap = document.createElement("div");
+  wrap.className = "action-confirm-wrap";
+  wrap.dataset.modelSwitch = `${provider}/${model}`;
+
+  const head = document.createElement("div");
+  head.className = "action-confirm-header";
+  const icon = document.createElement("i");
+  icon.className = "bi bi-cloud-arrow-up";
+  head.append(icon, ` Switch to ${name} in the cloud?`);
+  wrap.appendChild(head);
+
+  for (const text of [
+    "This chat has answers from a model on this computer. They can hold private things.",
+    `If you keep this chat, ${name} gets these answers too.`,
+  ]) {
+    const line = document.createElement("div");
+    line.className = "action-confirm-summary";
+    line.textContent = text;
+    wrap.appendChild(line);
+  }
+
+  const answer = (history) => () => {
+    wrap.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+    _newChatAfterSwitch = history === "new";
+    safeSend(JSON.stringify({ type: "switch_model", provider, model, history }));
+  };
+  const row = document.createElement("div");
+  row.className = "action-confirm-row";
+  row.appendChild(_sandboxAskButton("Start a new chat", "bi-plus-lg", false, answer("new")));
+  row.appendChild(_sandboxAskButton("Keep this chat", "bi-chat-left-text", true, answer("keep")));
+  row.appendChild(_sandboxAskButton("Don't switch", "bi-x-circle", true, () => wrap.remove()));
+  wrap.appendChild(row);
+
+  messagesEl.appendChild(wrap);
+  scrollToBottom();
+}

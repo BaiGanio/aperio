@@ -583,6 +583,7 @@
   "cli_stat_out":             "sortie",
   "cli_stat_think":           "réflexion",
   "cli_ev_error":             "erreur",
+  "cli_ev_switch_question":   "Ce chat contient des réponses d'un modèle sur cet ordinateur. Elles peuvent contenir des informations privées. Tapez /model new pour commencer un nouveau chat avec {model}, ou /model keep pour lui envoyer ce chat.",
   "cli_ev_slow":              "{model} génère lentement (~{tps} tok/s).",
   "cli_ev_slow_hint":         "Essayez le profil fast-low-vram.",
   "cli_ev_repeat":            "{model} a répété le même appel d’outil {n}× de suite — il répond sans outils cette fois",

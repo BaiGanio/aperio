@@ -583,6 +583,7 @@
   "cli_stat_out":             "izvade",
   "cli_stat_think":           "domāšana",
   "cli_ev_error":             "kļūda",
+  "cli_ev_switch_question":   "Šajā sarunā ir atbildes no modeļa šajā datorā. Tajās var būt privātas lietas. Ieraksti /model new, lai sāktu jaunu sarunu ar {model}, vai /model keep, lai nosūtītu tam šo sarunu.",
   "cli_ev_slow":              "{model} raksta lēni (~{tps} mark./s).",
   "cli_ev_slow_hint":         "Izmēģiniet profilu fast-low-vram.",
   "cli_ev_repeat":            "{model} atkārtoja to pašu rīka izsaukumu {n}× pēc kārtas — šoreiz atbild bez rīkiem",

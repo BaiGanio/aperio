@@ -31,7 +31,7 @@ const CLIENT_SAMPLES = Object.freeze({
   sandbox_net_answer: { type: "sandbox_net_answer", id: "net_0123456789ab", choice: "always" },
   interrupt_decision: { type: "interrupt_decision", id: "wr_abc123", decision: "edit", editedArguments: { path: "/x" }, response: "ok" },
   resume_session: { type: "resume_session", id: "2026-12-08-abc" },
-  switch_model: { type: "switch_model", provider: "anthropic", model: "claude-opus-5-5" },
+  switch_model: { type: "switch_model", provider: "anthropic", model: "claude-opus-5-5", history: "keep" },
 });
 
 const frame = (obj) => JSON.stringify(obj);

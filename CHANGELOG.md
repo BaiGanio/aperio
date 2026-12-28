@@ -9,6 +9,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- a switch from a local to a cloud model in a chat with answers first asks: start a new chat, keep this chat, or don't switch. In the terminal: `/model new` or `/model keep`
+
+### Changed
+- in a container, the shell tool is on by default, and Aperio asks before each command. `APERIO_ENABLE_SHELL=off` turns it off
+
 ### Security
 - the file tools refuse Aperio's own state in `var/`: saved chats, logs, handoffs, round tables and more. Work files, uploads, own skills and the container's home folder stay open
 - when the sandbox cannot start (for example Linux without `bubblewrap`, `socat` or `ripgrep`), Aperio asks before each script. Before, it ran scripts with your full rights and only logged a warning

@@ -61,6 +61,7 @@ onStreamEvent("provider", (msg) => {
   if (typeof window.syncModelSelection === "function") {
     window.syncModelSelection(msg.name, msg.model);
   }
+  _finishModelSwitch(msg.name, msg.model);
 
   _modelThinks = !!msg.thinks;
   applyThinkingControl(msg.thinking);
