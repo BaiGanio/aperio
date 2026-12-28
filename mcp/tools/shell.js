@@ -1,8 +1,9 @@
 import { z }            from "zod";
 import { spawn }         from "child_process";
-import { basename, dirname, resolve as resolvePath, extname, sep } from "path";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from "fs";
-import { isScriptPathAllowed, isWritePathAllowed, isReadPathAllowed, getActivePaths, getActiveScratchDir, getWritablePaths } from "../../lib/routes/paths.js";
+import { randomUUID }    from "crypto";
+import { basename, dirname, join, resolve as resolvePath, extname, sep } from "path";
+import { existsSync, mkdirSync, unlinkSync } from "fs";
+import { gatedRead, gatedWrite, isScriptPathAllowed, isWritePathAllowed, isReadPathAllowed, getActivePaths, getActiveScratchDir, getWritablePaths } from "../../lib/routes/paths.js";
 import { pythonInterpreter } from "../../lib/helpers/capabilities.js";
 import logger from "../../lib/helpers/logger.js";
 import { ALLOWED_CMDS, parsePipeline, validatePipeline, withGithubToken } from "./shell/command.js";
@@ -126,48 +127,24 @@ function normalizeScratchArtifactArgs(args, cwd) {
   });
 }
 
-// Aperio's project root is `"type": "module"`, so Node treats every `.js` file
-// under it (including the scratch workspace) as ESM. Weaker models routinely
-// generate CommonJS scripts (`require('pdf-lib')`, `module.exports`), which then
-// die with "require is not defined in ES module scope". Node ALWAYS treats a
-// `.cjs` file as CommonJS regardless of the nearest package.json `type`, so when
-// a `.js` script is plainly CommonJS (require/exports markers, no static
-// import/export) we run a temporary `.cjs` copy of it. node_modules and relative
-// requires still resolve because the copy sits in the same directory; the copy is
-// always deleted after the run (via cleanup) so it never pollutes the workspace
-// or a real project directory.
-//
-// Returns { runTarget, cleanup }. runTarget is the path to actually spawn;
-// cleanup() removes any temp copy and is safe to call exactly once.
-//
-// IMPORTANT: a script that mixes `require()` with TOP-LEVEL `await` (await at
-// column 0, not nested in a function) is self-contradictory — top-level await is
-// ESM-only, require is CJS-only, so NO module mode can run it. We do NOT redirect
-// those to `.cjs` (that yields a confusing "await is only valid…" syntax error);
-// instead we leave them as ESM so Node emits its own clear "require is not
-// defined … use import" message, which the model can act on.
-function prepareNodeTarget(resolved) {
+async function prepareNodeTarget(resolved) {
   const noop = { runTarget: resolved, cleanup: () => {} };
   if (extname(resolved).toLowerCase() !== ".js") return noop;
-  let src;
-  try { src = readFileSync(resolved, "utf-8"); } catch { return noop; }
+  const source = await gatedRead(resolved);
+  if (!source.ok) return noop;
+  const src = source.text;
   const hasCjs = /(^|[^.\w])require\s*\(/m.test(src) || /\bmodule\.exports\b/.test(src) || /\bexports\.\w/.test(src);
   const hasEsm = /^\s*import\s.+\bfrom\b/m.test(src) || /^\s*import\s*['"]/m.test(src) || /^\s*export\s/m.test(src);
-  // Heuristic for top-level await: an unindented line that uses `await` and is
-  // NOT a function/arrow declaration. Awaits nested in a function body are
-  // indented (so `^\S` excludes them); the `function`/`=>` lookaheads also drop
-  // single-line bodies like `async function f(){ await x() }` that sit at column 0.
   const hasTopLevelAwait = /^(?!.*\bfunction\b)(?!.*=>)\S[^\n]*\bawait\b/m.test(src);
   if (!hasCjs || hasEsm || hasTopLevelAwait) return noop;
-  const cjsPath = resolved.replace(/\.js$/i, ".cjs");
-  try {
-    writeFileSync(cjsPath, src);
-    logger.info(`[run_node_script] CommonJS detected; running a temporary .cjs copy of ${resolved}`);
-    return { runTarget: cjsPath, cleanup: () => { try { unlinkSync(cjsPath); } catch {} } };
-  } catch (err) {
-    logger.warn(`[run_node_script] could not write .cjs copy (${err.message}); running original`);
+  const cjsPath = join(dirname(resolved), `.${basename(resolved, extname(resolved))}-${randomUUID()}.cjs`);
+  const written = await gatedWrite(cjsPath, src, { mode: "create" });
+  if (!written.ok) {
+    logger.warn(`[run_node_script] could not write .cjs copy (${written.message}); running original`);
     return noop;
   }
+  logger.info(`[run_node_script] CommonJS detected; running a temporary .cjs copy of ${resolved}`);
+  return { runTarget: written.realPath, cleanup: () => { try { unlinkSync(written.realPath); } catch {} } };
 }
 
 // Matches "<created/saved/wrote/...> ... <filename.ext>" so we can cross-check
@@ -315,12 +292,9 @@ export async function runNodeScriptHandler({ script, args = [] }) {
     return { content: [{ type: "text", text: `❌ Script not found: ${resolved}. If you intended to create and run this script, call write_file with this exact path FIRST, then run_node_script — they must be separate, ordered steps (write before run).` }] };
   }
 
-  // Default cwd to the active session scratch dir so any relative output paths
-  // land there (served via /scratch) rather than inside the skill's own folder.
-  // Scripts always know their own directory via import.meta.url / __dirname.
   const cwd = getActiveScratchDir() ?? dirname(resolved);
   args = normalizeScratchArtifactArgs(args, cwd);
-  const { runTarget, cleanup } = prepareNodeTarget(resolved);
+  const { runTarget, cleanup } = await prepareNodeTarget(resolved);
   logger.info(`[run_node_script] start ${resolved} cwd=${cwd} args=${JSON.stringify(args)}`);
 
   const r = await runLaunched(["node", runTarget, ...args.map(String)], cwd, "run_node_script");

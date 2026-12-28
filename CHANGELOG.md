@@ -9,6 +9,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Security
+- `run_node_script`: the temporary copy of a CommonJS script gets a random name and never follows a link, so a script cannot write outside the sandbox
+- `db_query` on the built-in `aperio` connection reads only a fixed list of tables. Settings (API keys), confirm tokens and the agent's own memories are refused
+- the API token and the cross-site checks now ignore letter case in `/api`, as the router does
+
 
 ## [0.81.5] — 2026-12-28
 
