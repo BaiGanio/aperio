@@ -1,9 +1,9 @@
 # Brief: BaiGanio Account (aperio)
 
-> Status: APPROVED 2026-12-08. Changed 2026-12-09 (#16, #17), 2026-12-16 (#19). Copied from baiganio-platform `plans/accounts/brief-aperio.md`. Do not edit it here.
+> Status: APPROVED 2026-12-08. Changed 2026-12-09 (#16, #17), 2026-12-16 (#19), 2026-12-28 (#25). Copied from baiganio-platform `plans/accounts/brief-aperio.md`. Do not edit it here.
 > To change it, open an issue in `BaiGanio/baiganio-platform` (template "Change request").
 > Master plan: baiganio-platform `plans/accounts/README.md` (private).
-> Issues: BaiGanio/baiganio-platform#15, #16, #17, #19. Aperio plan: BaiGanio/aperio#633.
+> Issues: BaiGanio/baiganio-platform#15, #16, #17, #19, #25. Aperio plan: BaiGanio/aperio#633.
 > This brief has all you need. You do not need the platform repo.
 
 ## Goal
@@ -17,7 +17,7 @@ Aperio checks the login itself when `APERIO_REQUIRE_AUTH=on` (OIDC code flow, PK
 |---|---|
 | Host | `https://aperio.live` (decided 2026-12-08; not `aperio.baiganio.io`) |
 | Issuer | `https://auth.baiganio.io/realms/baiganio` |
-| Client | `aperio-web`, confidential, code flow, PKCE `S256`. Redirect `https://aperio.live/auth/callback`, post-logout `https://aperio.live/`. Dev: `http://localhost:3000/auth/callback`, post-logout `http://localhost:3000/`, secret `aperio-web-secret` |
+| Client | `aperio-web`, confidential, code flow, PKCE `S256`. Redirect `https://aperio.live/auth/callback`, post-logout `https://aperio.live/`. Dev: `http://localhost:3000/auth/callback` and `http://localhost:31337/auth/callback`, post-logout `http://localhost:3000/` and `http://localhost:31337/`, secret `aperio-web-secret` |
 | Role | client role `aperio-web` → `aperio-user`. Owner only. |
 | Token | `aud` holds `aperio-web` and `azp` is `aperio-web`. `aperio-web` has `fullScopeAllowed: false`: its token carries only `aperio-web` roles, never `bgapi-api` roles or `aud: bgapi-api`. |
 | Login theme | `aperio`, client login theme of `aperio-web`. Design: `aperio/design/keycloak-login/login.html`. The keycloak team builds it. No code change in aperio. |

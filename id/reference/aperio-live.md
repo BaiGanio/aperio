@@ -90,7 +90,7 @@ Tests: `tests/unit/auth/`, `tests/integration/server/login.test.js` (with a fake
    LLAMACPP_BASE_URL=http://127.0.0.1:8081
    ```
    Keycloak uses port 8080, so the local AI engine must move to 8081. That secret is the public one of the dev realm.
-3. In the dev realm, add to client `aperio-web`: redirect URI `http://localhost:31337/auth/callback` and post-logout URI `http://localhost:31337/`. Give your test user the role `aperio-user`. A reset of the dev realm removes both.
+3. In the dev realm, give your test user the role `aperio-user`. A reset of the dev realm removes it. The dev realm already allows port 31337.
 4. `npm run start:local`. The test users are in the keycloak repo, `DEV_REALM.md`. Use the full email.
 
 ## Deploy
