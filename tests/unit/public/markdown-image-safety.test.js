@@ -46,3 +46,19 @@ test("a local image src that embeds markdown link syntax stays one <img> tag", (
   assert.doesNotMatch(html, /<a /);                   // link pass never re-entered the src
   assert.equal((html.match(/<img/g) || []).length, 1);
 });
+
+test("a local image inside a link renders as a clickable image", () => {
+  const html = render("[![shot](/scratch/a.png)](https://example.com)");
+  assert.match(html, /<a href="https:\/\/example\.com"[^>]*><img class="chat-image" src="\/scratch\/a\.png"[^>]*><\/a>/);
+  assert.ok(!html.includes("\x00"), html);
+});
+
+test("an external image inside a link shows its alt text in one link", () => {
+  const html = render("[![build](https://img.example/b.svg)](https://example.com)");
+  assert.equal(html, '<a href="https://example.com" target="_blank" rel="noopener noreferrer">build</a>');
+});
+
+test("an external image without alt text inside a link shows its URL in one link", () => {
+  const html = render("[![](https://img.example/b.svg)](https://example.com)");
+  assert.equal(html, '<a href="https://example.com" target="_blank" rel="noopener noreferrer">https://img.example/b.svg</a>');
+});
