@@ -258,8 +258,7 @@ export function checkSliceExitGate(report) {
   return { classification: errors.length === 0 ? "complete" : "incomplete", complete: errors.length === 0, errors };
 }
 
-/** The full run set from aperio-continuous-audit.md §5's ownership map. */
-export const AUDIT_SLICE_IDS = Array.from({ length: 22 }, (_, i) => `A${String(i + 1).padStart(2, "0")}`);
+export const AUDIT_SLICE_IDS = Array.from({ length: 24 }, (_, i) => `A${String(i + 1).padStart(2, "0")}`);
 
 const emptyWaveResult = (errors) => ({
   ok: false, errors, complete: [], deferred: [], incomplete: [],

@@ -4,7 +4,49 @@ _This is the reusable Run 1 template. Copy it for later runs; do not erase prior
 
 ---
 
-## Run 3 — status: AUDIT COMPLETE 2026-08-26, fix session pending
+## Run 4 — status: IN PROGRESS, fresh start
+
+| Field | Value |
+|---|---|
+| Run number | 4 |
+| Status | 5/24 audited: A11, A12, A16, A23, A24. 18 findings (4 high, 9 medium, 5 low). No fixes yet. |
+| Started | 2026-12-28 |
+| Baseline commit | e054c208 |
+| Baseline file | `trash/audits/continuous-audit/runs/run-004/baseline.json` |
+| Previous run | Runs 1–3 are history only. Their results do not count as coverage for this cycle. |
+
+The developer chose a fresh start on 2026-12-28 because Runs 1–3 are more than three months old. All 24 slices start again at zero. Work goes one slice at a time, with no parallel agents unless the developer agrees first. All findings go into one GitHub issue: [#721](https://github.com/BaiGanio/aperio/issues/721). Reports: `trash/audits/continuous-audit/runs/run-004/<slice>/report.md` (local only). A23 (login), A24 (sandbox), and `k8s/` inside A22 are new scope.
+
+| Slice | Domain | Status |
+|---|---|---|
+| A01 | Bootstrap and shutdown | not-started |
+| A02 | Configuration and secrets | not-started |
+| A03 | HTTP trust boundary | not-started |
+| A04 | WebSocket and session lifecycle | not-started |
+| A05 | Agent factory and lifecycle | not-started |
+| A06 | Provider contract matrix | not-started |
+| A07 | Context assembly and trimming | not-started |
+| A08 | Artifact lifecycle and retrieval | not-started |
+| A09 | Privacy classification and egress | not-started |
+| A10 | Skills and prompt injection | not-started |
+| A11 | Tool discovery and execution | audited, findings open |
+| A12 | MCP standalone boundary | audited, findings open |
+| A13 | Memory, wiki, and embeddings | not-started |
+| A14 | Database parity and encryption | not-started |
+| A15 | Filesystem, shell, artifacts | not-started |
+| A16 | Network, GitHub, external DB egress | audited, findings open |
+| A17 | Interrupt and cancellation | not-started |
+| A18 | Permission and capability enforcement | not-started |
+| A19 | Budgets, quotas, runaway prevention | not-started |
+| A20 | Background agents and recovery | not-started |
+| A21 | Codegraph/docgraph ingestion | not-started |
+| A22 | UI, setup, i18n, packaging, k8s, delivery | not-started |
+| A23 | Login and identity | audited, findings open |
+| A24 | Script and shell sandbox | audited, findings open |
+
+---
+
+## Run 3 — status: CLOSED, all findings closed on GitHub (#529, #530, #531, #677)
 
 | Field | Value |
 |---|---|

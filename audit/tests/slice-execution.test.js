@@ -327,7 +327,7 @@ describe("audit/scripts/slice-execution.js — T6.1 exit gate", () => {
     assert.deepStrictEqual(result.incomplete, ["A03"]);
   });
 
-  test("negative: one valid report does not satisfy the A01-A22 run set", () => {
+  test("negative: one valid report does not satisfy the full run set", () => {
     const result = checkWaveExitGate([completeReport({ slice: "A01" })], { expectedSlices: AUDIT_SLICE_IDS });
     assert.strictEqual(result.ok, false);
     assert.deepStrictEqual(result.complete, ["A01"]);
@@ -336,12 +336,12 @@ describe("audit/scripts/slice-execution.js — T6.1 exit gate", () => {
     assert.ok(result.errors.some((e) => e.includes("run set is not covered")));
   });
 
-  test("negative: 22 copies of one slice are not coverage of 22 slices", () => {
+  test("negative: copies of one slice are not coverage of every slice", () => {
     const wave = Array.from({ length: AUDIT_SLICE_IDS.length }, () => completeReport({ slice: "A01" }));
     const result = checkWaveExitGate(wave, { expectedSlices: AUDIT_SLICE_IDS });
     assert.strictEqual(result.ok, false);
     assert.deepStrictEqual(result.duplicated, ["A01"]);
-    assert.ok(result.errors.some((e) => e.includes("reported 22 times")));
+    assert.ok(result.errors.some((e) => e.includes(`reported ${AUDIT_SLICE_IDS.length} times`)));
     assert.ok(result.errors.some((e) => e.includes("run set is not covered")));
   });
 
@@ -384,11 +384,11 @@ describe("audit/scripts/slice-execution.js — T6.1 exit gate", () => {
     assert.deepStrictEqual(result.missing, []);
   });
 
-  test("positive: the full A01-A22 run set, every slice reported once, satisfies the aggregate gate", () => {
+  test("positive: the full audit run set, every slice reported once, satisfies the aggregate gate", () => {
     const wave = AUDIT_SLICE_IDS.map((slice) => completeReport({ slice }));
     const result = checkWaveExitGate(wave, { expectedSlices: AUDIT_SLICE_IDS });
     assert.strictEqual(result.ok, true, JSON.stringify(result.errors));
-    assert.strictEqual(result.complete.length, 22);
+    assert.strictEqual(result.complete.length, AUDIT_SLICE_IDS.length);
     assert.deepStrictEqual(result.missing, []);
     assert.deepStrictEqual(result.duplicated, []);
   });

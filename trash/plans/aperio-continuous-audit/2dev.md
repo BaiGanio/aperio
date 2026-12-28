@@ -34,7 +34,7 @@ children:
 | Standalone MCP | `mcp/index.js` → `mcp/tools/*` | DB, embeddings, paths, network/external services | A12–A16 |
 | Background control plane | scheduler, roundtable, job specs, workers | agent, budgets, interrupts, persistence | A17–A20 |
 | Persistence parent | `db/index.js` → SQLite/Postgres adapters | migrations, encryption, memory/wiki, indexes | A13, A14, A20, A21 |
-| Delivery parent | setup, installers, Docker/VMs, CI, locales | every documented user path | A22 |
+| Delivery parent | setup, installers, Docker/VMs, `k8s/`, CI, locales | every documented user path | A22 |
 
 Three rules prevent confusion:
 
@@ -43,7 +43,7 @@ Three rules prevent confusion:
 2. **A shared child must be audited through every caller.** Correct path validation is not
    enough if one caller bypasses it or supplies a broader policy.
 3. **Component slices test internals; journeys test connections.** Do not treat completion
-   of A02–A22 as proof that browser, terminal, MCP, and background lifecycles compose safely.
+   of A02–A24 as proof that browser, terminal, MCP, and background lifecycles compose safely.
 
 Refer to the two architecture diagrams in the main plan whenever a session loses its place.
 
@@ -239,7 +239,7 @@ approved.
 
 ### 6.1 Per-slice loop
 
-Run every A01–A22 slice through this sequence:
+Run every A01–A24 slice through this sequence:
 
 ```mermaid
 flowchart LR
@@ -288,7 +288,9 @@ Before model review, the packet must already state:
 | A19 | one accounting source, nested limits, exhausted state | retry/roundtable path bypasses turn or cost limit |
 | A20 | isolation, idempotency, persistence, resume, pruning | restart duplicates a partially committed job action |
 | A21 | parser limits, watcher lifecycle, backend parity, deletion/reindex | crafted document consumes unbounded resources or stale index survives delete |
-| A22 | shipped setup/UI/installer parity, i18n, CSP, CI/release metadata | UI claims feature ready before backend/bootstrap state is ready |
+| A22 | shipped setup/UI/installer parity, i18n, CSP, CI/release metadata, `k8s/` secrets, ingress, and deploy scripts | UI claims feature ready before backend/bootstrap state is ready |
+| A23 | token and state checks, allow list, session expiry, cookie flags, REST/WebSocket parity | a user who is not on the allow list, or who logged out, still has a working WebSocket |
+| A24 | fail-closed behavior, file and network policy, child environment, ask-before-run | sandbox is missing and the script runs anyway, or a script reads a secret from its environment |
 
 ### 6.3 Candidate verification
 

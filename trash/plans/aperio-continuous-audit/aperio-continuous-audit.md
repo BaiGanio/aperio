@@ -222,7 +222,7 @@ flowchart TD
     GATE -- No --> FIX[Fix audit harness only]
     FIX --> S1
     GATE -- Yes --> S6[Expand T2 and T4 deterministic gates]
-    S6 --> W1[Wave 1: A02 A03 A04 A09 A14 A15]
+    S6 --> W1[Wave 1: A02 A03 A04 A09 A14 A15 A23 A24]
     W1 --> TRIAGE1[Human triage and ledger close]
     TRIAGE1 --> W2[Wave 2: A05 A06 A07 A08 A10 A11 A12]
     W2 --> TRIAGE2[Human triage and ledger close]
@@ -269,19 +269,19 @@ cross-review are the judge.
 
 ### Budget envelope
 
-Use **22 audit slices** (listed below) with this default allowance:
+Use **24 audit slices** (listed below) with this default allowance:
 
 - Deterministic inventory: **0 model tokens**.
-- Local reconnaissance: at most **440K tokens total** (22 × 20K), **$0 API cost**.
-- Primary DeepSeek review: at most **748K tokens total** (22 × 34K).
+- Local reconnaissance: at most **480K tokens total** (24 × 20K), **$0 API cost**.
+- Primary DeepSeek review: at most **816K tokens total** (24 × 34K).
 - Precision adjudication: budget only **5 slices**, at most **75K tokens total**.
 - Never run Roundtable across all slices. It roughly duplicates prompt and output
   consumption and should be used only for the adjudication subset.
 
 At the official `deepseek-chat` rates checked on 2026-07-12 ($0.27/M cache-miss
 input, $0.07/M cache-hit input, $1.10/M output), one 30K-input/4K-output primary
-slice costs approximately **$0.0125** on a cache miss; all 22 are approximately
-**$0.28** before retries. Pricing source:
+slice costs approximately **$0.0125** on a cache miss; all 24 are approximately
+**$0.30** before retries. Pricing source:
 https://api-docs.deepseek.com/quick_start/pricing-details-usd
 
 Those figures are a planning baseline, not a promise: model aliases, cache hit rate,
@@ -336,13 +336,15 @@ role prompt in `id/audit/`; it does not imply that other concerns are ignored.
 | A19 | Budgets, quotas, and runaway prevention | roundtable budget, agent turn/tool limits, context thresholds, rate limits, scheduler and provider usage | software architect | Every recursive/long-running loop has a measurable limit, one accounting source, and a safe exhausted state |
 | A20 | Background agents and recovery | scheduler, roundtable, run/job persistence, pruners, restart/resume | software architect | Jobs are isolated, idempotent, budgeted, interruptible, and safely resumed after partial failure |
 | A21 | Codegraph/docgraph ingestion | parsers, watchers, backends, queues | security engineer | Untrusted documents cannot escape resource limits; backend results and lifecycle agree |
-| A22 | Web UI, setup, i18n, packaging and delivery | `public/`, installers, containers, workflows, release metadata | product thinker | Shipped paths match documented behavior and enforce the same workflow, security, config, and observability contracts |
+| A22 | Web UI, setup, i18n, packaging and delivery | `public/`, installers, containers, `k8s/` (Pi server setup, deploy scripts, webhook), workflows, release metadata | product thinker | Shipped paths match documented behavior and enforce the same workflow, security, config, and observability contracts |
+| A23 | Login and identity | `lib/auth/` (OIDC client, login gate, login sessions, allow list, role claim), login cookies, REST and WebSocket login checks | security engineer | Only an allowed, verified identity gets a session; every REST route and WebSocket enforces the same login; sessions expire, are bounded, and end at logout |
+| A24 | Script and shell sandbox | `mcp/tools/shell/`, `lib/helpers/sandboxMode.js`, `lib/helpers/sandboxAsk.js`, script runners, sandbox network prompts, child environment | security engineer | Untrusted code runs inside the sandbox or asks first; a missing or broken sandbox fails closed; file, network, and secret access match the declared policy |
 
 ### Wave order
 
 ```mermaid
 flowchart LR
-    W0[Wave 0<br/>A14 vertical bootstrap<br/>then contract expansion] --> W1[Wave 1<br/>A02 A03 A04 A09 A14 A15]
+    W0[Wave 0<br/>A14 vertical bootstrap<br/>then contract expansion] --> W1[Wave 1<br/>A02 A03 A04 A09 A14 A15 A23 A24]
     W1 --> W2[Wave 2<br/>A05 A06 A07 A08 A10 A11 A12]
     W2 --> W3[Wave 3<br/>A17 A18 A19 A20]
     W3 --> W4[Wave 4<br/>A01 A13 A16 A21 A22]
@@ -431,9 +433,9 @@ useful parts of Steps 1–5, then returns to complete each group.
 ### Step 4 — Build minimal evidence packets
 
 - Build A14 first. Its manifest is the reference implementation for the remaining packet
-  builders; do not create 22 hand-maintained file lists before validating hash and exclusion
+  builders; do not create 24 hand-maintained file lists before validating hash and exclusion
   behavior.
-- For each A01–A22 slice, derive the import/call neighbors, companion tests, config keys,
+- For each A01–A24 slice, derive the import/call neighbors, companion tests, config keys,
   routes/messages/tools, docs, and last relevant commits.
 - Exclude fixtures, generated files, translations, and lockfile content unless the slice
   explicitly concerns them.
@@ -465,7 +467,7 @@ useful parts of Steps 1–5, then returns to complete each group.
   cross-cutting or high-severity candidates.
 - Search open issues and the ledger before creating a new finding.
 - Record clean invariants and unreviewed edges; “no findings” never means “no risk.”
-- **Works when:** all 22 slice reports satisfy the exit gate and token ledger, or explicitly
+- **Works when:** all 24 slice reports satisfy the exit gate and token ledger, or explicitly
   state why a slice was deferred.
 - **Tests:** T6.
 
@@ -576,7 +578,7 @@ The implementation of this plan should produce:
 1. A reproducible baseline inventory.
 2. Contract/drift checks for the implicit high-risk matrices.
 3. A versioned audit ledger and validated finding schema.
-4. Twenty-two bounded slice manifests and reports.
+4. Twenty-four bounded slice manifests and reports.
 5. Twelve end-to-end journey reports and a fully dispositioned boundary matrix.
 6. A triaged finding register with regression-test locations.
 7. A closeout containing actual token and cost accounting.

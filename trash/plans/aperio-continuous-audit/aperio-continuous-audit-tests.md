@@ -183,7 +183,7 @@ all of T2 before exercising T3/T4/T5. First prove one complete evidence path, th
 
 #### T6.1 All slices meet the exit gate
 
-- **Input/setup:** completed A01–A22 run set or documented deferrals.
+- **Input/setup:** completed A01–A24 run set or documented deferrals.
 - **Expected behavior:** every completed report contains revision, scope, lens, manifest, commands,
   token usage, candidates/outcomes, clean invariants, and residual uncertainty.
 - **Assertions:** deferred slice has reason, owner, and trigger/date; it is not counted complete.
@@ -326,7 +326,7 @@ The bootstrap milestone is complete when the A14 packet and contract are reprodu
 disposable mutation proves the gate turns red, restoration turns it green, and the ledger
 accepts the complete run record while rejecting an incomplete finding.
 
-The full audit framework is complete when T1–T9 pass, all 22 slices and twelve journeys are
+The full audit framework is complete when T1–T9 pass, all 24 slices and twelve journeys are
 complete or explicitly deferred, the boundary matrix has no unexplained cells, all confirmed
 findings are triaged, actual token/cost totals are published, the Run 1 retrospective is
 complete, and a simulated change selects the correct delta audit without rereading the entire
