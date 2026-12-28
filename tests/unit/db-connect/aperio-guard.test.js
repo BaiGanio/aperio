@@ -5,7 +5,7 @@ import { aperioReadProblem } from "../../../lib/db-connect/aperio-guard.js";
 import { queryHandler } from "../../../lib/handlers/database/databaseHandlers.js";
 
 const TABLES = ["memories", "wiki_articles", "settings", "agent_interrupts", "self_memories", "memories_fts_content"];
-const problem = (sql) => aperioReadProblem(sql, TABLES);
+const problem = (sql) => aperioReadProblem(sql, TABLES, { providerIsLocal: true });
 
 describe("aperioReadProblem", () => {
   for (const sql of [
@@ -58,11 +58,26 @@ describe("db_query on the aperio connection", () => {
     `);
     return { db, getSetting: async () => null };
   }
-  const run = async (store, args) => (await queryHandler({ store }, { connection: "aperio", ...args })).content[0].text;
+  const run = async (store, args, providerIsLocal = true) => (await queryHandler({ store, providerIsLocal }, { connection: "aperio", ...args })).content[0].text;
 
   test("reads memories and accepts any search text in params", async (t) => {
     const text = await run(makeStore(t), { sql: "SELECT id FROM memories WHERE title LIKE ?", params: ["%settings%"] });
     assert.deepEqual(JSON.parse(text).rows, [{ id: "m1" }]);
+  });
+
+  test("keeps memories away from a cloud model, also when the provider is unknown", async (t) => {
+    const store = makeStore(t);
+    for (const providerIsLocal of [false, null]) {
+      for (const sql of ["SELECT * FROM memories", "SELECT COUNT(*) FROM main.Memories"]) {
+        const text = await run(store, { sql }, providerIsLocal);
+        assert.match(text, /cloud model/);
+        assert.doesNotMatch(text, /m1|about/);
+      }
+    }
+  });
+
+  test("lets a cloud model read the wiki", () => {
+    assert.equal(aperioReadProblem("SELECT slug FROM wiki_articles", TABLES, { providerIsLocal: false }), null);
   });
 
   test("never returns an API key or a confirm token", async (t) => {

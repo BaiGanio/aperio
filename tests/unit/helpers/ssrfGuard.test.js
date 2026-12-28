@@ -4,9 +4,10 @@
 import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import dnsPromises from "node:dns/promises";
+import { EventEmitter } from "node:events";
 import http from "node:http";
 import { syncBuiltinESMExports } from "node:module";
-import { assertPublicUrl, isBlockedAddress, makePinnedLookup } from "../../../lib/helpers/ssrfGuard.js";
+import { assertPublicUrl, isBlockedAddress, makePinnedLookup, safeFetch } from "../../../lib/helpers/ssrfGuard.js";
 
 afterEach(() => {
   delete process.env.APERIO_ALLOW_INTERNAL_FETCH;
@@ -30,8 +31,14 @@ describe("isBlockedAddress", () => {
     assert.equal(isBlockedAddress("fd00::1"), true);
   });
 
-  test("blocks IPv4-mapped IPv6 loopback", () =>
-    assert.equal(isBlockedAddress("::ffff:127.0.0.1"), true));
+  for (const ip of [
+    "::", "::ffff:127.0.0.1", "::ffff:7f00:1", "0:0:0:0:0:ffff:7f00:1", "::FFFF:A9FE:A9FE", "::ffff:c0a8:5",
+    "::7f00:1", "64:ff9b::7f00:1", "64:ff9b::a9fe:a9fe", "64:ff9b:1::1", "2002:7f00:1::",
+    "fe80::1%en0", "fe90::1", "febf::1", "fec0::1", "fc00::1",
+  ]) test(`blocks ${ip}`, () => assert.equal(isBlockedAddress(ip), true));
+
+  for (const ip of ["2606:4700:4700::1111", "2001:4860:4860::8888", "::ffff:8.8.8.8", "64:ff9b::808:808", "example.com", ""])
+    test(`allows ${ip || "an empty string"}`, () => assert.equal(isBlockedAddress(ip), false));
 });
 
 describe("assertPublicUrl", () => {
@@ -40,6 +47,8 @@ describe("assertPublicUrl", () => {
   test("rejects private range", () => rejects("http://10.0.0.5:8080/admin"));
   test("rejects Docker bridge", () => rejects("http://172.17.0.1/"));
   test("rejects IPv6 loopback", () => rejects("http://[::1]:3000/"));
+  test("rejects IPv4 loopback written as IPv6", () => rejects("http://[::ffff:127.0.0.1]:31337/"));
+  test("rejects cloud metadata written as IPv6", () => rejects("http://[::ffff:169.254.169.254]/latest/meta-data/"));
   test("rejects non-HTTP scheme", () => rejects("file:///etc/passwd"));
 
   test("allows a public IP literal", async () =>
@@ -66,6 +75,25 @@ describe("assertPublicUrl", () => {
   test("egress allowlist permits a listed host", async () => {
     process.env.APERIO_EGRESS_ALLOWLIST = "8.8.8.8";
     await assert.doesNotReject(() => assertPublicUrl("http://8.8.8.8/"));
+  });
+});
+
+describe("safeFetch redirects", () => {
+  test("refuses a redirect to loopback written as IPv6", async (t) => {
+    const requests = [];
+    const request = t.mock.method(http, "request", (options, onResponse) => {
+      requests.push(options.hostname);
+      const req = new EventEmitter();
+      req.end = () => {
+        const res = Object.assign(new EventEmitter(), { statusCode: 302, headers: { location: "http://[::ffff:127.0.0.1]:31337/" } });
+        onResponse(res);
+        res.emit("end");
+      };
+      return req;
+    });
+    t.after(() => request.mock.restore());
+    await assert.rejects(() => safeFetch("http://93.184.216.34/"), /SSRF guard: blocked internal address/);
+    assert.deepEqual(requests, ["93.184.216.34"]);
   });
 });
 
