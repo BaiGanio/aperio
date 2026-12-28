@@ -313,16 +313,27 @@ function renderMarkdown(text, depth = 0) {
 
   text = normalizeMath(text);
 
+  const emitInline = (html) => "\x00" + (blocks.push(html) - 1) + "\x00";
+
   text = text
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/`([^`\n]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^\n]+?)\*\*/g, "<strong>$1</strong>")
     .replace(/(?<!\*)\*([^\n*]+?)\*(?!\*)/g, "<em>$1</em>")
+    // Local artifacts (/scratch, /uploads) render inline as images. An external
+    // https image becomes a plain link instead of an auto-loading <img>, so AI
+    // or tool output can never silently fetch a tracker/exfil URL from the page
+    // (the CSP still allows img-src https: for everything else). Both are emitted
+    // as opaque placeholders (like code blocks) so no later inline pass can
+    // re-enter the generated tag — a src/href carrying its own [..](..) markdown
+    // can no longer break out of the attribute it sits in.
     .replace(/!\[([^\]]*)\]\((\/(?:scratch|uploads)\/[^)\s]+|https:\/\/[^)\s]+)\)/g,
-      (_, alt, src) => `<img class="chat-image" src="${src.replace(/"/g, "&quot;")}" alt="${escapeHtml(alt)}" loading="lazy">`)
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (_, label, href) => linkTag(href, label))
-    .replace(/(<a\b[^>]*>[\s\S]*?<\/a>|<img\b[^>]*>|<code>[^<]*<\/code>)|https?:\/\/[^\s<>"\x00]+/g,
-      (match, skip) => skip ?? autolinkBareUrl(match));
+      (_, alt, src) => /^\/(?:scratch|uploads)\//.test(src)
+        ? emitInline(`<img class="chat-image" src="${src.replace(/"/g, "&quot;")}" alt="${escapeHtml(alt)}" loading="lazy">`)
+        : emitInline(linkTag(src, alt || src)))
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (_, label, href) => emitInline(linkTag(href, label)))
+    .replace(/(<code>[^<]*<\/code>)|https?:\/\/[^\s<>"\x00]+/g,
+      (match, skip) => skip ?? emitInline(autolinkBareUrl(match)));
 
   const lines = text.split("\n");
   const output = [];

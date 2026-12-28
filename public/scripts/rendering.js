@@ -64,8 +64,8 @@ function showHandoffResult(ok, payload) {
   note.className = "ctx-banner ctx-banner--trimmed";
   note.style.cssText = "font-size:10px;opacity:0.85;";
   const text = ok
-    ? `📦 Handoff written: <code>${payload.path}</code>${payload.rotated ? " — context rotated, fresh start." : ""}`
-    : `Handoff failed: ${payload.reason || "unknown"}`;
+    ? `📦 Handoff written: <code>${escapeHtml(payload.path)}</code>${payload.rotated ? " — context rotated, fresh start." : ""}`
+    : `Handoff failed: ${escapeHtml(payload.reason || "unknown")}`;
   note.innerHTML =
     `<span class="ctx-banner-text">${text}</span>` +
     `<button class="ctx-banner-btn" data-action="removeParent">Dismiss</button>`;
@@ -88,13 +88,13 @@ function showAgentJobBanner({ jobId, verdict, durationMs, trigger, model, error 
   const ok = verdict === "ok";
   const banner = document.createElement("div");
   banner.className = "ctx-banner" + (ok ? " ctx-banner--memories" : " ctx-banner--trimmed");
-  const id   = `<code>${jobId ?? "?"}</code>`;
-  const by   = model ? ` by <code>${model}</code>` : "";
+  const id   = `<code>${escapeHtml(jobId ?? "?")}</code>`;
+  const by   = model ? ` by <code>${escapeHtml(model)}</code>` : "";
   const secs = durationMs ? ` in ${(durationMs / 1000).toFixed(1)}s` : "";
-  const via  = trigger ? ` (${trigger})` : "";
+  const via  = trigger ? ` (${escapeHtml(trigger)})` : "";
   const text = ok
     ? `✅ Job ${id} finished${by}${secs}${via}.`
-    : `⚠️ Job ${id} failed${by}${via}: ${error || "unknown error"}`;
+    : `⚠️ Job ${id} failed${by}${via}: ${escapeHtml(error || "unknown error")}`;
   banner.innerHTML =
     `<span class="ctx-banner-text">${text}</span>` +
     `<button class="ctx-banner-btn" data-action="dismissAgentJobBanner">Dismiss</button>`;

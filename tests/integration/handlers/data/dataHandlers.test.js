@@ -13,18 +13,22 @@ import { tmpdir } from "node:os";
 
 import logger from "../../../../lib/helpers/logger.js";
 import { exportDataHandler, importDataHandler } from "../../../../lib/handlers/data/dataHandlers.js";
+import { setAllowlist } from "../../../../lib/routes/paths.js";
 
 let tmpDir;
 
 // ─── Bootstrap ───────────────────────────────────────────────────────────────
 
-before(() => {
+before(async () => {
   mock.method(logger, "error", () => {});
   mock.method(logger, "warn",  () => {});
   mock.method(logger, "info",  () => {});
   mock.method(logger, "debug", () => {});
 
   tmpDir = mkdtempSync(join(tmpdir(), "aperio-data-test-"));
+  // export_data/import_data now gate their path through the allowed-folders
+  // boundary (same as write_file/read_file); allow this suite's temp dir.
+  await setAllowlist([tmpDir]);
 });
 
 after(() => {

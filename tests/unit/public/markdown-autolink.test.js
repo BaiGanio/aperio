@@ -38,8 +38,9 @@ test("URLs in inline code, code blocks and images stay as they are", () => {
   assert.ok(!code.includes("<a "), code);
   const block = renderMarkdown("```\ncurl https://example.com\n```");
   assert.ok(!block.includes("<a "), block);
-  const img = renderMarkdown("![chart](https://example.com/a.png)");
+  const img = renderMarkdown("![chart](/scratch/a.png)");
   assert.ok(!img.includes("<a "), img);
+  assert.match(img, /<img class="chat-image" src="\/scratch\/a\.png"/);
 });
 
 test("a URL in angle brackets does not swallow the escaped bracket", () => {

@@ -53,7 +53,7 @@ onStreamEvent("session_branched", (msg) => {
   const banner = document.createElement("div");
   banner.className = "ctx-banner";
   banner.innerHTML =
-    `<span class="ctx-banner-text">${t("branch_created") || "↳ Branched:"} ${msg.title || ""}</span>` +
+    `<span class="ctx-banner-text">${t("branch_created") || "↳ Branched:"} ${escapeHtml(msg.title || "")}</span>` +
       `<button class="ctx-banner-btn" data-action="removeParent">${t("ctx_dismiss")}</button>`;
   document.querySelector(".chat-area")?.prepend(banner);
   document.getElementById("messages").innerHTML = "";

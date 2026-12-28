@@ -20,6 +20,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ---
 
 ### Security
+- chat markdown: an external image in model/tool output renders as a link, not an auto-loading `<img>`, so a page cannot silently fetch a tracker/exfil URL; the generated image and link tags are emitted so later inline passes can no longer re-enter a crafted `src`/`href` and break out of its attribute
+- the job-done and handoff status banners now HTML-escape the job id, model, error and path they display, so a crafted value cannot inject an element
+- `export_data` and `import_data` refuse a model-chosen path outside the allowed folders, or a secret file, matching the `write_file`/`read_file` boundary (the default backup path is unchanged)
+
+
+### Security
 - `run_node_script`: the temporary copy of a CommonJS script gets a random name and never follows a link, so a script cannot write outside the sandbox
 - `db_query` on the built-in `aperio` connection reads only a fixed list of tables. Settings (API keys), confirm tokens and the agent's own memories are refused. A cloud model cannot read the `memories` table with SQL; it uses `recall`, which holds back private memories
 - `db_query` on SQL Server and Postgres refuses a second statement that is hidden behind a quote

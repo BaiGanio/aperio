@@ -365,6 +365,14 @@ and not with the sharp edges filed off.
     Look for `x-access-token` in the `.git/config` files of repos that Aperio
     cloned. If you find it, revoke the token on GitHub, make a new one, and
     remove the login from the saved URL with `git remote set-url`.
+  - Chat markdown rendered an external image in model/tool output as an
+    auto-loading `<img>`, which could silently fetch a tracker or exfil URL;
+    it now renders as a link. A crafted image `src`/`href` could also be
+    re-entered by a later inline pass and break out of its attribute.
+  - The job-done and handoff status banners put server/agent text (job id,
+    model, error, path) into the page without escaping it.
+  - `export_data`/`import_data` wrote to or read from any model-chosen path,
+    outside the allowed folders.
 
 - **One CDN asset remains, and it is a network dependency as well as a
   hash-pinned one.** The Mermaid bundle in `index.html` is now the only asset
