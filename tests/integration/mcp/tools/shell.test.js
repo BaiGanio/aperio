@@ -58,6 +58,7 @@ process.env.APERIO_ENABLE_SHELL = "1";
 process.env.APERIO_SANDBOX = "off";
 
 const shell = await import("../../../../mcp/tools/shell.js");
+const { GITHUB_AUTH_FLAG } = await import("../../../../mcp/tools/shell/command.js");
 
 after(() => mem.restore());
 
@@ -451,16 +452,28 @@ describe("runShellHandler SHELL-01 boundary", () => {
       assert.ok(r.content[0].text.includes("needs GITHUB_TOKEN"), r.content[0].text);
     });
 
-    test("injects the token into argv only at spawn time, and redacts it from output", async () => {
+    test("keeps the token out of argv, and redacts both of its forms from output", async () => {
       process.env.GITHUB_TOKEN = "secret-token";
       spawnCalls = [];
-      _spawnImpl = () => createMockChild({ exitCode: 0, stdout: "pushed to https://x-access-token:secret-token@github.com/o/r.git" });
+      _spawnImpl = () => createMockChild({ exitCode: 0, stdout: `pushed to https://x-access-token:secret-token@github.com/o/r.git ${btoa("x-access-token:secret-token")}` });
       const r = await shell.runShellHandler({ command: "git push https://github.com/o/r.git main", cwd: mem.root });
       assert.ok(r.content[0].text.includes("✅ Exit 0"), r.content[0].text);
       assert.ok(!r.content[0].text.includes("secret-token"), r.content[0].text);
-      assert.ok(r.content[0].text.includes("[REDACTED]"), r.content[0].text);
-      const pushedArgv = spawnCalls.at(-1)[1];
-      assert.ok(pushedArgv.some(a => a.includes("x-access-token:secret-token@github.com")), pushedArgv.join(" "));
+      assert.equal(r.content[0].text.split("[REDACTED]").length, 3, r.content[0].text);
+      const [, args, { env }] = spawnCalls.at(-1);
+      assert.ok(args.includes("https://github.com/o/r.git"), args.join(" "));
+      assert.ok(!args.join(" ").includes("secret-token"), args.join(" "));
+      assert.equal(env.APERIO_GITHUB_AUTH, `Authorization: Basic ${btoa("x-access-token:secret-token")}`);
+    });
+
+    test("git clone passes a bare URL, so git cannot save the token", async () => {
+      process.env.GITHUB_TOKEN = "secret-token";
+      spawnCalls = [];
+      _spawnImpl = () => createMockChild({ exitCode: 0 });
+      await shell.runShellHandler({ command: `git clone --depth 1 https://github.com/o/r.git ${join(mem.root, "r")}`, cwd: mem.root });
+      const [file, args] = spawnCalls.at(-1);
+      assert.equal(file, "git");
+      assert.deepEqual(args, [GITHUB_AUTH_FLAG, "clone", "--template=", "--depth", "1", "https://github.com/o/r.git", join(mem.root, "r")]);
     });
   });
 
@@ -699,10 +712,11 @@ describe("child process environment", () => {
     assertCleanEnv(spawnCalls.at(-1));
   });
 
-  test("git push to github.com still gets the token in argv, never in env", async () => {
+  test("only a git command for github.com gets the token, as one login header", async () => {
     await shell.runShellHandler({ command: "git push https://github.com/o/r.git main", cwd: mem.root });
-    const call = spawnCalls.at(-1);
-    assert.ok(call[1].some(a => a.includes("x-access-token:gh-int-secret@github.com")), call[1].join(" "));
-    assertCleanEnv(call);
+    assertCleanEnv(spawnCalls.at(-1));
+    assert.ok(spawnCalls.at(-1)[2].env.APERIO_GITHUB_AUTH);
+    await shell.runShellHandler({ command: `git push ${join(mem.root, "remote.git")} main`, cwd: mem.root });
+    assert.equal(spawnCalls.at(-1)[2].env.APERIO_GITHUB_AUTH, undefined);
   });
 });

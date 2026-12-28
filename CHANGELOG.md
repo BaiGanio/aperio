@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `db_query` on the built-in `aperio` connection reads only a fixed list of tables. Settings (API keys), confirm tokens and the agent's own memories are refused. A cloud model cannot read the `memories` table with SQL; it uses `recall`, which holds back private memories
 - `db_query` on SQL Server and Postgres refuses a second statement that is hidden behind a quote
 - `fetch_url` refuses private addresses that are written as IPv6, such as `[::ffff:127.0.0.1]`
+- `git clone` from github.com through `run_shell` no longer saves `GITHUB_TOKEN` in `.git/config`. Old clones are not cleaned: see `SECURITY.md`
 - the API token and the cross-site checks now ignore letter case in `/api`, as the router does
 
 

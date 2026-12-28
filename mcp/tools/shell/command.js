@@ -321,25 +321,23 @@ export async function validateCommand(program, args, cwd) {
   return null;
 }
 
-// Called only by the spawn layer, never during validation/logging: takes an
-// already-validated argv and, if it targets a bare github.com URL, returns a
-// NEW argv with the token embedded as userinfo. The model's own argv (and
-// every log line built from it) never contains the token — this is the one
-// place it gets added, right before the child process starts.
-export function withGithubToken(argv, token) {
-  if (argv[0] !== "git" || !token) return argv;
-  const args = argv.slice(1);
-  const subcommand = args.find(value => !value.startsWith("-"));
-  if (!GIT_LOCAL_REMOTE.has(subcommand)) return argv;
-  const subcommandIndex = args.indexOf(subcommand);
-  const targetIndex = args.findIndex((value, i) => i !== subcommandIndex && !value.startsWith("-"));
-  if (targetIndex === -1 || !isGithubRemoteUrl(args[targetIndex])) return argv;
-  const url = new URL(args[targetIndex]);
-  url.username = "x-access-token";
-  url.password = token;
-  const next = [...argv];
-  next[targetIndex + 1] = url.toString(); // args[targetIndex] === argv[targetIndex + 1]
-  return next;
+const GITHUB_AUTH_ENV = "APERIO_GITHUB_AUTH";
+export const GITHUB_AUTH_FLAG = `--config-env=http.https://github.com/.extraheader=${GITHUB_AUTH_ENV}`;
+
+export const githubCredential = (token) => Buffer.from(`x-access-token:${token}`).toString("base64");
+
+function targetsGithub(argv) {
+  if (argv[0] !== "git") return false;
+  const subcommand = argv.slice(1).find(value => !value.startsWith("-"));
+  return GIT_LOCAL_REMOTE.has(subcommand) && argv.some(isGithubRemoteUrl);
+}
+
+export function withGithubAuth(argv, token) {
+  if (!token || !targetsGithub(argv)) return { argv, env: {} };
+  return {
+    argv: ["git", GITHUB_AUTH_FLAG, ...argv.slice(1)],
+    env: { [GITHUB_AUTH_ENV]: `Authorization: Basic ${githubCredential(token)}`, GIT_TERMINAL_PROMPT: "0" },
+  };
 }
 
 export async function validatePipeline(pipeline, cwd) {

@@ -25,10 +25,10 @@ Only the versions below actively receive security patches:
 
 | Version | Supported | Notes |
 |---------|-----------|-------|
-| 0.69.x   | ✅ Yes    | Current stable — fully supported |
-| ≤ 0.68.x | ❌ No     | No security patches. Upgrade to 0.69.x. |
+| 0.81.x   | ✅ Yes    | Current stable — fully supported |
+| ≤ 0.80.x | ❌ No     | No security patches. Upgrade to the latest release. |
 
-> **Recommendation:** Always use the latest `0.69.x` release for the most recent features and security fixes.
+> **Recommendation:** Always use the latest release for the most recent features and security fixes.
 
 ---
 
@@ -56,9 +56,12 @@ and is meant to run on a machine you trust.
 - **Every child gets a minimal environment** (`mcp/tools/shell/childEnv.js`):
   `PATH`, `HOME`, locale, temp-folder, CA-certificate and Windows system
   variables only. Provider API keys, tokens and other secrets in Aperio's
-  environment never reach it (`run_shell` adds `GITHUB_TOKEN` to a `git`
-  command line only, for a bare github.com URL). This holds with or without
-  the sandbox.
+  environment never reach it. There is one exception: for a `git` command with
+  a bare github.com URL, `run_shell` gives that one process `GITHUB_TOKEN` as
+  a login header that git sends only to `https://github.com/`. The token is not
+  in the command line or the URL, so git does not save it in `.git/config`. A
+  git hook that runs in that command can still read it. This holds with or
+  without the sandbox.
 - **Asking at the edge.** On macOS, when the sandbox blocks a file outside the
   allowed folders, a card offers Allow once / Add folder / No; the run is
   repeated only after a click (`mcp/tools/shell/sandboxAsk.js`). Secret
@@ -331,9 +334,37 @@ and not with the sharp edges filed off.
   the rows enter the conversation — and therefore whatever provider that
   conversation runs on. The row cap (200 default, 1000 max) limits one call, not
   how many calls a turn makes. Marking a connection read-only stops writes; it
-  does not stop reading. Give Aperio a database account with the narrowest
+  does not stop reading. SQL Server has no read-only transaction, so there
+  Aperio refuses a read that holds a second statement or a word that can change
+  data (`lib/db-connect/mssql-read.js`); a database user with read rights only
+  is the stronger protection. Give Aperio a database account with the narrowest
   grants that make the connection useful, and do not point it at a database
   whose contents you would not send to your configured AI provider.
+
+- **On the built-in `aperio` connection, `db_query` reads only a fixed list of
+  tables** (`lib/db-connect/aperio-guard.js`). Settings (which hold API keys),
+  confirm tokens, pending memories, agent jobs and the agent's own memories are
+  refused, and so is each new table until it is put on the list. A cloud model
+  also cannot read the `memories` table with SQL; it uses `recall`, which holds
+  back private memories. Two limits: `db_schema` still shows the names and
+  columns of all tables, and a local model can read every memory, also the
+  private ones.
+
+- **Fixed after `0.81.6`: six security problems.** Versions up to and including
+  `0.81.6` have all of them. Upgrade to a later version.
+  - A sandboxed script could write a file outside the sandbox through a planted
+    link (`run_node_script`).
+  - `db_query` could read API keys and confirm tokens from Aperio's own
+    database, and could give private memories to a cloud model.
+  - `APERIO_AUTH_TOKEN` did not protect API paths written with capital letters.
+    The full login (`APERIO_REQUIRE_AUTH=on`) was not affected.
+  - `fetch_url` could reach private addresses written as IPv6.
+  - `db_query` could run a hidden second statement on SQL Server and Postgres.
+  - `git clone` from github.com through `run_shell` saved `GITHUB_TOKEN` in the
+    `.git/config` of the new folder. **An upgrade does not clean old clones.**
+    Look for `x-access-token` in the `.git/config` files of repos that Aperio
+    cloned. If you find it, revoke the token on GitHub, make a new one, and
+    remove the login from the saved URL with `git remote set-url`.
 
 - **One CDN asset remains, and it is a network dependency as well as a
   hash-pinned one.** The Mermaid bundle in `index.html` is now the only asset
