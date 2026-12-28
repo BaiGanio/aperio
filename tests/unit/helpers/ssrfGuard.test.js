@@ -18,6 +18,28 @@ async function rejects(url) {
   await assert.rejects(() => assertPublicUrl(url), /SSRF guard/);
 }
 
+function mockLookup(t, impl) {
+  const lookup = t.mock.method(dnsPromises, "lookup", impl);
+  syncBuiltinESMExports();
+  t.after(() => { lookup.mock.restore(); syncBuiltinESMExports(); });
+  return lookup;
+}
+
+async function serveAsPublicHost(t, onRequest) {
+  const server = http.createServer(onRequest);
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const realRequest = http.request;
+  const request = t.mock.method(http, "request", (options, onResponse) =>
+    realRequest({ ...options, hostname: "127.0.0.1", port }, onResponse));
+  t.after(() => {
+    request.mock.restore();
+    server.closeAllConnections();
+    server.close();
+  });
+  return "http://93.184.216.34/";
+}
+
 describe("isBlockedAddress", () => {
   for (const ip of ["127.0.0.1", "10.1.2.3", "172.17.0.2", "192.168.0.5", "169.254.169.254", "100.64.0.1"])
     test(`blocks ${ip}`, () => assert.equal(isBlockedAddress(ip), true));
@@ -54,12 +76,14 @@ describe("assertPublicUrl", () => {
   test("allows a public IP literal", async () =>
     await assert.doesNotReject(() => assertPublicUrl("http://8.8.8.8/")));
 
-  test("allows an unresolvable host (fetch fails naturally)", async (t) => {
-    const lookup = t.mock.method(dnsPromises, "lookup", async () => { throw Object.assign(new Error("ENOTFOUND"), { code: "ENOTFOUND" }); });
-    syncBuiltinESMExports();
-    t.after(() => { lookup.mock.restore(); syncBuiltinESMExports(); });
-    await assert.doesNotReject(() => assertPublicUrl("http://nonexistent.invalid/"));
-    assert.equal(lookup.mock.callCount(), 1);
+  test("rejects a host that does not resolve", async (t) => {
+    mockLookup(t, async () => { throw Object.assign(new Error("ENOTFOUND"), { code: "ENOTFOUND" }); });
+    await rejects("http://nonexistent.invalid/");
+  });
+
+  test("rejects a host that resolves to no address", async (t) => {
+    mockLookup(t, async () => []);
+    await rejects("http://empty.invalid/");
   });
 
   test("APERIO_ALLOW_INTERNAL_FETCH=1 disables the guard", async () => {
@@ -94,6 +118,63 @@ describe("safeFetch redirects", () => {
     t.after(() => request.mock.restore());
     await assert.rejects(() => safeFetch("http://93.184.216.34/"), /SSRF guard: blocked internal address/);
     assert.deepEqual(requests, ["93.184.216.34"]);
+  });
+});
+
+describe("safeFetch address check", () => {
+  test("never falls back to an unchecked fetch when the lookup fails", async (t) => {
+    const lookup = mockLookup(t, async () => { throw Object.assign(new Error("SERVFAIL"), { code: "ESERVFAIL" }); });
+    const plainFetch = t.mock.method(globalThis, "fetch", async () => new Response("internal"));
+    await assert.rejects(() => safeFetch("http://attacker.invalid/x"), /SSRF guard/);
+    assert.equal(plainFetch.mock.callCount(), 0);
+    assert.equal(lookup.mock.callCount(), 1);
+  });
+
+  test("stops a redirect to a host that does not resolve", async (t) => {
+    mockLookup(t, async () => { throw Object.assign(new Error("ENOTFOUND"), { code: "ENOTFOUND" }); });
+    const plainFetch = t.mock.method(globalThis, "fetch", async () => new Response("internal"));
+    const url = await serveAsPublicHost(t, (_req, res) => res.writeHead(302, { location: "http://attacker.invalid/" }).end());
+    await assert.rejects(() => safeFetch(url), /SSRF guard/);
+    assert.equal(plainFetch.mock.callCount(), 0);
+  });
+});
+
+describe("safeFetch body", { timeout: 5_000 }, () => {
+  test("returns a body that is exactly at the limit", async (t) => {
+    const url = await serveAsPublicHost(t, (_req, res) => res.end("x".repeat(1_000)));
+    const response = await safeFetch(url, { maxBytes: 1_000 });
+    assert.equal((await response.text()).length, 1_000);
+  });
+
+  test("rejects a body over the limit and closes the connection", async (t) => {
+    let closed;
+    const connectionClosed = new Promise(resolve => { closed = resolve; });
+    const url = await serveAsPublicHost(t, (req, res) => {
+      req.socket.on("close", closed);
+      res.write("x".repeat(2_000));
+    });
+    await assert.rejects(() => safeFetch(url, { maxBytes: 1_000 }), /larger than 1000 bytes/);
+    await connectionClosed;
+  });
+
+  test("keeps the limit after a redirect", async (t) => {
+    const url = await serveAsPublicHost(t, (req, res) => req.url === "/"
+      ? res.writeHead(302, { location: "/big" }).end()
+      : res.end("x".repeat(2_000)));
+    await assert.rejects(() => safeFetch(url, { maxBytes: 1_000 }), /larger than 1000 bytes/);
+  });
+
+  test("rejects when the server drops the connection in the middle of the body", async (t) => {
+    const url = await serveAsPublicHost(t, (_req, res) => {
+      res.writeHead(200, { "content-length": "5000" });
+      res.write("partial", () => res.destroy());
+    });
+    await assert.rejects(() => safeFetch(url), { code: "ECONNRESET" });
+  });
+
+  test("rejects when the time limit ends in the middle of the body", async (t) => {
+    const url = await serveAsPublicHost(t, (_req, res) => { res.write("partial"); });
+    await assert.rejects(() => safeFetch(url, { signal: AbortSignal.timeout(200) }), { name: /AbortError|TimeoutError/ });
   });
 });
 

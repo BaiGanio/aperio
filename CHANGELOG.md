@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Security
+- `fetch_url` and the GitHub image download stop when the address check fails, stop at 20 MB, and no longer wait forever after a broken connection
+
 
 
 ## [0.81.8] — 2026-12-28
