@@ -1459,8 +1459,6 @@ describe("shouldStartOffline", () => {
 
   test("stays online when the requested quant tag does not appear in the cached filename (llama.cpp's offline resolver would fail the load)", () => {
     const cache = fakeCache();
-    // Repo cached, but as Q8_0 while the preset asks for Q4_K_M —
-    // findCachedGguf's largest-file fallback must not fool the gate.
     fakeCachedRepo(cache, "org/Main-GGUF", "Main-Q8_0.gguf");
     fakeCachedRepo(cache, "org/Vlm-GGUF", "Vlm-Q4_K_M.gguf");
     assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, {}), false);

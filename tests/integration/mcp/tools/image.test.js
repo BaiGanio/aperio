@@ -49,7 +49,7 @@ function fixtureVisionRepo(repo) {
   mem.mkdirp(join(dir, "refs"));
   mem.mkdirp(join(dir, "snapshots", "abc"));
   mem.writeFile(join(dir, "refs", "main"), "abc");
-  mem.writeFile(join(dir, "snapshots", "abc", "model-Q4_K_M.gguf"), Buffer.alloc(16));
+  mem.writeFile(join(dir, "snapshots", "abc", "model-Q4_K_XL.gguf"), Buffer.alloc(16));
   mem.writeFile(join(dir, "snapshots", "abc", "mmproj-BF16.gguf"), Buffer.alloc(16));
 }
 fixtureVisionRepo("unsloth/gemma-4-E4B-it-qat-GGUF");

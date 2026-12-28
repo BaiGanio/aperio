@@ -154,6 +154,18 @@ describe("GGUF model facts", () => {
     assert.equal(shouldStartOffline("hf-repo = org/Big-GGUF:UD-IQ4_XS\n", cache, {}), false);
   });
 
+  test("a quant that is not cached gets no file and no facts from another cached quant", () => {
+    const cache = mkdtempSync(join(tmpdir(), "aperio-cache-")); roots.push(cache);
+    const snap = snapshotDir(cache, "Big-GGUF");
+    mkdirSync(join(snap, "UD-IQ4_XS"));
+    const cached = join(snap, "UD-IQ4_XS", "Big-UD-IQ4_XS.gguf");
+    fixture(cached);
+    assert.equal(findCachedGguf("org/Big-GGUF:UD-IQ3_XXS", cache), null);
+    assert.equal(inspectCachedModel("org/Big-GGUF:UD-IQ3_XXS", cache), null);
+    assert.equal(findCachedGguf("org/Big-GGUF:UD-IQ4_XS", cache), cached);
+    assert.equal(findCachedGguf("org/Big-GGUF", cache), cached);
+  });
+
   test("sums every shard when estimating split GGUF weight RAM", () => {
     const cache = mkdtempSync(join(tmpdir(), "aperio-cache-")); roots.push(cache);
     const repo = join(cache, "models--org--Split-GGUF");
