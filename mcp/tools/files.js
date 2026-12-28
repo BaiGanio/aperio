@@ -59,12 +59,11 @@ export function register(server, ctx) {
   server.registerTool(
     "write_file",
     {
-      description: "Write a file, creating or overwriting it. Write only when the user asks to save or export, names a file, or the output is large or multi-file; put a short snippet in your reply instead. A write outside the session workspace, or after reading untrusted content, is proposed for the user to confirm: call once, then end your turn. Never set confirmation_token.",
+      description: "Write a file, creating or overwriting it. Write only when the user asks to save or export, names a file, or the output is large or multi-file; put a short snippet in your reply instead. A write outside the session workspace, or after reading untrusted content, is proposed for the user to confirm: call once, then end your turn.",
       inputSchema: z.object({
         path:        z.string().describe("Absolute or ~ path to the file to write"),
         content:     z.string().optional().describe("Full file content"),
         create_dirs: z.boolean().optional().describe("Create parent folders. Default true."),
-        confirmation_token: z.string().optional().describe("RESERVED for the confirm flow — leave empty when proposing."),
       }).passthrough(),
     },
     (args) => writeFileHandler(ctx, args)
@@ -77,7 +76,6 @@ export function register(server, ctx) {
       inputSchema: z.object({
         path:    z.string().describe("Absolute path to the file"),
         content: z.string().optional().describe("Content to append verbatim. Start with \\n to append on a new line; omit it to continue on the same line."),
-        confirmation_token: z.string().optional().describe("RESERVED for the confirm flow — leave empty when proposing."),
       }).passthrough(),
     },
     (args) => appendFileHandler(ctx, args)
@@ -127,12 +125,9 @@ export function register(server, ctx) {
   server.registerTool(
     "delete_file",
     {
-      description: "Delete a file from disk. Confirm-before-write: call WITHOUT confirmation_token to propose; the user is shown a confirm button (or, in the terminal, a token to reply with) and the deletion runs when they confirm. Do NOT fabricate a token and do NOT call again yourself — just propose, then end your turn. Only pass confirmation_token if the user's own message contains a token like 'del_ab12cd'.",
+      description: "Delete a file from disk. Confirm-before-write: call once to propose. The user approves it in Aperio, and Aperio then deletes the file. You cannot approve it. Do NOT call again — propose, then end your turn.",
       inputSchema: z.object({
-        path:               z.string().optional().describe("Absolute path to the file to delete (required when proposing)."),
-        confirmation_token: z.string().optional().describe("RESERVED for the confirm flow — leave empty when proposing. Only set it if the user's message contains a token."),
-        token:              z.string().optional().describe("Alias for confirmation_token"),
-        confirm:            z.string().optional().describe("Alias for confirmation_token"),
+        path: z.string().describe("Absolute path to the file to delete"),
       }).passthrough(),
     },
     (args) => deleteFileHandler(args, ctx)

@@ -307,12 +307,10 @@ const TOOLS = [
   },
   {
     name: "extraction_template_propose",
-    description: "Propose a NEW template learned from this document's own labeled amounts/dates, OR (if the text already confidently matches or is ambiguous with an existing template) report that instead of proposing a duplicate. SAFETY: confirm-before-save — call ONCE without confirmation_token to propose; the user confirms and the SERVER saves it. Do NOT fabricate confirmation_token and do NOT call again yourself — just propose, then end your turn.",
+    description: "Propose a NEW template learned from this document's own labeled amounts/dates, OR (if the text already confidently matches or is ambiguous with an existing template) report that instead of proposing a duplicate. SAFETY: confirm-before-save — call ONCE to propose; the user confirms and the SERVER saves it. You cannot approve it yourself. Do NOT call again — just propose, then end your turn.",
     schema: {
       text: z.string().optional().describe("Document text already read via doc_batch."),
       name: z.string().optional().describe("Proposed template name (lowercase-kebab-case). Auto-generated if omitted."),
-      confirmation_token: z.string().optional().describe("RESERVED for the confirm flow — leave empty when proposing."),
-      token: z.string().optional().describe("Alias for confirmation_token."),
     },
     getHandler: (h) => h.propose,
   },

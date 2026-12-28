@@ -629,7 +629,7 @@ export function register(server, ctx) {
         "resolved to owner/repo via that directory's git `origin` remote — OR an explicit `repo` as " +
         "'owner/repo'. SAFETY: confirm-before-write. Call this tool ONCE to propose the issue; the user " +
         "is then shown a confirm button and the SERVER creates the issue directly when they click it. " +
-        "Do NOT set `confirmation_token` yourself and do NOT call this tool again — just propose, then " +
+        "You cannot approve it yourself. Do NOT call this tool again — just propose, then " +
         "end your turn. Requires GITHUB_TOKEN with `repo` (issues:write) scope.",
       inputSchema: z.object({
         project: z.string().optional().describe(
@@ -643,10 +643,6 @@ export function register(server, ctx) {
         body: z.string().optional().default("").describe("Issue body, Markdown supported."),
         labels: z.array(z.string()).optional().describe("Label names to apply (must already exist on the repo)."),
         assignees: z.array(z.string()).optional().describe("GitHub usernames to assign."),
-        confirmation_token: z.string().optional().describe(
-          "RESERVED for the server's confirm flow — do NOT set this. Leave it empty; the user's confirm " +
-          "button click triggers creation server-side."
-        ),
       }),
     },
     (args) => createGithubIssueHandler(args, ctx),
@@ -663,7 +659,7 @@ export function register(server, ctx) {
         "EITHER a `project` name (an indexed directory, resolved to owner/repo via its git origin) OR " +
         "an explicit `repo` as 'owner/repo', plus the `issue` number. SAFETY: confirm-before-write. " +
         "Call this tool ONCE to propose the change; the user is shown a confirm button and the SERVER " +
-        "applies it directly when they click. Do NOT set `confirmation_token` yourself and do NOT call " +
+        "applies it directly when they click. You cannot approve it yourself. Do NOT call " +
         "again — just propose, then end your turn. Requires GITHUB_TOKEN with `repo` (issues:write) scope.",
       inputSchema: z.object({
         project: z.string().optional().describe(
@@ -677,10 +673,6 @@ export function register(server, ctx) {
         labels: z.array(z.string()).optional().describe("New label set — REPLACES all existing labels. Pass [] to clear."),
         assignees: z.array(z.string()).optional().describe("New assignee set — REPLACES all existing assignees. Pass [] to clear."),
         comment: z.string().optional().describe("Comment text to post on the issue, Markdown supported (additive, separate from field edits)."),
-        confirmation_token: z.string().optional().describe(
-          "RESERVED for the server's confirm flow — do NOT set this. Leave it empty; the user's confirm " +
-          "button click triggers the change server-side."
-        ),
       }),
     },
     (args) => updateGithubIssueHandler(args, ctx),

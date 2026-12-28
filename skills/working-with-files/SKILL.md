@@ -92,12 +92,12 @@ The most common failure pattern: rewriting the file from memory without reading 
 
 ## Deleting Files
 
-Use `delete_file` when the user explicitly asks to delete or remove a file. It requires two calls:
+Use `delete_file` when the user explicitly asks to delete or remove a file. Call it once:
 
-1. `delete_file({ path })` — proposes deletion, returns a one-time token.
-2. `delete_file({ path, confirmation_token })` — executes deletion after the user confirms the token.
+1. `delete_file({ path })` proposes the deletion. Then end your turn.
+2. The user approves it in Aperio, and Aperio deletes the file.
 
-**Never fabricate or reuse a token.** Always use the exact token returned by step 1. If the user does not confirm, do not proceed to step 2.
+**You cannot approve a deletion.** A second call with a token is refused. If the user does not approve, the file stays.
 
 ---
 

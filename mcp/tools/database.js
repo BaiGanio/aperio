@@ -87,23 +87,17 @@ const TOOLS = [
     description:
       "Run ONE writing or schema statement (INSERT/UPDATE/DELETE or CREATE/ALTER/DROP/TRUNCATE) on a WRITABLE " +
       "connection. SAFETY: confirm-before-write. Call this tool ONCE to PROPOSE the statement; the user is then " +
-      "shown a confirm button and the SERVER runs it when they click. Do NOT set `confirmation_token` yourself and " +
-      "do NOT call this tool again — just propose, then end your turn. It rejects read statements (use db_query), " +
+      "shown a confirm button and the SERVER runs it when they click. You cannot approve it yourself. " +
+      "Do NOT call this tool again — just propose, then end your turn. It rejects read statements (use db_query), " +
       "multi-statement batches, and read-only connections (including the built-in `aperio`). ALWAYS pass values " +
       "through `params` (placeholders), never string-concatenated into `sql`. To save extracted document data " +
       "(bills, receipts, statements), use connection name `extraction` — it does not need to exist yet: on first " +
       "confirmed write it is created automatically as your own writable SQLite database, no Settings edit needed. " +
       "You choose the table/column names in your CREATE TABLE statement.",
     schema: {
-      // connection/sql are required when PROPOSING (enforced in the handler), but
-      // optional in the schema because the server's confirm step re-invokes this
-      // tool with only `confirmation_token`.
       connection: z.string().optional().describe("A writable connection name from db_connections."),
       sql: z.string().optional().describe("A single write/DDL statement, e.g. 'UPDATE users SET active = ? WHERE id = ?'."),
       params: z.array(z.any()).optional().describe("Positional bind parameters for the placeholders in `sql`."),
-      confirmation_token: z.string().optional().describe(
-        "RESERVED for the server's confirm flow — do NOT set this. The user's confirm button click triggers execution server-side."
-      ),
     },
     getHandler: (h) => h.execute,
   },

@@ -189,7 +189,7 @@ narration afterwards.
 
 `db_execute` writes are propose-then-confirm — you call `db_execute` once to
 propose the statement, then stop; the user confirms and the server executes
-it. Never set `confirmation_token` yourself and never call `db_execute` a
+it. You cannot approve it yourself. Never call `db_execute` a
 second time to "retry" a proposal.
 
 - **Before your first `db_query` or `db_execute` against `extraction` in a

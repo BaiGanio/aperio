@@ -38,7 +38,7 @@ export async function deleteFileHandler(args, ctx = {}) {
       return {
         content: [{
         type: "text",
-        text: `⚠️ Deletion pending confirmation\nTarget: ${filePath}\nToken: ${existing.id}\n\nA token was already issued. Confirm with token "${existing.id}". It expires in ${Math.ceil((expiresAt - Date.now()) / 1000)}s.`,
+        text: `⚠️ Deletion pending confirmation\nTarget: ${filePath}\nToken: ${existing.id}\n\nThis request already waits for the user to approve it in Aperio. It expires in ${Math.ceil((expiresAt - Date.now()) / 1000)}s.`,
         }],
       };
   }
@@ -60,7 +60,7 @@ export async function deleteFileHandler(args, ctx = {}) {
   return {
     content: [{
       type: "text",
-      text: `⚠️ Deletion pending confirmation\nTarget: ${filePath}\nToken: ${token}\n\nTo complete this deletion, confirm with token "${token}". This token expires in 2 minutes.`,
+      text: `⚠️ Deletion pending confirmation\nTarget: ${filePath}\nToken: ${token}\n\nThe user approves this deletion in Aperio. The request expires in 2 minutes.`,
     }],
   };
 }
