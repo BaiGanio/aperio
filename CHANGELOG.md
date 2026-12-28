@@ -9,6 +9,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.81.5] — 2026-12-28
+
+### Fixed
+- list cached models in quant subfolders (#684)
+
+---
+
 ### Fixed
 - setup wizard: cached models in a quant subfolder now show in the list. A model split into several files is one choice with its full size, and the wizard saves the quant that you pick (#684)
 
