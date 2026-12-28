@@ -1144,3 +1144,32 @@ describe("timings", () => {
     assert.deepEqual(h.timings, { prompt_ms: 12.3, predicted_ms: 45.6, prompt_per_second: 80, predicted_per_second: 22, cache_n: 3 });
   });
 });
+
+describe("LlamaCppStreamHandler — stop reason", () => {
+  const line = (payload) => `data: ${JSON.stringify(payload)}\n\n`;
+  const end = (finish_reason) => line({ choices: [{ delta: {}, finish_reason }] });
+  const run = async (chunks) => {
+    const handler = buildHandler({ chunks });
+    await handler.process();
+    return handler;
+  };
+
+  test("a length stop marks the answer as cut off and keeps the text", async () => {
+    const handler = await run([line({ choices: [{ delta: { content: "Once upon" } }] }), end("length"), "data: [DONE]\n\n"]);
+    assert.equal(handler.cutOff, true);
+    assert.equal(handler.fullText, "Once upon");
+  });
+
+  test("stop, tool_calls and a missing reason are not cut off", async () => {
+    for (const reason of ["stop", "tool_calls", null]) {
+      assert.equal((await run([line({ choices: [{ delta: { content: "Hi" } }] }), end(reason)])).cutOff, false);
+    }
+  });
+
+  test("the reason survives a later usage chunk, a shared chunk and a missing last newline", async () => {
+    const shared = line({ choices: [{ delta: { content: "Hi" }, finish_reason: "length" }] });
+    const usage = line({ choices: [], usage: { prompt_tokens: 1, completion_tokens: 2 } });
+    assert.equal((await run([shared, usage])).cutOff, true);
+    assert.equal((await run([end("length").trimEnd()])).cutOff, true);
+  });
+});

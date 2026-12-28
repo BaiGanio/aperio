@@ -385,6 +385,42 @@ describe("agent-scheduler", () => {
       assert.strictEqual(res.verdict, "error");
       assert.match(res.error, /timed out/);
     });
+
+    const runWithLoop = async (runAgentLoop, overrides) => {
+      process.env.APERIO_AGENT_JOBS = "on";
+      const recorded = [];
+      const sched = createAgentScheduler({
+        callTool: async () => "", createAgent: async () => ({ runAgentLoop }), recordRun: async run => { recorded.push(run); }, jobs: [],
+      });
+      await sched.runJob(freeformJob(overrides));
+      sched.stop();
+      return recorded[0];
+    };
+
+    test("a timeout aborts the model call and any call that starts later", async () => {
+      const controller = new AbortController();
+      const late = new AbortController();
+      let abortable;
+      const run = await runWithLoop((_messages, _emitter, _opts, getAbort, setAbort) => {
+        setAbort(controller);
+        abortable = { getAbort, setAbort };
+        return new Promise(() => {});
+      }, { timeoutMs: 20 });
+
+      assert.equal(controller.signal.aborted, true);
+      assert.equal(abortable.getAbort().signal.aborted, true);
+      abortable.setAbort(late);
+      assert.equal(late.signal.aborted, true);
+      assert.equal(run.verdict, "error");
+      assert.match(run.error, /timed out/);
+    });
+
+    test("a job that finishes in time is not aborted", async () => {
+      const controller = new AbortController();
+      const run = await runWithLoop(async (_messages, _emitter, _opts, _getAbort, setAbort) => { setAbort(controller); return "ok"; });
+      assert.equal(controller.signal.aborted, false);
+      assert.equal(run.verdict, "ok");
+    });
   });
 
   describe("gating", () => {

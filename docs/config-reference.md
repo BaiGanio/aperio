@@ -410,7 +410,7 @@ A trim drops the oldest whole turns until the history is at or below this percen
 
 number · tier 1 (Settings UI, restart to apply) · default: `2048` · advanced
 
-Tokens kept free in the context window for the model's answer. History never gets less room than this, even when the system prompt and tools alone fill the window.
+Least number of tokens kept free in the context window for the model's answer. This is a minimum, not a limit: an answer can be longer when the window has room. History never gets less room than this, even when the system prompt and tools alone fill the window.
 
 #### `CONTEXT_TOOL_RESULT_PCT`
 
