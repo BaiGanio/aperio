@@ -48,9 +48,10 @@ function filesStartingWith(path, listDir) {
 
 export function sandboxPolicy({ platform, home, ownRoots, dataFiles, readRoots, writeRoots, tmpDir, runtimeDirs, gitPaths, secretPatterns, listDir = readdirSync, exists = existsSync }) {
   const roots = unique([...readRoots, ...writeRoots]);
+  const hiddenVar = (dir) => platform === "darwin" ? carveDeny(dir, [...roots, tmpDir, ...runtimeDirs], listDir) : [dir];
   const denyRead = unique([
     home,
-    ...ownRoots.filter((root) => root !== "/").flatMap((root) => [...(roots.includes(root) ? [] : [root]), join(root, DATA_DIR), ...carveDeny(join(root, "var"), [...roots, tmpDir, ...runtimeDirs], listDir)]),
+    ...ownRoots.filter((root) => root !== "/").flatMap((root) => [...(roots.includes(root) ? [] : [root]), join(root, DATA_DIR), ...hiddenVar(join(root, "var"))]),
     ...dataFiles.map((file) => `${file}*`),
     ...(platform === "darwin" ? ["/Volumes"] : []),
     ...HOME_SECRET_DIRS.map((dir) => join(home, dir)),

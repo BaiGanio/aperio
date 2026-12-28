@@ -125,6 +125,14 @@ describe("sandboxPolicy", () => {
     for (const open of ["/var", "/var/scratch", "/var/venv", "/var/scratch/s1"]) assert.ok(!p.denyRead.includes(base + open), open);
   });
 
+  test("Linux: hides Aperio's data folder as a whole, so the workspace in it is mounted again as writable", () => {
+    const p = sandboxPolicy({ ...input, platform: "linux" });
+    assert.ok(p.denyRead.includes(base + "/var"));
+    const nested = sandboxPolicy({ ...input, platform: "linux", listDir: () => ["db", "scratch"] });
+    assert.ok(nested.denyRead.includes(base + "/var"));
+    assert.ok(nested.allowWrite.includes(base + "/var/scratch"));
+  });
+
   test("hides secret files inside every allowed folder", () => {
     const p = sandboxPolicy(input);
     for (const root of [base, "/Users/u/Docs", base + "/var/scratch"]) {

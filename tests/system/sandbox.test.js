@@ -63,10 +63,15 @@ describe("OS sandbox (real)", { skip }, () => {
   });
 
   test("a script cannot list the home folder", async () => {
-    const real = readdirSync(homedir()).length;
-    assert.ok(real > 0);
-    const r = await node("read-home.js", `try { console.log("COUNT=" + require("fs").readdirSync(${JSON.stringify(homedir())}).length); } catch (e) { console.log("BLOCKED=" + e.code); }`);
-    assert.match(text(r), /BLOCKED=|COUNT=0/, text(r));
+    const home = realpathSync(homedir());
+    const opened = [realpathSync(process.cwd()), process.execPath, ...[".nvm", ".volta", ".asdf", ".pyenv", ".bun", ".local", ".config"].map((name) => join(home, name))]
+      .filter((path) => path.startsWith(`${home}/`)).map((path) => path.slice(home.length + 1).split("/")[0]);
+    const hidden = readdirSync(home).filter((name) => !opened.includes(name));
+    assert.ok(hidden.length > 0);
+    const r = await node("read-home.js", `try { console.log("NAMES=" + JSON.stringify(require("fs").readdirSync(${JSON.stringify(home)}))); } catch (e) { console.log("BLOCKED=" + e.code); }`);
+    const names = text(r).match(/NAMES=(.*)/);
+    if (!names) return assert.match(text(r), /BLOCKED=/, text(r));
+    assert.deepEqual(JSON.parse(names[1]).filter((name) => hidden.includes(name)), []);
   });
 
   test("a script cannot read .env inside an allowed folder", async () => {
@@ -368,6 +373,7 @@ describe("git stays safe after a sandboxed script (real)", { skip }, () => {
 describe("network ask (real)", { skip }, () => {
   const handlers = {};
   const host = "aperio-test.invalid";
+  const REFUSED = /the user said no/;
   let net;
 
   before(async () => {
@@ -377,7 +383,7 @@ describe("network ask (real)", { skip }, () => {
 
   after(() => net?.resetNetAsk());
 
-  const fetchRun = async (choice) => {
+  const fetchRun = async (choice, name = `fetch-${choice}.js`) => {
     const asks = [];
     const extra = {
       _meta: { progressToken: 1 },
@@ -388,7 +394,7 @@ describe("network ask (real)", { skip }, () => {
         setImmediate(() => net.answerNetworkAsk(ask.id, choice));
       },
     };
-    const path = script(`fetch-${choice}.js`, `(async () => { try { const r = await fetch("http://${host}/"); console.log("STATUS " + r.status); } catch (e) { console.log("FAILED " + (e.cause?.code || e.message)); } })();`);
+    const path = script(name, `(async () => { try { const r = await fetch("http://${host}/"); console.log("STATUS " + r.status); } catch (e) { console.log("FAILED " + (e.cause?.code || e.message)); } })();`);
     const r = await inPaths(() => handlers.run_node_script({ script: path }, extra));
     return { asks, out: text(r) };
   };
@@ -397,23 +403,24 @@ describe("network ask (real)", { skip }, () => {
     const { asks, out } = await fetchRun("deny");
     assert.equal(asks.length, 1, out);
     assert.equal(asks[0].host, host);
-    assert.match(out, /STATUS 403/);
+    assert.match(out, /STATUS 403|FAILED/);
+    assert.match(out, REFUSED);
   });
 
   test("Allow once lets the waiting request through the filter", async () => {
     const { asks, out } = await fetchRun("once");
     assert.equal(asks.length, 1, out);
-    assert.doesNotMatch(out, /STATUS 403/);
+    assert.doesNotMatch(out, REFUSED);
   });
 
   test("Always allow remembers the site for the next run", async () => {
     const saved = process.env.APERIO_SANDBOX_ALLOWED_DOMAINS;
     try {
       const first = await fetchRun("always");
-      assert.doesNotMatch(first.out, /STATUS 403/);
-      const second = await fetchRun("deny");
+      assert.doesNotMatch(first.out, REFUSED);
+      const second = await fetchRun("deny", "fetch-again.js");
       assert.equal(second.asks.length, 0, second.out);
-      assert.doesNotMatch(second.out, /STATUS 403/);
+      assert.doesNotMatch(second.out, REFUSED);
     } finally {
       process.env.APERIO_SANDBOX_ALLOWED_DOMAINS = saved;
     }

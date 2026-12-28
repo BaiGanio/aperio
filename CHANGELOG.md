@@ -22,6 +22,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 
 ### Fixed
+- Linux sandbox: scripts can save files in the session workspace when Aperio is installed inside the home folder
 - Linux sandbox: scripts and shell commands work again when a repo in an allowed folder has no `hooks` folder, for example after `git init` in Aperio
 
 ## [0.81.8] — 2026-12-28
