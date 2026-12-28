@@ -1082,7 +1082,6 @@ describe("grepFilesHandler", () => {
       existsSync: keyed(mockExistsSync),
       statSync: keyed(mockStatSync),
       readdirSync: keyed(mockReaddirSync),
-      copyFileSync() {},
       basename,
       join,
     });

@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Security
+- after a script run, Aperio links only to images that are really inside the chat workspace and no longer copies files that the script names; an image saved in another folder stays there and is not shown in the chat
 - `fetch_url` and the GitHub image download stop when the address check fails, stop at 20 MB, and no longer wait forever after a broken connection
 
 

@@ -10,6 +10,8 @@
 
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
 import { createToolHooks } from "../../../lib/agent/tool-hooks.js";
@@ -22,7 +24,7 @@ const silentLogger = { info: noop, warn: noop, error: noop };
 
 // Build a turn's hooks with an injected scratch directory whose contents are
 // `onDisk`. Returns verifyFileClaims plus the list of emitter events.
-function makeHooks({ scratch = "/scratch", onDisk = [], callTool = noop, summarizeResult = noop } = {}) {
+function makeHooks({ scratch = "/scratch", onDisk = [], callTool = noop, summarizeResult = noop, fileSystem = {} } = {}) {
   const events = [];
   const emitter = { send: (e) => events.push(e) };
   const factory = createToolHooks({
@@ -42,7 +44,7 @@ function makeHooks({ scratch = "/scratch", onDisk = [], callTool = noop, summari
     readdirSync: (_path, options) => options?.withFileTypes
       ? onDisk.map((name) => ({ name, isFile: () => true, isDirectory: () => false }))
       : onDisk,
-    copyFileSync: noop,
+    ...fileSystem,
     basename,
     join,
   });
@@ -153,7 +155,6 @@ describe("verifyFileClaims() — hallucination guard", () => {
       existsSync: () => true,
       statSync: () => ({ size: 4096, isFile: () => true, mtimeMs: now }),
       readdirSync: (path) => tree[path] || [],
-      copyFileSync: noop,
       basename,
       join,
     });
@@ -191,7 +192,6 @@ describe("verifyFileClaims() — hallucination guard", () => {
       existsSync: () => true,
       statSync: () => ({ size: 4096, isFile: () => true }),
       readdirSync: (path) => tree[path] || [],
-      copyFileSync: noop,
       basename,
       join,
     });
@@ -224,7 +224,6 @@ describe("verifyFileClaims() — hallucination guard", () => {
       existsSync: p => p === generatedPath,
       statSync: () => ({ size: 7066, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename,
       join,
     });
@@ -267,7 +266,6 @@ describe("verifyFileClaims() — hallucination guard", () => {
       readdirSync: (_path, options) => options?.withFileTypes
         ? [...files].map(name => ({ name, isFile: () => true }))
         : [...files],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory({ send: event => events.push(event) }, Date.now());
@@ -484,7 +482,6 @@ describe("surfaceCodeArtifacts() — execution-aware code deliverables", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1024, isFile: () => true, mtimeMs: Date.now() }),
       readdirSync: () => onDisk.map((name) => ({ name, isFile: () => true })),
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory(
@@ -598,7 +595,6 @@ describe("callToolHooked() — repeated-failure loop breaker", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory({ send: (e) => events.push(e) }, Date.now());
@@ -639,7 +635,6 @@ describe("callToolHooked() — repeated-failure loop breaker", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory({ send: (e) => events.push(e) }, Date.now());
@@ -672,7 +667,6 @@ describe("callToolHooked() — repeated-failure loop breaker", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory({ send: event => events.push(event) }, Date.now());
@@ -699,7 +693,6 @@ describe("callToolHooked() — repeated-failure loop breaker", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory({ send: event => events.push(event) }, Date.now());
@@ -744,7 +737,6 @@ describe("callToolHooked() — INJECT-01 provenance fencing + taint", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory({ send: (e) => events.push(e) }, Date.now());
@@ -832,7 +824,6 @@ describe("callToolHooked() — INJECT-01 provenance fencing + taint", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory(
@@ -886,7 +877,6 @@ describe("callToolHooked() — INJECT-01 provenance fencing + taint", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const owner = { scope: "session", ownerId: "session-1", contextWindow: 8_000 };
@@ -920,7 +910,6 @@ describe("callToolHooked() — INJECT-01 provenance fencing + taint", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory(
@@ -963,7 +952,6 @@ describe("callToolHooked() — INJECT-01 provenance fencing + taint", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory(
@@ -995,7 +983,6 @@ describe("callToolHooked() — INJECT-01 provenance fencing + taint", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory(
@@ -1030,7 +1017,6 @@ describe("callToolHooked() — WRITE-01 taint→confirm wiring", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory({ send: (e) => events.push(e) }, Date.now());
@@ -1146,7 +1132,6 @@ describe("callToolHooked() — workflow and search-scope heuristics", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1, isFile: () => true }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory({ send: noop }, Date.now());
@@ -1208,7 +1193,6 @@ describe("surfaceCodeArtifacts() — a written file always gets a card", () => {
       existsSync: () => true,
       statSync: () => ({ size: 1024, isFile: () => true, mtimeMs: Date.now() }),
       readdirSync: () => [],
-      copyFileSync: noop,
       basename, join,
     });
     const hooks = factory({ send: (e) => events.push(e) }, Date.now(), null, null, { userText });
@@ -1335,5 +1319,81 @@ describe("network ask — a sandboxed script asks for a website", () => {
     const { callToolHooked } = makeHooks({ callTool: async (_n, _i, _m, opts) => { options = opts; return "ok"; }, summarizeResult: () => ({ ok: true, summary: "" }) });
     await callToolHooked("read_file", { path: "/scratch/a.txt" });
     assert.equal(options.onProgress, undefined);
+  });
+});
+
+describe("images printed by a script", { skip: process.platform === "win32" }, () => {
+  function makeWorkspace(t) {
+    const root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "aperio-images-")));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const scratch = join(root, "var/scratch/session-1");
+    const outside = join(root, "outside");
+    fs.mkdirSync(join(scratch, "sub"), { recursive: true });
+    fs.mkdirSync(outside);
+    return { scratch, outside };
+  }
+
+  async function runPrinting(scratch, ...lines) {
+    const { callToolHooked } = makeHooks({
+      scratch,
+      callTool: async () => ["✅ Exit 0", ...lines].join("\n"),
+      summarizeResult: () => ({ ok: true, summary: "" }),
+      fileSystem: fs,
+    });
+    return callToolHooked("run_node_script", { script: join(scratch, "draw.js") });
+  }
+
+  const filesIn = (dir) => fs.readdirSync(dir).sort();
+
+  test("links to images in the workspace, also in a subfolder, and copies nothing", async (t) => {
+    const { scratch } = makeWorkspace(t);
+    fs.writeFileSync(join(scratch, "a.png"), "A");
+    fs.writeFileSync(join(scratch, "sub/b.png"), "B");
+    const text = await runPrinting(scratch, join(scratch, "a.png"), join(scratch, "sub/b.png"));
+    assert.equal(text, "✅ Exit 0\n/scratch/session-1/a.png\n/scratch/session-1/sub/b.png");
+    assert.deepEqual(filesIn(scratch), ["a.png", "sub"]);
+  });
+
+  test("never copies the file behind a link that leaves the workspace", async (t) => {
+    const { scratch, outside } = makeWorkspace(t);
+    fs.writeFileSync(join(outside, "private.txt"), "PRIVATE");
+    fs.symlinkSync(join(outside, "private.txt"), join(scratch, "sub/a.png"));
+    const text = await runPrinting(scratch, join(scratch, "sub/a.png"));
+    assert.doesNotMatch(text, /^\/scratch\//m);
+    assert.deepEqual(filesIn(scratch), ["sub"]);
+  });
+
+  test("never writes through a link that leaves the workspace", async (t) => {
+    const { scratch, outside } = makeWorkspace(t);
+    fs.writeFileSync(join(outside, "config"), "ORIGINAL");
+    fs.symlinkSync(join(outside, "config"), join(scratch, "b.png"));
+    fs.writeFileSync(join(scratch, "sub/b.png"), "PAYLOAD");
+    await runPrinting(scratch, join(scratch, "sub/b.png"));
+    assert.equal(fs.readFileSync(join(outside, "config"), "utf8"), "ORIGINAL");
+  });
+
+  test("does not follow a linked folder out of the workspace", async (t) => {
+    const { scratch, outside } = makeWorkspace(t);
+    fs.writeFileSync(join(outside, "photo.png"), "PHOTO");
+    fs.symlinkSync(outside, join(scratch, "linked"));
+    const text = await runPrinting(scratch, join(scratch, "linked/photo.png"));
+    assert.doesNotMatch(text, /^\/scratch\//m);
+    assert.deepEqual(filesIn(scratch), ["linked", "sub"]);
+  });
+
+  test("leaves an image outside the workspace alone and still links the others", async (t) => {
+    const { scratch, outside } = makeWorkspace(t);
+    fs.writeFileSync(join(outside, "photo.png"), "PHOTO");
+    fs.writeFileSync(join(scratch, "a.png"), "A");
+    const text = await runPrinting(scratch, join(outside, "photo.png"), join(scratch, "a.png"));
+    assert.equal(text, `✅ Exit 0\n${join(outside, "photo.png")}\n/scratch/session-1/a.png`);
+    assert.deepEqual(filesIn(scratch), ["a.png", "sub"]);
+  });
+
+  test("ignores a missing image and a folder with an image name", async (t) => {
+    const { scratch } = makeWorkspace(t);
+    fs.mkdirSync(join(scratch, "folder.png"));
+    const text = await runPrinting(scratch, join(scratch, "missing.png"), join(scratch, "folder.png"));
+    assert.doesNotMatch(text, /^\/scratch\//m);
   });
 });
