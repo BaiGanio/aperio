@@ -153,7 +153,7 @@ APERIO_ALLOWED_PATHS=/Users/you/projects,/Users/you/documents
 
 **Sandbox.** On macOS and Linux, scripts and shell commands run in a sandbox. There they cannot read your
 home folder or secret files, and they reach only the sites in `APERIO_SANDBOX_ALLOWED_DOMAINS`.
-Linux needs `bubblewrap`, `socat` and `ripgrep`. On Windows and in containers, Aperio asks before each script instead.
+Linux needs `bubblewrap`, `socat` and `ripgrep`. Without them, on Windows and in containers, Aperio asks before each script instead.
 
 **Shell.** `APERIO_ENABLE_SHELL=auto` allows shell commands only where the sandbox works.
 `off` never allows them. `on` always allows them, also without a sandbox.

@@ -5,7 +5,7 @@ import { basename, dirname, join } from "path";
 import { existsSync, mkdirSync, readdirSync } from "fs";
 import { spawn, spawnSync } from "child_process";
 import { configText } from "../../../lib/config.js";
-import { sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
+import { askBeforeRun, sandboxWanted, shellSetting } from "../../../lib/helpers/sandboxMode.js";
 import { VENV_DIR } from "../../../lib/helpers/capabilities.js";
 import { DATA_DIR, ownRoots, privateFilePrefixes } from "../../../lib/helpers/privateData.js";
 import { getActivePaths, getWritablePaths, realpathSafe, secretPathPatterns } from "../../../lib/routes/paths.js";
@@ -161,6 +161,13 @@ export function resetGitIdentity() {
   identity = null;
 }
 
+export async function askReason() {
+  if (askBeforeRun()) return "on this machine there is no OS sandbox";
+  const mode = configText("APERIO_SANDBOX");
+  if (mode !== "auto" || !sandboxWanted({ mode }) || await sandboxReady(mode)) return null;
+  return `the OS sandbox cannot start (${unavailable}). Install what is missing and restart Aperio to run scripts without this question`;
+}
+
 async function sandboxReady(mode) {
   if (mode !== "on" && unavailable) return false;
   try {
@@ -169,7 +176,7 @@ async function sandboxReady(mode) {
   } catch (err) {
     if (mode === "on") throw err;
     unavailable = err.message;
-    logger.warn(`[sandbox] not active, scripts run without it: ${err.message}`);
+    logger.warn(`[sandbox] not active, the user is asked before each script: ${err.message}`);
     return false;
   }
 }

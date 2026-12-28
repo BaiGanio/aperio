@@ -60,10 +60,10 @@ const runTarget = (tool, args) => tool === "run_shell"
   ? (args?.command ?? (args?.steps ?? []).map((step) => [step.program, ...(step.args ?? [])].join(" ")).join(" ; "))
   : [args?.script, ...(args?.args ?? [])].filter(Boolean).join(" ");
 
-export function offerRunAsk({ tool, args, handler }) {
+export function offerRunAsk({ tool, args, handler, reason }) {
   const target = runTarget(tool, args);
   const token = remember({ tool, args, handler, paths: [], folder: null, kind: "run" });
-  const text = `⏸️ Nothing ran yet: on this machine there is no OS sandbox, so the user is asked before each script runs.\nTarget: ${target}`;
+  const text = `⏸️ Nothing ran yet: ${reason}. So the user is asked before each script runs.\nTarget: ${target}`;
   return { content: [{ type: "text", text: text + sandboxAskTrailer({ token, paths: [], folder: null, kind: "run", target }) }] };
 }
 

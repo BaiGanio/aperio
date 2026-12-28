@@ -10,6 +10,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Security
+- the file tools refuse Aperio's own state in `var/`: saved chats, logs, handoffs, round tables and more. Work files, uploads, own skills and the container's home folder stay open
+- when the sandbox cannot start (for example Linux without `bubblewrap`, `socat` or `ripgrep`), Aperio asks before each script. Before, it ran scripts with your full rights and only logged a warning
 - the file tools (`read_file`, `grep_files`, `write_file`, `edit_file`, `delete_file`), `office_convert` and data export/import refuse Aperio's own database, its side files and its open copy, also through a link
 - a sandboxed script can no longer read Aperio's database (memories, chats, saved keys). With the default settings it could, on every system. It also cannot change the database file, or read `.env` and the rest of Aperio's folder when Aperio is installed outside the home folder
 - after a switch from a local to a cloud model, the cloud model no longer gets private or sensitive memories, the memory table or the agent's own notes; recalled text, tool results and thoughts of the local model are removed from the chat history before the first cloud request. Answers that are already in the chat stay in it

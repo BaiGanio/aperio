@@ -2,7 +2,7 @@ import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const saved = { SQLITE_PATH: process.env.SQLITE_PATH, APERIO_RUNTIME_ROOT: process.env.APERIO_RUNTIME_ROOT };
 const root = realpathSync(mkdtempSync(join(tmpdir(), "aperio-private-data-")));
@@ -44,6 +44,26 @@ describe("file tools and Aperio's own database", () => {
       assert.equal(readFileSync(file, "utf8"), FAKE);
     }));
   }
+
+  const chats = ["var/sessions/chat.json", "var/logs/app.log", "var/handoffs/plan.md", "var/roundtables/talk.md", "var/redaction-maps/map.json", "var/bootstrap.log"];
+  for (const name of chats) {
+    test(`cannot open Aperio's own ${name}`, () => allowed(async () => {
+      const file = join(root, "runtime", name);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, FAKE);
+      assert.ok(!text(await readFileHandler({ path: file })).includes(FAKE));
+      assert.ok(!text(await grepFilesHandler({ pattern: "PRIVATE", path: join(root, "runtime") })).includes(FAKE));
+    }));
+  }
+
+  test("work files, uploads and own skills stay open, and so does a var folder of another project", () => allowed(async () => {
+    for (const name of ["runtime/var/scratch/s1/a.md", "runtime/var/uploads/a.md", "runtime/var/skills/mine/SKILL.md", "runtime/var/home/export.json", "project/var/sessions/a.md"]) {
+      const file = join(root, name);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, "hello");
+      assert.match(text(await readFileHandler({ path: file })), /hello/, name);
+    }
+  }));
 
   test("a search in the whole folder leaves the database out", () => allowed(async () => {
     writeFileSync(join(root, "project", "notes.md"), "PRIVATE is only a word here");

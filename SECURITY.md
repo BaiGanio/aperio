@@ -85,9 +85,8 @@ and is meant to run on a machine you trust.
   you.
 - **Where there is no sandbox.** On Windows and in containers (where the
   container is the boundary), each script, and each command of a shell you
-  turned on, shows a "Run this script?" card first (Run / No). On Linux
-  without `bubblewrap` and `socat`, `auto` runs scripts as before and logs
-  a warning; Settings → Extras shows the missing programs, and the lite
+  turned on, shows a "Run this script?" card first (Run / No). The same
+  happens on Linux without `bubblewrap`, `socat` and `ripgrep`; Settings → Extras shows the missing programs, and the lite
   installer offers to install them. `APERIO_SANDBOX=on` refuses to run
   anything when the sandbox cannot start. `APERIO_SANDBOX=off` turns off the
   sandbox and the asking: programs then run with your user's full rights.

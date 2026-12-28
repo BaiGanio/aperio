@@ -1272,6 +1272,13 @@ describe("sandbox ask — a script blocked outside the allowed folders", () => {
     assert.doesNotMatch(reply, /sbx_/);
   });
 
+  test("the Run card names the programs that are missing", async () => {
+    const output = "⏸️ Nothing ran yet: the OS sandbox cannot start (missing sandbox tools: bubblewrap). Install what is missing and restart Aperio to run scripts without this question. So the user is asked before each script runs.";
+    const { callToolHooked, events } = makeHooks({ callTool: async () => output + sandboxAskTrailer({ token, paths: [], folder: null, kind: "run", target: "/scratch/a.js" }), summarizeResult: summarized });
+    await callToolHooked("run_node_script", { script: "/scratch/a.js" });
+    assert.match(events.find((e) => e.type === "action_confirm_pending").summary, /The OS sandbox cannot start \(missing sandbox tools: bubblewrap\)\. Install what is missing/);
+  });
+
   test("other tools never show the card", async () => {
     const { callToolHooked, events } = makeHooks({ callTool: async () => blocked, summarizeResult: summarized });
     await callToolHooked("read_file", { path: "/scratch/a.txt" });
