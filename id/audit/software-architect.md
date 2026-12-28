@@ -38,7 +38,7 @@ server.js (orchestration)
 ├── Agent ─────────→ lib/agent.js (provider loop, tool dispatch)
 ├── Codegraph ─────→ lib/codegraph/ (indexer, watcher, backends)
 ├── Docgraph ──────→ lib/docgraph/ (same pattern)
-├── Workers ───────→ lib/workers/ (dedup, infer, roundtable, scheduler, pruners)
+├── Workers ───────→ lib/workers/ (dedup, roundtable, scheduler, pruners)
 └── Skills ────────→ skills/*/SKILL.md (on-disk prompts, loaded at runtime)
 ```
 
@@ -135,7 +135,7 @@ Audit questions:
 
 ### 6. Worker lifecycle (`lib/workers/`)
 
-Workers (dedup, infer, pruners, scheduler) are created in `bootApp` and
+Workers (dedup, pruners, scheduler) are created in `bootApp` and
 stopped in `gracefulShutdown`. Each has `start()`/`stop()` or runs on
 intervals.
 
@@ -144,9 +144,9 @@ Audit questions:
 - The scheduler (`agent-scheduler.js`) receives `callTool` and `createAgent`
   from the main agent. If the main agent's provider changes at runtime,
   does the scheduler see the new provider? Or does it hold a stale reference?
-- Memory workers (dedup, infer) are gated by `memoryWorkersEnabled` (`server.js`)
+- The memory worker (dedup) is gated by `memoryWorkersEnabled` (`server.js`)
   which checks `isLocalProvider(provider.name)`. If the provider is switched from
-  llama.cpp to Anthropic mid-session, do the workers stop?
+  llama.cpp to Anthropic mid-session, does the worker stop?
 - `shutdownEmbeddings` (ONNX) must complete before process exit to avoid
   "mutex lock failed" crashes. Is the shutdown ordering in
   `gracefulShutdown` correct and complete?

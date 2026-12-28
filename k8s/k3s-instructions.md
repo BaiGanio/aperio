@@ -280,10 +280,7 @@ Memory was not the problem. The processor was:
 
 - One chat turn is about 6,200 tokens, also with the short identity, because it carries the tool schemas. Reading it
   takes about 3.5 minutes.
-- `lib/workers/infer.js` uses the model 90 s after boot and then every 30 minutes. A chat message waits behind it.
 - The warm-up does not include the tool schemas, so the first message reads its whole prompt again.
-
-The last two are logged in `id/reference/tech-debt.md`.
 
 **On a bigger server**, more memory alone does not make it faster: it needs a GPU or a much faster processor. Then
 change the model and the context in `mode-local.yaml`, `LLAMACPP_THREADS` in `configmap.yaml`, and the memory and
