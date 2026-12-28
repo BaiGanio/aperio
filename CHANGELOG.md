@@ -10,6 +10,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 
+
+## [0.81.8] — 2026-12-28
+
+### Fixed
+- stop repeated tool calls on Anthropic and Gemini
+- leave the local vision model out when VISION_PROVIDER is cloud or off. Closes #685
+- use gated file access for data export/import and render images inside links
+- escape untrusted UI text, stop external image auto-load, gate data export/import paths
+
+---
+
 ## [0.81.7] — 2026-12-28
 
 ### Fixed
