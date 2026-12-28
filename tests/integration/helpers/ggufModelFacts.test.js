@@ -1,6 +1,6 @@
 import { afterEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "fs";
+import { mkdtempSync, mkdirSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { factsFromGgufFamily, findCachedGguf, inspectCachedModel, readGgufHeader, readGgufMetadata } from "../../../lib/helpers/ggufModelFacts.js";
@@ -135,8 +135,43 @@ describe("GGUF model facts", () => {
     assert.equal(findCachedGguf("org/Vision-GGUF", cache), weights);
     assert.deepEqual(listCachedModelRepos(cache), [{
       repo: "org/Vision-GGUF",
-      files: [{ name: "Vision-Q4_K_M.gguf", sizeGB: 0 }],
+      files: [{ name: "Vision-Q4_K_M.gguf", model: "org/Vision-GGUF:Q4_K_M", sizeGB: 0 }],
     }]);
+  });
+
+  test("lists a split quant in a subfolder as one model with the size of all its files", () => {
+    const cache = mkdtempSync(join(tmpdir(), "aperio-cache-")); roots.push(cache);
+    const snap = snapshotDir(cache, "Model-GGUF");
+    writeFileSync(join(snap, "mmproj-BF16.gguf"), Buffer.alloc(16));
+    mkdirSync(join(snap, "UD-IQ4_XS"));
+    const first = join(snap, "UD-IQ4_XS", "Model-UD-IQ4_XS-00001-of-00002.gguf");
+    const second = join(snap, "UD-IQ4_XS", "Model-UD-IQ4_XS-00002-of-00002.gguf");
+    fixture(first); fixture(second);
+    truncateSync(first, 2 * GIB); truncateSync(second, GIB);
+    const listed = listCachedModelRepos(cache);
+    assert.deepEqual(listed, [{
+      repo: "org/Model-GGUF",
+      files: [{ name: "Model-UD-IQ4_XS-00001-of-00002.gguf", model: "org/Model-GGUF:UD-IQ4_XS", sizeGB: 3 }],
+    }]);
+    assert.equal(findCachedGguf(listed[0].files[0].model, cache), first);
+  });
+
+  test("lists each cached quant of one repo with its own model id", () => {
+    const cache = mkdtempSync(join(tmpdir(), "aperio-cache-")); roots.push(cache);
+    const snap = snapshotDir(cache, "Model-GGUF");
+    mkdirSync(join(snap, "UD-IQ4_XS"));
+    fixture(join(snap, "Model-Q4_K_M.gguf"));
+    fixture(join(snap, "UD-IQ4_XS", "Model-UD-IQ4_XS.gguf"));
+    const ids = listCachedModelRepos(cache)[0].files.map(file => file.model);
+    assert.deepEqual(ids.sort(), ["org/Model-GGUF:Q4_K_M", "org/Model-GGUF:UD-IQ4_XS"]);
+  });
+
+  test("does not list a split model when one of its files is missing", () => {
+    const cache = mkdtempSync(join(tmpdir(), "aperio-cache-")); roots.push(cache);
+    const snap = snapshotDir(cache, "Model-GGUF");
+    mkdirSync(join(snap, "UD-IQ4_XS"));
+    fixture(join(snap, "UD-IQ4_XS", "Model-UD-IQ4_XS-00001-of-00002.gguf"));
+    assert.deepEqual(listCachedModelRepos(cache), []);
   });
 
   test("finds a quant stored in its own subfolder, as Unsloth ships large split quants", () => {

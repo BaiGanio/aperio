@@ -393,7 +393,7 @@ function populateCachedModels(specs) {
   const family = modelFamily(recommendedRepo);
   const choices = cached
     .filter(item => item?.repo && Array.isArray(item.files) && item.files.length)
-    .map(item => ({ ...item, installedFamily: modelFamily(item.repo) }))
+    .flatMap(item => item.files.map(({ model, sizeGB }) => ({ repo: item.repo, model, sizeGB, installedFamily: modelFamily(item.repo) })))
     .sort((a, b) => (a.installedFamily === family ? -1 : 0) - (b.installedFamily === family ? -1 : 0));
   if (!choices.length) {
     select.style.display = "none";
@@ -406,16 +406,15 @@ function populateCachedModels(specs) {
   select.appendChild(prompt);
   for (const item of choices) {
     const option = document.createElement("option");
-    option.value = item.repo;
-    const size = Math.max(...item.files.map(file => file.sizeGB || 0));
-    option.textContent = `${item.installedFamily === family ? "✓ Recommended family — " : "✓ Installed — "}${item.repo} (${size.toFixed(1)} GB)`;
+    option.value = item.model;
+    option.textContent = `${item.installedFamily === family ? "✓ Recommended family — " : "✓ Installed — "}${item.model} (${item.sizeGB.toFixed(1)} GB)`;
     select.appendChild(option);
   }
   select.style.display = "";
   const familyChoice = choices.find(item => item.installedFamily === family);
   if (familyChoice && familyChoice.repo !== recommendedRepo) {
-    select.value = familyChoice.repo;
-    selectedLocalModel = familyChoice.repo;
+    select.value = familyChoice.model;
+    selectedLocalModel = familyChoice.model;
     shouldPullLocalModel = false;
   }
   select.onchange = () => {
