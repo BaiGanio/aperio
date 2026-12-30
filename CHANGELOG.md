@@ -9,6 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.84.0] — 2026-12-30
+
+### Added
+- ask before saving a summary to memory (#720)
+- compact full chats automatically, keep old messages findable, show one banner (#717, #718, #719)
+
+---
+
 ### Added
 - when the chat fills 85% of the context window, Aperio writes a summary of the oldest messages and goes on. If the summary fails, the oldest messages are only cut (#718)
 - one banner in the web page, and the same text in the terminal, says when a compact starts and when it is done. The header meter now shows the percentage too (#719)
