@@ -2,7 +2,7 @@
 import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { createWatchdog } from "../../../lib/helpers/shutdownGuard.js";
+import { createWatchdog, idleShutdownEnabled } from "../../../lib/helpers/shutdownGuard.js";
 
 // Helpers ─────────────────────────────────────────────────────────────────────
 
@@ -549,5 +549,23 @@ describe("createWatchdog — hasLiveClients defers shutdown (issue #454)", () =>
     for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r));
 
     assert.equal(exitCalled, false, "no idle timer may be armed when the guard is disabled");
+  });
+});
+
+describe("idleShutdownEnabled — the mode in Settings is the mode in use (F-R4-A19-1)", () => {
+  const cases = [
+    [undefined, true, false],
+    ["", true, false],
+    ["off", true, false],
+    ["auto", true, true],
+    ["auto", false, false],
+    ["on", false, true],
+    ["ON", false, true],
+  ];
+  for (const [mode, local, expected] of cases) test(`${mode ?? "not set"} with a ${local ? "local" : "cloud"} model: ${expected}`, (t) => {
+    const saved = process.env.IDLE_SHUTDOWN;
+    t.after(() => { if (saved === undefined) delete process.env.IDLE_SHUTDOWN; else process.env.IDLE_SHUTDOWN = saved; });
+    if (mode === undefined) delete process.env.IDLE_SHUTDOWN; else process.env.IDLE_SHUTDOWN = mode;
+    assert.equal(idleShutdownEnabled({ local }), expected);
   });
 });

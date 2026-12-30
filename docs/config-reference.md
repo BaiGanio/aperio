@@ -599,7 +599,7 @@ Target chunk size (tokens) for document indexing.
 
 number · tier 1 (Settings UI, restart to apply) · default: `64` · advanced
 
-Token overlap between adjacent document chunks.
+Token overlap between adjacent document chunks. Never more than a quarter of the chunk size: a larger value is cut to that.
 
 #### `DOCGRAPH_XLSX_MAX_ROWS`
 

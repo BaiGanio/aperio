@@ -58,7 +58,7 @@ export const SELF_MEMORY_SEED = [
     title: 'Idle auto-shutdown: server stops ~180s after the last browser tab closes',
     content:
       "lib/helpers/shutdownGuard.js is a dead-man's switch. The browser (public/scripts/api.js) pings /api/heartbeat every HEARTBEAT_INTERVAL_SECONDS (default 60); each ping resets a timer of IDLE_TIMEOUT_SECONDS (default 180). When every tab closes the pings stop and the server (and the local llama.cpp engine, if no foreign model is loaded) shuts down. " +
-      "It arms only on the FIRST heartbeat (so a headless/terminal run isn't killed). It's enabled per IDLE_SHUTDOWN: 'auto' (default) = only for the local llamacpp provider; 'on' = always (the lite launchers set this so a windowless server still self-stops on any provider); 'off' = never. Keep HEARTBEAT_INTERVAL well under IDLE_TIMEOUT (≤ 1/3) or a throttled background tab causes a false shutdown.",
+      "It arms only on the FIRST heartbeat (so a headless/terminal run isn't killed). It's enabled per IDLE_SHUTDOWN: 'auto' = only for the local llamacpp provider; 'on' = always (the lite launchers set this so a windowless server still self-stops on any provider); 'off' (default) = never. Keep HEARTBEAT_INTERVAL well under IDLE_TIMEOUT (≤ 1/3) or a throttled background tab causes a false shutdown.",
     tags: ['aperio-lite', 'shutdown', 'watchdog', 'heartbeat', 'troubleshooting'],
     importance: 4,
   },
