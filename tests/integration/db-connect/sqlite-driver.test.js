@@ -1,6 +1,7 @@
 // tests/db-connect/sqlite-driver.test.js
 // SQLite driver: introspection, read row-cap, read-only enforcement (issue #170).
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";

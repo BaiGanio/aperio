@@ -6,6 +6,7 @@
 // { enabled: false } when store has no pool/db, and handler errors
 // surface as userFacing (400) or internal (500).
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";

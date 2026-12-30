@@ -1,3 +1,4 @@
+import "#require-box";
 import { beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

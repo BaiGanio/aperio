@@ -3,6 +3,7 @@
 // browser interpolate `name` directly. The only thing standing between that and
 // SQL injection is the isAllowedTable() whitelist. Lock it down.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { DB_TABLES, isAllowedTable } from "../../../db/tables.js";

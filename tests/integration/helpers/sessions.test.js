@@ -12,6 +12,7 @@
 // 4. Call mock.restoreAll() ONCE in after(), never between tests.
 // 5. Reset the in-memory filesystem in beforeEach via a closure setter.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

@@ -4,6 +4,7 @@
 // Every test uses its own uniquely-namespaced repo, so assertions never rely
 // on the table being empty (safe against a real, persistent, opt-in Postgres).
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { contractBackends, postgresSkipNotice, contractId } from "./backends.js";

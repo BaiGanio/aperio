@@ -12,6 +12,7 @@
 // and for the same reason: clearing embeddings is destructive and the shared
 // contract database is written by parallel workers.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";

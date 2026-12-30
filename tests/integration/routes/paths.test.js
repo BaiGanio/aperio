@@ -5,6 +5,7 @@
 // Every module doing path safety must reuse these instead of hand-rolling a
 // second implementation that can drift (see issue #301, finding 7).
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { homedir, tmpdir } from "os";

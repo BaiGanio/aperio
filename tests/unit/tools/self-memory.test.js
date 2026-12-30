@@ -3,6 +3,7 @@
 // selfRememberHandler, selfRecallHandler, selfUpdateHandler, selfForgetHandler.
 // Imports directly from the handler module — no MCP server boot.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { useEmbedder } from "../../helpers/useEmbedder.js";

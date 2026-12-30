@@ -6,6 +6,7 @@
 // files behind (so repeated flips never accumulate noise). The key-acquisition
 // wrapper is exercised separately; here we inject a known key.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";

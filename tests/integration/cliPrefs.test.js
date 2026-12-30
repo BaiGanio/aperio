@@ -2,6 +2,7 @@
 // Uses a real temp file via APERIO_CLI_PREFS so the round-trip exercises the
 // actual serialize → fs → parse path rather than mocks.
 
+import "#require-box";
 import assert from "node:assert";
 import { describe, test, before, after, beforeEach } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync, existsSync } from "node:fs";

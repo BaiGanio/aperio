@@ -4,6 +4,7 @@
 // refreshRequestModel) need no mocking.  regenerateArticle and
 // checkLlamaCppModelServed mock globalThis.fetch to avoid real HTTP calls.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import logger from "../../../lib/helpers/logger.js";

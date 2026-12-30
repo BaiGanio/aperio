@@ -1,4 +1,5 @@
 // tests/skills/slash.test.js — parseSlashSkill: "/skill <names>" + direct "/<name>" forms
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { parseSlashSkill } from "../../../lib/workers/skills.js";

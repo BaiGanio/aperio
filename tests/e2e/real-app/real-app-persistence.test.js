@@ -6,6 +6,7 @@
 // Uses a shared fixture started once for the entire group, to avoid
 // port-contention and startup overhead from sequential process spawns.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

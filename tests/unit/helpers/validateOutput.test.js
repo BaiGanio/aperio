@@ -1,4 +1,5 @@
 // tests/lib/helpers/validateOutput.test.js
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {

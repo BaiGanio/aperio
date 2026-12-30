@@ -1,3 +1,4 @@
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { contractBackends, postgresSkipNotice } from "./backends.js";

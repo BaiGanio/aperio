@@ -1,6 +1,7 @@
 // tests/lib/helpers/ssrfGuard.test.js
 // EGRESS-01 — SSRF guard. Uses IP-literal URLs so no DNS/network is needed.
 
+import "#require-box";
 import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import dnsPromises from "node:dns/promises";

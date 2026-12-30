@@ -2,6 +2,7 @@
 // Points APERIO_LOCALES_DIR at a temp dir so the overlay/fallback logic is
 // exercised without depending on shipped translations.
 
+import "#require-box";
 import assert from "node:assert";
 import { describe, test, before, after } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";

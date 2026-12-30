@@ -4,6 +4,7 @@
 // The test environment has access to tree-sitter-wasms, so we parse real
 // source code and verify the extracted symbols and edges.
 
+import "#require-box";
 import { describe, test, before } from "node:test";
 import assert from "node:assert/strict";
 

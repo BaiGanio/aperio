@@ -5,6 +5,7 @@
 // Exercised here against mountAgentRoutes directly, mirroring the invoke()
 // helper in api.test.js.
 
+import "#require-box";
 import { test, describe, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Router } from "express";

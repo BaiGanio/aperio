@@ -4,6 +4,7 @@
 // before the store opens (DB_BACKEND beats Docker auto-detect), tier 1 after
 // applyConfigToEnv (so .env / UI-saved values still win).
 
+import "#require-box";
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { CONFIG, isLite, applyLiteDefaults } from "../../../lib/config.js";

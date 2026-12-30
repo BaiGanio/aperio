@@ -5,6 +5,7 @@
  * This file imports and exercises the actual code in chat.js to achieve coverage.
  */
 
+import "#require-box";
 import assert from "assert";
 import { mkdtempSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -6,6 +6,7 @@
 // their known asymmetries are pinned so a THIRD, unreviewed asymmetry would
 // be caught by this same suite.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {

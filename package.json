@@ -3,6 +3,9 @@
   "version": "0.83.1",
   "description": "Personal AI memory layer — Postgres + MCP + Claude",
   "type": "module",
+  "imports": {
+    "#require-box": "./scripts/require-box.js"
+  },
   "license": "MIT",
   "engines": {
     "node": ">=24.0.0"
@@ -27,9 +30,11 @@
     "test:audit": "node scripts/run-tests.js --agent-quiet audit/tests",
     "test:audit:inventory": "node scripts/run-tests.js audit/tests/inventory.test.js",
     "test:audit:schema": "node scripts/run-tests.js audit/tests/schema.test.js",
+    "test:file": "node scripts/run-tests.js",
     "test:only": "node scripts/run-tests.js tests/unit tests/integration tests/e2e tests/harness tests/docint audit/tests --test-name-pattern",
     "test:harness": "node scripts/run-tests.js tests/harness",
     "test:docint": "node scripts/run-tests.js tests/docint",
+    "test:docint:live": "node tests/docint/harness/run-live.mjs",
     "test": "node scripts/run-tests.js --agent-quiet tests/unit tests/integration tests/e2e tests/harness tests/docint audit/tests",
     "test:unit": "node scripts/run-tests.js --agent-quiet tests/unit",
     "test:integration": "node scripts/run-tests.js --concurrency=1 --agent-quiet tests/integration",

@@ -6,6 +6,7 @@
 // path (startAllWatchers) is exercised with empty roots so no real chokidar
 // watchers are created.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "events";

@@ -4,6 +4,7 @@
 // Anthropic's stream usage cache-write count must survive the trip to disk,
 // and a missing count must fail before it can be misrepresented as zero.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

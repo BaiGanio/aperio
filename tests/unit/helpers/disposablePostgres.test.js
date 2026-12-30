@@ -9,6 +9,7 @@
 // the database stayed the real one. Those three are asserted explicitly below;
 // if someone ever reverts to a whole-URL substring check, they go red.
 
+import "#require-box";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {

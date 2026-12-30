@@ -6,6 +6,7 @@
 // must never be read or base64-encoded, and the terminal and web limits must
 // come from one constant so they cannot drift apart.
 
+import "#require-box";
 import { describe, test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync, chmodSync } from "node:fs";

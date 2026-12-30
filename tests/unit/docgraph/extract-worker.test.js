@@ -12,6 +12,7 @@
 // still *succeeds*; it quietly produces one garbage section per document. A
 // measured run caught it only because the section count fell from 2670 to 189.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Worker } from "node:worker_threads";

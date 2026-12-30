@@ -8,6 +8,7 @@
 // Reverse order requires a passive auxiliary so an unrelated file the model
 // merely read ("read input.pdf and produced X") is not flagged.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";

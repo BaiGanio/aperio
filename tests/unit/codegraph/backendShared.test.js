@@ -1,3 +1,4 @@
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { callDepth, symbolEmbedText, walkCallEdges } from "../../../lib/codegraph/backendShared.js";

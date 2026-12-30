@@ -6,6 +6,7 @@
 // this file's sibling tests exercise handlers directly, but additionally
 // validates the exact zod schemas register() hands the server.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 

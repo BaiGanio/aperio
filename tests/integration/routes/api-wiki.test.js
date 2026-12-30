@@ -6,6 +6,7 @@
 // so the real wikiQueries functions route through our mocks without needing
 // mock.module() for ESM imports.
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Router } from "express";

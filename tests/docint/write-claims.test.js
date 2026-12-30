@@ -16,6 +16,7 @@
 // The rest are the phrasings that would make this the FIFTH false-failure of
 // the prose-matching class on this gate, and each one asserts silence.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {

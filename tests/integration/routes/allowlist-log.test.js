@@ -1,3 +1,4 @@
+import "#require-box";
 import { test, describe, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import logger from "../../../lib/helpers/logger.js";

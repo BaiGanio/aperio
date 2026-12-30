@@ -4,6 +4,7 @@
 // No filesystem, no real servers, no real processes. Timers and
 // process.exit are mocked.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 

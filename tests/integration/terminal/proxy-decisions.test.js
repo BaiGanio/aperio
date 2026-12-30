@@ -16,6 +16,7 @@
 // decidable, and that /discuss refuses to claim a round table the server says
 // it cannot run.
 
+import "#require-box";
 import { describe, test, before, after, mock } from "node:test";
 import dns from "node:dns";
 import assert from "node:assert/strict";

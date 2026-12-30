@@ -32,6 +32,7 @@
 // process-lifetime, to avoid a keychain shell-out on every db_execute call)
 // leaking a stale key across an on/off boundary within one test process.
 
+import "#require-box";
 import { describe, test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

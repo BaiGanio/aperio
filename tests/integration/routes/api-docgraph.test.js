@@ -6,6 +6,7 @@
 // dgDeleteRepo) are module-level imports that do real work — we test the route
 // layer's validation, enabled/disabled gating, and error handling.
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";

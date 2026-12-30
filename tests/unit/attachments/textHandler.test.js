@@ -1,6 +1,7 @@
 // tests/lib/handlers/attachments/textHandler.test.js
 // Tests for handleText in lib/handlers/attachments/textHandler.js
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { handleText } from "../../../lib/handlers/attachments/textHandler.js";

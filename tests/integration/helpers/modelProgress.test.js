@@ -1,4 +1,5 @@
 // tests/lib/helpers/modelProgress.test.js
+import "#require-box";
 import { describe, test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync, truncateSync, rmSync, mkdtempSync, utimesSync } from "fs";

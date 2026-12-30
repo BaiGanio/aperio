@@ -1,6 +1,7 @@
 // tests/lib/handlers/attachments/imageHandler.test.js
 // Tests for handleImage in lib/handlers/attachments/imageHandler.js
 
+import "#require-box";
 import { test, describe, mock, after } from "node:test";
 import assert from "node:assert/strict";
 import { installMemfs } from "../../../helpers/memfs.js";

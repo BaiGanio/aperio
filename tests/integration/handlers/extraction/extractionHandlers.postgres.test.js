@@ -13,6 +13,7 @@
 // classification, and the extraction_log/cold-start edge cases that involve
 // raw SQL against agent_interrupts (jsonb, not SQLite's json_set/TEXT).
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

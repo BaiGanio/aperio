@@ -1,3 +1,4 @@
+import "#require-box";
 import { describe, test, before, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";

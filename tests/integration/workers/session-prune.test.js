@@ -7,6 +7,7 @@
 //
 // No real filesystem is touched. Session files live in an in-memory Map.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { installMemfs } from "../../helpers/memfs.js";

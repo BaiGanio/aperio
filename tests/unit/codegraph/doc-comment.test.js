@@ -7,6 +7,7 @@
 // last symbols cost ~67ms EACH (and ~3.4s each at 400KB), so indexing a large
 // file pinned the server's main thread and froze every HTTP request with it.
 
+import "#require-box";
 import { describe, test, before } from "node:test";
 import assert from "node:assert/strict";
 

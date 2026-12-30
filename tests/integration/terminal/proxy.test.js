@@ -3,6 +3,7 @@
 // The extracted function proxyModelVar maps AI_PROVIDER names to the
 // corresponding model env-var. Pure function — no mocking needed.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 

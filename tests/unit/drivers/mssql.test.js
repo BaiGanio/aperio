@@ -2,6 +2,7 @@
 // MSSQL driver: introspection, read row-cap, read-only enforcement.
 // Uses a mock mssql pool — no real SQL Server connection required.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { MssqlDriver } from "../../../lib/db-connect/drivers/mssql.js";

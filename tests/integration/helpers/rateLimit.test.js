@@ -3,6 +3,7 @@
 // router directly — no live HTTP server. express-rate-limit tracks hits by
 // req.ip in memory; sequential calls from the same IP correctly trigger 429.
 
+import "#require-box";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Router } from "express";

@@ -20,6 +20,7 @@
 // wire protocol, so a regression back to "the map rides along in the public
 // result" would show up here, not just in a same-process unit test.
 
+import "#require-box";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";

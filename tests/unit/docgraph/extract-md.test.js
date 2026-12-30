@@ -2,6 +2,7 @@
 // Unit tests for the Markdown/text extractor — headings, hierarchy, preamble,
 // fenced-code handling, title derivation. Pure function, no DB.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { extract } from "../../../lib/docgraph/extract-md.js";

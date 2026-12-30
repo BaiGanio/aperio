@@ -8,6 +8,7 @@
 // Integration test: mock logger methods, provide env config, and let the real
 // store/migration/embeddings modules execute against a throwaway DB.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 

@@ -9,6 +9,7 @@
 // two modules. For wikiGetHandler's dynamic import of regenerate.js,
 // we pre-import and mock that module before triggering the refresh path.
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import { PostgresStore } from "../../../db/postgres.js";
 import assert from "node:assert/strict";

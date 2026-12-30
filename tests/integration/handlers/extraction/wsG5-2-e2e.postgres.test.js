@@ -1,3 +1,4 @@
+import "#require-box";
 import { test } from "node:test";
 import { createProbeDatabase } from "../../../helpers/probeDatabase.js";
 import { corpusSkip, defineBillSuite } from "./billSuite.js";

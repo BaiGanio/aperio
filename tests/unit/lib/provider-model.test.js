@@ -1,3 +1,4 @@
+import "#require-box";
 import { test, describe, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { CONFIG } from "../../../lib/config.js";

@@ -1,4 +1,5 @@
 // tests/agent.test.js
+import "#require-box";
 import { test, describe, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import os from "node:os";

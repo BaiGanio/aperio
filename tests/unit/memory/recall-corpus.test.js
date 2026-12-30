@@ -1,4 +1,5 @@
 // tests/unit/memory/recall-corpus.test.js — WS0 group G0-2 (memory-compaction EPIC #286)
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

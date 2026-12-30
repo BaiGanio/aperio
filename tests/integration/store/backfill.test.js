@@ -3,6 +3,7 @@
 // auto-backfill branch.
 // Uses makeMockStore() — no real DB or embedding provider needed.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 

@@ -4,6 +4,7 @@
 // real var/llamacpp/*.log
 // output (llamacpp.md's LCP-similarity slot reuse logging).
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

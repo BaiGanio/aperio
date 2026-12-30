@@ -1,45 +1,4 @@
-// WS2 isolated harness for the T-G2 skill gate (issue #250).
-//
-//   DOCINT_PHASE=routing    node tests/docint/harness/document-intelligence-skill-harness.mjs
-//   DOCINT_PHASE=coverage   node tests/docint/harness/document-intelligence-skill-harness.mjs
-//   DOCINT_PHASE=provenance node tests/docint/harness/document-intelligence-skill-harness.mjs
-//
-// Default evaluation provider/model is DeepSeek deepseek-v4-flash (see
-// EVALUATION_PROVIDER/EVALUATION_MODEL below); Codex gpt-5.6-terra is the
-// other recorded pair. To instead run against a local llama.cpp model — the
-// actual target model, not a cloud proxy for it — set both:
-//   DOCINT_PHASE=provenance DOCINT_EVALUATION_PROVIDER=llamacpp \
-//     LLAMACPP_MODEL=unsloth/gemma-4-E4B-it-qat-GGUF:Q4_K_XL \
-//     node tests/docint/harness/document-intelligence-skill-harness.mjs
-// This boots a fully isolated llama-server (own port, own preset/state dir
-// under the scratch runtime) and tears it down in the same finally block
-// that cleans up everything else — it never touches a shared/dev instance.
-//
-// Same isolation pattern as the retired T-R5 red harness (deleted 2026-08-14;
-// `git log -- trash/plans/document-intelligence-epic/document-intelligence-red-harness.mjs`): scratch
-// SQLite DB, non-default ports, a copied fixture set, oracle withheld, full
-// teardown. This script is new because the T-G2 gate needs different things per
-// phase (a bare-routing check, an oversized-corpus coverage check, and a
-// db_execute confirm-flow round-trip) rather than one P2-style prompt.
-//
-//   routing    — T-G2.1: bare phrasing, June fixture, checks manifest→batch
-//                routing and the Utilities figure, without a supplied path.
-//   coverage   — T-G2.2: the full nine-period "multi-month" fixture set
-//                (200+ documents, far past the 48-candidate bound) — checks the
-//                run completes or reports an explicit bound, with disclosed
-//                coverage, rather than a silent partial drop.
-//   provenance — T-G2.3 + T-G2.4: June fixture (has the EUR travel documents
-//                already), asks for a saved/queryable total, drives the
-//                db_execute propose→confirm round-trip over the WS protocol,
-//                then asks a follow-up turn for the SQL-derived figure. Reuses
-//                the T-R5 full-month gate (which already asserts EUR travel is
-//                reported separately, not blended) for T-G2.4.
-//
-// The oracle is read once, in-process, from the tracked fixture — never copied
-// into the model-readable corpus. This file's own output artifact reuses the
-// same ignored/tracked-but-restored path as the T-R5 harness, per the existing
-// convention (restore with `git checkout --` after each run).
-
+import "./require-box.mjs";
 import "dotenv/config";
 import { cp, mkdir, readFile, writeFile, stat } from "node:fs/promises";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -57,22 +16,13 @@ import {
 } from "./evaluation-env.mjs";
 import { hasNarratedDecimalTotal, dbQueryReturnedRows } from "../grading-predicates.mjs";
 import { gradePhase } from "../grading.mjs";
+import { householdRoot, runArchiveDir } from "../paths.mjs";
 
-const HOUSEHOLD = process.env.HOUSEHOLD_ROOT ?? "/Users/lk/Projects/household";
+const HOUSEHOLD = householdRoot();
 const ORACLE_PATH = resolve(process.env.ORACLE_PATH ?? "tests/fixtures/household-gen/ground-truth.json");
-// Two artifact paths, on purpose. ANSWERS_PATH is the historical single-slot
-// one every prior run used (gitignored, overwritten at each write); RUN_ID gives
-// this run its own accumulating copy under var/, so a transcript survives the
-// next run and can be replayed through a later grader. Before this, a run's
-// only un-redacted record was clobbered the moment the next run started — which
-// is why every grader fix in this epic was hand-validated against one run's
-// stdout instead of re-graded (tech-debt.md, "the harness's stdout dump cannot
-// be re-graded"). Replay with:
-//   node tests/docint/replay-grading.mjs <path>
-const ANSWERS_PATH = resolve("tests/docint/harness/document-intelligence-run-answers.json");
 const RUN_ID = `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`;
-const RUN_ARCHIVE_DIR = resolve(process.env.DOCINT_RUN_ARCHIVE_DIR ?? "var/docint-runs");
-const SERVER_LOG_CAPTURE_PATH = resolve("tests/docint/harness/server-log-latest.log");
+const RUN_ARCHIVE_DIR = runArchiveDir();
+const SERVER_LOG_CAPTURE_PATH = join(RUN_ARCHIVE_DIR, "server-log-latest.log");
 const PHASE = process.env.DOCINT_PHASE ?? "routing"; // routing | coverage | provenance
 const SETUP_ONLY = process.argv.includes("--setup-only");
 const FIXTURE_SET = PHASE === "coverage" ? "multi-month" : "T-R5";
@@ -453,16 +403,8 @@ async function writeArtifact(extra = {}) {
     results,
     ...extra,
   }, null, 2)}\n`;
-  await writeFile(ANSWERS_PATH, payload);
-  // Per-run copy. Best effort on purpose: an un-writable archive dir must not
-  // fail a run that otherwise completed — the single-slot artifact above is
-  // still written, which is exactly the behaviour every earlier run had.
-  try {
-    await mkdir(RUN_ARCHIVE_DIR, { recursive: true });
-    await writeFile(join(RUN_ARCHIVE_DIR, `${PHASE}-${RUN_ID}.json`), payload);
-  } catch (error) {
-    console.error(`HARNESS could not archive the per-run transcript: ${error?.message ?? error}`);
-  }
+  await mkdir(RUN_ARCHIVE_DIR, { recursive: true });
+  await writeFile(join(RUN_ARCHIVE_DIR, `${PHASE}-${RUN_ID}.json`), payload);
 }
 
 try {

@@ -1,3 +1,4 @@
+import "#require-box";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";

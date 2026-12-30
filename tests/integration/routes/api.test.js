@@ -7,6 +7,7 @@
 // imported.  This file tests routes whose deps can be injected through
 // the makeRouter({ agent, store, watchdog }) pattern.
 
+import "#require-box";
 import { test, describe, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { apiRouter } from "../../../lib/routes/api.js";

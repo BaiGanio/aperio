@@ -1,6 +1,7 @@
 // tests/unit/docgraph/extract-facts.test.js
 // Unit tests for the date-role and amount/currency extractor (#311). Pure functions.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { extractDateCandidates, extractAmountCandidates } from "../../../lib/docgraph/extract-facts.js";

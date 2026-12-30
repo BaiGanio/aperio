@@ -1,3 +1,4 @@
+import "#require-box";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";

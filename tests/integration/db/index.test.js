@@ -8,6 +8,7 @@
 // logger methods (on the default-export object, which IS redefinable),
 // and mock the store static methods (on the class, which IS redefinable).
 
+import "#require-box";
 import { describe, test, mock, afterEach, before } from "node:test";
 import assert from "node:assert/strict";
 

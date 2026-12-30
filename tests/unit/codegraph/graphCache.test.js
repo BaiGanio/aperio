@@ -8,6 +8,7 @@
 // backend, asserting the thing that matters: loadGraph is called once per
 // distinct revision, not once per request.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { loadCachedGraph, evictRepo, _cacheSize, MAX_ENTRIES_PER_STORE } from "../../../lib/codegraph/graphCache.js";

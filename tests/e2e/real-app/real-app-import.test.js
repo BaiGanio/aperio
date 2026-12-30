@@ -4,6 +4,7 @@
 // Export from one booted fixture, import into a second fixture with a clean
 // DB, and confirm the data survives the round trip.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

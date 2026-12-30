@@ -23,6 +23,7 @@
 // run-scenario.js's shared helper supports neither a custom toolAllowlist
 // nor more than one runAgentLoop call per scenario.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

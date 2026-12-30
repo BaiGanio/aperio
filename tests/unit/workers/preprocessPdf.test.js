@@ -1,6 +1,7 @@
 // tests/lib/handlers/attachments/workers/preprocessPdf.test.js
 // Tests for extractPdfText in lib/handlers/attachments/workers/preprocessPdf.js
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { extractPdfText } from "../../../lib/handlers/attachments/workers/preprocessPdf.js";

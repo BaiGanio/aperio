@@ -18,6 +18,7 @@
 // custom "aperio/clearDocSessionCache" JSON-RPC method for that pattern, which
 // this test never sees (by design: it isn't registered via server.registerTool()).
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -28,6 +28,7 @@
 // MCP wire protocol — not direct module calls — so a regression back to a
 // same-process no-op, OR back to a model-visible tool, would show up here.
 
+import "#require-box";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";

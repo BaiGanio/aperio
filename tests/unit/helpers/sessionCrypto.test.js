@@ -1,6 +1,7 @@
 // tests/lib/helpers/sessionCrypto.test.js
 // SESSION-01 — opt-in AES-256-GCM encryption for session files.
 
+import "#require-box";
 import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { encodeSession, decodeSession, encryptionEnabled } from "../../../lib/helpers/sessionCrypto.js";

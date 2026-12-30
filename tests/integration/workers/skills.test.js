@@ -1,3 +1,4 @@
+import "#require-box";
 import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";

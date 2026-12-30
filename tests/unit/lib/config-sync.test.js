@@ -1,6 +1,7 @@
 // tests/lib/config-sync.test.js
 // Phase 2b — .env ↔ registry reconciliation helpers (issue #167).
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {

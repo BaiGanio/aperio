@@ -11,6 +11,7 @@
 // so a compromised CDN could still ship arbitrary font bytes. Serving both from
 // the pinned npm package removes the CDN from that path entirely.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";

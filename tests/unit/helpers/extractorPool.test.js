@@ -10,6 +10,7 @@
 // The Worker class is injected, so these tests spawn no threads. One test at
 // the end uses the real worker modules to prove the wiring.
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";

@@ -8,6 +8,7 @@
 // Embeddings use a deterministic fake (1024-dim) so the vec0 + hybrid-RRF path
 // is exercised without loading the heavy local transformer model.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";

@@ -4,6 +4,7 @@
 // Covers T44-T54 — API auth, WS auth, static cookie mounts, path traversal,
 // symlink escape, and WebSocket Origin guard.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync, symlinkSync, existsSync } from "node:fs";

@@ -10,6 +10,7 @@
 // message listener is attached before `open` resolves, so handshake messages
 // (status, provider, session_created) are captured without racing.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { startFixture, readPort, connectBuffered } from "../helpers/ws-helper.js";

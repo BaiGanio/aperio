@@ -6,6 +6,7 @@
 // Uses the invoke() helper to call the Express router directly — no live HTTP
 // server, no real port binding on the user's machine.
 
+import "#require-box";
 import { test, describe, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync, mkdtempSync, rmSync } from "fs";

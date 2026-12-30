@@ -7,6 +7,7 @@
 // for its own reason. Every case below mutates the same correct answer in exactly
 // one way.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

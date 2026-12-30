@@ -8,6 +8,7 @@
 // prevent (similarity scores computed across two different embedding spaces)
 // is invisible to a mocked store.
 
+import "#require-box";
 import { describe, test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { useEmbedder } from "../../helpers/useEmbedder.js";

@@ -22,6 +22,7 @@
 // that would start failing mid-run if the embedding columns changed width
 // underneath them.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";

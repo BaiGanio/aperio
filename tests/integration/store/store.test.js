@@ -3,6 +3,7 @@
 // Covers counts(), listWithoutEmbeddings(), and setEmbedding().
 // Uses makeMockStore() — no real DB connection needed.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 

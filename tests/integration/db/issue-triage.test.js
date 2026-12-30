@@ -3,6 +3,7 @@
 // Covers the dedup contract: a fresh issue is pending; re-upserting with a
 // newer updated_at makes it pending again; markTriaged clears it.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 

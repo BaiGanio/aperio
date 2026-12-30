@@ -3,6 +3,7 @@
 // lib → mammoth), PDF (real fixture via pdf-lib → pdfjs-dist). Each asserts the
 // shared shape { title, sections, refs } with heading-based sectioning.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { docxBomb, pptxBomb, xlsxBomb } from "../../helpers/officeBomb.js";

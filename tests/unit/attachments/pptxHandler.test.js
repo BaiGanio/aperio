@@ -2,6 +2,7 @@
 // Tests for handlePptx in lib/handlers/attachments/pptxHandler.js
 // Uses real AdmZip to build PPTX-like fixture buffers (no mocking needed).
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { pptxBomb } from "../../helpers/officeBomb.js";

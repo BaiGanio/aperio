@@ -10,6 +10,7 @@
 // G1-1..G1-4 are the acceptance-criterion IDs from the epic that built this;
 // see README.md in this directory for the harness contract.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

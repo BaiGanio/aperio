@@ -5,6 +5,7 @@
 // imports), so we test via actual temp files — writing exports, reading them
 // back, and cleaning up.
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { useEmbedder } from "../../../helpers/useEmbedder.js";

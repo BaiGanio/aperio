@@ -4,6 +4,7 @@
 // variable Aperio reads, in both places — dev users get everything in one
 // file), and --check gates drift in BOTH files.
 
+import "#require-box";
 import { test, describe, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

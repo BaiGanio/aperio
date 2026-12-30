@@ -2,6 +2,7 @@
 // Postgres driver: introspection, read row-cap, read-only enforcement.
 // Uses a mock pg.Pool — no real Postgres connection required.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { PostgresDriver } from "../../../lib/db-connect/drivers/postgres.js";

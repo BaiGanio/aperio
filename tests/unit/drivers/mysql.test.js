@@ -2,6 +2,7 @@
 // MySQL driver: introspection, read row-cap, read-only enforcement.
 // Uses a mock mysql2/promise pool — no real MySQL connection required.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { MysqlDriver } from "../../../lib/db-connect/drivers/mysql.js";

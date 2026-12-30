@@ -3,6 +3,7 @@
 // Exercises the self quad (insert/recall/update/delete) and — most importantly —
 // asserts THE WALL: the user-memory methods never see self rows, and vice versa.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 

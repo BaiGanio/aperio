@@ -1,6 +1,7 @@
 // tests/lib/handlers/attachments/pdfHandler.test.js
 // Tests for handlePdf in lib/handlers/attachments/pdfHandler.js
 
+import "#require-box";
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import { handlePdf } from "../../../lib/handlers/attachments/pdfHandler.js";

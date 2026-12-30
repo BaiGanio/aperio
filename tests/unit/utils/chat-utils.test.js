@@ -8,6 +8,7 @@
  * Coverage: c8 node --test tests/chat-utils.test.js
  */
 
+import "#require-box";
 import assert from "assert";
 import { describe, test, beforeEach, afterEach } from "node:test";
 

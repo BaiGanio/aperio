@@ -6,6 +6,7 @@
 // whether that item accepts the decision, are the part that must not be wrong,
 // and they are now testable on their own.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 

@@ -1,3 +1,4 @@
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { measureRequestTokens, calibratedRequestEstimator } from "../../../lib/agent/providers/llamacpp.js";

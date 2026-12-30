@@ -8,6 +8,7 @@
 // record passes, and an exemption whose stated reason no longer holds in the
 // code fails.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {

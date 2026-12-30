@@ -5,6 +5,7 @@
 // Two static, mechanical checks, each with a synthetic-fixture red/green
 // proof plus a real-source assertion (T5.1's pattern, applied per-gate).
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {

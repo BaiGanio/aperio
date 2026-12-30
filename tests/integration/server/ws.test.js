@@ -10,6 +10,7 @@
 // mock that the real WebSocketServer can attach to, and mock the ws.Server
 // instance's `on` method and `clients` property after construction.
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 

@@ -6,6 +6,7 @@
 // tests/public/panel-visibility.test.js), so these tests exercise production
 // source rather than a reimplemented copy.
 
+import "#require-box";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

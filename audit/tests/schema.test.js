@@ -5,6 +5,7 @@
 // lifecycle only accepts the transitions the plan's stateDiagram draws,
 // preserving history across a reopen (T3.2).
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { validateFinding, validateRun, transitionFinding, SCHEMA, DEFAULT_USAGE_SOURCE } from "../scripts/schema.js";

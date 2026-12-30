@@ -4,6 +4,7 @@
 // fails with its location named, a reviewed/platform exception passes, and
 // today's real scan is asserted clean (no unregistered reads).
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {

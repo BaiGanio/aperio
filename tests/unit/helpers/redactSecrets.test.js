@@ -1,6 +1,7 @@
 // tests/lib/helpers/redactSecrets.test.js
 // PRIVACY-01 — secret scrubbing before cloud egress.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { redactSecrets, redactMessages, hasSecret } from "../../../lib/helpers/redactSecrets.js";

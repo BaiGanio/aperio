@@ -6,6 +6,7 @@
 // Tests the round-trip: store.setSetting → boot restart → config source labels
 // accurately reflect where values came from ("db", "env", "default").
 
+import "#require-box";
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { Router } from "express";

@@ -7,6 +7,7 @@
 //
 // Groups map 1:1 to trash/plans/ponytail-borrow/ponytail-borrow-ws3-tests.md.
 
+import "#require-box";
 import { test, describe, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

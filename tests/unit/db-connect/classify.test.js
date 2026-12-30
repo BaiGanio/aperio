@@ -1,6 +1,7 @@
 // tests/db-connect/classify.test.js
 // Exhaustive tests for the SQL statement classifier (issue #170).
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {

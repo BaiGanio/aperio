@@ -7,6 +7,7 @@
 // tool-calling are now measured from the model file itself (a cached mmproj
 // sibling, and the GGUF's own chat template), never matched against a name.
 
+import "#require-box";
 import { describe, test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";

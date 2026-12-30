@@ -5,6 +5,7 @@
 // LlamaCppStreamHandler and ToolExecutor are NOT mocked — they process
 // the mock HTTP responses normally.
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";

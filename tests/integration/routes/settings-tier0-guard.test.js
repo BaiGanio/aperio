@@ -5,6 +5,7 @@
 // config.js/AGENTS.md document those as env-only. Fix reuses
 // config-resolver.js's EDITABLE_KEYS (Tier-1 only) to reject the write.
 
+import "#require-box";
 import { test, describe, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";

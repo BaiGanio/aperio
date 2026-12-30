@@ -3,6 +3,7 @@
 // boundary write_file/read_file enforce — otherwise a prompt-injected model
 // could overwrite ~/.zshrc or read ~/.ssh/id_rsa through these tools.
 
+import "#require-box";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync, mkdirSync, realpathSync, symlinkSync } from "node:fs";

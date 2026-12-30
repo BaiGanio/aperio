@@ -7,6 +7,7 @@
 // Uses a shared fixture with injectAgent so bootApp runs fully,
 // providing a real WebSocket server.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

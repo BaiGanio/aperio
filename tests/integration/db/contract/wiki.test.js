@@ -14,6 +14,7 @@
 //      call the wikiQueries functions directly against each real store.
 // Self-wiki is out of scope here — see the follow-up GitHub issue.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { useEmbedder } from "../../../helpers/useEmbedder.js";

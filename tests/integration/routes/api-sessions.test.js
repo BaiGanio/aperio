@@ -5,6 +5,7 @@
 // is not set in tests). We create a temp directory, call sessions.init() to
 // point SESSIONS_DIR there, seed test files, and remove the temp dir after.
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { Router } from "express";

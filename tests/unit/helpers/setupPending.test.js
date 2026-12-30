@@ -3,6 +3,7 @@
 // at POST /api/setup/config time and flushed into DB settings once the store
 // opens — tier-1 values never land in .env.
 
+import "#require-box";
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { stashWizardConfig, flushWizardConfig } from "../../../lib/helpers/setupPending.js";

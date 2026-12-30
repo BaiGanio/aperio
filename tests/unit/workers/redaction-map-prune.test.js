@@ -13,6 +13,7 @@
 //
 // Style follows llamacpp-log-prune.test.js, the closest sibling.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createRedactionMapPruner } from "../../../lib/workers/redaction-map-prune.js";

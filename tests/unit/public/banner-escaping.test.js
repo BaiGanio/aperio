@@ -4,6 +4,7 @@
 // element — e.g. an <iframe srcdoc> that loads script from the one CDN the CSP
 // still trusts.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

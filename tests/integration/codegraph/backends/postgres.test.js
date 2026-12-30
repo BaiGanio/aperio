@@ -14,6 +14,7 @@
 //   2. Postgres specifics — SQL shape, parameter binding, transaction and
 //      client-release lifecycle for persistAnalysis.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 

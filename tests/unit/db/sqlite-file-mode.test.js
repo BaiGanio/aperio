@@ -11,6 +11,7 @@
 // can throw), so the hardening is best-effort there by design and the mode
 // checks are skipped rather than asserted.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, existsSync } from "node:fs";

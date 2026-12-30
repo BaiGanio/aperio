@@ -2,6 +2,7 @@
 // Tests for detectMime and readImageHandler.
 // Imports directly from mcp/tools/image.js — no inline copies.
 
+import "#require-box";
 import { test, describe, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "path";

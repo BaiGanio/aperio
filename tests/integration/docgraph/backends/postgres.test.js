@@ -7,6 +7,7 @@
 // (indexOneFile, indexRepoFiles) are tested via their "file gone" error path
 // since they call readFile/stat from fs/promises (module-level imports).
 
+import "#require-box";
 import { describe, test, before } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";

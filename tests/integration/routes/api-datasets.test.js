@@ -3,6 +3,7 @@
 // finished run is served from its persisted artifact rather than from a
 // process-lifetime copy of every result row.
 
+import "#require-box";
 import { describe, test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";

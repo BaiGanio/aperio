@@ -3,6 +3,7 @@
 // the API: a GET reports only whether one is set, never the value. Uses the
 // invoke() helper to call the Express router directly — no live HTTP server.
 
+import "#require-box";
 import { test, describe, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";

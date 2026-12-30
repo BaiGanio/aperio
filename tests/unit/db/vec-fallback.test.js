@@ -12,6 +12,7 @@
 // so triggers, LEFT JOIN recall queries and embedding writes all keep working
 // and only KNN search is off — which lib/helpers/vecMeta.js then gates.
 
+import "#require-box";
 import { describe, test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";

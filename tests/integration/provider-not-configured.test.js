@@ -4,6 +4,7 @@
 // settings (never .env), and an empty/unknown AI_PROVIDER is loud — never a
 // silent key-less anthropic boot.
 
+import "#require-box";
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

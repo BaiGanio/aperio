@@ -8,6 +8,7 @@
 // Codegraph's extractors take a string rather than a Buffer, which clones
 // cleanly; the risk here is the reply, which carries every symbol and edge.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Worker } from "node:worker_threads";

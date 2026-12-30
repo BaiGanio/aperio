@@ -3,6 +3,7 @@
 // Tests for runGeminiLoop. Mocks the Gemini SDK client so the loop
 // processes mock stream responses. Logger is also mocked.
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 

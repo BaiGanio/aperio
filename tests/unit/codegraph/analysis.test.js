@@ -2,6 +2,7 @@
 // Native analysis (issue #283 step 4, groups F–H): deterministic communities,
 // hotspot/bridge metrics, and representative import cycles. Pure, no DB.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { analyzeGraph, importCycles } from "../../../lib/codegraph/analysis.js";

@@ -3,6 +3,7 @@
 // no DB — exercises direction, depth, relation filters, limits/truncation, and
 // bounded directed/undirected shortest path with deterministic tie-breaks.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { buildGraph, neighbors, shortestPath } from "../../../lib/codegraph/graph.js";

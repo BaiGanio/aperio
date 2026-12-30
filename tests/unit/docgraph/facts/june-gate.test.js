@@ -15,6 +15,7 @@
 // The oracle is read in-process from the repo fixture and never copied into
 // the corpus, per its own fence.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";

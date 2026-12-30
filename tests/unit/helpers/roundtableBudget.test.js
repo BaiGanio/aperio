@@ -1,3 +1,4 @@
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { estimateLlamaCppFootprintGB, shouldEnableRoundtable } from "../../../lib/helpers/roundtableBudget.js";

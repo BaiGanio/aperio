@@ -5,6 +5,7 @@
 // never supplies fails and names both the file and the field, and today's
 // real handlers are asserted clean (no unsupplied ctx-field reads remain).
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { knownCtxFields, ctxFieldsUsed, checkMemoryCtxContract } from "../scripts/memory-contract.js";

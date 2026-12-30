@@ -1,3 +1,4 @@
+import "#require-box";
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { handleSaveWorkflow } from "../../../../lib/emitters/handlers/ws/suggestions.js";

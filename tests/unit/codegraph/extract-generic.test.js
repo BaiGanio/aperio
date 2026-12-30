@@ -4,6 +4,7 @@
 // Java, Kotlin, C, C++, C#, Ruby, PHP, Swift, Bash).
 // Uses REAL WASM grammars from tree-sitter-wasms.
 
+import "#require-box";
 import { describe, test, before } from "node:test";
 import assert from "node:assert/strict";
 

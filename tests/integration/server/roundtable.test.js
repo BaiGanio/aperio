@@ -4,6 +4,7 @@
 // parseRoundtableAgents is a pure function.
 // bootRoundtable uses dynamic imports and createAgent — integration test.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { resolve, dirname } from "path";

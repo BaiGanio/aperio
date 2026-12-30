@@ -1,3 +1,4 @@
+import "#require-box";
 import { mock, test, describe, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { docxBomb } from "../../../helpers/officeBomb.js";

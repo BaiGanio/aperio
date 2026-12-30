@@ -7,6 +7,7 @@
 //
 // All state is in-memory and fully mocked — no filesystem, no HTTP, no SQLite.
 
+import "#require-box";
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { applyConfigToEnv, configSettingKey, configSourceLabel, configSourceOf } from "../../../lib/config-resolver.js";

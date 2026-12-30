@@ -14,6 +14,7 @@
 // tests/unit/providers/llamacpp.test.js already imports the module once, at
 // the real default, for its own suite.
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import logger from "../../../lib/helpers/logger.js";

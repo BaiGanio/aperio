@@ -4,6 +4,7 @@
 // warning (schema API + boot log). Never under =env, never for tier-0 keys,
 // never when the values agree or only one side is set.
 
+import "#require-box";
 import { test, describe, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync, mkdtempSync, rmSync } from "fs";

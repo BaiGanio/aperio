@@ -1,3 +1,4 @@
+import "#require-box";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";

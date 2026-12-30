@@ -4,6 +4,7 @@
 // All store methods (exportAll, importAll, listWithoutEmbeddings, setEmbedding)
 // are injected via the { store } parameter, so no module-level mocking needed.
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Router } from "express";

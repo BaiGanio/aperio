@@ -6,6 +6,7 @@
 // z.object({}), so every tool reached Claude with zero parameters (fetch_url with
 // no `url`), which weaker models like Haiku could not call.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";

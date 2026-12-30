@@ -3,6 +3,7 @@
 // Tests for runAnthropicLoop. Mocks provider.client.messages.stream
 // to return a mock async generator of SDK events, and mocks logger.
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 

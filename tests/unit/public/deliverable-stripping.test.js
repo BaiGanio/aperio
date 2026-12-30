@@ -9,6 +9,7 @@
 // deliverables.js is a classic browser script sharing globals with markdown.js,
 // so both are evaluated in one vm context rather than imported.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

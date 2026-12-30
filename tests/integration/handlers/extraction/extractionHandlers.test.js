@@ -9,6 +9,7 @@
 // the new orchestration (matching, provenance, confidence, cold-start
 // confirm, log dedup) built on top of it, not the regex layer itself.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

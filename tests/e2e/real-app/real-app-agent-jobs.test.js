@@ -10,6 +10,7 @@
 // verifies (run history exists with a verdict), not that the job's business
 // logic succeeded.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

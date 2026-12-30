@@ -25,6 +25,7 @@
 // `internal` and `web-only` need a reason. Do not reach for them to silence
 // this test.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

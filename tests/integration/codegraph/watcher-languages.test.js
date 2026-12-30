@@ -21,6 +21,7 @@
 // is not a pass, so the watch mode is recorded and reported with every
 // failure — read it before believing a green run.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";

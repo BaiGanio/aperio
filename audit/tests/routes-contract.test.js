@@ -8,6 +8,7 @@
 // classification required" case, applied to auth exemptions instead of a
 // generic policy-metadata field).
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { mutatingRoutes, checkRouteFile, checkRoutesContract, REVIEWED_AUTH_EXEMPTIONS } from "../scripts/routes-contract.js";

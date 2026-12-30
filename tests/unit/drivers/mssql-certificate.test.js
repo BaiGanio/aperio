@@ -1,3 +1,4 @@
+import "#require-box";
 import { afterEach, describe, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import mssql from "mssql";

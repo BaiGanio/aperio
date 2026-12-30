@@ -4,6 +4,7 @@
 // captures route registrations, then invoke individual handlers with mock
 // req/res objects to verify response behavior.
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 

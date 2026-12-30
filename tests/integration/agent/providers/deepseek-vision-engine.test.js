@@ -11,6 +11,7 @@
 // transitively via deepseek.js) creates its ESM facade for "child_process" —
 // same technique as tests/integration/mcp/tools/shell.test.js.
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

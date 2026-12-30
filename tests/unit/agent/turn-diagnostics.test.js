@@ -9,6 +9,7 @@
 // to) got flagged as a missed file write. Confirmed live in session
 // 10d42bab-7081-4842-aa51-b9913dfc9e14.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { checkNoToolUse } from "../../../lib/agent/turn-diagnostics.js";

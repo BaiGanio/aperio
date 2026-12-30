@@ -8,6 +8,7 @@
 // operation and grader fixes can be validated against saved transcripts instead
 // of argued from a redacted stdout dump.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
@@ -323,7 +324,7 @@ test("the archived transcript keeps the figures the stdout dump redacts", async 
   assert.ok(archiveWrite > 0, "the harness should archive a per-run transcript");
   assert.ok(
     /await writeFile\(join\(RUN_ARCHIVE_DIR[^)]*\), payload\)/.test(source),
-    "the archive must be written from the same un-redacted payload as ANSWERS_PATH",
+    "the archive must be written from the un-redacted payload",
   );
 });
 

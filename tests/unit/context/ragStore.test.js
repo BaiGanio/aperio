@@ -4,6 +4,7 @@
  * and retrieves the most relevant past exchanges for context injection.
  */
 
+import "#require-box";
 import { describe, test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { useEmbedder } from "../../helpers/useEmbedder.js";

@@ -6,6 +6,7 @@
 // Database constructor is replaced by patching require.cache before the
 // module under test is dynamically imported.
 
+import "#require-box";
 import { describe, test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

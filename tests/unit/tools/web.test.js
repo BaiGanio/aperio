@@ -2,6 +2,7 @@
 // Tests for the fetch_url tool handler.
 // Imports directly from mcp/tools/web.js — no inline copies.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { fetchUrlHandler, webSearchHandler, parseDdgResults, curlGet, searchTavily } from "../../../mcp/tools/web.js";

@@ -10,6 +10,7 @@
 //
 // Full API tests that need bootApp use the dedicated test file.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { startRealApp, request } from "../helpers/real-app-helper.js";

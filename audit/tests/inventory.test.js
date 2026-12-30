@@ -5,6 +5,7 @@
 // back-to-back runs against the same working tree, and it must not be a
 // vacuous stub — every field must reflect real, known repo facts.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { generateInventory } from "../scripts/inventory.js";

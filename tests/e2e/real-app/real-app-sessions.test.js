@@ -5,6 +5,7 @@
 // file the instant a WebSocket connects — before any chat happens — so the
 // session is visible via GET /api/sessions right after the handshake.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

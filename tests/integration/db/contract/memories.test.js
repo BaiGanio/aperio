@@ -2,6 +2,7 @@
 // Shared contract: the memories store surface, run identically against a real
 // SqliteStore and (opt-in) a real PostgresStore. See backends.js for why.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { contractBackends, postgresSkipNotice, contractId } from "./backends.js";

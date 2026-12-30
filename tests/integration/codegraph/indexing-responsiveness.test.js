@@ -22,6 +22,7 @@
 // the *number* of slow slices is what carries the teeth. Before the change this
 // file produced dozens of multi-second slices; a loose bound still fails hard.
 
+import "#require-box";
 import { describe, test, before } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile, rm, mkdir } from "node:fs/promises";

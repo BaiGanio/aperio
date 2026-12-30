@@ -1,4 +1,5 @@
 // tests/lib/helpers/selfRestart.test.js
+import "#require-box";
 import { describe, test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { becomeReplacement, isSupervised, rememberLaunchEnv, replacementEnv } from "../../../lib/helpers/selfRestart.js";

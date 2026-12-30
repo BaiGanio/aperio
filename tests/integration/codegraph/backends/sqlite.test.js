@@ -5,6 +5,7 @@
 // cg_symbols, cg_edges, cg_symbols_fts) so the backend functions operate
 // against a real database.
 
+import "#require-box";
 import { describe, test, before } from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";

@@ -11,6 +11,7 @@
 //      side is missing a column, which is exactly the silent drift the rule
 //      exists to prevent.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";

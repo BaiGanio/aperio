@@ -5,6 +5,7 @@
 // migration DDL end to end: synthetic file symbols, persisted import edges,
 // confidence policy, graph revisioning, and schema-version rebuild.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { join, sep } from "node:path";

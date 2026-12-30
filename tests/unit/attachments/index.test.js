@@ -1,6 +1,7 @@
 // tests/lib/handlers/attachments/index.test.js
 // Tests for processAttachments in lib/handlers/attachments/index.js
 
+import "#require-box";
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import { processAttachments } from "../../../lib/handlers/attachments/index.js";

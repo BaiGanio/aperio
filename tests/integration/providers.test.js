@@ -1,3 +1,4 @@
+import "#require-box";
 import os from "node:os";
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";

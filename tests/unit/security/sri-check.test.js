@@ -15,6 +15,7 @@
 // injectable seam so this suite never touches jsDelivr: every case below runs
 // against a fake fetch, and the real fetch is exercised by `npm run check:sri`.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

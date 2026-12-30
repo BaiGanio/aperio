@@ -9,6 +9,7 @@
 // 3. Mutable closure variables for per-test control.
 // 4. mock.restoreAll() once in after().
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach , beforeEach} from "node:test";
 import assert from "node:assert/strict";
 import { createRequire, syncBuiltinESMExports } from "node:module";

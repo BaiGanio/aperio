@@ -8,6 +8,7 @@
 // temp dir for .env file.
 // No browser, no external network, no real DB, no AI provider.
 
+import "#require-box";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";

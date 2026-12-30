@@ -1,3 +1,4 @@
+import "#require-box";
 import { afterEach, describe, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { closeSession, hasSession, onSessionEnd, openSession, SESSION_COOKIE } from "../../../lib/auth/loginSessions.js";

@@ -7,6 +7,7 @@
 // unknown types stay a silent no-op, the page loads the modules in the order the
 // shared globals require, and a full streamed turn still renders one bubble.
 
+import "#require-box";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

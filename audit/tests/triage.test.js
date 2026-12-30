@@ -8,6 +8,7 @@
 // about disclosure or summary sanitation injects a stub, so only the two
 // anchor tests near the end of the T8.2 block touch the real checkout.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";

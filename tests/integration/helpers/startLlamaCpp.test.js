@@ -1,4 +1,5 @@
 // tests/lib/helpers/startLlamaCpp.test.js
+import "#require-box";
 import { describe, test, afterEach, before, after } from "node:test";
 import { createHash } from "crypto";
 import { writeFileSync, readFileSync, mkdirSync, existsSync, unlinkSync, appendFileSync, utimesSync, mkdtempSync, rmSync } from "fs";

@@ -1,3 +1,4 @@
+import "#require-box";
 import { describe, test, mock, before } from "node:test";
 import assert from "node:assert/strict";
 

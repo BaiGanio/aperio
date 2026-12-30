@@ -7,6 +7,7 @@
 // This file tests the remaining routes: skills CRUD, files, paths,
 // models, provider PUT, metrics, system.
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import express, { Router } from "express";

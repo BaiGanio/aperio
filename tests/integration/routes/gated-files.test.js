@@ -1,3 +1,4 @@
+import "#require-box";
 import { test, describe, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";

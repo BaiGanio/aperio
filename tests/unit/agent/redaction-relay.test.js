@@ -10,6 +10,7 @@
 // tests the relay directly, with a fake takeRedactionMap, so it runs fast and
 // without a real MCP round trip.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { installRedactionRelay } from "../../../lib/agent/redaction-relay.js";

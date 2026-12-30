@@ -5,6 +5,7 @@
 // for store.pool (postgres) or store.db (sqlite). We provide a mock pool
 // so the real postgres backend functions execute against controlled data.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

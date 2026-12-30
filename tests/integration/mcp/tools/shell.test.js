@@ -13,6 +13,7 @@
 // the first `import from "<builtin>"`; patching first makes the named imports in
 // shell.js bind to our mocks.
 
+import "#require-box";
 import { describe, test, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";

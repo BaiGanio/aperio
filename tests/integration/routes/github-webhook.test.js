@@ -3,6 +3,7 @@
 // to call the Express router directly — no live HTTP server. req.rawBody and
 // req.body are pre-set on the mock request to simulate express.json's verify hook.
 
+import "#require-box";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "crypto";

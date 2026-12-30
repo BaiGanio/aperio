@@ -1,3 +1,4 @@
+import "#require-box";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseDownloadProgress, stripAnsi } from "../../../lib/helpers/downloadProgress.js";

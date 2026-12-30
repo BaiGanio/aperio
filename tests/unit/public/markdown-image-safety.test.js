@@ -5,6 +5,7 @@
 //   2. an external https image is rendered as a plain link, never an
 //      auto-loading <img>, so AI/tool output cannot silently fetch a tracker.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

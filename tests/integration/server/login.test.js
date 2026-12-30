@@ -1,3 +1,4 @@
+import "#require-box";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";

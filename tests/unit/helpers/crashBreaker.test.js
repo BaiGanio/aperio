@@ -1,6 +1,7 @@
 // tests/lib/helpers/crashBreaker.test.js
 // PROC-01 — sliding-window circuit breaker for repeated fatal errors.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { createCrashBreaker } from "../../../lib/helpers/crashBreaker.js";

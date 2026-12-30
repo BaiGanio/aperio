@@ -4,6 +4,7 @@
 // dedup contract. create/update use confirm-before-write — tests cover both
 // the proposal (phase 1) and the execution (phase 2) paths.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {

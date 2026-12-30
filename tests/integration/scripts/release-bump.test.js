@@ -4,6 +4,7 @@
 // push. The old inline shell read `git log -1` and so skipped a release when a
 // `chore:` landed on top of a `fix:` — that ate the 2026-10-17 release.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

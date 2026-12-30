@@ -8,6 +8,7 @@
 // Each test builds a real temp project root with a skills/ dir and drives the
 // agent's overlay-file read/write path end to end (no mocked skills.js).
 
+import "#require-box";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import os from "node:os";

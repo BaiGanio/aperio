@@ -9,6 +9,7 @@
 // only) — this harness is a manual/isolated diagnostic on the developer's
 // own hardware, not a CI assertion, matching the rest of this directory.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {

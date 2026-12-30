@@ -13,6 +13,7 @@
 // back through the same parser the contract check uses, so the gate is proven
 // to go red on genuine repo text and green again on the untouched file.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

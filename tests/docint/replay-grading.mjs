@@ -3,7 +3,7 @@
 // document-intelligence-skill-harness.mjs and runs the current grader over it.
 //
 //   node tests/docint/replay-grading.mjs
-//   node .../replay-grading.mjs var/docint-runs/provenance-2026-08-13T...json
+//   node .../replay-grading.mjs tests/results/docint-runs/provenance-2026-08-13T...json
 //   node .../replay-grading.mjs --list
 //
 // With no path it takes the newest archived run. `--list` shows what is
@@ -18,22 +18,16 @@
 // argued. It can now be executed, and the answer prints as a diff against the
 // grading the run itself recorded.
 //
-// The archive lives under var/ (gitignored) and accumulates one file per run.
+// The archive lives under tests/results/ (gitignored) and accumulates one file per run.
 
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { buildExpectations } from "../fixtures/household-gen/harness-gate.mjs";
 import { resolveLadder } from "./provenance-ladder.mjs";
 import { gradePhase } from "./grading.mjs";
+import { householdRoot, runArchiveDir } from "./paths.mjs";
 
-const ARCHIVE_DIR = resolve(process.env.DOCINT_RUN_ARCHIVE_DIR ?? "var/docint-runs");
-const LATEST_PATH = resolve("tests/docint/harness/document-intelligence-run-answers.json");
-// The harness's own default. Artifacts written before gradingInputs existed
-// don't record the corpus root, and an EMPTY root is worse than a wrong one:
-// the leak checks ask whether the answer contains it, and every string
-// contains "". Falling back to the harness default keeps a pre-gradingInputs
-// replay comparable instead of failing every run on a phantom path leak.
-const DEFAULT_HOUSEHOLD = "/Users/lk/Projects/household";
+const ARCHIVE_DIR = runArchiveDir();
 
 async function archivedRuns() {
   try {
@@ -50,8 +44,7 @@ async function resolveArtifactPath(arg) {
   if (arg) return resolve(arg);
   const [newest] = await archivedRuns();
   if (newest) return newest;
-  console.error(`no archived runs under ${ARCHIVE_DIR}; falling back to ${LATEST_PATH}`);
-  return LATEST_PATH;
+  throw new Error(`no archived runs under ${ARCHIVE_DIR}`);
 }
 
 // Compare the re-graded result against whatever the run recorded, so the
@@ -112,7 +105,7 @@ if (artifact.phase === "provenance" && !artifact.provenanceLadder) {
 }
 
 const { name: ladderName, entries: ladderEntries } = resolveLadder(artifact.provenanceLadder);
-const household = inputs.household || process.env.HOUSEHOLD_ROOT || DEFAULT_HOUSEHOLD;
+const household = inputs.household || householdRoot();
 
 // The oracle is read from the tracked fixture, not from the artifact — a
 // replay should grade against today's ground truth, and the fixture is

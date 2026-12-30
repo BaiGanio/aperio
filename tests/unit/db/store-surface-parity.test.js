@@ -18,6 +18,7 @@
 // is genuinely backend-specific. Adding to it should be a deliberate act with
 // a reason written next to it.
 
+import "#require-box";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SqliteStore } from "../../../db/sqlite.js";

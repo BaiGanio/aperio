@@ -2,6 +2,7 @@
 // Phase-1 config resolver — precedence DB > env > default, and the boot-time
 // process.env injection that makes it work without touching consumer reads.
 
+import "#require-box";
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {

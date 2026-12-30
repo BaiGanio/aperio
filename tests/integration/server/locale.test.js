@@ -3,6 +3,7 @@
 // detectLocale is a pure function (input req headers → output locale string).
 // createHtmlRenderer uses readFileSync — integration test with real files.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { resolve, dirname } from "path";

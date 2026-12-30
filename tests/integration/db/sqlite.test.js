@@ -4,6 +4,7 @@
 // loads into RAM and no file is created on disk — then exercises CRUD, recall,
 // settings, and pin/expiry operations.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 

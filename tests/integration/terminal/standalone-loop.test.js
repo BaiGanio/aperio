@@ -19,6 +19,7 @@
 //     time; setting it afterwards would freeze the default and this test would
 //     write into the repo's own var/cli-prefs.json.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";

@@ -5,6 +5,7 @@
 // @anthropic-ai/claude-agent-sdk to a mock implementation,
 // avoiding any real API calls or credential requirements.
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";

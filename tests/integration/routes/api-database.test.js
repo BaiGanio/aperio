@@ -7,6 +7,7 @@
 // Test/sample/browser routes that need actual DB connections via getDriver
 // are excluded from this file.
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Router } from "express";

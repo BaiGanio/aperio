@@ -4,6 +4,7 @@
 // The queue's flush() is driven by a setInterval timer (60s). We use
 // t.mock.timers to control the interval and trigger flushes on demand.
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { useEmbedder } from "../../helpers/useEmbedder.js";

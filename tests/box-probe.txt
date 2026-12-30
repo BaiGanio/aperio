@@ -1,0 +1,1 @@
+The test box blocks this file. A test that can read it runs outside the box.

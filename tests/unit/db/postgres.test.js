@@ -2,6 +2,7 @@
 //
 // Tests for PostgresStore and helper functions (localeToPgConfig).
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

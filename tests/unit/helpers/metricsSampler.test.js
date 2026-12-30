@@ -2,6 +2,7 @@
 // The sampler owns its timer: it can be stopped, it never overlaps samples,
 // and a stopped sampler stops touching the store.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 

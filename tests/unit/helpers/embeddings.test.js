@@ -1,6 +1,7 @@
 // tests/embeddings.test.js
 // Tests for generateEmbedding and initEmbeddings.
 // Imports directly from embeddings.js — no inline copies.
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { generateEmbedding, initEmbeddings, checkEmbeddingProvider, getEmbeddingSignature, validateVoyageDims, _setTransformersPipeline } from "../../../lib/helpers/embeddings.js";

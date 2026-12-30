@@ -1,3 +1,4 @@
+import "#require-box";
 import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { vlmTimeoutMs } from "../../../../lib/helpers/llamacpp/constants.js";

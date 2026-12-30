@@ -5,6 +5,7 @@
 //
 // Covers T55-T65 — shutdown, restart, no orphans, CI scripts, Postgres parity.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";

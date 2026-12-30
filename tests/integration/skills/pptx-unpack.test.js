@@ -1,3 +1,4 @@
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assertInside } from "../../../skills/pptx/scripts/_lib.js";

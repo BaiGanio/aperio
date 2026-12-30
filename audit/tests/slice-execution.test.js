@@ -3,6 +3,7 @@
 // provider, no model, no server/MCP process. Reuses audit/scripts/schema.js's
 // status vocabulary and transition table instead of inventing a second one.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";

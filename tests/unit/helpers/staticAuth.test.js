@@ -1,6 +1,7 @@
 // tests/lib/helpers/staticAuth.test.js
 // PATH-02 — cookie gate on /uploads and /scratch static mounts.
 
+import "#require-box";
 import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createStaticGuard, STATIC_COOKIE } from "../../../lib/helpers/staticAuth.js";

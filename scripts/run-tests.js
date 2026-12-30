@@ -11,11 +11,9 @@
 // 2026-08-14). This script resolves the file list and sets NODE_ENV in
 // JS instead, so the behavior is identical on every platform, and it
 // refuses to report success when no test files were found.
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
-import os from "node:os";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { boxedCommand, boxEnv, readBlocked } from "./test-box.js";
+import { runNode } from "./run-boxed.js";
 
 function findTestFiles(dir) {
   if (dir.endsWith(".test.js")) return existsSync(dir) ? [dir] : [];
@@ -109,33 +107,7 @@ if (agentQuiet && process.env.APERIO_AGENT_RUN) {
 }
 nodeArgs.push(...reporterArgs, ...files);
 
-const testRuntimeRoot = mkdtempSync(path.join(os.tmpdir(), "aperio-test-runtime-"));
-const nodeCommand = { file: process.execPath, args: nodeArgs };
-const boxed = !realSystem && process.platform === "darwin";
-const tag = `aperio-test-box-${process.pid}`;
-const startedAt = Date.now();
-const { file, args } = boxed ? boxedCommand({ ...nodeCommand, root: process.cwd(), tag }) : nodeCommand;
-const fakeHome = path.join(testRuntimeRoot, "home");
-mkdirSync(fakeHome);
-const env = boxed ? boxEnv({ env: process.env, root: process.cwd(), node: process.execPath, fakeHome }) : process.env;
-const result = spawnSync(file, args, {
-  stdio: "inherit",
-  env: {
-    ...env,
-    NODE_ENV: "test",
-    APERIO_RUNTIME_ROOT: testRuntimeRoot,
-    APERIO_LLAMACPP_RUNTIME_DIR: path.join(testRuntimeRoot, "var", "llamacpp"),
-  },
-});
-rmSync(testRuntimeRoot, { recursive: true, force: true });
-
-if (boxed) {
-  const blocked = readBlocked({ tag, seconds: Math.ceil((Date.now() - startedAt) / 1000) + 5 });
-  if (blocked.length) {
-    console.error(`\nThe test box blocked ${blocked.length} kind(s) of access to this Mac:`);
-    for (const { what, times } of blocked) console.error(`  ${times}x ${what}`);
-  }
-}
+const result = runNode({ nodeArgs, boxed: !realSystem && process.platform === "darwin" });
 
 if (result.error) {
   console.error(`run-tests.js: failed to spawn node: ${result.error.message}`);

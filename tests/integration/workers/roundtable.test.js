@@ -7,6 +7,7 @@
 // writeRoundtableManifesto touches the filesystem but catches errors and
 // returns null on failure — safe to call even without memfs.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 

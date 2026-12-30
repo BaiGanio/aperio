@@ -1,6 +1,7 @@
 // tests/lib/helpers/netGuard.test.js
 // REBIND-01 — Host allowlist + Origin check + X-Aperio-Client gate.
 
+import "#require-box";
 import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {

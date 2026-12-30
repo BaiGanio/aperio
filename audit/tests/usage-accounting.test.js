@@ -12,6 +12,7 @@
 // lib/emitters/handlers/wsHandler.js and public/index.js, with one real line
 // removed at a time — each mutation must turn the gate red on its own.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

@@ -11,6 +11,7 @@
 // real-app-helper.js) sets APERIO_BENCHMARK_RUN=1 so headless runs never
 // deadlock, so this suite explicitly overrides it back to "0".
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

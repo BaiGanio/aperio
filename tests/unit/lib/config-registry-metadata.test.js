@@ -3,6 +3,7 @@
 // classified for the Settings overlay (category), the slim .env.example
 // (envTemplate), and the Simple↔Advanced toggle (advanced).
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { CONFIG, UI_CATEGORIES } from "../../../lib/config.js";

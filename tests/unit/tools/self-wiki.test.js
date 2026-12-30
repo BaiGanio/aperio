@@ -3,6 +3,7 @@
 // the handler module — no MCP server boot. Mirrors tests/mcp/tools/self-memory.test.js
 // and tests/lib/handlers/wiki/wikiHandlers.test.js conventions.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {

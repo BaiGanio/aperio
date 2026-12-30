@@ -4,6 +4,7 @@
 // Indexes a small real subdirectory (tests/e2e/helpers — a handful of JS
 // files) rather than the whole repo, to keep indexing fast and deterministic.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";

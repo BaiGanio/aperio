@@ -5,6 +5,7 @@
 // the process is the MCP server: APERIO_PROC_ROLE=mcp (Aperio's own spawner,
 // lib/agent/mcp-connect.js) or direct execution of mcp/index.js (standalone
 // `npm run mcp`, e.g. registered in Codex/Claude).
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

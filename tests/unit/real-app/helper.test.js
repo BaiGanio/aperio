@@ -1,3 +1,4 @@
+import "#require-box";
 import { EventEmitter } from "node:events";
 import { createServer } from "node:net";
 import { test } from "node:test";

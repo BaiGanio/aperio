@@ -3,6 +3,7 @@
 // Tests the full settings lifecycle through the actual Express routes with
 // mock req/res — no HTTP server, no SQLite, no filesystem, no child processes.
 
+import "#require-box";
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { Router } from "express";

@@ -4,6 +4,7 @@
 // The real LlamaCppStreamHandler and ToolExecutor process the mock SSE
 // responses (same approach as llamacpp.test.js).
 
+import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 

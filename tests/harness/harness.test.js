@@ -13,6 +13,7 @@
 // lib/agent/tool-hooks.js and confirm the multi-step-task test below goes
 // red, then revert. See README.md in this directory.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

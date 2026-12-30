@@ -1,6 +1,7 @@
 // tests/lib/helpers/secureFile.test.js
 // DATA-01 — 0600 files / 0700 dirs for local state at rest.
 
+import "#require-box";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, statSync, writeFileSync, chmodSync } from "fs";

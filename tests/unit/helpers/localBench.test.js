@@ -4,6 +4,7 @@
 // mocked — no live llama-server needed (matches the doctrine startLlamaCpp.test.js
 // already uses for injectable I/O).
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { computeLoadMs, buildMediumPrompt, runBenchmark, formatReport } from "../../../lib/helpers/localBench.js";

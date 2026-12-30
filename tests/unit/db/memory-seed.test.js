@@ -4,6 +4,7 @@
 // (MEMORY_SEED_LITE) instead of the developer-oriented MEMORY_SEED, and the
 // self-seed identity entries win the wake-up preload (importance DESC).
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 

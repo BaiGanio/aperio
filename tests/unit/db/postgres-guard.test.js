@@ -1,6 +1,7 @@
 // tests/db/postgres-guard.test.js
 // SECRET-02 — refuse to connect to Postgres with the example default password.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { assertNonDefaultDbUrl } from "../../../db/postgres.js";

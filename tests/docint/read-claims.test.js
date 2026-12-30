@@ -6,6 +6,7 @@
 // table this run never established), a handful of true negatives that would
 // make this the check's own false-failure debut if they fired.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { phantomReadClaims } from "./read-claims.mjs";

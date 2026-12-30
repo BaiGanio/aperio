@@ -1,6 +1,7 @@
 // tests/lib/helpers/errorHandler.test.js
 // LOG-01 — terminal error handler scrubs messages in production.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { createErrorHandler } from "../../../lib/helpers/errorHandler.js";

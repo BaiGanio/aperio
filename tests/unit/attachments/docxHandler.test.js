@@ -1,6 +1,7 @@
 // tests/lib/handlers/attachments/docxHandler.test.js
 // Tests for handleDocx in lib/handlers/attachments/docxHandler.js
 
+import "#require-box";
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import { docxBomb } from "../../helpers/officeBomb.js";

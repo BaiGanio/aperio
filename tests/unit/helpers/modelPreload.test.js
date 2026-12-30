@@ -3,6 +3,7 @@
 // Boot-time model preload: triggers the router's lazy download+load at server
 // boot (not on the user's first message) and publishes model_status on an
 // app-wide bus that wsHandler forwards to every connected browser.
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { preloadMainModel, onModelStatus, currentModelStatus } from "../../../lib/helpers/modelPreload.js";

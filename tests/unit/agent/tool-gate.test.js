@@ -1,3 +1,4 @@
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createToolGate, UNOFFERED_TOOL_FAILURE } from "../../../lib/agent/tool-gate.js";

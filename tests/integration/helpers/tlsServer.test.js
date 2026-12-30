@@ -1,6 +1,7 @@
 // tests/lib/helpers/tlsServer.test.js
 // NET-01 — opt-in TLS via user-provided cert/key paths.
 
+import "#require-box";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "child_process";

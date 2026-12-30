@@ -1,6 +1,7 @@
 // tests/handlers/database-confirm.test.js
 // Two-phase confirm flow for db_execute, plus db_query read-only gating (#170).
 
+import "#require-box";
 import { describe, test, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";

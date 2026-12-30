@@ -7,6 +7,7 @@
 // tests/lib/providers.test.js). Mocks fetch and the MCP transport — no live
 // llama-server or child process involved.
 
+import "#require-box";
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

@@ -8,6 +8,7 @@
 // execSync is mocked for keychain tests; all fs operations use real temp files
 // to avoid crashing winston/logger (which imports fs internally).
 
+import "#require-box";
 import { describe, test, mock, before, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

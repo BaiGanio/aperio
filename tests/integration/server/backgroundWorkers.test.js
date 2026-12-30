@@ -5,6 +5,7 @@
 // which are cleaned up via .stop() after assertions. callTool is a mock fn
 // so dedup never touches the real agent loop.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import logger from "../../../lib/helpers/logger.js";

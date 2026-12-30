@@ -9,6 +9,7 @@
 // markdown.js is a plain browser script with no exports, so it is evaluated in
 // a vm context with a stub window rather than imported.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadMarkdownScript, markdownSource } from "./markdown-context.js";

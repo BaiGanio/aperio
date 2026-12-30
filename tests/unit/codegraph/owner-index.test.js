@@ -9,6 +9,7 @@
 // So the primary test here is differential: a verbatim copy of the old scan,
 // run against the new index over thousands of randomised symbol layouts.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 

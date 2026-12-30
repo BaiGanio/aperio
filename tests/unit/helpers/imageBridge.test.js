@@ -7,6 +7,7 @@
 // instance via ESM cache). callTool and emitter are injected as arguments,
 // so they are trivially mockable in each test.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 

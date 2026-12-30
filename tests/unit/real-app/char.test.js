@@ -9,6 +9,7 @@
 //   trash/plans/real-app-e2e/real-app-e2e.md
 //   trash/plans/real-app-e2e/real-app-e2e-tests.md
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

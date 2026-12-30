@@ -1,3 +1,4 @@
+import "#require-box";
 import { corpusSkip, defineBillSuite } from "./billSuite.js";
 
 async function openStore() {

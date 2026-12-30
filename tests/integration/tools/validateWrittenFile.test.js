@@ -12,6 +12,7 @@
 // 4. Test-level mutable closures control per-scenario behaviour.
 // 5. mock.restoreAll() is called ONCE in after(), never between tests.
 
+import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";

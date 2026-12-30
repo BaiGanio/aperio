@@ -1,3 +1,4 @@
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { assertOfficeSize, OfficeSizeError } from "../../../lib/helpers/officeSize.js";

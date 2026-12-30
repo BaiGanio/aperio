@@ -10,6 +10,7 @@
 // the real value restored, not the placeholder. See README.md for what is
 // real vs. faked in this harness.
 
+import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -6,6 +6,7 @@
 // input), and an oversized packet refuses to be a single invocation and
 // proposes deterministic sub-slices instead (T4.2).
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

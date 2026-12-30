@@ -1,6 +1,7 @@
 // tests/lib/helpers/authGuard.test.js
 // AUTH-01 — opt-in shared-secret gate on /api/* (and WS via isAuthorized).
 
+import "#require-box";
 import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { extractToken, isAuthorized, createAuthGuard } from "../../../lib/helpers/authGuard.js";

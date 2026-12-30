@@ -6,6 +6,7 @@
 // from better-sqlite3 is replaced by patching require.cache before dynamically
 // importing the module under test.
 
+import "#require-box";
 import { describe, test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

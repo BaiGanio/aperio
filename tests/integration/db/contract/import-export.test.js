@@ -11,6 +11,7 @@
 // backend still gets the idempotent-reimport and listTables/readTable checks,
 // which don't need a second instance.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { contractBackends, postgresSkipNotice, contractId } from "./backends.js";

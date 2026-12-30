@@ -7,6 +7,7 @@
 //
 // Clock and yield are both injected, so nothing here depends on wall time.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 

@@ -1,6 +1,7 @@
 // tests/lib/docgraph/extract-refs.test.js
 // Unit tests for the shared reference extractor (Phase 5). Pure function.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { extractRefs } from "../../../lib/docgraph/extract-refs.js";

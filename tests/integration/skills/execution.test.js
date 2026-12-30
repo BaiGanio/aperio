@@ -5,6 +5,7 @@
 // Each skill that exports `run()` is exercised with a representative input.
 // Add an entry to EXECUTION_FIXTURES to cover a new skill — nothing else changes.
 
+import "#require-box";
 import { test, describe, before } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "fs";

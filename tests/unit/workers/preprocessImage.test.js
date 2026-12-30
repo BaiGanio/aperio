@@ -1,6 +1,7 @@
 // tests/lib/handlers/attachments/workers/preprocessImage.test.js
 // Tests for preprocessImage and preprocessBase64 in lib/handlers/attachments/workers/preprocessImage.js
 
+import "#require-box";
 import { test, describe, before, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import {

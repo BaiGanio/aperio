@@ -2,6 +2,7 @@
 // Dataset runs are bounded: finished runs drop their result rows, expire, and
 // the registry never grows past its cap.
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 

@@ -11,6 +11,7 @@
 // extractRefs() run per section inside the write loop, and better-sqlite3
 // inserts are synchronous, so one large document was a single unbroken slice.
 
+import "#require-box";
 import { describe, test, before } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";

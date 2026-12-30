@@ -6,6 +6,7 @@
 // The function is synchronous (fire-and-forget); the mock execFile
 // delivers its callback synchronously so all assertions are immediate.
 
+import "#require-box";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import logger from "../../../lib/helpers/logger.js";

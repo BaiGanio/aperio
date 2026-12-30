@@ -5,6 +5,7 @@
 // the same surface as SQLite, and is selected by pickBackend for a pool store
 // (full pg behavior needs a live database, exercised in CI with DATABASE_URL).
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";

@@ -6,6 +6,7 @@
 // (which update in place, unlike tombstoned memories), and THE WALL between
 // store.wiki and store.selfWiki.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 

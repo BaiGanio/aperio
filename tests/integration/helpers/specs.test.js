@@ -1,4 +1,5 @@
 // tests/lib/helpers/specs.test.js
+import "#require-box";
 import { afterEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "fs";

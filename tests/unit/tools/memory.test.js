@@ -4,6 +4,7 @@
 // forgetHandler, backfillHandler, dedupHandler.
 // Imports directly from mcp/tools/memory.js — no inline copies.
 
+import "#require-box";
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import { useEmbedder } from "../../helpers/useEmbedder.js";

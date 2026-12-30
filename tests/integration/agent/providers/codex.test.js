@@ -1,3 +1,4 @@
+import "#require-box";
 import { mock, test, describe, afterEach, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";

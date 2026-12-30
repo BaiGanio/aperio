@@ -2,6 +2,7 @@
 // Regression coverage for lib/db-connect/file-lock.js's stale-lock
 // reclamation (#250 WS1, P1/P2 review findings).
 
+import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { openSync, writeSync, closeSync, readFileSync, unlinkSync, renameSync, existsSync, utimesSync } from "node:fs";

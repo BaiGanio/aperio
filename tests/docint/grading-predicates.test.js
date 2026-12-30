@@ -14,6 +14,7 @@
 // four grading checks unscoreable. Do not relax them without re-reading the
 // round-8 entry in ../document-intelligence-ws2-tg23-open-issues.md.
 
+import "#require-box";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {

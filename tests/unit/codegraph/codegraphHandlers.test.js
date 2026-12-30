@@ -5,6 +5,7 @@
 // store.pool is present; we control what the backend returns by seeding
 // pool.query responses.
 
+import "#require-box";
 import { describe, test, before } from "node:test";
 import assert from "node:assert/strict";
 

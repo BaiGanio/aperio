@@ -23,11 +23,11 @@ Deleted 2026-08-14: `document-intelligence-red-harness.mjs` (T-R5, passed twice
 question against current code), `llamacpp-cache-probe.mjs` (synthetic sequence,
 superseded by fingerprinting a real conversation — see the T-L4.3 finding
 below), `prompts.md`, and the single-slot `document-intelligence-run-answers.json`
-(per-run archives in `var/docint-runs/` replaced it).
+(per-run archives in `tests/results/docint-runs/` replaced it).
 
 ## Re-grading a recorded run (no boot)
 
-Every run archives its un-redacted transcript to `var/docint-runs/`
+Every run archives its un-redacted transcript to `tests/results/docint-runs/`
 (gitignored, one file per run). This is the check to run after changing
 anything in the grader — it answers "does this fix flip that round?" by
 executing it instead of arguing it from a transcript:
@@ -39,29 +39,28 @@ node tests/docint/replay-grading.mjs <path.json>
 ```
 
 The report ends with a diff against the grading the run itself recorded: status
-change, per-check before/after, failures resolved/introduced. Artifacts written
+change, per-check before/after, failures resolved/introduced. Runs from before
+2026-12-30 are in `var/docint-runs/`: pass the path. Artifacts written
 before this existed carry no `gradingInputs`, so the replay warns and falls back
 to defaults — the wall-clock checks in particular will not match.
 
 ## Manual runs
 
-From the repository root. The end-to-end harness creates an isolated scratch
+From the repository root. Live tests run only inside the macOS test box
+(`scripts/test-box.js`): no internet, no access to the real `var/`, `.env` or home
+folder, and read-only access to the bills and the model files. Started directly,
+they refuse to run. Cloud models cannot be used. The end-to-end harness creates an isolated scratch
 workspace/database, chooses free loopback ports, and cleans up in `finally`.
 
 ```bash
-# WS2 routing, coverage, or provenance phase, default cloud pair (DeepSeek)
-DOCINT_PHASE=routing    node tests/docint/harness/document-intelligence-skill-harness.mjs
-DOCINT_PHASE=coverage   node tests/docint/harness/document-intelligence-skill-harness.mjs
-DOCINT_PHASE=provenance node tests/docint/harness/document-intelligence-skill-harness.mjs
-
-# The gate that matters: a local model against the provenance phase
-DOCINT_PHASE=provenance DOCINT_EVALUATION_PROVIDER=llamacpp \
-  LLAMACPP_MODEL=unsloth/gemma-4-E4B-it-qat-GGUF:Q4_K_XL \
-  node tests/docint/harness/document-intelligence-skill-harness.mjs
+# WS2 routing, coverage, or provenance phase, always a local model
+export LLAMACPP_MODEL=unsloth/gemma-4-E4B-it-qat-GGUF:Q4_K_XL
+DOCINT_PHASE=routing    npm run test:docint:live
+DOCINT_PHASE=coverage   npm run test:docint:live
+DOCINT_PHASE=provenance npm run test:docint:live
 ```
 
-Useful overrides: `DOCINT_EVALUATION_PROVIDER=codex` with
-`DOCINT_EVALUATION_MODEL=gpt-5.6-terra`, `APERIO_HARNESS_TIMEOUT_MS=…`,
+Useful overrides: `APERIO_HARNESS_TIMEOUT_MS=…`,
 `APERIO_HARNESS_WALLCLOCK_TOTAL_MS=…`, `APERIO_LOG_CACHE_FINGERPRINT=on`.
 
 ## Models used, and what each one proves
@@ -84,7 +83,7 @@ average, logic implication) against an isolated llama-server.
 
 ```bash
 LLAMACPP_MODEL=unsloth/gemma-4-26B-A4B-it-qat-GGUF:Q4_K_XL \
-  node tests/docint/harness/gemma-simple-capability-harness.mjs
+  npm run test:docint:live -- simple
 ```
 
 | Model | Full served / usable context | Result (2026-08-04) |

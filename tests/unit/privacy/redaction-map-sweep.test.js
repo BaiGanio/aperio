@@ -17,6 +17,7 @@
 // setting it afterwards would silently sweep the developer's real
 // var/redaction-maps instead of this test's scratch directory.
 
+import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync, utimesSync, readdirSync } from "node:fs";

@@ -1,4 +1,5 @@
 // tests/lib/privacy/redact.test.js
+import "#require-box";
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { redact, restore, createStreamRestorer } from '../../../lib/privacy/redact.js';
