@@ -1037,6 +1037,22 @@ describe("POST /agents/:id/run gating", () => {
     else process.env.APERIO_AGENT_JOBS = prev;
   });
 
+  test("a run that waits for approval is an answer, not a server error", async () => {
+    const prev = process.env.APERIO_AGENT_JOBS;
+    process.env.APERIO_AGENT_JOBS = "on";
+    const router = apiRouter({
+      agent: { version: "1", provider: { name: "x", model: "y" }, setProvider: () => {}, getSkillDoc: () => null },
+      store: { listAll: async () => [], getAgentJob: async () => ({ id: "a", prompt: "go" }) },
+      watchdog: { heartbeat: () => {} },
+      scheduler: { runJob: async () => ({ verdict: "needs_approval" }) },
+    });
+    const { status, body } = await invoke(router, "POST", "/agents/a/run");
+    assert.strictEqual(status, 200);
+    assert.strictEqual(body.verdict, "needs_approval");
+    if (prev === undefined) delete process.env.APERIO_AGENT_JOBS;
+    else process.env.APERIO_AGENT_JOBS = prev;
+  });
+
   test("409 'already running' when the job is in flight (does not call runJob)", async () => {
     const prev = process.env.APERIO_AGENT_JOBS;
     process.env.APERIO_AGENT_JOBS = "on";
@@ -1120,6 +1136,30 @@ describe("PUT /agents/enabled", () => {
 
     if (prev === undefined) delete process.env.APERIO_AGENT_JOBS;
     else process.env.APERIO_AGENT_JOBS = prev;
+  });
+
+  test("400 when the environment locks the switch, and nothing changes", async () => {
+    const saved = { ...process.env };
+    Object.assign(process.env, { APERIO_CONFIG_PRECEDENCE: "env", APERIO_AGENT_JOBS: "off" });
+    const calls = [];
+    const router = apiRouter({
+      agent: { version: "1", provider: { name: "x", model: "y" }, setProvider: () => {}, getSkillDoc: () => null },
+      store: { listAll: async () => [], setSetting: async (key) => { calls.push(key); } },
+      watchdog: { heartbeat: () => {} },
+      scheduler: { setEnabled: (on) => { calls.push(on); } },
+    });
+    try {
+      const { status, body } = await invoke(router, "PUT", "/agents/enabled", { body: { enabled: true } });
+      assert.strictEqual(status, 400);
+      assert.match(body.error, /locked by the environment/);
+      assert.deepEqual(calls, []);
+      assert.strictEqual(process.env.APERIO_AGENT_JOBS, "off");
+    } finally {
+      for (const key of ["APERIO_CONFIG_PRECEDENCE", "APERIO_AGENT_JOBS"]) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
+    }
   });
 
   test("400 when enabled is not a boolean", async () => {

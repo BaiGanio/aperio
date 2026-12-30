@@ -57,6 +57,13 @@ test("agent-job banner escapes job id, model and error", () => {
   assert.match(html, /&lt;iframe/);
 });
 
+test("agent-job banner says when a job waits for approval", () => {
+  dom.chatArea.last = null;
+  ctx.showAgentJobBanner({ jobId: "nightly", verdict: "needs_approval" });
+  assert.match(dom.chatArea.last._html, /needs approval/);
+  assert.doesNotMatch(dom.chatArea.last._html, /failed|finished/);
+});
+
 test("handoff-result banner escapes the written path", () => {
   dom.chatArea.last = null;
   ctx.showHandoffResult(true, { path: EVIL, rotated: false });

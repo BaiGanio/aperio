@@ -34,7 +34,6 @@ test("Agent job lifecycle tests", async (t) => {
       APERIO_CODEGRAPH: "off",
       APERIO_DOCGRAPH: "off",
       IDLE_SHUTDOWN: "off",
-      APERIO_CONFIG_PRECEDENCE: "env",
       APERIO_AGENT_JOBS: "on",
     },
   });

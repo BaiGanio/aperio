@@ -84,6 +84,21 @@ for (const backend of await contractBackends()) {
       for (const run of runs) await store.deleteAgentRun(run.id);
     });
 
+    test("recordAgentRun links the approvals of the run, and no others", async () => {
+      const ask = () => store.createAgentInterrupt({
+        id: contractId("del"), sessionId: contractId("session"), toolName: "delete_file",
+        canonicalArguments: { path: "/x" }, digest: "sha256:x", allowedDecisions: ["approve", "reject"],
+      });
+      const [mine, other] = [await ask(), await ask()];
+      const runId = await store.recordAgentRun({
+        jobId: contractId("job-asks"), startedAt: new Date().toISOString(), verdict: "needs_approval", mode: "steps", interruptIds: [mine.id],
+      });
+      const linked = await store.listAgentInterrupts({ runId: String(runId), status: null });
+      assert.deepEqual(linked.map((row) => row.id), [mine.id]);
+      assert.equal((await store.getAgentInterrupt(other.id)).run_id, null);
+      await store.deleteAgentRun(runId);
+    });
+
     test("listAgentRuns returns [] for a job with no runs", async () => {
       assert.deepEqual(await store.listAgentRuns(contractId("no-runs")), []);
     });

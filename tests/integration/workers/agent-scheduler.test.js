@@ -5,6 +5,7 @@ import { join } from "path";
 import { tmpdir } from "os";
 import { EventEmitter } from "events";
 import { createAgentScheduler, loadJobs } from "../../../lib/workers/agent-scheduler.js";
+import { sandboxAskTrailer } from "../../../lib/helpers/sandboxAsk.js";
 
 const INITIAL_DELAY = 30_000;
 const drain = () => new Promise(resolve => setImmediate(resolve));
@@ -635,6 +636,66 @@ describe("agent-scheduler", () => {
       await new Promise(r => setTimeout(r, 40));
       assert.strictEqual(runs, 0);
     });
+  });
+});
+
+describe("a job that waits for approval", () => {
+  const PENDING = "⚠️ Deletion pending confirmation\nTarget: /x/a.txt\nToken: del_0a1b2c3d4e5f\n\nThe user approves this deletion in Aperio.";
+  const SANDBOX = sandboxAskTrailer({ token: "sbx_0a1b2c3d4e5f", paths: [], folder: null, kind: "run", target: "ls" });
+
+  async function runWith({ steps, callTool, createAgent, prompt }) {
+    const recorded = [];
+    const notes = [];
+    const sched = createAgentScheduler({
+      callTool, createAgent, jobs: [],
+      recordRun: async (run) => { recorded.push(run); },
+      notify: (note) => { notes.push(note); },
+    });
+    const result = await sched.runJob({ id: "waits", steps, prompt });
+    sched.stop();
+    return { result, run: recorded[0], note: notes[0] };
+  }
+
+  const deleteStep = { tool: "delete_file", input: { path: "/x/a.txt" } };
+
+  test("a step is saved as needs_approval, with the id of the approval", async () => {
+    const { result, run, note } = await runWith({ steps: [deleteStep], callTool: async () => PENDING });
+    assert.deepEqual([result.verdict, run.verdict, note.verdict], ["needs_approval", "needs_approval", "needs_approval"]);
+    assert.deepEqual(run.interruptIds, ["del_0a1b2c3d4e5f"]);
+  });
+
+  test("a script step that asks to run is saved as needs_approval", async () => {
+    const { run } = await runWith({ steps: [{ tool: "run_shell", input: { command: "ls" } }], callTool: async () => SANDBOX });
+    assert.equal(run.verdict, "needs_approval");
+    assert.deepEqual(run.interruptIds, ["sbx_0a1b2c3d4e5f"]);
+  });
+
+  test("a prompt job is saved as needs_approval", async () => {
+    const createAgent = async () => ({
+      provider: { name: "llamacpp", model: "m" },
+      runAgentLoop: async (_messages, emitter) => {
+        emitter.send({ type: "action_confirm_pending", token: "del_0a1b2c3d4e5f", tool: "delete_file" });
+        return "I asked.";
+      },
+    });
+    const { run } = await runWith({ prompt: "clean up", createAgent });
+    assert.equal(run.verdict, "needs_approval");
+    assert.deepEqual(run.interruptIds, ["del_0a1b2c3d4e5f"]);
+    assert.equal(run.answer, "I asked.");
+  });
+
+  test("an error after the question stays an error and keeps the approval id", async () => {
+    let calls = 0;
+    const callTool = async () => { if (calls++) throw new Error("boom"); return PENDING; };
+    const { run } = await runWith({ steps: [deleteStep, { tool: "recall", input: {} }], callTool });
+    assert.equal(run.verdict, "error");
+    assert.deepEqual(run.interruptIds, ["del_0a1b2c3d4e5f"]);
+  });
+
+  test("text from a tool that never asks does not count", async () => {
+    const { run } = await runWith({ steps: [{ tool: "recall", input: {} }], callTool: async () => PENDING });
+    assert.equal(run.verdict, "ok");
+    assert.deepEqual(run.interruptIds, []);
   });
 });
 

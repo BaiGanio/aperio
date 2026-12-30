@@ -59,6 +59,10 @@ export const withAgentJobs = (Base) => class extends Base {
          error, tools, answer, artifact_count, artifact_bytes)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(...agentRunValues(run));
+    if (run.interruptIds?.length) {
+      this.db.prepare(`UPDATE agent_interrupts SET run_id = ? WHERE id IN (SELECT value FROM json_each(?))`)
+        .run(String(info.lastInsertRowid), JSON.stringify(run.interruptIds));
+    }
     return info.lastInsertRowid;
   }
 

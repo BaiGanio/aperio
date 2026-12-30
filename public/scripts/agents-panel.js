@@ -99,9 +99,10 @@
     if (t.kind === "watcher") return `watcher${t.source ? " · " + t.source : ""}`;
     return t.kind || "manual";
   }
+  const VERDICT_LABELS = { ok: "ok", error: "error", needs_approval: "needs approval" };
   function verdictBadge(verdict) {
-    const v = verdict || "none";
-    const label = v === "ok" ? "ok" : v === "error" ? "error" : "never run";
+    const v = VERDICT_LABELS[verdict] ? verdict : "none";
+    const label = VERDICT_LABELS[v] ?? "never run";
     return `<span class="ag-verdict ${v}">${label}</span>`;
   }
 
@@ -207,8 +208,7 @@
       if (!res.ok) { msg.textContent = `⚠ ${d.error || res.statusText}`; return; }
       msg.textContent = d.verdict === "ok"
         ? `✓ ${d.mode} ok${d.answer ? " — " + d.answer.slice(0, 80) : ""}`
-        : `⚠ ${d.error || "failed"}`;
-      // Refresh the card's last-run line after a short beat.
+        : `⚠ ${d.verdict === "needs_approval" ? "needs approval — an action did not run" : d.error || "failed"}`;
       setTimeout(loadJobs, 600);
     } catch (err) {
       msg.textContent = `Error: ${err.message}`;

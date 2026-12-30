@@ -94,6 +94,7 @@ function showAgentJobBanner({ jobId, verdict, durationMs, trigger, model, error 
   const via  = trigger ? ` (${escapeHtml(trigger)})` : "";
   const text = ok
     ? `✅ Job ${id} finished${by}${secs}${via}.`
+    : verdict === "needs_approval" ? `⚠️ Job ${id} needs approval${by}${via}: an action did not run.`
     : `⚠️ Job ${id} failed${by}${via}: ${escapeHtml(error || "unknown error")}`;
   banner.innerHTML =
     `<span class="ctx-banner-text">${text}</span>` +

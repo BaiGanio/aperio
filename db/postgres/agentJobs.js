@@ -61,6 +61,9 @@ export const withAgentJobs = (Base) => class extends Base {
          RETURNING id`,
       agentRunValues(run)
     );
+    if (run.interruptIds?.length) {
+      await this.pool.query(`UPDATE agent_interrupts SET run_id = $1 WHERE id = ANY($2::text[])`, [String(rows[0].id), run.interruptIds]);
+    }
     return rows[0].id;
   }
 
