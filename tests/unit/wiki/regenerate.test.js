@@ -477,4 +477,65 @@ describe("regenerateArticle", () => {
     await regenerateArticle(ctx, "test-art");
     assert.strictEqual(recallCalled, false);
   });
+
+  describe("private data and cloud refresh providers", () => {
+    const NORMAL = "11111111-1111-4111-8111-111111111111";
+    const SENSITIVE = "22222222-2222-4222-8222-222222222222";
+    const PRIVATE = "33333333-3333-4333-8333-333333333333";
+    const KEY = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
+    const ROWS = [
+      { id: NORMAL, tier: 1, title: "Normal", content: `normal fact ${KEY}` },
+      { id: SENSITIVE, tier: 2, title: "Sensitive", content: "sensitive fact" },
+      { id: PRIVATE, tier: 3, title: "Private", content: "private fact" },
+    ];
+
+    async function refresh(provider, sourceIds = []) {
+      process.env.WIKI_REFRESH_PROVIDER = provider;
+      process.env.DEEPSEEK_API_KEY = "test-key";
+      const article = {
+        slug: "test-art", title: "Test Article", summary: "A test", tags: [],
+        body_md: `Old body ${KEY}`, source_memory_ids: sourceIds,
+      };
+      const ctx = defaultCtx({ article });
+      ctx.store.recall = async ({ maxTier = 3 }) => ROWS.filter(row => row.tier <= maxTier);
+      ctx.store.getById = async (id) => ROWS.find(row => row.id === id) ?? null;
+      const bodies = [];
+      mockFetch(async (url, opts) => {
+        if (url.includes("/models")) return { ok: true, json: async () => ({ data: [{ id: "local/model", aliases: [] }] }) };
+        if (url.includes("/chat/completions")) {
+          bodies.push(opts.body);
+          return { ok: true, json: async () => ({ choices: [{ message: { content: `Fresh [[mem:${NORMAL}]]` } }] }) };
+        }
+        return null;
+      });
+      const result = await regenerateArticle(ctx, "test-art");
+      return { bodies, result };
+    }
+
+    test("a cloud provider gets only normal memories and no secrets", async () => {
+      const { bodies } = await refresh("deepseek:deepseek-chat", [NORMAL]);
+      assert.strictEqual(bodies.length, 1);
+      assert.match(bodies[0], /normal fact/);
+      assert.doesNotMatch(bodies[0], /sensitive fact|private fact/);
+      assert.ok(!bodies[0].includes(KEY));
+      assert.match(bodies[0], /Old body \[REDACTED:api-key\]/);
+    });
+
+    for (const [label, id] of [["sensitive", SENSITIVE], ["private", PRIVATE]]) {
+      test(`an article built on a ${label} memory is not sent to a cloud provider`, async () => {
+        const { bodies, result } = await refresh("deepseek:deepseek-chat", [NORMAL, id]);
+        assert.strictEqual(bodies.length, 0);
+        assert.strictEqual(result.ok, false);
+        assert.match(result.reason, /private memories/);
+      });
+    }
+
+    test("the local engine still gets every memory and the full text", async () => {
+      const { bodies } = await refresh("llamacpp:local/model", [NORMAL, PRIVATE]);
+      assert.strictEqual(bodies.length, 1);
+      assert.match(bodies[0], /sensitive fact/);
+      assert.match(bodies[0], /private fact/);
+      assert.ok(bodies[0].includes(KEY));
+    });
+  });
 });

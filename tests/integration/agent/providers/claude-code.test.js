@@ -665,3 +665,36 @@ describe("runClaudeCodeLoop — Aperio's sandbox, not the SDK's own tools (#690 
     assert.doesNotMatch(text, /sbx_/);
   });
 });
+
+describe("runClaudeCodeLoop — secrets in tool results and added context (F-R4-A09-4)", () => {
+  afterEach(() => { reset(); });
+
+  const secret = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
+  const image = { type: "image", source: { type: "base64", media_type: "image/png", data: "AAAA" } };
+
+  const bridged = async (result) => {
+    const ctx = baseCtx({ callTool: mock.fn(async () => result) });
+    await runClaudeCodeLoop([{ role: "user", content: "Hi" }], { send: mock.fn() }, {}, null, () => {}, ctx);
+    const { options } = __getLastQueryArgs();
+    const bridge = options.mcpServers.aperio.tools.find((t) => t.name === "read_file");
+    return (await bridge.handler({ path: "/w/config.txt" })).content;
+  };
+
+  test("a string tool result is redacted", async () => {
+    assert.deepEqual(await bridged(`key: ${secret}`), [{ type: "text", text: "key: [REDACTED:api-key]" }]);
+  });
+
+  test("text blocks are redacted and images pass unchanged", async () => {
+    assert.deepEqual(await bridged([{ type: "text", text: secret }, image]), [
+      { type: "text", text: "[REDACTED:api-key]" },
+      image,
+    ]);
+  });
+
+  test("the added system context is redacted", async () => {
+    await runClaudeCodeLoop([{ role: "user", content: "Hi" }], { send: mock.fn() }, { extraSystem: `note ${secret}` }, null, () => {}, baseCtx());
+    const sent = JSON.stringify(__getLastQueryArgs().options.systemPrompt);
+    assert.match(sent, /note \[REDACTED:api-key\]/);
+    assert.ok(!sent.includes(secret));
+  });
+});
