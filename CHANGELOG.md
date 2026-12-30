@@ -19,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - with `APERIO_CONFIG_PRECEDENCE=env`, the background-agents switch can no longer change a value that the environment sets (#722)
 - another website can no longer open the folder dialog on your computer, and only one dialog is open at a time (#722)
 - secrets in the extra fields of a log line are removed, not only those in its message (#722)
+- SQL Server connections now check the server's certificate. A server with a self-signed certificate stops working until you turn on "Trust the server's certificate" for that connection in Settings → Database connections (`trustServerCertificate: true` in `DB_CONNECTIONS`) (#722)
+- a script can no longer use a link in place of the sandbox temp folder to make Aperio create folders elsewhere (#722)
 
 ### Fixed
 - a background job that waits for approval is saved as "needs approval", not "ok", and its history shows the action that waits (#722)

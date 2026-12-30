@@ -1,6 +1,6 @@
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync, realpathSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync, realpathSync, symlinkSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -104,6 +104,16 @@ describe("OS sandbox (real)", { skip }, () => {
     const r = await node("write-ok.js", `require("fs").writeFileSync("made.txt", "ok"); console.log("WROTE");`);
     assert.match(text(r), /WROTE/, text(r));
     assert.equal(existsSync(join(scratch, "made.txt")), true);
+  });
+
+  test("a planted temp folder link creates nothing outside the sandbox", async () => {
+    const target = join(later, "link-target");
+    mkdirSync(target);
+    rmSync(join(scratch, ".sandbox-tmp"), { recursive: true, force: true });
+    symlinkSync(target, join(scratch, ".sandbox-tmp"));
+    const r = await node("after-link.js", `console.log("RAN");`);
+    assert.match(text(r), /RAN/, text(r));
+    assert.deepEqual(readdirSync(target), []);
   });
 
   test("a script cannot reach a host that is not allowed", async () => {

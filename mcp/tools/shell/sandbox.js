@@ -2,7 +2,7 @@ import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
 import { AsyncLocalStorage } from "async_hooks";
 import { homedir } from "os";
 import { basename, dirname, join } from "path";
-import { existsSync, mkdirSync, readdirSync } from "fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, unlinkSync } from "fs";
 import { spawn, spawnSync } from "child_process";
 import { configText } from "../../../lib/config.js";
 import { askBeforeRun, sandboxWanted, shellAsksInContainer, shellSetting } from "../../../lib/helpers/sandboxMode.js";
@@ -78,13 +78,25 @@ function sandboxSecretPatterns() {
   return secretPathPatterns().filter((pattern) => pattern !== "**/*.pem");
 }
 
+function ownFolder(path) {
+  const found = lstatSync(path, { throwIfNoEntry: false });
+  if (found && !found.isDirectory()) unlinkSync(path);
+  mkdirSync(path, { recursive: true });
+  return path;
+}
+
+export function prepareTempFolder(workspace) {
+  const tmpDir = ownFolder(join(workspace, ".sandbox-tmp"));
+  ownFolder(join(tmpDir, "git-template"));
+  return tmpDir;
+}
+
 async function currentPolicy() {
   const home = await realpathSafe(homedir());
   const base = await realpathSafe(process.cwd());
   const readRoots = await Promise.all(getActivePaths().readPaths.map(realpathSafe));
   const writeRoots = await Promise.all(getWritablePaths().map(realpathSafe));
-  const tmpDir = join(writeRoots[0], ".sandbox-tmp");
-  mkdirSync(join(tmpDir, "git-template"), { recursive: true });
+  const tmpDir = prepareTempFolder(writeRoots[0]);
   const aperioCode = ["skills", "node_modules", "package.json"].map((name) => join(base, name));
   const runtimeDirs = [dirname(dirname(process.execPath)), VENV_DIR, ...aperioCode, ...HOME_RUNTIME_DIRS.map((dir) => join(home, dir))].filter(existsSync);
   const gitBefore = process.platform === "darwin" ? null : scanGitEntries(writeRoots);

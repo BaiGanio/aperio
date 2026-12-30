@@ -173,6 +173,10 @@
             <option value="false"${c.backslashEscapes === false ? " selected" : ""}>Off (standard SQL)</option>
           </select>
         </label>
+        <label class="db-conn-readonly" id="dbcTrustRow">
+          <input type="checkbox" id="dbcTrustCertificate" ${c.trustServerCertificate === true ? "checked" : ""} />
+          Trust the server's certificate without a check (only for your own server)
+        </label>
       </div>
       <label class="db-conn-readonly">
         <input type="checkbox" id="dbcReadOnly" ${c.readOnly === false ? "" : "checked"} />
@@ -189,6 +193,7 @@
       $("dbcSqlite").style.display = eng === "sqlite" ? "" : "none";
       $("dbcServer").style.display = eng === "sqlite" ? "none" : "";
       $("dbcBackslashRow").style.display = eng === "mysql" || eng === "postgres" ? "" : "none";
+      $("dbcTrustRow").style.display = eng === "mssql" ? "" : "none";
     };
     $("dbcEngine").addEventListener("change", toggle);
     toggle();
@@ -217,6 +222,7 @@
         const sel = $("dbcBackslashEscapes").value;
         conn.backslashEscapes = sel === "" ? null : sel === "true";
       }
+      if (engine === "mssql") conn.trustServerCertificate = $("dbcTrustCertificate").checked;
     }
     return conn;
   }

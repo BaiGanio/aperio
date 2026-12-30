@@ -88,6 +88,26 @@ function makeStore(initialConnections = []) {
   };
 }
 
+describe("SQL Server certificate setting", () => {
+  const save = async (extra) => {
+    const store = makeStore([]);
+    const router = Router();
+    mountDatabaseRoutes(router, { store });
+    const { status } = await invoke(router, "POST", "/database/connections", { body: { name: "shop", engine: "mssql", host: "db", ...extra } });
+    return { status, saved: store._store[SETTINGS_KEY][0] };
+  };
+
+  test("is saved only when it is on, and only for SQL Server", async () => {
+    assert.equal((await save({ trustServerCertificate: true })).saved.trustServerCertificate, true);
+    assert.equal("trustServerCertificate" in (await save({ trustServerCertificate: false })).saved, false);
+    assert.equal("trustServerCertificate" in (await save({ engine: "postgres", trustServerCertificate: true })).saved, false);
+  });
+
+  test("must be true or false", async () => {
+    assert.equal((await save({ trustServerCertificate: "false" })).status, 400);
+  });
+});
+
 // =============================================================================
 // GET /database/connections
 // =============================================================================
