@@ -24,6 +24,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - internal model calls (summarize, discuss, resume, handoff) can no longer run tools with Anthropic and Claude Code
 - `office_convert` checks the real file behind a link, so it no longer reads or overwrites a secret file through a link
 - a small Word, PowerPoint or Excel file that unpacks to a huge size is refused before it is read; before, it could use up the memory and stop Aperio
+- the `/scratch`, `/uploads` and `/roundtables` pages check the real file behind a link, and refuse a file outside the folder or a secret file; a folder address no longer opens its `index.html`
+
+### Fixed
+- importing a backup over 256 KB no longer fails
 
 
 ## [0.82.0] — 2026-12-30
