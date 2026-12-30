@@ -52,6 +52,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - an approved file or GitHub action that fails is saved as failed, not as done. When only the comment of a GitHub update fails, the message names the changes that were saved (#723)
 - you can approve a new GitHub issue that has no labels or no assignees. Before, Aperio always refused it with "payload digest changed" (#723)
 - after a crash, approvals no longer stay open forever: an old approval that did not run expires, and an action with an unknown end is saved as failed, is named in the log, and does not run again. Finished approvals are deleted after `SESSION_RETENTION_DAYS` (#723)
+- a skill keeps its settings when its description or keywords contain `---` or an empty line. Before, a skill that you turned off could come back (#723)
+- a change to a skill keeps its category and its base skill. Before, `docx-advanced` lost the `docx` instructions after you switched it. If you changed it before this fix, press Restore once (#723)
 
 
 ## [0.84.0] — 2026-12-30

@@ -9,7 +9,7 @@ import { installMemfs } from "../../helpers/memfs.js";
 // from "fs"` here — that would create the builtin fs ESM facade before the patch
 // and leave skills.js unmocked. Use the patched handle the helper returns.
 const mem = installMemfs({ root: "/mem/skills" });
-const { loadSkillIndex, matchSkill, matchSkills, executeSkill, assembleSkillMd, writeOverlaySkill, deleteOverlaySkill, overlaySkillPath, isValidSkillSlug } = await import("../../../lib/workers/skills.js");
+const { loadSkillIndex, matchSkill, matchSkills, executeSkill, assembleSkillMd, writeOverlaySkill, deleteOverlaySkill, overlaySkillPath, isValidSkillSlug, parseFrontmatter, stripFrontmatter } = await import("../../../lib/workers/skills.js");
 after(() => mem.restore());
 
 const fs = mem.fs;
@@ -362,6 +362,35 @@ describe("skills.js — user overlay (UI editing)", () => {
       assert.equal(s.description, "Line one Line two");   // folded onto one line
       assert.equal(s.source, "user");
       assert.ok(s.content.includes("The body."));
+    });
+  });
+
+  describe("a saved skill reloads with the same settings (F-R4-A10-3)", () => {
+    const reload = (skill) => {
+      const dir = join(sandbox.root, "reload");
+      fs.rmSync(dir, { recursive: true, force: true });
+      writeOverlaySkill(dir, skill);
+      return loadSkillIndex(join(sandbox.root, "no-bundled-skills"), dir).find(s => s.name === skill.name);
+    };
+
+    test("with --- inside the description and the keywords", () => {
+      const skill = { name: "dashes", description: "Do A --- then B", keywords: "a --- b", load: "never", body: "Body.\n\n---\n\nMore." };
+      const loaded = reload(skill);
+      assert.equal(loaded.description, skill.description);
+      assert.equal(loaded.keywords, skill.keywords);
+      assert.equal(loaded.load, "never");
+    });
+
+    test("with a line of only --- and an empty line in the description", () => {
+      const loaded = reload({ name: "lines", description: "First\n---\n\nLast", load: "always", body: "Body." });
+      assert.equal(loaded.description, "First --- Last");
+      assert.equal(loaded.load, "always");
+    });
+
+    test("from a file with Windows line ends", () => {
+      const text = assembleSkillMd({ name: "windows", description: "A --- B", load: "always", body: "Body." }).replaceAll("\n", "\r\n");
+      assert.deepEqual(parseFrontmatter(text), { name: "windows", description: "A --- B", metadata: { load: "always" } });
+      assert.equal(stripFrontmatter(text).trim(), "Body.");
     });
   });
 

@@ -210,4 +210,33 @@ describe("agent skill management", () => {
     assert.equal(reset.load, "on-demand");
     assert.match(reset.body, /Say hello\./);
   });
+
+  test("every kind of save keeps the base skill and the category (F-R4-A10-4)", async (t) => {
+    stubMcpTransport(t);
+    const skillFile = (name, extra, body) => {
+      fs.mkdirSync(path.join(root, "skills", name), { recursive: true });
+      fs.writeFileSync(path.join(root, "skills", name, "SKILL.md"),
+        `---\nname: ${name}\ndescription: ${name}\nmetadata:\n  load: on-demand\n${extra}---\n\n${body}\n`, "utf8");
+    };
+    skillFile("base", "", "BASE-BODY");
+    skillFile("child", "  category: \"documents\"\n  depends-on: base\n", "CHILD-BODY");
+    const agent = await createAgent({ root, version: "1.0.0" });
+    const check = (step) => {
+      const text = "/child please";
+      const prompt = agent.getSystemPrompt(text, "en", "", [{ role: "user", content: text }]);
+      assert.match(prompt, /BASE-BODY[\s\S]*CHILD-BODY/, step);
+      assert.match(fs.readFileSync(path.join(root, "var", "skills", "child", "SKILL.md"), "utf8"), /category: documents/, step);
+    };
+
+    agent.setSkillLoad("child", "always");
+    agent.setSkillLoad("child", "on-demand");
+    check("switch always on and off");
+
+    agent.saveSkill({ name: "child", description: "Edited", body: "New CHILD-BODY" });
+    check("edit");
+
+    agent.deleteSkill("child");
+    agent.setSkillLoad("child", "on-demand");
+    check("disable and enable");
+  });
 });
