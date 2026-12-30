@@ -148,6 +148,24 @@ describe("handleSummarize", () => {
     assert.equal(ragIndex.mock.calls[0].arguments[0], deps.messages);
   });
 
+  test("a failed answer changes nothing and is not offered (F-R4-A17-3)", async () => {
+    const { handleSummarize } = await import("../../../../lib/emitters/handlers/ws/summarize.js");
+    const offerSummary = mock.fn();
+    const resetProviderSession = mock.fn();
+    const deps = makeDeps({
+      offerSummary, resetProviderSession, emitter: { send: mock.fn() },
+      runAgentLoop: async (_messages, emitter) => {
+        emitter.send({ type: "stream_end", text: "fetch failed", failed: true });
+        return "fetch failed";
+      },
+    });
+    const before = [...deps.messages];
+    await handleSummarize(deps);
+    assert.deepEqual(deps.messages, before);
+    assert.equal(offerSummary.mock.callCount(), 0);
+    assert.deepEqual(deps.send.mock.calls.at(-1).arguments, ["context_summarized", { ok: false, reason: "fetch failed" }]);
+  });
+
   for (const name of ["codex", "claude-code"]) test(`resets the provider session for ${name}`, async () => {
     const resetProviderSession = mock.fn();
     const provider = () => ({ name, model: "some-model" });

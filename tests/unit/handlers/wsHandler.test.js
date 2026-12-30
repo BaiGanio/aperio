@@ -1418,3 +1418,132 @@ describe("switch_model to a cloud model with a new chat", () => {
     ws.triggerClose();
   });
 });
+
+describe("only one turn writes to the chat (F-R4-A04-2, F-R4-A04-3)", { timeout: 5000 }, () => {
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+
+  function openChat(t, { onIntro = async () => "Welcome back" } = {}) {
+    const ws = makeWs(t);
+    let live = null;
+    const seen = [];
+    const agent = makeAgent({
+      clearDocSessionCache: async () => {},
+      runAgentLoop: async (messages, _emitter, opts, _getAbort, setAbort) => {
+        seen.push({ messages, opts });
+        if (opts.noTools) {
+          const controller = new AbortController();
+          setAbort(controller);
+          const text = await onIntro(controller.signal);
+          if (opts.extraSystem) messages.push({ role: "assistant", content: text });
+          return text;
+        }
+        const text = messages.at(-1).content;
+        if (text === "slow") {
+          const controller = new AbortController();
+          setAbort(controller);
+          live = controller;
+          await new Promise(resolve => controller.signal.addEventListener("abort", resolve));
+          await settle();
+        }
+        messages.push({ role: "assistant", content: `answer to ${text}` });
+        return "";
+      },
+    });
+    makeWsHandler({ agent, store: { listAll: async () => [] }, varRoot: TEST_DIR })(ws);
+    return { ws, seen, live: () => live, firstId: sentOf(ws, "session_created")[0].id };
+  }
+
+  async function talk(ws, turns = 7) {
+    for (let i = 0; i < turns; i++) await ws.emit({ type: "chat", text: `question ${i}` });
+  }
+
+  const textOf = session => JSON.stringify(session.messages);
+
+  test("resume stops the running answer, and no text of the old chat goes to the resumed chat", async (t) => {
+    const { createSession, getSession } = await import("../../../lib/helpers/sessions.js");
+    const { ws, live, firstId } = openChat(t);
+    const target = createSession({ model: "m", provider: "anthropic", source: "web" });
+    await talk(ws);
+    const running = ws.emit({ type: "chat", text: "slow" });
+    await settle();
+    await ws.emit({ type: "resume_session", id: target });
+    await running;
+    assert.equal(live().signal.aborted, true);
+    await talk(ws);
+    ws.triggerClose();
+    assert.match(textOf(getSession(firstId)), /answer to slow/);
+    assert.doesNotMatch(textOf(getSession(target)), /slow/);
+  });
+
+  test("branch waits for the running answer, which stays in the parent", async (t) => {
+    const { getSession } = await import("../../../lib/helpers/sessions.js");
+    const { ws, firstId } = openChat(t);
+    await talk(ws);
+    const running = ws.emit({ type: "chat", text: "slow" });
+    await settle();
+    await ws.emit({ type: "branch_conversation" });
+    await running;
+    const childId = sentOf(ws, "session_branched").at(-1).id;
+    await talk(ws);
+    ws.triggerClose();
+    assert.match(textOf(getSession(firstId)), /answer to slow/);
+    assert.doesNotMatch(textOf(getSession(childId)), /answer to slow/);
+  });
+
+  for (const type of ["summarize", "handoff"]) test(`${type} waits for the running answer`, async (t) => {
+    const { ws, seen } = openChat(t, { onIntro: async () => "- the point" });
+    await talk(ws, 2);
+    const running = ws.emit({ type: "chat", text: "slow" });
+    await settle();
+    await ws.emit({ type });
+    await running;
+    const prompt = seen.at(-1).messages[0].content;
+    assert.match(prompt, /answer to slow/);
+  });
+
+  for (const type of ["summarize", "handoff"]) test(`Stop ends a ${type} and the chat stays as it is`, async (t) => {
+    const { ws, seen } = openChat(t, {
+      onIntro: signal => new Promise(resolve => signal.addEventListener("abort", () => resolve("half"))),
+    });
+    await talk(ws, 2);
+    const pending = ws.emit({ type });
+    await settle();
+    await ws.emit({ type: "stop" });
+    await pending;
+    assert.equal(sentOf(ws, type === "handoff" ? "handoff_written" : "context_summarized").at(-1).ok, false);
+    await talk(ws, 1);
+    assert.equal(seen.at(-1).messages.length, 6);
+  });
+
+  test("a tab that closes during a resume keeps the old chat, once", async (t) => {
+    const { createSession, getSession } = await import("../../../lib/helpers/sessions.js");
+    let finish;
+    const { ws, firstId } = openChat(t, { onIntro: () => new Promise(resolve => { finish = resolve; }) });
+    const target = createSession({ model: "m", provider: "anthropic", source: "web" });
+    await talk(ws);
+    const pending = ws.emit({ type: "resume_session", id: target });
+    await settle();
+    ws.triggerClose();
+    finish("late");
+    await pending;
+    assert.equal(getSession(firstId).messages.length, 14);
+  });
+
+  test("a chat sent during a resume works in the folder of the resumed chat", async (t) => {
+    const { createSession } = await import("../../../lib/helpers/sessions.js");
+    const { getActiveScratchDir } = await import("../../../lib/routes/paths.js");
+    const ws = makeWs(t);
+    const folders = [];
+    makeWsHandler({
+      agent: makeAgent({
+        clearDocSessionCache: async () => {},
+        runAgentLoop: async (_messages, _emitter, opts) => { await settle(); if (!opts.noTools) folders.push(getActiveScratchDir()); return ""; },
+      }),
+      store: { listAll: async () => [] },
+      varRoot: TEST_DIR,
+    })(ws);
+    const target = createSession({ model: "m", provider: "anthropic", source: "web" });
+    await Promise.all([ws.emit({ type: "resume_session", id: target }), ws.emit({ type: "chat", text: "hi" })]);
+    assert.ok(folders[0].includes(target), folders[0]);
+  });
+});

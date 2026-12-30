@@ -212,8 +212,7 @@ describe("handleResumeSession", () => {
       await new Promise(resolve => setImmediate(resolve));
 
       assert.equal(clearCalled, true, "the handler starts the invalidation");
-      assert.equal(synthetic, true,
-        "the synthetic flag must be set before awaited invalidation so socket close finalises the reseeded state correctly");
+      assert.equal(synthetic, false, "the old chat stays untouched until the resume works");
       assert.equal(
         send.mock.calls.some(c => c.arguments[0] === "session_resumed"), false,
         "the ack must NOT be emitted while the invalidation is still in flight — an immediate follow-up chat could otherwise race a doc_batch ahead of it",

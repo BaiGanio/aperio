@@ -18,6 +18,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Stop works while a tool runs with llama.cpp and DeepSeek: the model does not continue. With every API provider, the next tools in the list do not start (#723)
 - Stop during an answer or during the engine check no longer shows an error (#723)
 - a llama.cpp or DeepSeek request that takes too long shows "Request timeout" and not an empty answer (#723)
+- resume, branch, summarize and handoff stop a running answer and wait for it, so text never goes to the wrong chat. Stop also ends a summary and a handoff (#723)
+- a tab that closes during a resume no longer deletes the old chat (#723)
+- when a summary or handoff fails or is stopped, the chat stays as it is, and no error text is saved to memory or to a file (#723)
 
 
 ## [0.84.0] — 2026-12-30

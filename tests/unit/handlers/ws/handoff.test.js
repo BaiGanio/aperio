@@ -41,6 +41,18 @@ describe("handleHandoff", () => {
     assert.match(payload.reason, /Not enough conversation/);
   });
 
+  for (const [name, reply] of Object.entries({
+    failed: (emitter) => { emitter.send({ type: "stream_end", text: "fetch failed", failed: true }); return "fetch failed"; },
+    empty: () => "",
+  })) test(`a ${name} answer writes no document (F-R4-A17-3)`, async () => {
+    const { handleHandoff } = await import("../../../../lib/emitters/handlers/ws/handoff.js");
+    const deps = makeDeps({ emitter: { send: mock.fn() }, runAgentLoop: async (_messages, emitter) => reply(emitter) });
+    await handleHandoff("x", deps);
+    const [type, payload] = deps.send.mock.calls.at(-1).arguments;
+    assert.equal(type, "handoff_written");
+    assert.equal(payload.ok, false);
+  });
+
   test("sends thinking signal before generating", async () => {
     const { handleHandoff } = await import(
       "../../../../lib/emitters/handlers/ws/handoff.js"

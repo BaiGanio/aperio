@@ -429,6 +429,18 @@ describe("runStandalone lookup of old messages", () => {
     assert.equal(remembered(), 0);
   });
 
+  test("a failed /summarize or /handoff changes nothing (F-R4-A17-3)", async () => {
+    await type("Before the failure.", "FAKE-ANSWER");
+    const before = lastLoopMessages.length;
+    const failure = () => [{ type: "stream_end", text: "fetch failed", failed: true }];
+    nextTurnScript = failure();
+    await type("/summarize", "summarize failed: fetch failed");
+    nextTurnScript = failure();
+    await type("/handoff", "handoff failed: fetch failed");
+    await type("After the failure.", "FAKE-ANSWER");
+    assert.ok(lastLoopMessages.length > before);
+  });
+
   test("/handoff writes the document and keeps the chat as it is", async () => {
     const before = lastLoopMessages.length;
     await type("/handoff", "handoff written");
