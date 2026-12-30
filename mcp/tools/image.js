@@ -9,6 +9,7 @@
 // Requires: npm install sharp
 
 import { z }                                    from "zod";
+import { callDeadline } from "../call-context.js";
 import { extname }                              from "path";
 import { gatedRead, getActivePaths }            from "../../lib/routes/paths.js";
 import logger                                   from "../../lib/helpers/logger.js";
@@ -116,7 +117,7 @@ function postVisionRequest(baseUrl, { apiKey = "", model, prompt, base64, maxTok
       ...extra,
       stream: false,
     }),
-    signal: AbortSignal.timeout(vlmTimeoutMs()),
+    signal: callDeadline(vlmTimeoutMs()),
   });
 }
 

@@ -12,6 +12,7 @@ import { scriptChildEnv } from "./shell/childEnv.js";
 import { askReason, launchSpec, sandboxReport, shellAllowed } from "./shell/sandbox.js";
 import { offerRunAsk, offerSandboxAsk } from "./shell/sandboxAsk.js";
 import { netAskPending, withNetAsk } from "./shell/netAsk.js";
+import { callSignal, whenCallStops } from "../call-context.js";
 import { groupOptions, releaseChildren, stopChildren, trackChild } from "./shell/childGroup.js";
 
 const outputCap = () => {
@@ -202,9 +203,6 @@ function buildResponseText({ exitCode, timedOut, stdout, stderr, stdoutBytes, st
   return parts.join("\n\n");
 }
 
-// Spawn a child, capture stdout/stderr (capped), enforce a hard timeout, and
-// resolve with a structured result. Shared by run_node_script and run_shell so
-// both get identical output limits, timeout, and SIGTERM handling.
 const HOLD_RECHECK_MS = 2_000;
 
 function expiryTimer(timeoutMs, onExpire) {
@@ -230,6 +228,7 @@ export function collectOutput(child, label, timeoutMs = TIMEOUT_MS) {
 
     const release = () => {
       stopTimer();
+      stopListening();
       cancelStop();
       releaseChildren([child]);
     };
@@ -245,11 +244,16 @@ export function collectOutput(child, label, timeoutMs = TIMEOUT_MS) {
       });
     };
 
+    const endRun = (reason) => {
+      logger.warn(`[${label}] ${reason} — stopping the process group`);
+      cancelStop();
+      cancelStop = stopChildren([child], () => finish(null));
+    };
     const stopTimer = expiryTimer(timeoutMs, () => {
       timedOut = true;
-      logger.warn(`[${label}] time limit reached — stopping the process group`);
-      cancelStop = stopChildren([child], () => finish(null));
+      endRun("time limit reached");
     });
+    const stopListening = whenCallStops(() => endRun("call stopped"));
 
     child.on("close", finish);
     child.on("error", (err) => {
@@ -426,11 +430,13 @@ function collectPipeline(launches, cwd, timeoutMs, githubToken) {
     const exitCodes = Array(launches.length).fill(null);
     let closed = 0, settled = false, timedOut = false;
     let cancelStop = () => {};
+    let stopListening = () => {};
 
     const finish = (extra = {}) => {
       if (settled) return;
       settled = true;
       stopTimer();
+      stopListening();
       cancelStop();
       releaseChildren(children);
       resolveResult({
@@ -444,9 +450,13 @@ function collectPipeline(launches, cwd, timeoutMs, githubToken) {
       });
     };
 
+    const endRun = () => {
+      cancelStop();
+      cancelStop = stopChildren(children, finish);
+    };
     const stopTimer = expiryTimer(Math.max(1, timeoutMs), () => {
       timedOut = true;
-      cancelStop = stopChildren(children, finish);
+      endRun();
     });
 
     try {
@@ -469,6 +479,7 @@ function collectPipeline(launches, cwd, timeoutMs, githubToken) {
         if (i > 0) children[i - 1].stdout.pipe(child.stdin);
       }
       children.at(-1).stdout.on("data", chunk => outBuf.push(chunk));
+      stopListening = whenCallStops(endRun);
     } catch (spawnError) {
       finish({ spawnError });
     }
@@ -563,6 +574,7 @@ export async function runShellHandler({ command, steps, stop_on_error = true, cw
   const deadline = Date.now() + TIMEOUT_MS;
   const outputs = [];
   for (const [index, pipeline] of normalized.pipelines.entries()) {
+    if (callSignal()?.aborted) break;
     const label = displayPipeline(pipeline);
     logger.info(`[run_shell] step ${index + 1}/${normalized.pipelines.length}: ${label} (cwd=${cwd})`);
     let launches;

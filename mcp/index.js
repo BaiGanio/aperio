@@ -14,7 +14,7 @@ import logger from "../lib/helpers/logger.js";
 import { configOn } from "../lib/config.js";
 import { refreshSettingsBeforeTools } from "./allowed-folders.js";
 import { refuseToolApprovals } from "./tool-approvals.js";
-import { servesCloudModel, trackCloudCalls } from "./cloud-calls.js";
+import { servesCloudModel, trackCalls } from "./call-context.js";
 import { isMainModule } from "../lib/helpers/mainModule.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -127,7 +127,7 @@ export async function startServer(opts = {}) {
 
   refreshSettingsBeforeTools(server, store);
   refuseToolApprovals(server);
-  trackCloudCalls(server);
+  trackCalls(server);
 
   registerMemory(server, ctx);
   registerSelfMemory(server, ctx);

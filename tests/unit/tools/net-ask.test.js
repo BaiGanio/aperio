@@ -74,6 +74,17 @@ describe("network ask", () => {
     });
   });
 
+  test("a question ends when its run ends (F-R4-A17-2)", async () => {
+    const l = listener();
+    let question;
+    await withNetAsk(l.extra, async () => {
+      question = askNetwork({ host: "pypi.org", port: 443 });
+      await settle();
+    });
+    assert.equal(netAskPending(), false);
+    assert.equal((await question).allow, false);
+  });
+
   test("an answer to an ended request does nothing", async () => {
     assert.equal((await answerNetworkAsk("net_000000000000", "once")).ok, false);
   });

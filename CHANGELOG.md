@@ -23,6 +23,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - when a summary or handoff fails or is stopped, the chat stays as it is, and no error text is saved to memory or to a file (#723)
 - Stop ends a round-table. The next message is no longer marked as an interruption after a round-table (#723)
 - after Stop or after the tab closes, queued messages and the step after an approved action do not start the model (#723)
+- Stop also ends a tool that already runs: scripts, shell commands, office conversions and local image reading. A tool that saves something can still finish its step (#723)
+- a slow office conversion is no longer reported as failed after 60 seconds while it still runs (#723)
 
 
 ## [0.84.0] — 2026-12-30

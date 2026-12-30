@@ -20,6 +20,7 @@ export async function withNetAsk(extra, fn) {
     return await fn();
   } finally {
     listeners.delete(notify);
+    if (!listeners.size) for (const id of [...pending.keys()]) finish(id, { allow: false, reason: "the run ended" });
   }
 }
 

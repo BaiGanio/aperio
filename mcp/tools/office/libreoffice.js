@@ -7,11 +7,11 @@ import { pathToFileURL } from "url";
 import { scriptChildEnv } from "../shell/childEnv.js";
 import { collectOutput } from "../shell.js";
 import { groupOptions } from "../shell/childGroup.js";
+import { callSignal } from "../../call-context.js";
+import { OFFICE_JOB_TIMEOUT_MS, OFFICE_SETUP_TIMEOUT_MS } from "../../../lib/helpers/officeTimeouts.js";
 
 const MAC_APP = "/Applications/LibreOffice.app/Contents/MacOS/soffice";
 const WIN_APP = "C:\\Program Files\\LibreOffice\\program\\soffice.exe";
-const INIT_TIMEOUT_MS = 60_000;
-export const JOB_TIMEOUT_MS = 120_000;
 
 const MACRO_URL = (name) => `vnd.sun.star.script:Standard.Module1.${name}?language=Basic&location=application`;
 export const MACROS = {
@@ -70,7 +70,7 @@ let template = null;
 async function buildTemplate(soffice) {
   const dir = await mkdtemp(join(tmpdir(), "aperio-lo-profile-"));
   process.once("exit", () => rmSync(dir, { recursive: true, force: true }));
-  const init = await runSoffice(soffice, ["--terminate_after_init"], dir, INIT_TIMEOUT_MS);
+  const init = await runSoffice(soffice, ["--terminate_after_init"], dir, OFFICE_SETUP_TIMEOUT_MS);
   if (init.spawnError) throw init.spawnError;
   const standard = join(dir, "user", "basic", "Standard");
   if (!existsSync(join(standard, "script.xlb"))) {
@@ -96,9 +96,11 @@ function oneAtATime(fn) {
   return next;
 }
 
-export function runOfficeJob(soffice, args, { timeoutMs = JOB_TIMEOUT_MS } = {}) {
+export function runOfficeJob(soffice, args, { timeoutMs = OFFICE_JOB_TIMEOUT_MS } = {}) {
   return oneAtATime(async () => {
+    callSignal()?.throwIfAborted();
     const source = await profileTemplate(soffice);
+    callSignal()?.throwIfAborted();
     const profile = await mkdtemp(join(tmpdir(), "aperio-lo-run-"));
     try {
       await cp(source, profile, { recursive: true });
