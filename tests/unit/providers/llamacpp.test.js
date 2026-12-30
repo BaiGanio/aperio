@@ -483,17 +483,16 @@ describe("runLlamaCppLoop — successful response", () => {
     const emitter = { send: makeEmittersend() };
     const ctx = baseCtx("ggml-org/Qwen2.5-VL-7B-Instruct-GGUF");
     ctx.provider.requestModel = "aperio-main";
+    ctx.observeTimings = mock.fn();
 
     const result = await runLlamaCppLoop(messages, emitter, {}, undefined, () => {}, ctx);
     assert.equal(result, "Hello world");
     assert.equal(requestedModel, "aperio-main");
 
-    // Phase 5: llama-server's real timings ride along on the usage object
-    // (not just a debug log line) and survive on ctx.state past this turn.
     const streamEnd = emitter.send.mock.calls.map(c => c.arguments[0]).find(m => m.type === "stream_end" && m.usage?.timings);
     assert.ok(streamEnd, "expected a stream_end carrying usage.timings");
     assert.equal(streamEnd.usage.timings.predicted_per_second, 22);
-    assert.equal(ctx.state.lastTimings?.predicted_per_second, 22);
+    assert.deepEqual(ctx.observeTimings.mock.calls.map(c => c.arguments[0].predicted_per_second), [22]);
   });
 
   test("carries one successful wiki_write into a guided final-response request", async () => {

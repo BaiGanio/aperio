@@ -1,12 +1,3 @@
-// tests/lib/agent/slow-turn-diagnostic.test.js
-//
-// llamacpp.md Phase 5: evidence-gated slow-turn diagnostic. Drives a full
-// runAgentLoop (through the real llamacpp provider loop, not a mock of it) so
-// this exercises the actual state.lastTimings → lib/agent/index.js wiring,
-// not just the pure recommendPerfFix() helper (covered separately in
-// tests/lib/providers.test.js). Mocks fetch and the MCP transport — no live
-// llama-server or child process involved.
-
 import "#require-box";
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
@@ -26,15 +17,14 @@ const stubMcpTransport = (t) => {
   }));
 };
 
-/** SSE body for a plain-text (no tool call) llama.cpp turn with a given gen tok/s. */
 function sseTurn(genTps) {
   const enc = new TextEncoder();
   const chunks = [
     'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":""}}],"usage":null}\n\n',
     'data: {"choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":null}],"usage":null}\n\n',
     `data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],`
-      + `"usage":{"input_tokens":10,"output_tokens":2},`
-      + `"timings":{"predicted_per_second":${genTps},"prompt_per_second":50}}\n\n`,
+      + `"usage":{"input_tokens":10,"output_tokens":2}`
+      + `${genTps === null ? "" : `,"timings":{"predicted_per_second":${genTps},"prompt_per_second":50}`}}\n\n`,
     'data: [DONE]\n\n',
   ];
   return new ReadableStream({
@@ -42,8 +32,6 @@ function sseTurn(genTps) {
   });
 }
 
-/** Queue-driven fetch mock: /health always ok; each /chat/completions call
- *  consumes the next tok/s value from `queue` (in order). */
 function makeFetchMock(queue) {
   let i = 0;
   return async (url) => {
@@ -64,6 +52,18 @@ async function makeLlamaCppAgent(t) {
   return createAgent({ root: FAKE_ROOT, version: "1.0.0" });
 }
 
+function makeChat(agent, emitter) {
+  const messages = [];
+  let turns = 0;
+  const say = async (count = 1) => {
+    for (let i = 0; i < count; i++) {
+      messages.push({ role: "user", content: `turn ${turns++}` });
+      await agent.runAgentLoop(messages, emitter);
+    }
+  };
+  return { messages, say };
+}
+
 function slowTurnEvents(emitterSend) {
   return emitterSend.mock.calls
     .map(c => c.arguments[0])
@@ -75,14 +75,15 @@ describe("Slow-turn diagnostic (llamacpp.md Phase 5)", () => {
     t.mock.method(globalThis, "fetch", makeFetchMock([2, 2, 2]));
     const agent = await makeLlamaCppAgent(t);
     const emitter = { send: t.mock.fn() };
+    const chat = makeChat(agent, emitter);
 
-    await agent.runAgentLoop([{ role: "user", content: "hi" }], emitter);
+    await chat.say();
     assert.equal(slowTurnEvents(emitter.send).length, 0, "1 slow turn: no evidence yet");
 
-    await agent.runAgentLoop([{ role: "user", content: "hi again" }], emitter);
+    await chat.say();
     assert.equal(slowTurnEvents(emitter.send).length, 0, "2 slow turns: still not enough evidence");
 
-    await agent.runAgentLoop([{ role: "user", content: "hi a third time" }], emitter);
+    await chat.say();
     const events = slowTurnEvents(emitter.send);
     assert.equal(events.length, 1, "3rd consecutive slow turn fires the diagnostic");
     assert.equal(events[0].model, "test/slow-model");
@@ -94,22 +95,19 @@ describe("Slow-turn diagnostic (llamacpp.md Phase 5)", () => {
     t.mock.method(globalThis, "fetch", makeFetchMock([1, 1, 1, 1, 1]));
     const agent = await makeLlamaCppAgent(t);
     const emitter = { send: t.mock.fn() };
+    const chat = makeChat(agent, emitter);
 
-    for (let i = 0; i < 5; i++) {
-      await agent.runAgentLoop([{ role: "user", content: `turn ${i}` }], emitter);
-    }
+    await chat.say(5);
     assert.equal(slowTurnEvents(emitter.send).length, 1, "latched — fires exactly once per session");
   });
 
   test("a fast turn resets the streak", async (t) => {
-    // slow, slow, FAST, slow, slow — never 3 in a row, so it should never fire.
     t.mock.method(globalThis, "fetch", makeFetchMock([2, 2, 50, 2, 2]));
     const agent = await makeLlamaCppAgent(t);
     const emitter = { send: t.mock.fn() };
+    const chat = makeChat(agent, emitter);
 
-    for (let i = 0; i < 5; i++) {
-      await agent.runAgentLoop([{ role: "user", content: `turn ${i}` }], emitter);
-    }
+    await chat.say(5);
     assert.equal(slowTurnEvents(emitter.send).length, 0, "streak reset by the fast turn — never reached 3 in a row");
   });
 
@@ -117,10 +115,60 @@ describe("Slow-turn diagnostic (llamacpp.md Phase 5)", () => {
     t.mock.method(globalThis, "fetch", makeFetchMock([80, 80, 80]));
     const agent = await makeLlamaCppAgent(t);
     const emitter = { send: t.mock.fn() };
+    const chat = makeChat(agent, emitter);
 
-    for (let i = 0; i < 3; i++) {
-      await agent.runAgentLoop([{ role: "user", content: `turn ${i}` }], emitter);
-    }
+    await chat.say(3);
+    assert.equal(slowTurnEvents(emitter.send).length, 0);
+  });
+
+  test("slow turns of two chats are not added together (F-R4-A05-4)", async (t) => {
+    t.mock.method(globalThis, "fetch", makeFetchMock([2, 2, 2, 2, 2, 2]));
+    const agent = await makeLlamaCppAgent(t);
+    const emitter = { send: t.mock.fn() };
+    const first = makeChat(agent, emitter);
+    const second = makeChat(agent, emitter);
+
+    await first.say(2);
+    await second.say(2);
+    assert.equal(slowTurnEvents(emitter.send).length, 0);
+    await first.say();
+    assert.equal(slowTurnEvents(emitter.send).length, 1);
+    await second.say();
+    assert.equal(slowTurnEvents(emitter.send).length, 2, "a warning in one chat does not silence the other chat");
+  });
+
+  test("a model switch starts the count again, and the new model can be reported (F-R4-A05-4)", async (t) => {
+    t.mock.method(globalThis, "fetch", makeFetchMock([2, 2, 2, 2, 2, 2]));
+    const agent = await makeLlamaCppAgent(t);
+    const emitter = { send: t.mock.fn() };
+    const chat = makeChat(agent, emitter);
+
+    await chat.say(3);
+    agent.setProvider({ name: "llamacpp", model: "test/other-model" });
+    await chat.say(2);
+    assert.deepEqual(slowTurnEvents(emitter.send).map(e => e.model), ["test/slow-model"]);
+    await chat.say();
+    assert.deepEqual(slowTurnEvents(emitter.send).map(e => e.model), ["test/slow-model", "test/other-model"]);
+  });
+
+  test("a turn without a measured speed does not count the old speed again (F-R4-A05-4)", async (t) => {
+    t.mock.method(globalThis, "fetch", makeFetchMock([2, 2, null, null]));
+    const agent = await makeLlamaCppAgent(t);
+    const emitter = { send: t.mock.fn() };
+
+    await makeChat(agent, emitter).say(4);
+    assert.equal(slowTurnEvents(emitter.send).length, 0);
+  });
+
+  test("a new chat in the same tab starts the count again (F-R4-A05-4)", async (t) => {
+    t.mock.method(globalThis, "fetch", makeFetchMock([2, 2, 2, 2]));
+    const agent = await makeLlamaCppAgent(t);
+    const emitter = { send: t.mock.fn() };
+    const chat = makeChat(agent, emitter);
+
+    await chat.say(2);
+    chat.messages.length = 0;
+    await chat.say(2);
     assert.equal(slowTurnEvents(emitter.send).length, 0);
   });
 });

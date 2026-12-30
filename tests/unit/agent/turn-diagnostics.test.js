@@ -1,21 +1,12 @@
-// tests/unit/agent/turn-diagnostics.test.js
-//
-// Coverage for checkNoToolUse() (lib/agent/turn-diagnostics.js). Regression
-// target: id/reference/tech-debt.md's "Sessions — persisted transcript"
-// entry — the diagnostic used to fire on any prose-with-codeblock answer
-// with zero tool calls, regardless of whether a file-mutation tool was ever
-// offered that turn, so a bare "implement an LRU cache from scratch" prompt
-// (which tool-profiles.js deliberately never attaches file-edit/file-generate
-// to) got flagged as a missed file write. Confirmed live in session
-// 10d42bab-7081-4842-aa51-b9913dfc9e14.
-
 import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { checkNoToolUse } from "../../../lib/agent/turn-diagnostics.js";
+import { checkNoToolUse, createTurnEvidence } from "../../../lib/agent/turn-diagnostics.js";
 
-function makeState(overrides = {}) {
-  return { noTools: false, toolWarningEmitted: false, noToolStreak: 0, ...overrides };
+const provider = { name: "test", model: "test-model" };
+
+function makeEvidence() {
+  return createTurnEvidence().forTurn([], provider);
 }
 
 function makeEmitter() {
@@ -25,27 +16,25 @@ function makeEmitter() {
 
 describe("checkNoToolUse", () => {
   test("never warns when no mutation tool was offered, even after repeated prose-with-code turns", () => {
-    const state = makeState();
+    const evidence = makeEvidence();
     const emitter = makeEmitter();
-    const provider = { model: "test-model" };
     for (let i = 0; i < 5; i++) {
       checkNoToolUse({
-        state, provider, emitter,
+        evidence, provider, emitter,
         finalText: "Here's an LRU cache:\n```js\nclass LRU {}\n```",
         toolCallCount: 0,
         hadMutationToolOffered: false,
       });
     }
     assert.equal(emitter.sent.length, 0);
-    assert.equal(state.toolWarningEmitted, false);
+    assert.equal(evidence.toolWarningEmitted, false);
   });
 
   test("warns after two consecutive prose-with-code turns when a mutation tool WAS offered and unused", () => {
-    const state = makeState();
+    const evidence = makeEvidence();
     const emitter = makeEmitter();
-    const provider = { model: "test-model" };
     const turn = () => checkNoToolUse({
-      state, provider, emitter,
+      evidence, provider, emitter,
       finalText: "```js\nconsole.log('hi');\n```",
       toolCallCount: 0,
       hadMutationToolOffered: true,
@@ -58,12 +47,11 @@ describe("checkNoToolUse", () => {
   });
 
   test("only warns once even if the streak keeps going", () => {
-    const state = makeState();
+    const evidence = makeEvidence();
     const emitter = makeEmitter();
-    const provider = { model: "test-model" };
     for (let i = 0; i < 4; i++) {
       checkNoToolUse({
-        state, provider, emitter,
+        evidence, provider, emitter,
         finalText: "```js\nfoo();\n```",
         toolCallCount: 0,
         hadMutationToolOffered: true,
@@ -73,23 +61,22 @@ describe("checkNoToolUse", () => {
   });
 
   test("an actual tool call resets the streak", () => {
-    const state = makeState();
+    const evidence = makeEvidence();
     const emitter = makeEmitter();
-    const provider = { model: "test-model" };
     checkNoToolUse({
-      state, provider, emitter,
+      evidence, provider, emitter,
       finalText: "```js\nfoo();\n```",
       toolCallCount: 0,
       hadMutationToolOffered: true,
     });
     checkNoToolUse({
-      state, provider, emitter,
+      evidence, provider, emitter,
       finalText: "wrote it",
       toolCallCount: 1,
       hadMutationToolOffered: true,
     });
     checkNoToolUse({
-      state, provider, emitter,
+      evidence, provider, emitter,
       finalText: "```js\nbar();\n```",
       toolCallCount: 0,
       hadMutationToolOffered: true,
@@ -98,24 +85,22 @@ describe("checkNoToolUse", () => {
   });
 
   test("a turn without the mutation tool offered is neutral and does not break an existing streak", () => {
-    const state = makeState();
+    const evidence = makeEvidence();
     const emitter = makeEmitter();
-    const provider = { model: "test-model" };
     checkNoToolUse({
-      state, provider, emitter,
+      evidence, provider, emitter,
       finalText: "```js\nfoo();\n```",
       toolCallCount: 0,
       hadMutationToolOffered: true,
     });
-    // A conversational turn in between where no file tool was offered at all.
     checkNoToolUse({
-      state, provider, emitter,
+      evidence, provider, emitter,
       finalText: "```js\nunrelated();\n```",
       toolCallCount: 0,
       hadMutationToolOffered: false,
     });
     checkNoToolUse({
-      state, provider, emitter,
+      evidence, provider, emitter,
       finalText: "```js\nbar();\n```",
       toolCallCount: 0,
       hadMutationToolOffered: true,
@@ -124,12 +109,11 @@ describe("checkNoToolUse", () => {
   });
 
   test("noTools bypasses the check entirely", () => {
-    const state = makeState();
+    const evidence = makeEvidence();
     const emitter = makeEmitter();
-    const provider = { model: "test-model" };
     for (let i = 0; i < 3; i++) {
       checkNoToolUse({
-        state, provider, emitter,
+        evidence, provider, emitter,
         finalText: "```js\nfoo();\n```",
         toolCallCount: 0,
         hadMutationToolOffered: true,
@@ -140,28 +124,51 @@ describe("checkNoToolUse", () => {
   });
 
   test("answer artifacts count as evidence of tool-equivalent output and reset the streak", () => {
-    const state = makeState();
+    const evidence = makeEvidence();
     const emitter = makeEmitter();
-    const provider = { model: "test-model" };
     checkNoToolUse({
-      state, provider, emitter,
+      evidence, provider, emitter,
       finalText: "```js\nfoo();\n```",
       toolCallCount: 0,
       hadMutationToolOffered: true,
     });
     checkNoToolUse({
-      state, provider, emitter,
+      evidence, provider, emitter,
       finalText: "built it",
       toolCallCount: 0,
       answerArtifactCount: 1,
       hadMutationToolOffered: true,
     });
     checkNoToolUse({
-      state, provider, emitter,
+      evidence, provider, emitter,
       finalText: "```js\nbar();\n```",
       toolCallCount: 0,
       hadMutationToolOffered: true,
     });
     assert.equal(emitter.sent.length, 0, "streak should have reset after the artifact turn");
+  });
+});
+
+describe("createTurnEvidence (F-R4-A05-4)", () => {
+  const user = (content) => ({ role: "user", content });
+
+  test("keeps the evidence of one chat and one model between turns", () => {
+    const evidence = createTurnEvidence();
+    const messages = [user("a")];
+    const first = evidence.forTurn(messages, provider);
+    messages.push(user("b"));
+    assert.equal(evidence.forTurn(messages, { ...provider }), first);
+  });
+
+  test("starts again for another chat, another model, and other messages in the same list", () => {
+    const evidence = createTurnEvidence();
+    const messages = [user("a")];
+    const first = evidence.forTurn(messages, provider);
+    assert.notEqual(evidence.forTurn([user("a")], provider), first);
+
+    const switched = evidence.forTurn(messages, { ...provider, model: "other" });
+    assert.notEqual(switched, first);
+    messages.splice(0, 1, user("resumed"), user("next"));
+    assert.notEqual(evidence.forTurn(messages, { ...provider, model: "other" }), switched);
   });
 });

@@ -47,6 +47,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a turn with many tool results shortens its oldest results and goes on. If it still does not fit, the error names the real cause (#723)
 - a skill you pick for a message is used only for that message, and also in a round-table. Before, it could go to another chat or to the next message (#723)
 - when two chats answer at the same time, each one shows its own skill card (#723)
+- the warnings "slow model" and "answers with code and writes no file" count each chat and each model alone. After a model switch, the new model can get its own warning (#723)
 
 
 ## [0.84.0] — 2026-12-30
