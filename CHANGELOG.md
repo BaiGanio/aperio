@@ -16,6 +16,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - in a container, the shell tool is on by default, and Aperio asks before each command. `APERIO_ENABLE_SHELL=off` turns it off
 
 ### Security
+- with Voyage embeddings, private and sensitive memories and the agent's own notes are no longer sent to Voyage; word search still finds them. Secrets are removed from all text that goes to Voyage
 - a wiki refresh with a cloud model gets only normal memories, with secrets removed; an article that uses a private or sensitive memory is not sent, and stays as it is until a local model refreshes it
 - Claude Code gets tool results and added context with secrets removed, like the other cloud models
 - the image tools (`read_image`, `preprocess_image`, `describe_image`) refuse secret files behind a link, and any file that is not a real JPEG, PNG, GIF or WebP image, such as an SVG that pulls in another file

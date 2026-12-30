@@ -115,7 +115,8 @@ EMBEDDING_PROVIDER=voyage
 VOYAGE_API_KEY=your-key
 ```
 
-Voyage receives the text of your memories. `EMBEDDING_PROVIDER=none` turns embeddings off;
+Voyage receives the text of your normal memories, with secrets removed. It does not receive sensitive
+or private memories, or the agent's own notes: search finds those by words only. `EMBEDDING_PROVIDER=none` turns embeddings off;
 search then uses words only.
 
 After a change, Aperio rebuilds the index in the background. Until that is done, search is less exact.
