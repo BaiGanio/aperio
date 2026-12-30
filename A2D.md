@@ -16,6 +16,7 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 ## Config
 
 - 2026-10-22 Five indexing tunables are module constants, not `lib/config.js` keys: `DEFAULT_SLICE_MS`, `DEFAULT_CHECK_EVERY` (`lib/helpers/timeSlice.js`), `IDLE_TERMINATE_MS`, `MAX_CONSECUTIVE_FAILURES` (`lib/helpers/extractorPool.js`), `RESOLVE_BATCH` (`lib/codegraph/backends/sqlite.js`). Needs `npm run gen:env`.
+- 2026-12-30 To decide: how to handle settings we remove. Today a person must add the name to `RETIRED_KEYS` (`lib/config.js`), and then Aperio deletes its saved value at start. Nothing reminds us, and the list only grows. Options: a test that fails when a key leaves the registry without being in the list, or a rule in `AGENTS.md`; and when to drop old names. From #661.
 
 ## Performance
 
