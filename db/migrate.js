@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { isMainModule } from '../lib/helpers/mainModule.js';
 import pg from 'pg';
 import logger from '../lib/helpers/logger.js';
 
@@ -44,7 +45,7 @@ export async function runMigrations(pool) {
   }
 }
 
-if (process.argv[1] === __filename) {
+if (isMainModule(import.meta.url)) {
   const { config } = await import('dotenv');
   config();
   if (!process.env.DATABASE_URL) {

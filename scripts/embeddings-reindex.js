@@ -17,7 +17,7 @@
 // vec_meta, so an interrupted run resumes rather than restarting, and a store
 // only leaves `reindexing` once every one of its rows is embedded.
 
-import { fileURLToPath } from "url";
+import { isMainModule } from "../lib/helpers/mainModule.js";
 
 function parseArgs(argv) {
   const args = { status: false, stores: null };
@@ -177,6 +177,6 @@ export async function main(argv = process.argv.slice(2), { log = console.log, er
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   process.exit(await main());
 }

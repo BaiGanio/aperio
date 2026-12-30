@@ -6,6 +6,7 @@ import { createWriteStream, cpSync, existsSync, mkdirSync, mkdtempSync, readFile
 import os from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isMainModule } from "../lib/helpers/mainModule.js";
 import { WebSocket } from "ws";
 import { LLAMACPP_MAIN_ALIAS } from "../lib/helpers/llamacppAliases.js";
 import { runBenchmark } from "../lib/helpers/localBench.js";
@@ -612,7 +613,7 @@ async function main() {
   if (run.caseResults.some(item => item.status !== "pass")) process.exitCode = 2;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   main().catch(error => {
     console.error(`model-tier benchmark failed: ${error.message}`);
     process.exitCode = 1;

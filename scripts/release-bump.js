@@ -30,6 +30,7 @@
 // bumps are not automated; cut those by hand.
 
 import { readFileSync, appendFileSync, writeFileSync } from "node:fs";
+import { isMainModule } from "../lib/helpers/mainModule.js";
 
 const SUBJECT_RE = /^(feat|fix)(?:\(([^)]*)\))?!?:\s*(.*)$/;
 
@@ -118,6 +119,6 @@ function main() {
 }
 
 // Only run the CLI when invoked directly, so the test can import computeBump.
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+if (isMainModule(import.meta.url)) {
   main();
 }

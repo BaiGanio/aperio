@@ -30,6 +30,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a saved setting can no longer make a cloud model count as a local one, which gave it private memories
 
 ### Fixed
+- the MCP server starts from a path that has a space or goes through a link; before, it stopped with no message
 - the start of an outside MCP host or of the reindex script no longer deletes saved Settings
 - export and import keep the privacy level of a memory. Before, the export left it out, so private memories became normal after an import. Make a new export: an older file has no levels
 - importing a backup over 256 KB no longer fails; one import takes up to 50,000 memories and 50 MB

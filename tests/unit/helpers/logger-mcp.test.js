@@ -9,7 +9,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 
 const LOGGER = fileURLToPath(new URL("../../../lib/helpers/logger.js", import.meta.url));
 const MCP_ENTRY = resolve(dirname(fileURLToPath(import.meta.url)), "../../../mcp/index.js");
@@ -35,6 +37,15 @@ test("routes console logs to stderr when APERIO_PROC_ROLE=mcp (Aperio-spawned ch
 test("detects standalone mcp/index.js execution via the entry argv", () => {
   const res = runLoggerProbe({ argv1: MCP_ENTRY });
   assert.equal(res.stdout, "", "stdout must stay clean for the JSON-RPC channel");
+  assert.match(res.stderr, /mcp-stdout-probe/);
+});
+
+test("detects mcp/index.js started through a link", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "aperio logger "));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  symlinkSync(MCP_ENTRY, join(dir, "server.js"));
+  const res = runLoggerProbe({ argv1: join(dir, "server.js") });
+  assert.equal(res.stdout, "");
   assert.match(res.stderr, /mcp-stdout-probe/);
 });
 

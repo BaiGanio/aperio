@@ -15,6 +15,7 @@ import { configOn } from "../lib/config.js";
 import { refreshSettingsBeforeTools } from "./allowed-folders.js";
 import { refuseToolApprovals } from "./tool-approvals.js";
 import { servesCloudModel, trackCloudCalls } from "./cloud-calls.js";
+import { isMainModule } from "../lib/helpers/mainModule.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // dotenv writes its logs via console.log (stdout), and stdout is the JSON-RPC
@@ -207,7 +208,7 @@ export async function startServer(opts = {}) {
 }
 
 // Execution Guard
-if (import.meta.url === `file://${process.argv[1]}` && process.env.NODE_ENV !== 'test') {
+if (isMainModule(import.meta.url) && process.env.NODE_ENV !== 'test') {
   startServer().catch(err => {
     // Write to stderr, NOT the logger: logger emits on stdout, which for an MCP
     // stdio server is the JSON-RPC channel — logging a fatal there both corrupts
