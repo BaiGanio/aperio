@@ -51,6 +51,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - the log text of the MCP process is not kept in memory after a good start. A failed start still shows the newest part (#723)
 - an approved file or GitHub action that fails is saved as failed, not as done. When only the comment of a GitHub update fails, the message names the changes that were saved (#723)
 - you can approve a new GitHub issue that has no labels or no assignees. Before, Aperio always refused it with "payload digest changed" (#723)
+- after a crash, approvals no longer stay open forever: an old approval that did not run expires, and an action with an unknown end is saved as failed, is named in the log, and does not run again. Finished approvals are deleted after `SESSION_RETENTION_DAYS` (#723)
 
 
 ## [0.84.0] — 2026-12-30

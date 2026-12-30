@@ -71,10 +71,29 @@ export const withAgentInterrupts = (Base) => class extends Base {
     const info = this.db.prepare(`
       UPDATE agent_interrupts
          SET status = 'expired', updated_at = ?
-       WHERE status = 'pending'
+       WHERE status IN ('pending', 'approved', 'edited')
          AND expires_at IS NOT NULL
          AND expires_at <= ?
     `).run(now, now);
+    return info.changes;
+  }
+
+  async failLostAgentInterrupts(claimedBefore) {
+    return this.db.prepare(`
+      UPDATE agent_interrupts
+         SET status = 'failed', updated_at = ?
+       WHERE status = 'claimed'
+         AND claimed_at < ?
+       RETURNING id, tool_name
+    `).all(nowIso(), claimedBefore);
+  }
+
+  async pruneAgentInterrupts(finishedBefore) {
+    const info = this.db.prepare(`
+      DELETE FROM agent_interrupts
+       WHERE status IN ('rejected', 'responded', 'expired', 'executed', 'failed')
+         AND updated_at < ?
+    `).run(finishedBefore);
     return info.changes;
   }
 

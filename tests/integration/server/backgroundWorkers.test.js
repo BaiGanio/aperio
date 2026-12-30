@@ -62,6 +62,7 @@ describe("createBackgroundWorkers", () => {
     w.logPruner.stop?.();
     w.redactionMapPruner.stop?.();
     w.runPruner.stop?.();
+    w.interruptPruner.stop?.();
   }
 
   // ─── Return shape ─────────────────────────────────────────────────────
@@ -87,6 +88,7 @@ describe("createBackgroundWorkers", () => {
       assert.strictEqual(typeof w.logPruner.stop,  "function", ".logPruner.stop");
       assert.strictEqual(typeof w.redactionMapPruner.stop, "function", ".redactionMapPruner.stop");
       assert.strictEqual(typeof w.runPruner.stop, "function", ".runPruner.stop");
+      assert.strictEqual(typeof w.interruptPruner.stop, "function", ".interruptPruner.stop");
     } finally {
       await stopWorkers(w);
     }

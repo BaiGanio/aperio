@@ -168,5 +168,53 @@ for (const backend of await contractBackends()) {
       assert.equal(completed.status, "executed");
       assert.ok(completed.completed_at);
     });
+
+    describe("clean-up after a crash (F-R4-A17-7)", () => {
+      async function interruptAt(status, { at = "2026-01-01T00:00:00.000Z", expiresAt = "2026-01-01T00:02:00.000Z" } = {}) {
+        const id = contractId(`interrupt-${status}`);
+        await store.createAgentInterrupt({
+          id, sessionId: contractId("session-crash"), toolName: "write_file", canonicalArguments: { path: "a.txt" },
+          digest: "sha256:crash", allowedDecisions: ["approve", "edit", "reject"], createdAt: at, expiresAt,
+        });
+        if (status === "pending") return id;
+        const decided = { rejected: "rejected", edited: "edited" }[status] ?? "approved";
+        await store.decideAgentInterrupt(id, { decision: "approve", status: decided, now: at });
+        if (["claimed", "executed"].includes(status)) await store.claimAgentInterrupt(id, { claimId: contractId("claim"), now: at });
+        if (status === "executed") await store.completeAgentInterrupt(id, { status, now: at });
+        return id;
+      }
+      const statusOf = async id => (await store.getAgentInterrupt(id))?.status ?? "deleted";
+
+      test("an old approval that never ran expires, and a running one does not", async () => {
+        const approved = await interruptAt("approved");
+        const edited = await interruptAt("edited");
+        const claimed = await interruptAt("claimed");
+        const fresh = await interruptAt("approved", { expiresAt: "2099-01-01T00:00:00.000Z" });
+        await store.expireAgentInterrupts("2026-01-02T00:00:00.000Z");
+        assert.deepEqual(await Promise.all([approved, edited, claimed, fresh].map(statusOf)), ["expired", "expired", "claimed", "approved"]);
+      });
+
+      test("an action that started long ago and never ended is failed, and cannot run again", async () => {
+        const lost = await interruptAt("claimed");
+        const running = await interruptAt("claimed", { at: "2026-01-01T11:30:00.000Z", expiresAt: "2099-01-01T00:00:00.000Z" });
+        const rows = await store.failLostAgentInterrupts("2026-01-01T11:00:00.000Z");
+        assert.deepEqual(rows.filter(row => [lost, running].includes(row.id)), [{ id: lost, tool_name: "write_file" }]);
+        assert.equal(await statusOf(running), "claimed");
+        const row = await store.getAgentInterrupt(lost);
+        assert.equal(row.status, "failed");
+        assert.equal(row.completed_at, null, "nobody saw the end of the action");
+        assert.equal(await store.claimAgentInterrupt(lost, { claimId: contractId("again"), now: "2026-01-01T00:01:00.000Z" }), null);
+      });
+
+      test("only finished rows older than the limit are deleted", async () => {
+        const old = await Promise.all(["executed", "rejected"].map(status => interruptAt(status)));
+        const open = await Promise.all(["pending", "approved", "claimed"].map(status => interruptAt(status)));
+        const recent = await interruptAt("executed", { at: "2026-03-01T00:00:00.000Z", expiresAt: "2099-01-01T00:00:00.000Z" });
+        assert.ok(await store.pruneAgentInterrupts("2026-02-01T00:00:00.000Z") >= 2);
+        assert.deepEqual(await Promise.all(old.map(statusOf)), ["deleted", "deleted"]);
+        assert.deepEqual(await Promise.all(open.map(statusOf)), ["pending", "approved", "claimed"]);
+        assert.equal(await statusOf(recent), "executed");
+      });
+    });
   });
 }

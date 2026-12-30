@@ -78,10 +78,32 @@ export const withAgentInterrupts = (Base) => class extends Base {
     const { rowCount } = await this.pool.query(
       `UPDATE agent_interrupts
           SET status = 'expired', updated_at = $1
-        WHERE status = 'pending'
+        WHERE status IN ('pending', 'approved', 'edited')
           AND expires_at IS NOT NULL
           AND expires_at <= $1`,
       [now]
+    );
+    return rowCount;
+  }
+
+  async failLostAgentInterrupts(claimedBefore) {
+    const { rows } = await this.pool.query(
+      `UPDATE agent_interrupts
+          SET status = 'failed', updated_at = now()
+        WHERE status = 'claimed'
+          AND claimed_at < $1
+        RETURNING id, tool_name`,
+      [claimedBefore]
+    );
+    return rows;
+  }
+
+  async pruneAgentInterrupts(finishedBefore) {
+    const { rowCount } = await this.pool.query(
+      `DELETE FROM agent_interrupts
+        WHERE status IN ('rejected', 'responded', 'expired', 'executed', 'failed')
+          AND updated_at < $1`,
+      [finishedBefore]
     );
     return rowCount;
   }
