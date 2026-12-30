@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { boxedCommand, boxEnv, readBlocked } from "./test-box.js";
@@ -11,10 +11,24 @@ function reportBlocked({ tag, startedAt }) {
   for (const { what, times } of blocked) console.error(`  ${times}x ${what}`);
 }
 
+const RUN_PREFIX = "aperio-test-runtime-";
+const OLD_RUN_MS = 24 * 60 * 60 * 1000;
+
+export function removeOldRuns(temp) {
+  for (const name of readdirSync(temp).filter((entry) => entry.startsWith(RUN_PREFIX))) {
+    const dir = path.join(temp, name);
+    const age = Date.now() - (statSync(dir, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
+    if (age > OLD_RUN_MS) rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 export function runNode({ nodeArgs, boxed, env = {}, readable = [], programs = [], root = process.cwd(), cwdInRuntimeRoot = false }) {
-  const runtimeRoot = mkdtempSync(path.join(realpathSync(os.tmpdir()), "aperio-test-runtime-"));
+  const temp = realpathSync(os.tmpdir());
+  removeOldRuns(temp);
+  const runtimeRoot = mkdtempSync(path.join(temp, RUN_PREFIX));
   const fakeHome = path.join(runtimeRoot, "home");
-  mkdirSync(fakeHome);
+  const runTemp = path.join(runtimeRoot, "tmp");
+  for (const dir of [fakeHome, runTemp]) mkdirSync(dir);
   const tag = `aperio-test-box-${process.pid}`;
   const startedAt = Date.now();
   const command = { file: process.execPath, args: nodeArgs };
@@ -29,6 +43,9 @@ export function runNode({ nodeArgs, boxed, env = {}, readable = [], programs = [
       env: {
         ...baseEnv,
         NODE_ENV: "test",
+        TMPDIR: runTemp,
+        TEMP: runTemp,
+        TMP: runTemp,
         APERIO_RUNTIME_ROOT: runtimeRoot,
         APERIO_LLAMACPP_RUNTIME_DIR: path.join(runtimeRoot, "var", "llamacpp"),
         ...env,
