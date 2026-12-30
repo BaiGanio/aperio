@@ -286,3 +286,38 @@ describe("createInterruptService", () => {
     assert.equal(expired.status, "expired");
   });
 });
+
+describe("only the caller that won the claim runs the action (F-R4-A17-5)", { timeout: 3000 }, () => {
+  async function approved({ expiresAt = null, clock = { now: "2026-07-07T00:00:00.000Z" }, executeTool }) {
+    const store = makeStore();
+    const service = createInterruptService({ store, idFactory: () => "one", now: () => clock.now, executeTool });
+    await service.create({ toolName: "write_file", canonicalArguments: { path: "/tmp/a" }, allowedDecisions: ["approve"], expiresAt });
+    await service.decide("one", { decision: "approve" });
+    return { store, service };
+  }
+
+  test("a second approval while the action runs is a conflict, and the action ends as executed", async () => {
+    const calls = [];
+    let finish;
+    const { store, service } = await approved({
+      executeTool: (_name, args) => { calls.push(args); return new Promise(resolve => { finish = resolve; }); },
+    });
+    const first = service.claimAndExecute("one");
+    await new Promise(resolve => setImmediate(resolve));
+    await assert.rejects(service.claimAndExecute("one"), InterruptConflictError);
+    finish("done");
+    assert.equal((await first).result, "done");
+    assert.deepEqual(calls, [{ path: "/tmp/a" }]);
+    assert.equal((await store.getAgentInterrupt("one")).status, "executed");
+  });
+
+  test("an approval that expired before it ran does not run", async () => {
+    const clock = { now: "2026-07-07T00:00:00.000Z" };
+    const calls = [];
+    const { store, service } = await approved({ clock, expiresAt: "2026-07-07T00:01:00.000Z", executeTool: async () => { calls.push(1); } });
+    clock.now = "2026-07-07T00:02:00.000Z";
+    await assert.rejects(service.claimAndExecute("one"), InterruptConflictError);
+    assert.deepEqual(calls, []);
+    assert.equal((await store.getAgentInterrupt("one")).status, "expired");
+  });
+});

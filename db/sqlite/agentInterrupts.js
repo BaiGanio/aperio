@@ -101,13 +101,14 @@ export const withAgentInterrupts = (Base) => class extends Base {
     return info.changes > 0 ? this.getAgentInterrupt(id) : null;
   }
 
-  async completeAgentInterrupt(id, { status = "executed", now = nowIso() } = {}) {
+  async completeAgentInterrupt(id, { status = "executed", claimId = null, now = nowIso() } = {}) {
     const info = this.db.prepare(`
       UPDATE agent_interrupts
          SET status = ?, completed_at = ?, updated_at = ?
        WHERE id = ?
          AND status = 'claimed'
-    `).run(status, now, now, id);
+         AND (? IS NULL OR claim_id = ?)
+    `).run(status, now, now, id, claimId, claimId);
     return info.changes > 0 ? this.getAgentInterrupt(id) : null;
   }
 };

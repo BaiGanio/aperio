@@ -113,14 +113,15 @@ export const withAgentInterrupts = (Base) => class extends Base {
     return this._rowToAgentInterrupt(rows[0]);
   }
 
-  async completeAgentInterrupt(id, { status = "executed", now = new Date().toISOString() } = {}) {
+  async completeAgentInterrupt(id, { status = "executed", claimId = null, now = new Date().toISOString() } = {}) {
     const { rows } = await this.pool.query(
       `UPDATE agent_interrupts
           SET status = $2, completed_at = $3, updated_at = $3
         WHERE id = $1
           AND status = 'claimed'
+          AND ($4::text IS NULL OR claim_id::text = $4::text)
         RETURNING *`,
-      [id, status, now]
+      [id, status, now, claimId]
     );
     return this._rowToAgentInterrupt(rows[0]);
   }

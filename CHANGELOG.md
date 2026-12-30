@@ -29,6 +29,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - after a model switch, nothing of the old provider stays: local models with vision see images again, the DeepSeek key does not go to the local engine, and a chat works after you choose the first provider (#723)
 - a DeepSeek error in the middle of an answer is shown, no tool runs after it, and the half answer is not saved as complete (#723)
 - Claude Code failures are shown and no longer look like empty answers. Its step limit now follows `APERIO_TURN_MAX_TOOL_STEPS` (#723)
+- a disabled skill no longer loads with `/name`, with a one-time pick, or as a part of another skill (#723)
+- a second approval while an action runs no longer marks the action as failed, and an approval that is too old does not run (#723)
 
 
 ## [0.84.0] — 2026-12-30

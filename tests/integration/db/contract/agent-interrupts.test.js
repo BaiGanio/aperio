@@ -158,8 +158,12 @@ for (const backend of await contractBackends()) {
         claimId: contractId("claim-replay"), now: "2026-07-07T00:03:00.000Z",
       }), null, "already claimed — no double-claim");
 
+      assert.equal(await store.completeAgentInterrupt(liveId, {
+        status: "failed", claimId: "another-claim", now: "2026-07-07T00:03:30.000Z",
+      }), null, "another claim cannot complete it");
+
       const completed = await store.completeAgentInterrupt(liveId, {
-        status: "executed", now: "2026-07-07T00:04:00.000Z",
+        status: "executed", claimId: claimed.claim_id, now: "2026-07-07T00:04:00.000Z",
       });
       assert.equal(completed.status, "executed");
       assert.ok(completed.completed_at);

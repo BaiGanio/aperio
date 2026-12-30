@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
-import { loadSkillIndex } from "../../../lib/workers/skills.js";
+import { injectSkill, loadSkillIndex } from "../../../lib/workers/skills.js";
 import { planTurnTools } from "../../../lib/agent/turn-planner.js";
 import { capToolsForWindow, SYNTHETIC_USER } from "../../../lib/agent/tool-profiles.js";
 
@@ -181,5 +181,35 @@ describe("planTurnTools — vision flags", () => {
       turnNum: 1, skillIndex, shellAllowed: true, pendingForcedSkillNames: [],
     });
     assert.strictEqual(result.hasInlineImage, true);
+  });
+});
+
+describe("a disabled skill never loads (F-R4-A10-1)", () => {
+  let home, index;
+  before(() => {
+    home = fs.mkdtempSync(path.join(os.tmpdir(), "aperio-disabled-skill-"));
+    writeSkill("retired", { load: "never", content: "RETIRED BODY", at: home });
+    writeSkill("child", { dependsOn: "retired", content: "CHILD BODY", at: home });
+    index = loadSkillIndex(path.join(home, "skills"), path.join(home, "var", "skills"), []);
+  });
+  after(() => { fs.rmSync(home, { recursive: true, force: true }); });
+
+  const plan = (text, forced = []) => planTurnTools([], text, { turnNum: 1, skillIndex: index, shellAllowed: true, pendingForcedSkillNames: forced });
+
+  for (const [name, args] of Object.entries({
+    "/skill name": ["/skill retired do it"],
+    "/name": ["/retired do it", ["retired"]],
+    "a one-shot pick": ["do it", ["retired"]],
+  })) test(`not with ${name}`, () => {
+    const { skills, notFound } = plan(...args);
+    assert.deepEqual(skills, []);
+    assert.deepEqual(notFound, ["retired"]);
+  });
+
+  test("not as a dependency of another skill", () => {
+    const [child] = plan("do it", ["child"]).skills;
+    const injected = injectSkill(child, index);
+    assert.match(injected, /CHILD BODY/);
+    assert.doesNotMatch(injected, /RETIRED BODY/);
   });
 });
