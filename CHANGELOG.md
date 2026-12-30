@@ -9,6 +9,31 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.82.1] — 2026-12-30
+
+### Fixed
+- keep the saved limits of a background job
+- keep the privacy level in a Postgres export
+- stop an endless SQLite read and keep reads read-only
+- start the server from a path with a space or a link
+- keep cloud models cloud, and saved Settings safe from outside hosts
+- stop a script and its helper processes at the time limit
+- keep the privacy level of memories in export and import
+- check real paths in web folders and let imports use their own size limit
+- check the real path in office_convert and limit unpacked Office size
+- give internal model calls no tools on Anthropic and Claude Code
+- ask before a write after reading documents or GitHub issues
+- hide wiki articles that use private memories from cloud models
+- hide private memory titles from cloud models
+- keep hidden personal data hidden in round-tables and safe in saved memories
+- keep private wiki articles and old chat turns out of the cloud embedder
+- keep private memories out of the cloud embedder
+- keep private memories and secrets out of wiki refresh and Claude Code
+- keep private memories and secrets out of wiki refresh and Claude Code
+
+---
+
 ### Changed
 - `APERIO_PROVIDER_LOCAL` can be set only in `.env` or the environment. A value saved in Settings is ignored; if you use one for an outside MCP host with a local model, move it to `.env`
 - `update_memory` can raise the sensitivity of a memory with `tier`; it cannot lower it
