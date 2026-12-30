@@ -9,6 +9,27 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.84.1] — 2026-12-30
+
+### Fixed
+- count images and shorten long tool turns (#723)
+- bring back memories, folder rules and skills after a cut (#723)
+- end the turn at the step limit and drop old plans (#723)
+- keep idle shutdown off by default and limit the chunk overlap (#723)
+- tell every tab about a model switch and share missed turns (#723)
+- keep the open chat on resume and handle connection errors (#723)
+- keep disabled skills off and run an approved action only once (#723)
+- show DeepSeek stream errors and Claude Code failures (#723)
+- keep each answer on its own model during a model switch (#723)
+- make Stop end a tool that already runs (#723)
+- make Stop and close end round-tables and queued turns (#723)
+- let only one turn write to a chat, and keep it when a summary fails (#723)
+- make Stop end the turn while a tool runs (#723)
+- keep one provider session per chat and save Codex and Claude Code answers (#723)
+
+---
+
 ### Fixed
 - with Claude Code, each chat has its own session. Before, all chats shared one. A branched Codex chat no longer joins the thread of another chat (#723)
 - answers from Codex and Claude Code are saved in the chat history, so summaries see them and short chats are not deleted (#723)
