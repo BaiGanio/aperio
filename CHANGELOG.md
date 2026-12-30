@@ -10,6 +10,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 
+
+## [0.83.0] — 2026-12-30
+
+### Added
+- use the site color for links on the model pages (#687)
+- add the missing tool cards, two-row navbar and honest Lite taglines (#687)
+
+---
+
 ## [0.82.1] — 2026-12-30
 
 ### Fixed
