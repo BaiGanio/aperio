@@ -54,6 +54,14 @@ function listLocaleFiles(dir) {
 }
 
 describe("locale-drift-sync", () => {
+  it("the web page and the terminal show the same compact texts in every language", () => {
+    for (const lang of listLocaleFiles("public/locales")) {
+      const texts = JSON.parse(readFileSync(resolve(ROOT, "public/locales", `${lang}.json`), "utf8"));
+      assert.equal(texts.ctx_compacting, texts[`${LOCALE_PREFIX}ev_compacting`], lang);
+      assert.equal(texts.ctx_compacted, texts[`${LOCALE_PREFIX}ev_compacted`], lang);
+    }
+  });
+
   it("server SUPPORTED_LOCALES matches client LOCALE_META", () => {
     const server = extractServerLocales();
     const client = extractClientLocales();

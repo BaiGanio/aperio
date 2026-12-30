@@ -215,7 +215,7 @@ document.addEventListener("input", (event) => {
 });
 
 // ── Context bar ──────────────────────────────────────────────
-let _ctxHWM = 0; // high-water mark — only advances, never drops
+let _ctxHWM = 0;
 let _sessionCost = 0;
 let _currentProvider = null;
 let _currentModel = null;
@@ -245,84 +245,63 @@ function setCostProvider(name, model, costRates, local, subscription) {
   if (subscription !== undefined) _currentIsSubscription = Boolean(subscription);
 }
 
-// `cache` carries the turn's cache-read and cache-write token counts, which the
-// provider loops already report (`usage.cache_read_input_tokens` /
-// `usage.cache_creation_input_tokens`). Both are SUBSETS of `used`, not extras.
-// A provider that does not do prompt caching reports neither, so the default
-// leaves the arithmetic exactly as it was.
-function updateContextBar(used, max, outputTok = 0, trackCost = true, cache = null) {
-  const text = document.getElementById("ctxText");
-  const fill = document.getElementById("ctxFill");
+function showSessionCost(used, outputTok, cache) {
   const costEl = document.getElementById("costText");
-  if (!text || !fill) return;
-
-  // Take the higher of the API's reported input_tokens vs our running total,
-  // then always add output_tokens — those tokens are now in context for the next call.
-  _ctxHWM = Math.max(_ctxHWM, used) + outputTok;
-  const display = _ctxHWM;
-
-  // Cost calculation — only when pricing data is available (from OpenRouter or
-  // user configuration). Local inference is always free, never show cost.
-  // Subscription-billed providers (flat fee, not per-token) get no estimate
-  // either — a $ figure there would be fiction, not a guide.
+  if (!costEl) return;
   const isLocal = _currentIsLocal;
   const isSubscription = _currentIsSubscription;
-  if (trackCost && !isLocal && !isSubscription && used > 0 && costEl) {
-    if (_currentCostRates) {
-      // Cache reads and cache writes are slices of `used`, each billed at its own
-      // rate: a read well below the input rate, a write above it. Billing the
-      // whole prompt at `in` — what this did before the rates existed — overstated
-      // a long cached conversation several times over. When a rate is missing the
-      // slice falls back to `in`, which is the old behaviour and no worse than it.
-      const cacheRead = Math.max(0, cache?.read ?? 0);
-      const cacheWrite = Math.max(0, cache?.write ?? 0);
-      const uncached = Math.max(0, used - cacheRead - cacheWrite);
-      const rate = (published) => (typeof published === "number" ? published : _currentCostRates.in);
-      const turnCost = ((uncached / 1_000_000) * _currentCostRates.in)
-        + ((cacheRead / 1_000_000) * rate(_currentCostRates.cacheRead))
-        + ((cacheWrite / 1_000_000) * rate(_currentCostRates.cacheWrite))
-        + ((outputTok / 1_000_000) * _currentCostRates.out);
-      _sessionCost += turnCost;
-      costEl.textContent = `~$${_sessionCost.toFixed(4)}`;
-      costEl.style.display = "inline";
-      costEl.title = t("ctx_cost_tip", { cost: _sessionCost.toFixed(4), model: _currentModel || "unknown" });
-    } else {
-      costEl.textContent = "—";
-      costEl.style.display = "inline";
-      costEl.title = t("ctx_cost_unavailable");
-    }
-  } else if (trackCost && (isLocal || isSubscription) && costEl) {
-    costEl.style.display = "none";
-  }
-
-  if (!max || max <= 0) {
-    text.textContent = `${display.toLocaleString()} / —`;
-    fill.style.width = "0%";
+  const billed = !isLocal && !isSubscription;
+  if (!billed) costEl.style.display = "none";
+  if (!billed || !(used > 0)) return;
+  costEl.style.display = "inline";
+  if (!_currentCostRates) {
+    costEl.textContent = "—";
+    costEl.title = t("ctx_cost_unavailable");
     return;
   }
+  const cacheRead = Math.max(0, cache?.read ?? 0);
+  const cacheWrite = Math.max(0, cache?.write ?? 0);
+  const uncached = Math.max(0, used - cacheRead - cacheWrite);
+  const rate = (published) => (typeof published === "number" ? published : _currentCostRates.in);
+  _sessionCost += ((uncached / 1_000_000) * _currentCostRates.in)
+    + ((cacheRead / 1_000_000) * rate(_currentCostRates.cacheRead))
+    + ((cacheWrite / 1_000_000) * rate(_currentCostRates.cacheWrite))
+    + ((outputTok / 1_000_000) * _currentCostRates.out);
+  costEl.textContent = `~$${_sessionCost.toFixed(4)}`;
+  costEl.title = t("ctx_cost_tip", { cost: _sessionCost.toFixed(4), model: _currentModel || "unknown" });
+}
 
-  const pct = Math.min(100, (display / max) * 100);
+function setContextLevel(used, max) {
+  _ctxHWM = used;
+  const text = document.getElementById("ctxText");
+  const fill = document.getElementById("ctxFill");
+  const cap = document.getElementById("ctxCap");
+  if (!text || !fill || !cap) return 0;
+  if (!max || max <= 0) {
+    text.textContent = `${used.toLocaleString()} / —`;
+    cap.textContent = "";
+    fill.style.width = "0%";
+    return 0;
+  }
+  const pct = Math.min(100, (used / max) * 100);
   const roundedPct = Math.round(pct);
   const capPct = window.maxCtxCapacityPct;
   const showCap = typeof capPct === "number" && capPct > 0;
-  text.textContent = `${display.toLocaleString()} / ${max.toLocaleString()}${showCap ? ` (${capPct}% RAM)` : ""}`;
+  text.textContent = `${used.toLocaleString()} / ${max.toLocaleString()} · ${roundedPct}%`;
+  cap.textContent = showCap ? ` (${capPct}% RAM)` : "";
   text.title = showCap ? t("ctx_capacity_tip", { pct: capPct }) : "";
   fill.style.width = `${pct}%`;
+  return roundedPct;
+}
 
-  if (typeof ctxBannerEl !== "undefined" && ctxBannerEl) {
-    const textEl = ctxBannerEl.querySelector(".ctx-banner-text");
-    if (textEl) {
-      const isTrimmed = ctxBannerEl.classList.contains("ctx-banner--trimmed");
-      textEl.textContent = isTrimmed
-        ? t("ctx_trimmed", { pct: roundedPct })
-        : t("ctx_warn", { pct: roundedPct });
-    }
-  }
+function updateContextBar(used, max, outputTok = 0, trackCost = true, cache = null) {
+  if (trackCost) showSessionCost(used, outputTok, cache);
+  return setContextLevel(Math.max(_ctxHWM, used) + outputTok, max);
 }
 function resetContextBar(max = 0) {
-  _ctxHWM = 0;
-  updateContextBar(0, max, 0);
+  setContextLevel(0, max);
 }
+window.setContextLevel = setContextLevel;
 window.updateContextBar = updateContextBar;
 window.resetContextBar = resetContextBar;
 window.setCostProvider = setCostProvider;

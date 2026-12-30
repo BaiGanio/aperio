@@ -43,6 +43,7 @@ let nextTurnScript = null;
 /** How many turns the fake agent has started. */
 let turnsStarted = 0;
 let lastLoopMessages = [];
+let lastTurnContext = "";
 
 const output = () => plain(captured.join(""));
 
@@ -72,8 +73,9 @@ function makeFakeAgent() {
       toolCalls.push({ name, args });
       return `wrote 12 bytes to ${args?.confirmation_token ?? "?"}`;
     },
-    async runAgentLoop(messages, emitter) {
+    async runAgentLoop(messages, emitter, opts = {}) {
       turnsStarted++;
+      lastTurnContext = (opts.turnContext ?? []).join("\n");
       lastLoopMessages = [...messages];
       if (nextTurnScript) {
         const script = nextTurnScript;
@@ -135,6 +137,7 @@ before(async () => {
     stdout: makeStdout(),
     root,
     createAgent: async () => makeFakeAgent(),
+    generateEmbedding: async (text) => [/port/.test(text) ? 1 : 0, 0.1],
     hydrateRuntime: async () => ({
       runWithPaths: (_read, _write, _scratch, fn) => fn(),
       getAllowlist: () => [root],
@@ -388,5 +391,25 @@ describe("runStandalone /save-workflow", () => {
     assert.equal(toolCalls[0].args.type, "workflow");
     assert.equal(toolCalls[0].args.title, "add-notes");
     assert.match(toolCalls[0].args.content, /^Request: Write todo\.md/);
+  });
+});
+
+describe("runStandalone lookup of old messages", () => {
+  test("a fact from before /summarize comes back when the user asks for it", async () => {
+    await type("/restart", "FAKE-GREETING");
+    await type("My database port is 5433.", "FAKE-ANSWER");
+    assert.equal(lastTurnContext, "");
+    await type("Next topic, please.", "FAKE-ANSWER");
+    await type("One more thing.", "FAKE-ANSWER");
+    await type("/summarize", "Summarized");
+    await type("What was my database port?", "FAKE-ANSWER");
+    assert.match(lastTurnContext, /Relevant earlier context[\s\S]*5433/);
+  });
+
+  test("/handoff writes the document and keeps the chat as it is", async () => {
+    const before = lastLoopMessages.length;
+    await type("/handoff", "handoff written");
+    await type("go on", "FAKE-ANSWER");
+    assert.ok(lastLoopMessages.length > before);
   });
 });

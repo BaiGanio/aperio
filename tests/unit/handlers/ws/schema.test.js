@@ -30,6 +30,7 @@ const CLIENT_SAMPLES = Object.freeze({
   confirm_action: { type: "confirm_action", token: "wr_abc123", tool: "write_file", choice: "once" },
   sandbox_net_answer: { type: "sandbox_net_answer", id: "net_0123456789ab", choice: "always" },
   interrupt_decision: { type: "interrupt_decision", id: "wr_abc123", decision: "edit", editedArguments: { path: "/x" }, response: "ok" },
+  restore_session: { type: "restore_session", id: "2026-12-08-abc" },
   resume_session: { type: "resume_session", id: "2026-12-08-abc" },
   switch_model: { type: "switch_model", provider: "anthropic", model: "claude-opus-5-5", history: "keep" },
 });

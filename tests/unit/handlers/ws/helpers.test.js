@@ -8,7 +8,6 @@ import {
   buildSummaryPrompt,
   rememberSummary,
   buildHandoffPrompt,
-  handoffRotationNote,
 } from "../../../../lib/emitters/handlers/ws/helpers.js";
 
 // =============================================================================
@@ -209,9 +208,9 @@ describe("isSummarizeIntent", () => {
 });
 
 describe("buildSummaryPrompt", () => {
-  test("asks for 3-5 bullets and appends the transcript", () => {
+  test("keeps the goal, the decisions, the open questions and the files, and appends the transcript", () => {
     const prompt = buildSummaryPrompt("User: hi");
-    assert.match(prompt, /3-5 concise bullet points/);
+    for (const part of [/goal/, /decisions/, /open questions/, /files/]) assert.match(prompt, part);
     assert.ok(prompt.endsWith("Conversation:\nUser: hi"));
   });
 });
@@ -241,12 +240,6 @@ describe("buildHandoffPrompt", () => {
     for (const focus of [undefined, "   ", 42]) {
       assert.equal(buildHandoffPrompt(focus, "").focusLine, "Continue the current task from where this session left off.");
     }
-  });
-});
-
-describe("handoffRotationNote", () => {
-  test("wraps the document in the rotation markers", () => {
-    assert.equal(handoffRotationNote("doc"), "[Handoff brief — rotated from prior context]\n\ndoc\n\n[End handoff]");
   });
 });
 

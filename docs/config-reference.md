@@ -398,13 +398,13 @@ How much chat history is sent with each model call. Below the trim mark nothing 
 
 number · tier 1 (Settings UI, restart to apply) · default: `85` · advanced
 
-Trim the chat history when it reaches this percent of the usable window (the context window minus the system prompt, the tools and CONTEXT_OUTPUT_RESERVE). 1-100.
+Make room in the chat when the context reaches this percent of the whole context window (the same number as the header meter), or earlier when the next request does not fit. The model summarizes the oldest turns, and they stay available for lookup. When the summary fails, they are trimmed. 1-100.
 
 #### `CONTEXT_TRIM_TO_PCT`
 
 number · tier 1 (Settings UI, restart to apply) · default: `60` · advanced
 
-A trim drops the oldest whole turns until the history is at or below this percent of the usable window. Keep it well below CONTEXT_TRIM_AT_PCT: few, big cuts keep the prompt cache. The current turn is never dropped. 1-100.
+Making room takes out the oldest whole turns until the history is at or below this percent of the usable window (the context window minus the system prompt, the tools and CONTEXT_OUTPUT_RESERVE). Keep it well below CONTEXT_TRIM_AT_PCT: few, big cuts keep the prompt cache. The current turn is never dropped. 1-100.
 
 #### `CONTEXT_OUTPUT_RESERVE`
 
@@ -422,7 +422,7 @@ A tool result bigger than this percent of the usable window is cut to its head a
 
 number · tier 1 (Settings UI, restart to apply) · default: `200` · advanced
 
-Most trimmed question-and-answer pairs one chat keeps for recall of earlier context. When full, the oldest pair goes out.
+Most earlier turns (a question and its answer) that one chat keeps for lookup after they leave the context window. When full, the oldest turn goes out.
 
 ### Extended thinking budgets
 

@@ -5,15 +5,16 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import logger from "../../../lib/helpers/logger.js";
 import { estimateTokens } from "../../../lib/memory/tokenCount.js";
-import { TURN_CONTEXT, RECALLED_IDS } from "../../../lib/agent/user-turn.js";
+import { CONTEXT_SUMMARY, TURN_CONTEXT, RECALLED_IDS } from "../../../lib/agent/user-turn.js";
 import { SYNTHETIC_USER } from "../../../lib/agent/tool-profiles.js";
 import {
   BudgetError, planBudget, capToolResult, capStoredToolResults, fitHistory, estimateMsgTokens, estimateTotalTokens,
   hasImageContent,
 } from "../../../lib/context/trim.js";
+import { attachSummary, summarizeTurns } from "../../../lib/context/compact.js";
 import { applyTurnBudget } from "../../../lib/agent/turn-budget.js";
 
-const MARKS = { trimAtPct: 85, trimToPct: 60 };
+const fit = (history, opts) => fitHistory(history, { trimAt: opts.usable * 0.85, trimToPct: 60, ...opts });
 const user = (content) => ({ role: "user", content });
 const call = (id, name = "recall") => ({ role: "assistant", content: [{ type: "tool_use", id, name, input: {} }] });
 const result = (id, content) => ({ role: "tool", content: [{ type: "tool_result", tool_use_id: id, content }] });
@@ -33,7 +34,7 @@ function assertNoOrphan(history) {
 }
 
 describe("capToolResult (v1 capToolResults)", () => {
-  const { usable, toolResultMax: max } = planBudget({ contextWindow: 32768, prefixTokens: 1400, outputReserve: 2048, toolResultPct: 25 });
+  const { usable, toolResultMax: max } = planBudget({ contextWindow: 32768, prefixTokens: 1400, outputReserve: 2048, toolResultPct: 25, trimAtPct: 85 });
 
   test("v1 1: a result over 25 % of the usable window is cut to head + tail with a mark", () => {
     const body = "PASS first line\n" + "noise\n".repeat(40000) + "FAIL summary at the very end\n";
@@ -49,7 +50,7 @@ describe("capToolResult (v1 capToolResults)", () => {
     const small = "ok, done";
     assert.equal(capToolResult(small, max), small);
     const history = [user("hi"), call("t1"), result("t1", small)];
-    const r = fitHistory(history, { usable, ...MARKS });
+    const r = fit(history, { usable });
     assert.equal(r.history, history, "no change: identity");
     assert.equal(r.trimmed, false);
     assert.equal(r.dropped, 0);
@@ -58,9 +59,9 @@ describe("capToolResult (v1 capToolResults)", () => {
   test("v1 3: a capped result survives the budget on a 32k window (the original bug)", () => {
     const body = "PASS\n".repeat(40000) + "VERDICT: 2 failed\n";
     const raw = [user("run npm run test:ci"), call("t1", "run_shell"), result("t1", body)];
-    assert.throws(() => fitHistory(raw, { usable, ...MARKS }), (e) => e instanceof BudgetError && e.code === "context_full");
+    assert.throws(() => fit(raw, { usable }), (e) => e instanceof BudgetError && e.code === "context_full");
     const capped = [raw[0], raw[1], result("t1", capToolResult(body, max))];
-    const out = fitHistory(capped, { usable, ...MARKS }).history;
+    const out = fit(capped, { usable }).history;
     const tool = out.find((m) => m.role === "tool");
     assert.ok(tool, "the result is kept");
     assert.match(resultText(tool), /VERDICT: 2 failed/, "the verdict reaches the model");
@@ -96,7 +97,7 @@ describe("fitHistory: whole turns, oldest first", () => {
       user("start"), call("a", "run_shell"), result("a", big), call("b", "run_shell"), result("b", big), answer("done"),
       user("final question"),
     ];
-    const r = fitHistory(history, { usable: 8000, ...MARKS });
+    const r = fit(history, { usable: 8000 });
     assert.equal(r.trimmed, true);
     assert.deepEqual(r.history, [user("final question")]);
     assert.equal(r.dropped, 6);
@@ -110,7 +111,7 @@ describe("fitHistory: whole turns, oldest first", () => {
         user("check issue 49"), call("a", "fetch"), shape("a", big), answer("it is long"),
         user("check it again"), call("b", "fetch"), shape("b", "FRESH ISSUE BODY 49"),
       ];
-      const r = fitHistory(history, { usable: 4000, ...MARKS });
+      const r = fit(history, { usable: 4000 });
       assert.ok(r.history.some((m) => Array.isArray(m.content) && m.content[0]?.content === "FRESH ISSUE BODY 49"), "freshest result kept");
       assert.ok(r.history.some((m) => Array.isArray(m.content) && m.content.some((b) => b.type === "tool_use" && b.id === "b")), "its call kept too");
       assert.equal(r.history[0], history[4], "the kept history starts at the user's own message");
@@ -121,19 +122,18 @@ describe("fitHistory: whole turns, oldest first", () => {
   test("a tool result in the user role or a synthetic user message never starts a turn", () => {
     const synthetic = { role: "user", content: [{ type: "tool_result", tool_use_id: "p1", content: "preflight " + "p".repeat(900) }], [SYNTHETIC_USER]: true };
     const history = [user("old " + "o".repeat(600)), answer("a".repeat(600)), user("now"), call("p1"), synthetic, call("t1"), userResult("t1", "r".repeat(900))];
-    const r = fitHistory(history, { usable: 1000, ...MARKS });
+    const r = fit(history, { usable: 1000 });
     assert.equal(r.dropped, 2, "only the old turn goes");
     assert.equal(r.history[0], history[2]);
   });
 
-  test("at 100 % full the next call fits; dropped and pct are exact", () => {
+  test("at 100 % full the next call fits; dropped is exact", () => {
     const turn = (i) => [user(`q${i} ` + "w".repeat(297)), answer(`a${i} ` + "w".repeat(297))];
     const history = Array.from({ length: 10 }, (_, i) => turn(i)).flat();
     const usable = 2000;
     assert.equal(estimateTotalTokens(history), 2000);
-    const r = fitHistory(history, { usable, ...MARKS });
+    const r = fit(history, { usable });
     assert.equal(r.trimmed, true);
-    assert.equal(r.pct, 100, "pct = fill before the trim");
     assert.equal(r.dropped, 8, "drops 4 whole turns: 2000 → 1200 = 60 %");
     assert.ok(estimateTotalTokens(r.history) <= usable * 0.6);
     assert.deepEqual(r.history, history.slice(8));
@@ -141,25 +141,25 @@ describe("fitHistory: whole turns, oldest first", () => {
 
   test("the current turn is never dropped, even when it alone is over TRIM_TO", () => {
     const history = [user("old"), answer("o".repeat(150)), user("now " + "z".repeat(2400))];
-    const r = fitHistory(history, { usable: 1000, ...MARKS });
+    const r = fit(history, { usable: 1000 });
     assert.deepEqual(r.history, [history[2]]);
   });
 
   test("a big user message that alone is over usable: context_full, never a silent cut", () => {
     const history = [user("old"), answer("ok"), user("y".repeat(9000))];
-    assert.throws(() => fitHistory(history, { usable: 1000, ...MARKS }), (e) => e instanceof BudgetError && e.code === "context_full");
+    assert.throws(() => fit(history, { usable: 1000 }), (e) => e instanceof BudgetError && e.code === "context_full");
   });
 
   test("just below TRIM_AT: unchanged (hysteresis); at TRIM_AT: trimmed", () => {
     const below = [user("a".repeat(3 * 42)), answer("b".repeat(3)), user("c".repeat(3 * 42))];
     assert.equal(estimateTotalTokens(below), 85);
-    assert.equal(fitHistory(below, { usable: 101, ...MARKS }).history, below);
-    assert.equal(fitHistory(below, { usable: 100, ...MARKS }).trimmed, true);
+    assert.equal(fit(below, { usable: 101 }).history, below);
+    assert.equal(fit(below, { usable: 100 }).trimmed, true);
   });
 
   test("empty history: nothing to do", () => {
-    const r = fitHistory([], { usable: 1000, ...MARKS });
-    assert.deepEqual(r, { history: [], dropped: 0, pct: 0, trimmed: false });
+    const r = fit([], { usable: 1000 });
+    assert.deepEqual(r, { history: [], dropped: 0, trimmed: false });
   });
 
   test("estimateMsgTokens counts text, tool calls, tool results and the turn context", () => {
@@ -184,8 +184,8 @@ describe("fitHistory: whole turns, oldest first", () => {
 
   test("fitHistory trims when old thinking the provider sends back fills the window", () => {
     const history = [user("q1"), { ...answer("a1"), reasoning_content: "x".repeat(3000) }, user("q2")];
-    assert.equal(fitHistory(history, { usable: 1000, ...MARKS }).trimmed, false);
-    const r = fitHistory(history, { usable: 1000, ...MARKS, reasoning: true });
+    assert.equal(fit(history, { usable: 1000 }).trimmed, false);
+    const r = fit(history, { usable: 1000, reasoning: true });
     assert.equal(r.trimmed, true);
     assert.deepEqual(r.history, [user("q2")]);
   });
@@ -208,7 +208,7 @@ describe("fitHistory: whole turns, oldest first", () => {
       const usable = 300 + rnd(2000);
       let r;
       try {
-        r = fitHistory(history, { usable, ...MARKS });
+        r = fit(history, { usable });
       } catch (e) {
         assert.equal(e.code, "context_full");
         assert.ok(estimateTotalTokens(history.slice(lastUser)) > usable, "context_full only when the current turn alone is too big");
@@ -226,19 +226,100 @@ describe("fitHistory: whole turns, oldest first", () => {
 
 describe("planBudget", () => {
   test("usable = contextWindow - prefix - reserve; the tool-result cap comes from the same place", () => {
-    assert.deepEqual(planBudget({ contextWindow: 8192, prefixTokens: 1392, outputReserve: 2048, toolResultPct: 25 }), { usable: 4752, toolResultMax: 1188 });
+    assert.deepEqual(planBudget({ contextWindow: 8192, prefixTokens: 1392, outputReserve: 2048, toolResultPct: 25, trimAtPct: 85 }), { usable: 4752, trimAt: 4752, toolResultMax: 1188 });
   });
 
   test("a prefix too big for the window still leaves the reserve for history; the prompt fallbacks do the rest", () => {
-    assert.equal(planBudget({ contextWindow: 4096, prefixTokens: 9000, outputReserve: 1024, toolResultPct: 25 }).usable, 1024);
+    assert.equal(planBudget({ contextWindow: 4096, prefixTokens: 9000, outputReserve: 1024, toolResultPct: 25, trimAtPct: 85 }).usable, 1024);
   });
 });
 
-describe("applyTurnBudget: one trim, one event, on the stored history", () => {
+describe("the 85% mark", () => {
+  const plan = (prefixTokens, contextWindow = 65536) => planBudget({ contextWindow, prefixTokens, outputReserve: 2048, toolResultPct: 25, trimAtPct: 85 });
+
+  test("counts the whole window, the same as the header meter: prompt and tools included", () => {
+    assert.equal(plan(20_000).trimAt + 20_000, Math.ceil(65536 * 0.85));
+  });
+
+  test("starts earlier when the next request does not fit", () => {
+    const { trimAt, usable } = plan(1000, 8192);
+    assert.equal(trimAt, usable);
+  });
+});
+
+describe("compact: a summary first, a trim when it fails", () => {
+  const quiet = () => ({ info: mock.fn(), warn: mock.fn() });
+  const history = () => [user("goal: move the port " + "o".repeat(3600)), answer("a".repeat(3600)), user("now")];
+  const run = (messages, opts) => {
+    const events = [];
+    const shed = [];
+    const logger = quiet();
+    return applyTurnBudget(messages, {
+      contextWindow: 4096, prefixTokens: 500, emitter: { send: (e) => events.push(e) }, logger, onShed: (s) => shed.push(s), ...opts,
+    }).then((result) => ({ result, events, shed, logger }));
+  };
+
+  test("the summary goes in front of the first kept message, and the caller gets it with the old turns", async () => {
+    const messages = history();
+    const { shed } = await run(messages, { summarize: async (turns) => `- ${turns.length} turns about the port` });
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].content, "now", "the user's own text does not change");
+    assert.match(messages[0][TURN_CONTEXT], /- 2 turns about the port/);
+    assert.equal(messages[0][CONTEXT_SUMMARY], "- 2 turns about the port");
+    assert.equal(shed[0].summary, "- 2 turns about the port");
+    assert.equal(shed[0].droppedMessages.length, 2);
+  });
+
+  test("a failed summary goes to the log only: the oldest turns are trimmed and the chat goes on", async () => {
+    const messages = history();
+    const { result, events, shed, logger } = await run(messages, { summarize: async () => { throw new Error("model is down"); } });
+    assert.equal(result.dropped, 2);
+    assert.equal(messages[0][TURN_CONTEXT], undefined);
+    assert.equal(shed[0].droppedMessages.length, 2);
+    assert.match(logger.warn.mock.calls[0].arguments[0], /model is down/);
+    assert.equal(events.at(-1).ok, true);
+    assert.doesNotMatch(JSON.stringify(events), /model is down/);
+  });
+
+  test("the user presses stop during the summary: the history does not change", async () => {
+    const messages = history();
+    let stopped = false;
+    const { result, events, shed } = await run(messages, { summarize: async () => { stopped = true; return "half"; }, isStopped: () => stopped });
+    assert.equal(result.dropped, 0);
+    assert.equal(messages.length, 3);
+    assert.equal(shed.length, 0);
+    assert.deepEqual(events.map((e) => [e.type, e.ok]), [["context_compacting", undefined], ["context_compacted", false]]);
+  });
+});
+
+describe("summarizeTurns", () => {
+  const limits = { maxInputTokens: 500, maxSummaryTokens: 100 };
+
+  test("the next summary builds on the last one", async () => {
+    const first = user("later question");
+    attachSummary(first, "- the port is 5433");
+    let asked = "";
+    await summarizeTurns([first, answer("later answer")], { ...limits, ask: async (prompt) => { asked = prompt; return "- new"; } });
+    assert.match(asked, /Earlier summary:\n- the port is 5433[\s\S]*later question[\s\S]*later answer/);
+  });
+
+  test("the input and the summary stay inside their limits", async () => {
+    let asked = "";
+    const summary = await summarizeTurns([user("u".repeat(30_000))], { ...limits, scale: 0.6, ask: async (prompt) => { asked = prompt; return "s".repeat(9000); } });
+    assert.ok(estimateTokens(asked) < 700);
+    assert.ok(estimateTokens(summary, 0.6) <= 100);
+  });
+
+  test("an empty summary is a failure", async () => {
+    await assert.rejects(summarizeTurns([user("hello")], { ...limits, ask: async () => "  " }), /no summary/);
+  });
+});
+
+describe("applyTurnBudget: makes room in the stored history", () => {
   const quiet = () => ({ info: mock.fn(), warn: mock.fn() });
 
-  test("cuts the stored array in place, keeps the kept objects and their symbols, sends one event", async () => {
-    const old = [user("old " + "o".repeat(3000)), answer("a".repeat(3000))];
+  test("cuts the stored array in place, keeps the kept objects and their symbols, says when it starts and when it is done", async () => {
+    const old = [user("old " + "o".repeat(3600)), answer("a".repeat(3600))];
     const now = user("now");
     now[TURN_CONTEXT] = "Memories that may help";
     now[RECALLED_IDS] = ["m1"];
@@ -255,8 +336,9 @@ describe("applyTurnBudget: one trim, one event, on the stored history", () => {
     assert.equal(messages[0], now);
     assert.equal(messages[0][TURN_CONTEXT], "Memories that may help");
     assert.deepEqual(messages[0][RECALLED_IDS], ["m1"]);
-    assert.deepEqual(events.map((e) => e.type), ["context_trimmed"]);
-    assert.equal(events[0].dropped, 2);
+    assert.deepEqual(events.map((e) => e.type), ["context_compacting", "context_compacted"]);
+    assert.ok(events[1].used < events[0].used);
+    assert.equal(events[0].max, 4096);
     assert.equal(shed.length, 1);
     assert.deepEqual(shed[0].droppedMessages, old);
     assert.equal(log.info.mock.callCount(), 1);
@@ -273,13 +355,13 @@ describe("applyTurnBudget: one trim, one event, on the stored history", () => {
     assert.equal(shed.length, 1);
     assert.equal(shed[0].cappedToolResults, 1);
     assert.equal(shed[0].dropped, 0);
-    assert.deepEqual(events, [], "no context_trimmed: no message was dropped");
+    assert.deepEqual(events, [], "no event: no message was dropped");
     await applyTurnBudget(messages, { contextWindow: 32768, prefixTokens: 500, logger: quiet(), onShed: (s) => shed.push(s) });
     assert.equal(shed.length, 1, "cut once: the next call sees nothing new");
   });
 
   test("a throwing observer fails open: the trim still happens", async () => {
-    const messages = [user("old " + "o".repeat(3000)), answer("a".repeat(3000)), user("now")];
+    const messages = [user("old " + "o".repeat(3600)), answer("a".repeat(3600)), user("now")];
     const log = quiet();
     const r = await applyTurnBudget(messages, {
       contextWindow: 4096, prefixTokens: 500, logger: log, onShed: () => { throw new Error("cache clear exploded"); },
@@ -371,13 +453,13 @@ describe("30-turn fake chat on a small window (llama.cpp loop)", () => {
       const before = messages.length;
       const text = await runLlamaCppLoop(messages, emitter, {}, undefined, () => {}, ctx);
       if (messages.length === before) messages.push(answer(text));
-      assert.ok(estimateTotalTokens(messages) < usable * 0.85 + 400, `turn ${turn}: stored history bounded (${estimateTotalTokens(messages)})`);
+      assert.ok(estimateTotalTokens(messages) < usable + 400, `turn ${turn}: stored history bounded (${estimateTotalTokens(messages)})`);
       assertNoOrphan(messages);
     }
     assert.equal(events.filter((e) => e.type === "error").length, 0, "no error");
-    const trims = events.filter((e) => e.type === "context_trimmed");
+    const trims = events.filter((e) => e.type === "context_compacted");
     assert.ok(trims.length >= 2, `it trimmed (${trims.length})`);
-    for (const e of trims) assert.ok(Number.isInteger(e.dropped) && e.dropped > 0 && e.pct >= 85);
+    for (const e of trims) assert.ok(e.ok && e.used < e.max);
     assert.ok(bodies.every((b) => b.messages[0].role === "system" && b.messages[0].content === bodies[0].messages[0].content), "system is byte-identical on every call");
     let extendsLast = 0;
     for (let i = 1; i < bodies.length; i++) {
@@ -408,8 +490,8 @@ describe("scaled token guess", () => {
   test("fitHistory trims less when the real count is lower than the guess", () => {
     const history = [user("a".repeat(3000)), answer("b".repeat(3000)), user("c".repeat(3000)), answer("d".repeat(3000)), user("now")];
     const usable = 4000;
-    assert.equal(fitHistory(history, { usable, ...MARKS }).trimmed, true);
-    assert.equal(fitHistory(history, { usable, ...MARKS, scale: 0.75 }).trimmed, false);
+    assert.equal(fit(history, { usable }).trimmed, true);
+    assert.equal(fit(history, { usable, scale: 0.75 }).trimmed, false);
   });
 
   test("estimateTotalTokens scales every message", () => {

@@ -210,15 +210,13 @@ test("threads the trimmed request.messages as ensureTurn's imageMessages argumen
   assert.notDeepEqual(prepared.request.messages, untrimmedMessages, "imageMessages must be the trimmed tail, not the untrimmed history the stale image lives in");
 });
 
-test("the context stage sends the pressure signals once and never cuts or changes the history", async () => {
-  const events = [];
+test("the context stage measures the fill and never cuts or changes the history", async () => {
   const messages = Array.from({ length: 12 }, (_, index) => ({
     role: index % 2 ? "assistant" : "user",
     content: "x".repeat(2_000),
   }));
   const original = structuredClone(messages);
   const runner = createLifecycleRunner(createModelContextMiddleware({
-    emitter: { send: event => events.push(event) },
     getMemoryPointers: () => [],
     ensureTurn: () => ({ skills: [] }),
     logTurnOnce: noop,
@@ -232,7 +230,6 @@ test("the context stage sends the pressure signals once and never cuts or change
 
   assert.equal(first.request.messages.length, 12);
   assert.equal(first.request.pct, 500);
-  assert.deepEqual(events.map(event => event.type), ["context_warning", "context_handoff_suggested", "context_summarize_suggested"]);
   assert.deepEqual(messages, original);
 });
 

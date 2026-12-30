@@ -101,13 +101,13 @@ onStreamEvent("model_status", (msg) => {
       // Mid-request load: pin the stage onto the live thinking indicator.
       // A boot-preload banner may still be up if the user sent a message
       // mid-download — the label now owns the stage, so drop the banner.
-      dismissModelLoadingBanner();
+      modelBanner.dismiss();
       label.textContent = text;
       moveLiveIndicatorToBottom();
       if (msg.status !== "ready") setStatus("thinking", text);
     } else if (msg.status === "ready") {
       // Boot preload finished with no request in flight — clear the banner.
-      dismissModelLoadingBanner();
+      modelBanner.dismiss();
     } else {
       // No request in flight (boot preload, helpers/modelPreload.js): the
       // chat looks idle/ready, so surface the wait as the standalone banner

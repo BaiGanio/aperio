@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, rmSync, existsSync } from "fs";
 
 // =============================================================================
-// handleHandoff — generate handoff document, write to disk, rotate context
+// handleHandoff — generate handoff document, write to disk
 // =============================================================================
 describe("handleHandoff", () => {
   function makeDeps(overrides = {}) {
@@ -51,7 +51,7 @@ describe("handleHandoff", () => {
     assert.ok(sendTypes.includes("thinking"));
   });
 
-  test("generates handoff, writes to disk, and rotates context", async () => {
+  test("writes the document to disk and leaves the chat as it is", async () => {
     const { handleHandoff } = await import(
       "../../../../lib/emitters/handlers/ws/handoff.js"
     );
@@ -69,10 +69,9 @@ describe("handleHandoff", () => {
       c => c.arguments[0] === "handoff_written" && c.arguments[1].ok === true,
     );
     assert.ok(handoffCall, "handoff_written with ok:true was sent");
-    const { path, rotated } = handoffCall.arguments[1];
+    const { path } = handoffCall.arguments[1];
     assert.ok(path, "handoff file path is present");
     assert.ok(path.includes("var/handoffs/"), `handoff path is in var/handoffs/: ${path}`);
-    assert.equal(rotated, true);
     assert.ok(existsSync(path), `handoff file was written: ${path}`);
 
     // 3. The file content starts with a handoff document
@@ -80,11 +79,7 @@ describe("handleHandoff", () => {
     assert.match(content, /# Handoff/);
     assert.match(content, /Auth Module|authentication/i);
 
-    // 4. Messages rotated: [firstMsg, assistant with handoff brief]
-    assert.equal(deps.messages.length, 2);
-    assert.equal(deps.messages[0].role, "system");
-    assert.equal(deps.messages[1].role, "assistant");
-    assert.match(deps.messages[1].content, /\[Handoff brief/);
+    assert.deepEqual(deps.messages, makeDeps().messages);
 
     // Cleanup the test artifact
     try { rmSync(path, { force: true }); } catch { /* best-effort */ }

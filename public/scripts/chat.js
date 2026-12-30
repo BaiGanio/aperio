@@ -71,6 +71,7 @@ function connect() {
         .catch(() => { /* non-essential */ });
     } else {
       setStatus("connected", t("status_reconnected"));
+      if (window.currentSessionId) window.ws.send(JSON.stringify({ type: "restore_session", id: window.currentSessionId }));
       window.sendBtn.disabled = window.chatInput.value.trim() === "";
       const lang = window.Aperio.getCurrentLang();
       if (lang !== "en") window.ws.send(JSON.stringify({ type: "set_lang", lang }));
@@ -80,6 +81,7 @@ function connect() {
   window.ws.onclose = () => {
     setStatus("", t("status_disconnected"));
     setOfflineBanner(true);
+    window.contextBanner?.dismiss();
     window.sendBtn.disabled = true;
     setTimeout(connect, 3000);
   };

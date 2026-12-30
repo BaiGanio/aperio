@@ -190,6 +190,9 @@
       white-space: nowrap;
       transition: color 0.3s;
     }
+    @media (max-width: 1100px) {
+      .ctx-cap { display: none; }
+    }
     /* Real money, not just another muted stat — give it its own color instead
        of blending into the context numbers (issue: price was easy to miss). */
     .ctx-cost {
@@ -254,6 +257,10 @@
     @media (prefers-reduced-motion: reduce) {
       .model-banner-spinner { animation: none; }
     }
+    .ctx-banner-check {
+      color: #22c55e;
+      font-weight: 700;
+    }
     .ctx-banner-text {
       flex: 1;
       opacity: 0.85;
@@ -274,15 +281,6 @@
     .ctx-banner-btn:hover {
       border-color: var(--accent);
       color: var(--accent);
-    }
-    .ctx-banner-btn--primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-    .ctx-banner-btn--primary:hover {
-      opacity: 0.85;
-      color: #fff;
     }
     @keyframes fadeDown {
       from { opacity: 0; transform: translateY(-6px); }

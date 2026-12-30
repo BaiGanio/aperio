@@ -89,9 +89,8 @@ describe("context trims invalidate the connection's doc_batch dedup cache and ha
     assert.ok(trimmed[0].length > 0 && trimmed[0].length % 2 === 0, "whole turns: a user message and its answer");
     assert.deepEqual(trimmed[0], original.slice(0, trimmed[0].length), "the oldest turns, in order");
     assert.equal(messages[0], original[trimmed[0].length], "the stored history now starts at the first kept turn");
-    const trimEvents = emitter.send.mock.calls.map(c => c.arguments[0]).filter(e => e.type === "context_trimmed");
-    assert.equal(trimEvents.length, 1, "one context_trimmed event");
-    assert.equal(trimEvents[0].dropped, trimmed[0].length);
+    const trimEvents = emitter.send.mock.calls.map(c => c.arguments[0]).filter(e => e.type === "context_compacted");
+    assert.equal(trimEvents.length, 1, "one context_compacted event");
   });
 
   test("a short history under the trim mark clears nothing and keeps every message", async (t) => {

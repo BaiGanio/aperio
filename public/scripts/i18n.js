@@ -386,9 +386,8 @@ const TRANSLATIONS = {
     import_done_self_memories:"Imported {n} self memories.",
     import_skipped:           "{m} memories and {w} wiki articles skipped (already exist).",
 
-    ctx_warn:                 "Context is {pct}% full — older messages will be dropped soon.",
-    ctx_trimmed:              "Older messages were dropped to fit context ({pct}% full).",
-    ctx_summarize:            "Summarize",
+    ctx_compacting:           "Context window is {pct}% full. Compacting older messages to make room…",
+    ctx_compacted:            "Older messages compacted. Aperio can still look them up when you need them.",
     ctx_dismiss:              "Dismiss",
     ctx_capacity_tip:         "{pct}% of what your machine's RAM can hold — the window size Aperio auto-configured for your hardware.",
     ctx_cost_tip:             "This session: ~${cost} ({model}). Estimated from published per-token pricing, not the provider's actual bill — treat it as a guide, not a guarantee.",
@@ -396,8 +395,6 @@ const TRANSLATIONS = {
     ctx_summarize_failed:     "⚠ Could not summarize: {reason}",
     ctx_summarize_no_save:    "Summary generated but could not be saved to memory — it will be lost on refresh.",
     ctx_summarize_ok:         "✓ Conversation summarized and saved to memory.",
-    ctx_handoff:              "Context at {pct}% — handoff suggested.",
-    ctx_handoff_run:          "Run handoff",
     ctx_suggestions_saved_one:  "✓ 1 suggestion saved to memory",
     ctx_suggestions_saved_many: "✓ {n} suggestions saved to memory",
 

@@ -85,10 +85,8 @@ const CLI_EVENT_POLICY = {
   sandbox_net_answered: [WEB_ONLY, "replaces the browser's network card; nothing to show in the terminal (#690)"],
 
   // ── context pressure ──────────────────────────────────────────────────────
-  context_warning: HANDLED,
-  context_trimmed: HANDLED,
-  context_handoff_suggested: HANDLED,
-  context_summarize_suggested: HANDLED,
+  context_compacting: HANDLED,
+  context_compacted: HANDLED,
   context_summarized: HANDLED,
   handoff_written: HANDLED,
 
@@ -147,6 +145,7 @@ const PROXY_INBOUND_POLICY = {
   set_lang: "sends",
   summarize: "sends",
   handoff: "sends",
+  restore_session: "sends",
   resume_session: "sends",
   switch_model: "sends",
   get_memories: "sends",

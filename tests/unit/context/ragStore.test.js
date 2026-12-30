@@ -124,7 +124,7 @@ describe("store.index()", () => {
     assert.strictEqual(spy.mock.calls.length, 0);
   });
 
-  test("skips pairs where the second message is not an assistant", async () => {
+  test("keeps a user message that got no answer", async () => {
     const store = createRagStore();
     const spy = mock.fn(mockEmbed);
     const messages = [
@@ -135,11 +135,11 @@ describe("store.index()", () => {
 
     await store.index(messages, spy);
 
-    assert.strictEqual(store.size, 0);
-    assert.strictEqual(spy.mock.calls.length, 0);
+    assert.strictEqual(store.size, 2);
+    assert.strictEqual(spy.mock.calls.length, 2);
   });
 
-  test("skips pairs where combined text is shorter than 50 characters", async () => {
+  test("skips a greeting with almost no text", async () => {
     const store = createRagStore();
     const spy = mock.fn(mockEmbed);
     const messages = [
@@ -150,7 +150,6 @@ describe("store.index()", () => {
 
     await store.index(messages, spy);
 
-    // "User: Hi\nAssistant: Hello" = short — combined < 50
     assert.strictEqual(store.size, 0);
     assert.strictEqual(spy.mock.calls.length, 0);
   });
@@ -287,9 +286,7 @@ describe("store.index()", () => {
     assert.strictEqual(store.size, 0);
   });
 
-  test("advances i past assistant even when extractText returns empty (short first half)", async () => {
-    // If user has content but assistant extractText returns empty,
-    // i still advances so we don't get stuck.
+  test("keeps the question when the answer has no text", async () => {
     const store = createRagStore();
     const spy = mock.fn(mockEmbed);
     const messages = [
@@ -302,10 +299,8 @@ describe("store.index()", () => {
 
     await store.index(messages, spy);
 
-    // First pair (index 1,2) should be skipped (assistant has null content)
-    // Second pair (index 3,4) should be indexed
-    assert.strictEqual(store.size, 1);
-    assert.strictEqual(spy.mock.calls.length, 1);
+    assert.strictEqual(store.size, 2);
+    assert.strictEqual(spy.mock.calls.length, 2);
   });
 });
 
@@ -628,6 +623,62 @@ describe("old chat turns and the cloud embedder", () => {
     assert.match(found[0], /sunny and warm/);
     assert.deepEqual(await store.retrieve("database migration", embed), []);
     assert.deepEqual(await store.retrieve("?", embed), []);
+    assert.equal(embed.mock.callCount(), 0);
+  });
+});
+
+describe("what a turn keeps", () => {
+  const wordEmbed = (text) => [/5433/.test(text) || /port/.test(text) ? 1 : 0, 0.1, 0];
+
+  test("a short fact is kept", async () => {
+    const store = createRagStore();
+    await store.index([{ role: "user", content: "My database port is 5433." }, { role: "assistant", content: "Got it." }], wordEmbed);
+    assert.match((await store.retrieve("What was my database port?", wordEmbed))[0], /5433/);
+  });
+
+  test("an answer that came after tool calls is kept with its question", async () => {
+    const store = createRagStore();
+    await store.index([
+      { role: "user", content: "Which port does the config use?" },
+      { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "read_file", input: {} }] },
+      { role: "tool", content: [{ type: "tool_result", tool_use_id: "t1", content: "RAW-FILE" }] },
+      { role: "user", content: [{ type: "tool_result", tool_use_id: "t2", content: "RAW-FILE" }] },
+      { role: "assistant", content: [{ type: "text", text: "The config uses port 5433." }] },
+    ], wordEmbed);
+    assert.equal(store.size, 1);
+    const [found] = await store.retrieve("port", wordEmbed);
+    assert.match(found, /Which port[\s\S]*uses port 5433/);
+    assert.doesNotMatch(found, /RAW-FILE/);
+  });
+
+  test("a long turn is split, so one lookup never brings back the whole text", async () => {
+    const store = createRagStore();
+    const long = "filler words here. ".repeat(600) + "The port is 5433. " + "more filler text. ".repeat(600);
+    await store.index([{ role: "user", content: long }, { role: "assistant", content: "Noted, thank you." }], (text) => [/5433/.test(text) || text === "q" ? 1 : 0, /5433/.test(text) || text === "q" ? 0 : 1]);
+    assert.equal(store.size, 1);
+    const found = await store.retrieve("q", (text) => [/5433/.test(text) || text === "q" ? 1 : 0, 0]);
+    assert.ok(found.length >= 1);
+    assert.match(found[0], /5433/);
+    assert.ok(found[0].length < 3000);
+  });
+
+  test("a lookup waits for turns that are still being added", async () => {
+    const store = createRagStore();
+    const slow = async (text) => { await new Promise((r) => setTimeout(r, 10)); return wordEmbed(text); };
+    const history = [{ role: "user", content: "My database port is 5433." }, { role: "assistant", content: "Got it." }];
+    store.index(history, slow);
+    history.length = 0;
+    const [block] = await store.earlierContext("which port?", wordEmbed);
+    assert.match(block, /Relevant earlier context[\s\S]*5433/);
+  });
+
+  test("a closed store stops its work and keeps nothing", async () => {
+    const store = createRagStore();
+    const embed = mock.fn(async () => [1, 0, 0]);
+    const run = store.index(makeMessages(), embed);
+    store.close();
+    await run;
+    assert.equal(store.size, 0);
     assert.equal(embed.mock.callCount(), 0);
   });
 });

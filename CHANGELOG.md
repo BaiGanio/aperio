@@ -11,6 +11,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `APERIO_TRUSTED_PROXIES`: the addresses of your own reverse proxies. The request limits then count each visitor alone, so one visitor cannot block the sign-in of the others. Empty by default (#722)
+- when the chat fills 85% of the context window, Aperio writes a summary of the oldest messages and goes on. If the summary fails, the oldest messages are only cut (#718)
+- one banner in the web page, and the same text in the terminal, says when a compact starts and when it is done. The header meter now shows the percentage too (#719)
+
+### Changed
+- `CONTEXT_TRIM_AT_PCT` is now a percentage of the whole context window (#718)
+- `/handoff` only writes the document. The chat stays as it is, and no handoff starts by itself (#718)
+
+### Removed
+- the "older messages will be dropped soon" and "handoff suggested" banners, with their Summarize and Run handoff buttons. `/summarize` and `/handoff` stay in the terminal (#719)
 
 ### Security
 - sign-out now closes every open chat of that session at once, and a chat whose session ran out takes no more messages (#722)
@@ -25,6 +34,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 - saved Settings values of removed settings are deleted at the start (`APERIO_TOOL_PIN_TURNS`, `APERIO_SKILL_PIN_TURNS`, `APERIO_SKILL_SEMANTIC`, `APERIO_SKILL_SEMANTIC_FLOOR`). A saved value that Aperio does not know, and that is not in `.env` or the environment, is no longer used, and the log names it (#661)
 - a background job that waits for approval is saved as "needs approval", not "ok", and its history shows the action that waits (#722)
+- Aperio can look up old messages after they leave the context window: after a compact, a reconnect, a resumed or branched chat, and tool calls, and in the terminal without a server (#717)
 
 
 

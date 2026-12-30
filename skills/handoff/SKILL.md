@@ -2,7 +2,7 @@
 name: handoff
 
 description: >
-  Compact the current conversation into a handoff document a fresh agent can read to continue the work without re-deriving context. Use this when the context window is filling up, when the user says "handoff", "compact", "rotate context", "fresh agent", or "summarize for next session", or before a long-running task is paused. Pairs with `conversation-lifecycle` and `memory-protocol`.
+  Compact the current conversation into a handoff document a fresh agent can read to continue the work without re-deriving context. Use this only when the user asks for it: "handoff", "fresh agent", "transfer to another agent", or "summarize for next session". Aperio makes room in a full context window by itself, so a full window is no reason to run it. Pairs with `conversation-lifecycle` and `memory-protocol`.
 
 metadata:
   keywords: "handoff, compact, compact conversation, compact context, rotate, rotate context, context window, fresh agent, summarize for next session, transfer to another agent, resume in a new session, dumb zone, shrink context"
@@ -11,9 +11,7 @@ metadata:
 
 ## Purpose
 
-Long conversations degrade agent performance — the "dumb zone" that appears once the context window passes roughly 60–70% utilization. The fix is not to fight the window; it is to **rotate** out of it. A handoff document is a small, dense brief that lets a brand-new agent pick up where this one left off, with none of the noise.
-
-This skill is the rotation tool.
+A handoff document is a small, dense brief that lets a brand-new agent pick up where this one left off, with none of the noise. Writing it does not change the current chat.
 
 ---
 
@@ -22,8 +20,6 @@ This skill is the rotation tool.
 Invoke when **any** of these are true:
 
 - The user says "handoff", "compact", "rotate", "wrap up for next session", "fresh agent", "save state".
-- You estimate context is past ~60% of the window (long tool outputs, many file reads, deep multi-turn debugging).
-- A task is being paused and will resume later (overnight, after a meeting, after CI).
 - The user explicitly asks for a summary another agent can read.
 
 Do **not** trigger for ordinary "summarize what we did" requests where the conversation is short — that is just a summary, not a handoff.

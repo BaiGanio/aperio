@@ -25,8 +25,8 @@ const EXPECTED_TYPES = [
   "thinking", "tool", "reasoning_start", "reasoning_token", "reasoning_done",
   "stream_start", "token", "retract", "stream_end", "error",
   // context + session
-  "context_warning", "context_trimmed", "context_handoff_suggested", "handoff_written",
-  "context_summarized", "suggestions_saved", "session_resumed", "session_branched",
+  "context_compacting", "context_compacted", "handoff_written",
+  "context_summarized", "suggestions_saved", "session_created", "session_resumed", "session_branched",
   // knowledge
   "memories", "deleted", "ttl_chip", "skills_matched",
   "generated_file", "answer_artifacts", "no_tool_use_detected", "slow_local_turn_detected",
@@ -76,10 +76,10 @@ class FakeElement {
   focus() {}
   blur() {}
   click() {}
-  remove() { this.removed = true; }
+  remove() { this.isConnected = false; }
   appendChild(el) { this.appended.push(el); return el; }
   insertBefore(el) { this.appended.push(el); return el; }
-  prepend(el) { this.appended.unshift(el); return el; }
+  prepend(el) { this.appended.unshift(el); el.isConnected = true; return el; }
   append() {}
   before() {}
   after() {}
@@ -352,4 +352,72 @@ test("thinking that was stopped keeps its count and says when it was stopped", (
   assert.deepEqual(thinkingChips(wrap), ["🧠 +347"]);
   assert.equal(wrap.querySelector(".reasoning-bubble summary span").textContent, 'msg_reasoning_stopped({"time":"3 min"})');
   assert.equal(stats.outputTokens - stats.thinkingTokens, 700, "the answer count is the retry's own output");
+});
+
+function loadBannerApp() {
+  const { context, doc } = loadApp();
+  const timers = new Map();
+  let nextTimer = 1;
+  context.setTimeout = (fn, ms) => { timers.set(nextTimer, { fn, ms }); return nextTimer++; };
+  context.clearTimeout = (id) => { timers.delete(id); };
+  vm.runInContext(readFileSync(resolve("public/scripts/rendering.js"), "utf8"), context);
+  const runTimers = () => {
+    while (timers.size) {
+      const [id, { fn }] = timers.entries().next().value;
+      timers.delete(id);
+      fn();
+    }
+  };
+  const banners = () => doc.querySelector(".chat-area").appended.filter(el => el.isConnected);
+  const bannerText = () => banners()[0]?.querySelector(".ctx-banner-text").textContent;
+  const meter = () => doc.getElementById("ctxText").textContent;
+  return { context, runTimers, banners, bannerText, meter };
+}
+
+const COMPACTING = { type: "context_compacting", used: 13111, max: 15073, pct: 87 };
+const COMPACTED = { type: "context_compacted", ok: true, used: 9676, max: 15073, pct: 64 };
+
+test("the banner and the header show the same percentage when a compact starts", () => {
+  const { context, banners, bannerText, meter } = loadBannerApp();
+  context.updateContextBar(14000, 15073);
+  context.handleMessage(COMPACTING);
+
+  assert.equal(banners().length, 1);
+  assert.equal(bannerText(), 'ctx_compacting({"pct":87})');
+  assert.match(meter(), /· 87%$/);
+});
+
+test("the header goes down after a compact and follows the next turn from there", () => {
+  const { context, banners, bannerText, meter } = loadBannerApp();
+  context.handleMessage(COMPACTING);
+  context.handleMessage(COMPACTED);
+
+  assert.equal(banners().length, 1, "the done text replaces the start text");
+  assert.equal(bannerText(), "ctx_compacted");
+  assert.match(meter(), /· 64%$/);
+  context.updateContextBar(9800, 15073, 100);
+  assert.match(meter(), /· 66%$/);
+});
+
+test("the done banner goes away by itself, and a stopped compact leaves no banner", () => {
+  const { context, runTimers, banners } = loadBannerApp();
+  context.handleMessage(COMPACTING);
+  context.handleMessage(COMPACTED);
+  runTimers();
+  assert.equal(banners().length, 0);
+
+  context.handleMessage(COMPACTING);
+  context.handleMessage({ ...COMPACTING, type: "context_compacted", ok: false });
+  runTimers();
+  assert.equal(banners().length, 0);
+});
+
+test("a second compact keeps its banner when the first done timer was still open", () => {
+  const { context, runTimers, banners, bannerText } = loadBannerApp();
+  context.handleMessage(COMPACTING);
+  context.handleMessage(COMPACTED);
+  context.handleMessage(COMPACTING);
+  runTimers();
+  assert.equal(banners().length, 1);
+  assert.equal(bannerText(), 'ctx_compacting({"pct":87})');
 });

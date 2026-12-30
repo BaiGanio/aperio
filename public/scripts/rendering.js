@@ -1,70 +1,53 @@
-// ── Context banner ───────────────────────────────────────────
-let ctxBannerEl = null;
+const BANNER_SPINNER = `<span class="model-banner-spinner" aria-hidden="true"></span>`;
+const BANNER_CHECK = `<span class="ctx-banner-check" aria-hidden="true">✓</span>`;
 
-function showContextBanner(pct, mode) {
-  if (ctxBannerEl) return;
-  const banner = document.createElement("div");
-  banner.className = "ctx-banner" + (mode === "trimmed" ? " ctx-banner--trimmed" : "");
-  const msg = mode === "trimmed" ? t("ctx_trimmed", { pct }) : t("ctx_warn", { pct });
-  banner.innerHTML =
-    `<span class="ctx-banner-text">${msg}</span>` +
-    `<button class="ctx-banner-btn ctx-banner-btn--primary" data-action="sendSummarize">${t("ctx_summarize")}</button>` +
-    `<button class="ctx-banner-btn" data-action="dismissContextBanner">${t("ctx_dismiss")}</button>`;
-  document.querySelector(".chat-area")?.prepend(banner);
-  ctxBannerEl = banner;
+function fadeOutBanner(el) {
+  if (!el?.isConnected) return;
+  el.style.transition = "opacity 0.4s ease";
+  el.style.opacity = "0";
+  setTimeout(() => el.remove(), 400);
 }
 
-function dismissContextBanner() {
-  ctxBannerEl?.remove();
-  ctxBannerEl = null;
-}
+function createStatusBanner({ readyMs, readyIcon, dismissible = false }) {
+  let el = null;
+  let timer = null;
 
-function sendSummarize() {
-  dismissContextBanner();
-  safeSend(JSON.stringify({ type: "summarize" }));
-}
-
-function sendHandoff(focus) {
-  dismissContextBanner();
-  safeSend(JSON.stringify({ type: "handoff", focus: focus || null }));
-}
-
-// Handoff banner — shown when the server emits context_handoff_suggested.
-// Distinct from the summarize banner so both can coexist while a session
-// crosses both thresholds.
-let handoffBannerEl = null;
-let handoffAutoFired = false;
-
-function showHandoffBanner(pct, { autoTrigger = false } = {}) {
-  if (handoffBannerEl) return;
-  const banner = document.createElement("div");
-  banner.className = "ctx-banner ctx-banner--trimmed";
-  const label = (typeof t === "function" && t("ctx_handoff", { pct })) || `Context at ${pct}% — handoff suggested.`;
-  banner.innerHTML =
-    `<span class="ctx-banner-text">${label}</span>` +
-    `<button class="ctx-banner-btn ctx-banner-btn--primary" data-action="sendHandoff">${t("ctx_handoff_run")}</button>` +
-    `<button class="ctx-banner-btn" data-action="dismissHandoffBanner">${t("ctx_dismiss")}</button>`;
-  document.querySelector(".chat-area")?.prepend(banner);
-  handoffBannerEl = banner;
-
-  if (autoTrigger && !handoffAutoFired) {
-    handoffAutoFired = true;
-    setTimeout(() => sendHandoff(), 250);
+  function dismiss() {
+    clearTimeout(timer);
+    fadeOutBanner(el);
+    el = null;
   }
+
+  function show(text, ready = false) {
+    clearTimeout(timer);
+    if (!el?.isConnected) {
+      el = document.createElement("div");
+      document.querySelector(".chat-area")?.prepend(el);
+    }
+    if (el.dataset.ready !== String(ready)) {
+      el.dataset.ready = String(ready);
+      el.className = "ctx-banner ctx-banner--model" + (ready ? " ctx-banner--model-ready" : "");
+      el.innerHTML = (ready ? readyIcon : BANNER_SPINNER) +
+        `<span class="ctx-banner-text" role="status"></span>` +
+        (ready && dismissible ? `<button class="ctx-banner-btn" data-action="removeBanner">${t("ctx_dismiss")}</button>` : "");
+    }
+    el.querySelector(".ctx-banner-text").textContent = text;
+    if (ready) timer = setTimeout(dismiss, readyMs);
+  }
+
+  return { show, dismiss };
 }
 
-function dismissHandoffBanner() {
-  handoffBannerEl?.remove();
-  handoffBannerEl = null;
-}
+const contextBanner = createStatusBanner({ readyMs: 6000, readyIcon: BANNER_CHECK, dismissible: true });
+const modelBanner = createStatusBanner({ readyMs: 5000, readyIcon: BANNER_SPINNER });
+window.contextBanner = contextBanner;
 
 function showHandoffResult(ok, payload) {
-  dismissHandoffBanner();
   const note = document.createElement("div");
   note.className = "ctx-banner ctx-banner--trimmed";
   note.style.cssText = "font-size:10px;opacity:0.85;";
   const text = ok
-    ? `📦 Handoff written: <code>${escapeHtml(payload.path)}</code>${payload.rotated ? " — context rotated, fresh start." : ""}`
+    ? `📦 Handoff written: <code>${escapeHtml(payload.path)}</code>`
     : `Handoff failed: ${escapeHtml(payload.reason || "unknown")}`;
   note.innerHTML =
     `<span class="ctx-banner-text">${text}</span>` +
@@ -72,16 +55,8 @@ function showHandoffResult(ok, payload) {
   document.querySelector(".chat-area")?.prepend(note);
 }
 
-// ── Background-agent "job finished" banner ────────────────────
-// Pushed from the server when a scheduled (interval/watcher) job completes —
-// there's no chat turn for these, so this is the only signal the user gets.
-// Reuses the startup banner styling. Unlike that banner, this one auto-dismisses
-// (success after 8s; errors stay until dismissed so failures aren't missed).
 function dismissAgentJobBanner(el) {
-  if (!el || !el.isConnected) return;
-  el.style.transition = "opacity 0.4s ease";
-  el.style.opacity = "0";
-  setTimeout(() => el.remove(), 400);
+  fadeOutBanner(el);
 }
 
 function showAgentJobBanner({ jobId, verdict, durationMs, trigger, model, error }) {
@@ -103,40 +78,8 @@ function showAgentJobBanner({ jobId, verdict, durationMs, trigger, model, error 
   if (ok) setTimeout(() => dismissAgentJobBanner(banner), 8000);
 }
 
-// ── Model download/load banner ────────────────────────────────
-// llama.cpp lazily downloads/loads GGUF weights inside the first request that
-// names a model — otherwise minutes of unexplained silence (issues A/B). While
-// that runs the server streams `model_status` events; this single banner makes
-// the wait legible in the main window and dismisses itself 5 s after the model
-// is ready. A single element is reused and updated in place across stages.
-let modelBannerEl = null;
-let modelBannerTimer = null;
-
 function showModelLoadingBanner(status, text) {
-  if (modelBannerTimer) { clearTimeout(modelBannerTimer); modelBannerTimer = null; }
-  if (!modelBannerEl || !modelBannerEl.isConnected) {
-    modelBannerEl = document.createElement("div");
-    modelBannerEl.className = "ctx-banner ctx-banner--model";
-    modelBannerEl.innerHTML =
-      `<span class="model-banner-spinner" aria-hidden="true"></span>` +
-      `<span class="ctx-banner-text"></span>`;
-    document.querySelector(".chat-area")?.prepend(modelBannerEl);
-  }
-  modelBannerEl.classList.toggle("ctx-banner--model-ready", status === "ready");
-  modelBannerEl.querySelector(".ctx-banner-text").textContent = text;
-  if (status === "ready") {
-    modelBannerTimer = setTimeout(dismissModelLoadingBanner, 5000);
-  }
-}
-
-function dismissModelLoadingBanner() {
-  if (modelBannerTimer) { clearTimeout(modelBannerTimer); modelBannerTimer = null; }
-  const el = modelBannerEl;
-  modelBannerEl = null;
-  if (!el || !el.isConnected) return;
-  el.style.transition = "opacity 0.4s ease";
-  el.style.opacity = "0";
-  setTimeout(() => el.remove(), 400);
+  modelBanner.show(text, status === "ready");
 }
 
 // ── Message rendering ─────────────────────────────────────────

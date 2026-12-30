@@ -823,7 +823,7 @@ describe("runGeminiLoop — context trimming", () => {
     assert.equal(result, "Trimmed");
     // Context should have been trimmed
     const trimmedEvents = emitter.send.mock.calls
-      .filter(c => c.arguments[0].type === "context_trimmed");
+      .filter(c => c.arguments[0].type === "context_compacted");
     assert.ok(trimmedEvents.length >= 0); // may or may not trigger depending on estimateMsgTokens
   });
 });

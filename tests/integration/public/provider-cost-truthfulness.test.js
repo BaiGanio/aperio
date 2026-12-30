@@ -262,13 +262,15 @@ test("A3 regression: startup_breakdown + provider boot ordering (either order) s
   first.context.handleMessage(breakdown);
   first.context.handleMessage(BOOT_PROVIDER_MSG);
   assert.equal(first.context.maxCtx, 8192);
-  assert.equal(first.doc.getElementById("ctxText").textContent, `${(500).toLocaleString()} / ${(8192).toLocaleString()} (42% RAM)`);
+  assert.equal(first.doc.getElementById("ctxText").textContent, `${(500).toLocaleString()} / ${(8192).toLocaleString()} · 6%`);
+  assert.equal(first.doc.getElementById("ctxCap").textContent, " (42% RAM)");
 
   const second = loadApp();
   second.context.handleMessage(BOOT_PROVIDER_MSG);
   second.context.handleMessage(breakdown);
   assert.equal(second.context.maxCtx, 8192);
-  assert.equal(second.doc.getElementById("ctxText").textContent, `${(500).toLocaleString()} / ${(8192).toLocaleString()} (42% RAM)`);
+  assert.equal(second.doc.getElementById("ctxText").textContent, `${(500).toLocaleString()} / ${(8192).toLocaleString()} · 6%`);
+  assert.equal(second.doc.getElementById("ctxCap").textContent, " (42% RAM)");
 });
 
 // ─── A4 — local detection via server-sent flag ─────────────────────────────
