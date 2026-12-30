@@ -278,14 +278,14 @@ export class SqliteStore extends SqliteStoreBase {
   // `limit`/`offset` let the reindex driver walk a large corpus in bounded
   // pages instead of holding every pending row's full text in memory at once.
   // The ORDER BY is what makes an offset mean the same thing across calls.
-  async listWithoutEmbeddings({ limit = null, offset = 0 } = {}) {
+  async listWithoutEmbeddings({ limit = null, offset = 0, maxTier = 3 } = {}) {
     return this.db.prepare(`
       SELECT m.id, m.title, m.content FROM memories m
        LEFT JOIN vec_memories v ON v.rowid = m.rowid
-       WHERE v.rowid IS NULL AND m.valid_until IS NULL
+       WHERE v.rowid IS NULL AND m.valid_until IS NULL AND m.tier <= ?
        ORDER BY m.rowid
        LIMIT ? OFFSET ?
-    `).all(limit ?? -1, offset);
+    `).all(maxTier, limit ?? -1, offset);
   }
 
   // ── Generic DB browser (whitelisted tables only) ─────────────────────────

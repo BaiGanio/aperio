@@ -6,6 +6,7 @@
 
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
+import { useEmbedder } from "../../helpers/useEmbedder.js";
 import {
   rememberHandler,
   recallHandler,
@@ -700,5 +701,52 @@ describe("dedupHandler", () => {
     const result = await dedupHandler(ctx, { dry_run: false });
     assert.ok(result.content[0].text.includes("🧹 Merged 1"));
     assert.deepEqual(mergedPair, ["1", "2"]);
+  });
+});
+
+describe("private memories and the cloud embedder", () => {
+  const countingCtx = (storeOverrides = {}) => {
+    const sent = [];
+    const ctx = { ...makeCtx(storeOverrides), generateEmbedding: async (text) => { sent.push(text); return [0.1, 0.2, 0.3]; } };
+    return { ctx, sent };
+  };
+
+  for (const extra of [{ tier: 2 }, { tier: 3 }, { tags: ["local-only"] }]) {
+    test(`remember with ${JSON.stringify(extra)} sends nothing to Voyage`, async (t) => {
+      useEmbedder(t, "voyage");
+      const { ctx, sent } = countingCtx();
+      const result = await rememberHandler(ctx, { type: "fact", title: "T", content: "C", ...extra });
+      assert.deepEqual(sent, []);
+      assert.match(result.content[0].text, /Memory saved.*not sent to the cloud/);
+    });
+  }
+
+  test("a normal memory still goes to Voyage", async (t) => {
+    useEmbedder(t, "voyage");
+    const { ctx, sent } = countingCtx();
+    await rememberHandler(ctx, { type: "fact", title: "T", content: "C" });
+    assert.deepEqual(sent, ["T. C"]);
+  });
+
+  test("the local embedder still gets a private memory", async (t) => {
+    useEmbedder(t, "transformers");
+    const { ctx, sent } = countingCtx();
+    await rememberHandler(ctx, { type: "fact", title: "T", content: "C", tier: 3 });
+    assert.deepEqual(sent, ["T. C"]);
+  });
+
+  test("an update of a private memory sends nothing to Voyage", async (t) => {
+    useEmbedder(t, "voyage");
+    const { ctx, sent } = countingCtx({ getById: async () => makeMemory({ tier: 3 }) });
+    await updateMemoryHandler(ctx, { id: makeMemory().id, content: "new private text" });
+    assert.deepEqual(sent, []);
+  });
+
+  test("backfill asks only for normal memories", async (t) => {
+    useEmbedder(t, "voyage");
+    const asked = [];
+    const { ctx } = countingCtx({ listWithoutEmbeddings: async (args) => { asked.push(args?.maxTier); return []; } });
+    await backfillHandler(ctx, {});
+    assert.deepEqual(asked, [1]);
   });
 });

@@ -686,3 +686,35 @@ describe("the durable rebuilt-store marker", () => {
     assert.deepEqual(await readRebuiltVectorStores({}), []);
   });
 });
+
+describe("private text and the cloud embedder", () => {
+  test("Voyage gets text without secrets", () =>
+    withEnv({ EMBEDDING_PROVIDER: "voyage", VOYAGE_API_KEY: "test-key" }, () => {
+      let sent;
+      return withMockFetch(async (_url, opts) => {
+        sent = JSON.parse(opts.body);
+        return { ok: true, json: async () => ({ data: [{ embedding: [0.1] }] }) };
+      }, async () => {
+        await generateEmbedding("key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789");
+        assert.deepEqual(sent.input, ["key [REDACTED:api-key]"]);
+      });
+    })
+  );
+
+  for (const [provider, storeName, tier, allowed] of [
+    ["voyage", "memories", 1, true],
+    ["voyage", "memories", undefined, true],
+    ["voyage", "memories", 2, false],
+    ["voyage", "memories", 3, false],
+    ["voyage", "self_memories", 1, false],
+    ["transformers", "memories", 3, true],
+    ["transformers", "self_memories", 1, true],
+  ]) {
+    test(`${provider}: ${storeName} tier ${tier} ${allowed ? "may" : "may not"} be embedded`, () =>
+      withEnv({ EMBEDDING_PROVIDER: provider }, async () => {
+        const { mayEmbed } = await import("../../../lib/helpers/embeddings.js");
+        assert.equal(mayEmbed(storeName, tier), allowed);
+      })
+    );
+  }
+});

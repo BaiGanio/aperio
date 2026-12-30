@@ -16,6 +16,8 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2026-08-04 `splitStatements()` (`lib/db-connect/classify.js`) uses one comment grammar for all SQL dialects. No reachable effect: drivers run with multi-statement off.
 
+- 2026-12-30 With `EMBEDDING_PROVIDER=voyage`, two paths can still send private text to the cloud: a wiki article that uses a private memory (`lib/handlers/wiki/wikiHandlers.js`, `getWikiPending` in `lib/helpers/embeddings.js`), and old chat turns (`lib/context/ragStore.js`). Memories and self-memories are covered.
+
 ## Agent loop and tool calls
 
 - 2026-12-28 The sandbox report repeats old blocks when the same command runs again: `sandbox-runtime` keeps violations by command text. The model can see a "no" that is not true any more (`sandboxReport` in `mcp/tools/shell/sandbox.js`).

@@ -62,6 +62,16 @@ for (const backend of await contractBackends()) {
       await store.delete(approved.id);
     });
 
+    test("listWithoutEmbeddings can leave out private memories", async () => {
+      const normal = await store.insert({ type: "fact", title: contractId("t1"), content: "x", tier: 1 }, null);
+      const hidden = await store.insert({ type: "fact", title: contractId("t3"), content: "x", tier: 3 }, null);
+      const ids = (rows) => rows.map((r) => r.id).filter((id) => [normal.id, hidden.id].includes(id));
+      assert.deepEqual(ids(await store.listWithoutEmbeddings({ maxTier: 1 })), [normal.id]);
+      assert.equal(ids(await store.listWithoutEmbeddings()).length, 2);
+      await store.delete(normal.id);
+      await store.delete(hidden.id);
+    });
+
     test("export carries created_at and updated_at, and import keeps them", async () => {
       const id = randomUUID();
       const created_at = "2025-01-02T03:04:05.000Z";

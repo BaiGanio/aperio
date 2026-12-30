@@ -10,6 +10,7 @@
 
 import { describe, test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { useEmbedder } from "../../helpers/useEmbedder.js";
 
 // Env before any project import: db/sqlite/store.js freezes SQLITE_PATH and
 // EMBEDDING_DIMS into module-level constants at import time.
@@ -1326,5 +1327,32 @@ describe("no vector support — stale is preserved, nothing is embedded", () => 
     assert.equal(code, 1, out);
     assert.match(out, /Vector search is unavailable/i);
     assert.equal((await store.getVecMeta("memories")).status, VEC_STATUS.STALE);
+  });
+});
+
+describe("private rows and the cloud embedder", () => {
+  test("a reindex toward Voyage skips private rows and self-memories, and still finishes", async (t) => {
+    useEmbedder(t, "voyage");
+    const store = await freshStore();
+    t.after(() => store.close?.());
+    await ensureVecMeta(store, { signature: SIG_A, dims: 1024 });
+    const normal = await store.insert({ type: "fact", title: "Normal", content: "normal text" }, null);
+    const hidden = await store.insert({ type: "fact", title: "Hidden", content: "hidden text", tier: 3 }, null);
+    await store.insertSelf({ title: "Own", content: "own note", tags: [], importance: 3 }, null);
+    await checkEmbeddingProvider(store);
+
+    const sent = [];
+    await runReindex(store, {
+      generateEmbedding: async (text) => { sent.push(text); return fakeVector(); },
+      signature: SIG_B, dims: 1024,
+    });
+
+    assert.ok(sent.some((text) => text.includes("normal text")));
+    assert.ok(!sent.some((text) => /hidden text|own note/.test(text)));
+    assert.equal(await store.hasEmbedding(normal.id), true);
+    assert.equal(await store.hasEmbedding(hidden.id), false);
+    for (const name of ["memories", "self_memories"]) {
+      assert.equal((await store.getVecMeta(name)).status, VEC_STATUS.CURRENT);
+    }
   });
 });

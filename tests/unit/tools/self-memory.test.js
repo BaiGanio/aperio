@@ -5,6 +5,7 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { useEmbedder } from "../../helpers/useEmbedder.js";
 import {
   selfRememberHandler,
   selfRecallHandler,
@@ -228,5 +229,22 @@ describe("cloud provider gets zero self-memory surface", () => {
   test("self_forget refuses on cloud", async () => {
     const out = text(await selfForgetHandler(cloud(), { id: "x" }));
     assert.ok(out.includes("🔒"));
+  });
+});
+
+describe("self-memories and the cloud embedder", () => {
+  test("remember, recall and update send nothing to Voyage", async (t) => {
+    useEmbedder(t, "voyage");
+    const sent = [];
+    const modes = [];
+    const ctx = {
+      ...makeCtx({ recallSelf: async ({ mode }) => { modes.push(mode); return []; } }),
+      generateEmbedding: async (value) => { sent.push(value); return [0.1]; },
+    };
+    await selfRememberHandler(ctx, { title: "T", content: "C" });
+    await selfRecallHandler(ctx, { query: "habits" });
+    await selfUpdateHandler(ctx, { id: makeSelf().id, content: "new note" });
+    assert.deepEqual(sent, []);
+    assert.deepEqual(modes, ["fulltext"]);
   });
 });

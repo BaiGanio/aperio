@@ -7,6 +7,7 @@
 
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { useEmbedder } from "../../../helpers/useEmbedder.js";
 import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -244,6 +245,29 @@ describe("importDataHandler", () => {
     const result = await importDataHandler(ctx, { input_path: path });
     assert.deepStrictEqual(queued, ["m2"]);
     assert.match(result.content[0].text, /1 rejected: m3 importance/);
+  });
+
+  test("a private memory from an import is not queued for Voyage", async (t) => {
+    useEmbedder(t, "voyage");
+    const queued = [];
+    const ctx = mockCtx({
+      store: {
+        importAll: async () => ({ imported: { memories: 2, wiki: 0 }, skipped: { memories: 0, wiki: 0 }, rejected: [], importedIds: ["open", "hidden"] }),
+      },
+      embeddingQueue: { enqueue: (id) => { queued.push(id); } },
+    });
+    const path = makeExportFile({
+      aperio_export: 1,
+      memories: [
+        { id: "open", title: "Open", content: "x", tier: 1 },
+        { id: "hidden", title: "Hidden", content: "y", tier: 3 },
+      ],
+      wiki_articles: [],
+    });
+
+    const result = await importDataHandler(ctx, { input_path: path });
+    assert.deepStrictEqual(queued, ["open"]);
+    assert.match(result.content[0].text, /1 embeddings queued/);
   });
 
   test("skips embedding queue when no memories were imported", async () => {

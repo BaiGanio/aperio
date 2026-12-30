@@ -404,12 +404,12 @@ export class PostgresStore extends PostgresStoreBase {
   // `limit`/`offset` let the reindex driver walk a large corpus in bounded
   // pages instead of holding every pending row's full text in memory at once.
   // The ORDER BY is what makes an offset mean the same thing across calls.
-  async listWithoutEmbeddings({ limit = null, offset = 0 } = {}) {
+  async listWithoutEmbeddings({ limit = null, offset = 0, maxTier = 3 } = {}) {
     const { rows } = await this.pool.query(
       `SELECT id, title, content FROM memories
-        WHERE embedding IS NULL AND valid_until IS NULL
+        WHERE embedding IS NULL AND valid_until IS NULL AND tier <= $3
         ORDER BY id LIMIT $1 OFFSET $2`,
-      [limit, offset]
+      [limit, offset, maxTier]
     );
     return rows;
   }

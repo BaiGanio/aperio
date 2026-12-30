@@ -6,6 +6,7 @@
 
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { useEmbedder } from "../../helpers/useEmbedder.js";
 
 import logger from "../../../lib/helpers/logger.js";
 
@@ -566,5 +567,17 @@ describe("write-time signature gate (#340)", () => {
     assert.equal(setEmb.mock.calls.length, 1);
 
     queue.shutdown();
+  });
+});
+
+describe("createEmbeddingQueue — private rows and the cloud embedder", () => {
+  test("a private row does not enter the queue", (t) => {
+    useEmbedder(t, "voyage");
+    const queue = createEmbeddingQueue({ store: makeStore(), generateEmbedding: successfulEmbedding() });
+    t.after(() => queue.shutdown());
+    queue.enqueue("private", "text", 3);
+    assert.equal(queue.size(), 0);
+    queue.enqueue("normal", "text", 1);
+    assert.equal(queue.size(), 1);
   });
 });
