@@ -91,7 +91,13 @@ export function gradePhase({
 
   if (phase === "provenance") {
     const newestFirst = [...results].reverse();
-    const followUpTurn = newestFirst.find(r => dbQueryReturnedRows(r.toolCalls))
+    const provenanceSuccess = computeProvenanceSuccess({
+      results,
+      ladderEntries,
+      dbQueryReturnedRows,
+      hasNarratedDecimalTotal,
+    });
+    const followUpTurn = results[provenanceSuccess.successTurn] ?? newestFirst.find(r => dbQueryReturnedRows(r.toolCalls))
       ?? newestFirst.find(r => (r.toolSequence?.length ?? 0) > 0 || String(r.answerRaw ?? "").trim() !== "")
       ?? results.at(-1);
     const allToolNames = results.flatMap(r => r.toolSequence);
@@ -104,12 +110,6 @@ export function gradePhase({
     checks.followUpNarratesDecimalTotal = checks.dbQueryReturnedRealRows && hasNarratedDecimalTotal(followUpTurn?.answerRaw);
     checks.followUpTotalMatchesQuery = checks.dbQueryReturnedRealRows
       && narratedTotalMatchesQueriedRows(followUpTurn?.answerRaw, queriedRows(followUpTurn?.toolCalls));
-    const provenanceSuccess = computeProvenanceSuccess({
-      results,
-      ladderEntries,
-      dbQueryReturnedRows,
-      hasNarratedDecimalTotal,
-    });
     checks.provenanceLadder = ladderName;
     checks.successTurn = provenanceSuccess.successTurn;
     checks.successPromptTier = provenanceSuccess.successPromptTier;

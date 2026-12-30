@@ -605,3 +605,11 @@ test("provenance: a last answer without a new query does not undo a good read of
   assert.equal(grading.status, "pass", grading.failures.join("; "));
   assert.equal(grading.checks.successTurn, 1);
 });
+
+test("provenance: a later table read that says only subtotal does not undo the finished job", () => {
+  const passing = passingProvenanceResults();
+  const later = turn({ ...passing[1], answerRaw: "| **Subtotal** | 696.84 |" });
+  const grading = gradePhase({ phase: "provenance", results: [...passing, later], ladderName: "mechanism", ladderEntries: [{ tier: "opening" }, { tier: "named-mechanism" }], log: silent });
+  assert.equal(grading.status, "pass", grading.failures.join("; "));
+  assert.equal(grading.checks.successTurn, 1);
+});
