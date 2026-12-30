@@ -52,3 +52,11 @@ test("an empty or missing tool list offers nothing", async () => {
   gate.offerTools([{ functionDeclarations: [] }], "gemini");
   assert.equal(gate.isOffered("read_file"), false);
 });
+
+test("with noTools, an offered tool is refused too", async () => {
+  const calls = [];
+  const gate = createToolGate({ recordFailure: () => {}, callTool: async (name) => { calls.push(name); }, noTools: true });
+  gate.offerTools([{ name: "read_file" }], "mcp");
+  assert.match(await gate.callOfferedTool("read_file", {}), /^❌ Tool "read_file" is not available in this turn/);
+  assert.deepEqual(calls, []);
+});

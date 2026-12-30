@@ -944,3 +944,24 @@ describe("runAnthropicLoop — reports the real input count", () => {
     assert.deepEqual(observeInputTokens.mock.calls.map(c => c.arguments[0]), [10]);
   });
 });
+
+describe("runAnthropicLoop — internal calls with noTools (F-R4-A18-1)", () => {
+  const TOOLS = [{ name: "get_time", description: "t", input_schema: { type: "object" } }];
+
+  test("tools are turned off, and a tool call from the model does not run", async () => {
+    const requests = [];
+    const ctx = baseCtx({
+      provider: testProvider((request) => { requests.push(request); return toolStream(); }),
+      getAnthropicTools: () => TOOLS,
+    });
+    const messages = [{ role: "user", content: "Summarize this" }];
+    const reply = await runAnthropicLoop(messages, { send: mock.fn() }, { noTools: true }, undefined, undefined, ctx);
+
+    assert.equal(ctx.callTool.mock.callCount(), 0);
+    assert.equal(requests.length, 1);
+    assert.deepEqual(requests[0].tool_choice, { type: "none" });
+    assert.deepEqual(requests[0].tools.map((t) => t.name), ["get_time"]);
+    assert.equal(reply, "Let me check");
+    assert.deepEqual(messages.at(-1), { role: "assistant", content: [{ type: "text", text: "Let me check" }] });
+  });
+});

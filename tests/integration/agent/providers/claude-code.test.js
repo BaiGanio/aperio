@@ -698,3 +698,16 @@ describe("runClaudeCodeLoop — secrets in tool results and added context (F-R4-
     assert.ok(!sent.includes(secret));
   });
 });
+
+describe("runClaudeCodeLoop — internal calls with noTools (F-R4-A18-1)", () => {
+  afterEach(() => { reset(); });
+
+  test("the model gets no tools", async () => {
+    const tools = async (opts) => {
+      await runClaudeCodeLoop([{ role: "user", content: "Hi" }], { send: mock.fn() }, opts, null, () => {}, baseCtx());
+      return __getLastQueryArgs().options.mcpServers.aperio.tools.map((t) => t.name);
+    };
+    assert.deepEqual(await tools({ noTools: true }), []);
+    assert.deepEqual(await tools({}), ["read_file", "recall"]);
+  });
+});

@@ -21,6 +21,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - cloud models no longer see the titles of private and sensitive memories in `deduplicate_memories` and the "already saved" reply; in redact mode, `recall` hides personal data in titles too. A merge that adds private text to a normal memory makes that memory private
 - a wiki article that uses a private or sensitive memory is hidden from cloud models: `wiki_get`, `wiki_search` and `wiki_list` leave it out, `wiki_write` cannot overwrite it, and `db_query` does not read the wiki tables for a cloud model
 - after the model reads indexed documents (`doc_*` tools) or the GitHub issue list, Aperio asks before the next file write in that turn, and marks the text as untrusted
+- internal model calls (summarize, discuss, resume, handoff) can no longer run tools with Anthropic and Claude Code
 
 
 ## [0.82.0] — 2026-12-30

@@ -112,6 +112,25 @@ test("an internal call with noTools gets no code recall", async (t) => {
   assert.equal(calls.filter(a => a.search_mode === "semantic").length, 0);
 });
 
+test("an internal call with noTools cannot run a tool, also when the model asks for one", async (t) => {
+  stubMcpTransport(t);
+  const run = async (opts) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "aperio-no-tools-"));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const queries = [];
+    const agent = await createAgent({
+      root,
+      version: "1.0.0-harness",
+      providerConfig: { name: "mock", script: [{ tool: "recall", args: { query: "from the model" } }, { text: "done" }] },
+      hostTools: [{ name: "recall", description: "Recall stored memories", inputSchema: genericSchema, handler: async (args) => { queries.push(args?.query); return "No memories found."; } }],
+    });
+    await runWithPaths([root], [root], root, () => agent.runAgentLoop([{ role: "user", content: "summarize this" }], makeSinkEmitter().emitter, opts, () => null, () => {}));
+    return queries.filter((query) => query === "from the model").length;
+  };
+  assert.equal(await run({ noTools: true }), 0);
+  assert.equal(await run({}), 1);
+});
+
 test("a turn with no context sends the user's words unchanged", async (t) => {
   const { turn } = await startChat(t, async () => "No memories found.");
   const first = await turn("hello");
