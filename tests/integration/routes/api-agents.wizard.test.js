@@ -146,3 +146,28 @@ describe("POST /agents/wizard", () => {
     assert.deepStrictEqual(body.job.trigger, { kind: "manual" });
   });
 });
+
+describe("saving a job with limits", () => {
+  const saveWith = (job) => {
+    const router = Router();
+    const saved = [];
+    mountAgentRoutes(router, {
+      store: { getAgentJob: async () => null, upsertAgentJob: async (row) => { saved.push(row); return row; }, listAgentJobs: async () => [] },
+      agent: { mcpTools: [] },
+    });
+    return invoke(router, "POST", "/agents", { body: job }).then((res) => ({ ...res, saved }));
+  };
+
+  test("a limit that cannot be kept gives 400 and saves nothing", async () => {
+    const { status, body, saved } = await saveWith({ id: "j", prompt: "p", spec: { interruptPolicy: { mode: "always" } } });
+    assert.equal(status, 400);
+    assert.match(body.error, /interruptPolicy/);
+    assert.equal(saved.length, 0);
+  });
+
+  test("a limit that can be kept is saved", async () => {
+    const { status, saved } = await saveWith({ id: "j", prompt: "p", spec: { toolAllowlist: ["recall"], timeoutMs: 1000 } });
+    assert.equal(status, 201);
+    assert.deepEqual(saved[0].spec.toolAllowlist, ["recall"]);
+  });
+});

@@ -637,3 +637,68 @@ describe("agent-scheduler", () => {
     });
   });
 });
+
+describe("saved job limits are enforced (F-R4-A18-3)", () => {
+  const start = (deps) => createAgentScheduler({ jobs: [], callTool: async () => "ok", ...deps });
+  const agentFor = (loop = async () => "done", extra = {}) => {
+    const built = [];
+    let closed = 0;
+    const createAgent = async (cfg) => {
+      built.push(cfg);
+      return { runAgentLoop: loop, provider: { name: "llamacpp", model: "m" }, close: async () => { closed++; }, ...extra };
+    };
+    return { createAgent, built, closed: () => closed };
+  };
+
+  test("a step outside the allowlist stops the job before any step runs", async () => {
+    const calls = [];
+    const sched = start({ callTool: async (name) => { calls.push(name); return "ok"; } });
+    const res = await sched.runJob({ id: "j", steps: [{ tool: "recall" }, { tool: "delete_file" }], spec: { toolAllowlist: ["recall"] } });
+    assert.equal(res.verdict, "error");
+    assert.match(res.error, /delete_file/);
+    assert.deepEqual(calls, []);
+  });
+
+  test("a step outside the file limit is refused", async () => {
+    const calls = [];
+    const sched = start({ callTool: async (name) => { calls.push(name); return "ok"; } });
+    const res = await sched.runJob({ id: "j", steps: [{ tool: "read_file", input: { path: "/etc/hosts" } }], spec: { filesystem: { read: ["/no/such/folder"] } } });
+    assert.equal(res.verdict, "error");
+    assert.match(res.error, /Permission denied/);
+    assert.deepEqual(calls, []);
+  });
+
+  test("steps stop at the time limit", async () => {
+    const calls = [];
+    const sched = start({ callTool: async (name) => { calls.push(name); await new Promise((resolve) => setTimeout(resolve, 60)); return "ok"; } });
+    const res = await sched.runJob({ id: "j", steps: [{ tool: "a" }, { tool: "b" }], spec: { timeoutMs: 20 } });
+    assert.match(res.error, /timed out after 20ms/);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    assert.deepEqual(calls, ["a"]);
+  });
+
+  test("a prompt job gives its limits to the agent, uses spec.timeoutMs, and closes the agent", async () => {
+    const limited = agentFor();
+    await start(limited).runJob({ id: "j", prompt: "p", spec: { filesystem: { read: ["/x"] } } });
+    assert.deepEqual(limited.built[0].enforceSpecPermissions, { filesystem: true, memory: false });
+    assert.equal(limited.closed(), 1);
+
+    const free = agentFor();
+    await start(free).runJob({ id: "j", prompt: "p" });
+    assert.equal(free.built[0].enforceSpecPermissions, false);
+
+    const slow = agentFor(() => new Promise(() => {}));
+    const res = await start(slow).runJob({ id: "j", prompt: "p", spec: { timeoutMs: 20 } });
+    assert.match(res.error, /timed out after 20ms/);
+    assert.equal(slow.closed(), 1);
+  });
+
+  test("a tool list is refused when the real provider is Codex", async () => {
+    let ran = false;
+    const codex = agentFor(async () => { ran = true; }, { provider: { name: "codex" } });
+    const res = await start(codex).runJob({ id: "j", prompt: "p", spec: { toolAllowlist: ["recall"] } });
+    assert.match(res.error, /codex/);
+    assert.equal(ran, false);
+    assert.equal(codex.closed(), 1);
+  });
+});

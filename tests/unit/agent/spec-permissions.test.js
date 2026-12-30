@@ -106,9 +106,10 @@ test("empty memoryScopes and access none deny every memory tool", async () => {
   }
 });
 
-test("tools with no path and no memory scope pass", async () => {
-  const guard = guardFor({});
-  assert.equal(await guard("fetch_url", { url: "https://example.invalid" }), null);
+test("a network tool passes only when the allowlist names it", async () => {
+  const args = { url: "https://example.invalid" };
+  assert.match(await guardFor({})("fetch_url", args), DENIED);
+  assert.equal(await guardFor({ toolAllowlist: ["fetch_url"] })("fetch_url", args), null);
 });
 
 test("refuses providers whose own tools skip the spec checks", () => {
@@ -116,4 +117,35 @@ test("refuses providers whose own tools skip the spec checks", () => {
   for (const name of ["claude-code", "llamacpp", "anthropic", "deepseek", "gemini", "mock"]) {
     assert.doesNotThrow(() => assertSpecCanBeEnforced(name));
   }
+});
+
+test("a tool that the guard does not know is refused, unless the allowlist names it", async () => {
+  const guard = guardFor({ filesystem: { read: ["/x"] } });
+  for (const name of ["wiki_write", "doc_batch", "code_context", "db_query", "fetch_url", "no_such_tool"]) {
+    assert.match(await guard(name, {}), DENIED, name);
+  }
+  assert.equal(await guardFor({ toolAllowlist: ["doc_batch"] })("doc_batch", {}), null);
+  for (const name of ["load_skill", "generate_xlsx", "db_normalize_amount"]) assert.equal(await guard(name, {}), null, name);
+});
+
+test("a tool that writes to a default path needs write access there", async (t) => {
+  const { allowed } = sandbox(t);
+  const input = path.join(allowed, "a.xlsx");
+  const readOnly = guardFor({ filesystem: { read: [allowed] }, memoryScopes: ["user"] });
+  assert.match(await readOnly("office_convert", { job: "recalc", input }), DENIED);
+  assert.match(await readOnly("export_data", {}), DENIED);
+  const writable = guardFor({ filesystem: { read: [allowed], write: [allowed] } });
+  assert.equal(await writable("office_convert", { job: "recalc", input }), null);
+});
+
+test("only the chosen kind of limit is enforced", async (t) => {
+  const { allowed, outside } = sandbox(t);
+  const spec = normalizeAgentSpec({ id: "job", filesystem: { read: [allowed] } });
+  const files = createSpecPermissionGuard(spec, { filesystem: true, memory: false });
+  assert.equal(await files("recall", {}), null);
+  assert.match(await files("read_file", { path: path.join(outside, "a") }), DENIED);
+  const memory = createSpecPermissionGuard(normalizeAgentSpec({ id: "job", memoryScopes: ["user"] }), { filesystem: false, memory: true });
+  assert.equal(await memory("read_file", { path: path.join(outside, "a") }), null);
+  assert.match(await memory("remember", {}), DENIED);
+  assert.match(await memory("run_shell", {}), DENIED);
 });
