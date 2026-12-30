@@ -1,6 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, realpathSync } from "node:fs";
+import { xlsxBomb } from "../../helpers/officeBomb.js";
+import { mkdtempSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import ExcelJS from "exceljs";
@@ -46,4 +47,13 @@ describe("previewSpreadsheetArtifact", () => {
       error => error.status === 415 && /xlsx/i.test(error.message),
     );
   });
+});
+
+test("a spreadsheet that unpacks too big is refused", async () => {
+  const { root, path } = await workbookFixture();
+  writeFileSync(path, xlsxBomb());
+  await assert.rejects(
+    previewSpreadsheetArtifact("/scratch/session-123/93722e91-expenses.xlsx", { root }),
+    (error) => error.status === 413 && /expands beyond/i.test(error.message),
+  );
 });

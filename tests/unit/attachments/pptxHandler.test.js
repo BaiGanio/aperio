@@ -4,6 +4,7 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { pptxBomb } from "../../helpers/officeBomb.js";
 import AdmZip from "adm-zip";
 import { handlePptx } from "../../../lib/handlers/attachments/pptxHandler.js";
 
@@ -119,4 +120,10 @@ describe("handlePptx", () => {
     assert.ok(result.blocks[0].text.includes("Part one"));
     assert.ok(result.blocks[0].text.includes("Part two"));
   });
+});
+
+test("a PPTX that unpacks too big is refused", async () => {
+  const result = await handlePptx({ data: pptxBomb().toString("base64") }, "bomb.pptx");
+  assert.deepEqual(result.blocks, []);
+  assert.match(result.hint, /expands beyond/);
 });

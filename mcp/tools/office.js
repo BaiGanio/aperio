@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { copyFile, stat } from "fs/promises";
+import { copyFile, readFile, stat } from "fs/promises";
 import { basename, dirname, extname, isAbsolute, join, resolve } from "path";
-import { isReadPathAllowed, isSecretFile, isWritePathAllowed } from "../../lib/routes/paths.js";
+import { isReadPathAllowed, isSecretFile, isWritePathAllowed, realpathSafe } from "../../lib/routes/paths.js";
+import { assertOfficeSize, OfficeSizeError } from "../../lib/helpers/officeSize.js";
 import { installHint } from "../../lib/helpers/capabilities.js";
 import { findSoffice, MACROS, runOfficeJob } from "./office/libreoffice.js";
 
@@ -34,8 +35,10 @@ function cellErrorText(value) {
 
 export async function scanWorkbook(path) {
   const { default: ExcelJS } = await import("exceljs");
+  const buffer = await readFile(path);
+  await assertOfficeSize(buffer, "xlsx");
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile(path);
+  await workbook.xlsx.load(buffer);
   const found = new Map(EXCEL_ERRORS.map((name) => [name, []]));
   let totalFormulas = 0;
   workbook.eachSheet((sheet) => {
@@ -63,13 +66,25 @@ export async function scanWorkbook(path) {
   };
 }
 
+async function scanReport(path) {
+  try {
+    return JSON.stringify(await scanWorkbook(path), null, 2);
+  } catch (err) {
+    if (!(err instanceof OfficeSizeError)) throw err;
+    return "The workbook is too big to check for formula errors.";
+  }
+}
+
 async function refusal(job, source, output) {
   const allowed = JOB_SOURCES[job];
   if (!allowed) return `❌ Unknown job: ${job}. Use to_pdf, recalc or accept_changes.`;
   if (!isAbsolute(source)) return "❌ input must be an absolute path.";
   if (output !== undefined && !isAbsolute(output)) return "❌ output must be an absolute path.";
-  if (!allowed.includes(extname(source).toLowerCase())) return `❌ ${job} takes only ${allowed.join(", ")} files.`;
-  if (isSecretFile(source) || !(await isReadPathAllowed(source))) return `❌ Not allowed to read ${source}: it is outside the allowed folders.`;
+  const real = await realpathSafe(source);
+  if (isSecretFile(source) || isSecretFile(real) || !(await isReadPathAllowed(source))) {
+    return `❌ Not allowed to read ${source}: it is outside the allowed folders or a secret file.`;
+  }
+  if (![source, real].every((path) => allowed.includes(extname(path).toLowerCase()))) return `❌ ${job} takes only ${allowed.join(", ")} files.`;
   const info = await stat(source).catch(() => null);
   if (!info?.isFile()) return `❌ File not found: ${source}`;
   if (info.size === 0) return `❌ The file is empty: ${source}`;
@@ -81,14 +96,16 @@ async function targetRefusal(job, source, { target, outDir }) {
     return `❌ output for ${job} must be a ${extname(source)} file.`;
   }
   if (outDir && !(await stat(outDir).catch(() => null))?.isDirectory()) return `❌ Output folder not found: ${outDir}`;
-  if (!(await isWritePathAllowed(target))) return `❌ Not allowed to write ${target}: it is outside the allowed folders.`;
+  if (isSecretFile(target) || isSecretFile(await realpathSafe(target)) || !(await isWritePathAllowed(target))) {
+    return `❌ Not allowed to write ${target}: it is outside the allowed folders or a secret file.`;
+  }
   return null;
 }
 
 export async function officeConvertHandler({ job, input, output }) {
   const early = await refusal(job, input, output);
   if (early) return reply(early);
-  const source = resolve(input);
+  const source = await realpathSafe(resolve(input));
   const plan = jobPlan(job, source, output);
   const late = await targetRefusal(job, source, plan);
   if (late) return reply(late);
@@ -108,7 +125,7 @@ export async function officeConvertHandler({ job, input, output }) {
   if (result.exitCode !== 0 || !written?.size || written.mtimeMs < started) {
     return reply(`❌ LibreOffice did not write ${plan.target} (exit ${result.exitCode}). ${result.stderr || result.stdout || ""}`.trim());
   }
-  if (job === "recalc") return reply(`✅ Recalculated: ${plan.target}\n${JSON.stringify(await scanWorkbook(plan.target), null, 2)}`);
+  if (job === "recalc") return reply(`✅ Recalculated: ${plan.target}\n${await scanReport(plan.target)}`);
   return reply(`✅ ${job === "to_pdf" ? "PDF" : "Clean document"} saved at: ${plan.target}`);
 }
 

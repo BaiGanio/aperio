@@ -1,5 +1,6 @@
 import { mock, test, describe, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { docxBomb } from "../../../helpers/officeBomb.js";
 import { basename, join } from "path";
 import { createRequire, syncBuiltinESMExports } from "module";
 import { z } from "zod";
@@ -269,7 +270,7 @@ syncBuiltinESMExports();
 
 // Dynamic import: files.js loads here and binds to our patched functions.
 // paths.js also loads here and computes BASE_DIR = process.cwd() = TMP.
-const { readFileHandler, writeFileHandler, appendFileHandler, editFileHandler, deleteFileHandler, scanProjectHandler, grepFilesHandler, register } =
+const { readFileHandler, readDocxHandler, writeFileHandler, appendFileHandler, editFileHandler, deleteFileHandler, scanProjectHandler, grepFilesHandler, register } =
   await import("../../../../mcp/tools/files.js");
 
 // paths.js is already cached from the files.js import above; this re-export
@@ -1272,4 +1273,9 @@ describe("secret-file deny-list", () => {
     const r = await editFileHandler(ctx, { path: p, old_string: "SECRET=1", new_string: "SECRET=2" });
     assert.ok(r.content[0].text.includes("secret/credential files is not allowed"));
   });
+});
+
+test("read_docx refuses a file that unpacks too big", async () => {
+  const p = tmpFile("bomb.docx", docxBomb());
+  assert.match((await readDocxHandler({ path: p })).content[0].text, /^❌ .*expands beyond/);
 });

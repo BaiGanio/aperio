@@ -5,6 +5,7 @@ import {
   formatPathError, gateErrorOut, isText, notTextOut, textOut,
   READ_FILE_CHUNK_SIZE, READ_FILE_MAX_OFFSET, READ_FILE_MAX_BYTES, SKIP_DIRS, KEY_FILES, statOrNull,
 } from "./helpers.js";
+import { assertOfficeSize, MAX_DOCX_FILE_BYTES } from "../../../lib/helpers/officeSize.js";
 import { CODE_EXTENSIONS } from "../../../lib/codegraph/languages.js";
 
 export async function readFileHandler({ path: filePath, max_lines, offset = 0 }) {
@@ -144,10 +145,11 @@ export async function grepFilesHandler({
 export async function readDocxHandler({ path: filePath }) {
   if (extname(String(filePath ?? "")).toLowerCase() !== ".docx")
     return textOut(`❌ read_docx only supports .docx files`);
-  const file = await gatedRead(filePath, { encoding: null });
+  const file = await gatedRead(filePath, { encoding: null, maxBytes: MAX_DOCX_FILE_BYTES });
   if (!file.ok) return gateErrorOut("Read", filePath, file);
 
   try {
+    await assertOfficeSize(file.buffer, "docx");
     const { default: mammoth } = await import("mammoth");
     const result = await mammoth.convertToHtml({ buffer: file.buffer });
     const html = result.value?.trim();

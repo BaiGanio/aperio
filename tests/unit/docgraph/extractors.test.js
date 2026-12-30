@@ -5,6 +5,7 @@
 
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { docxBomb, pptxBomb, xlsxBomb } from "../../helpers/officeBomb.js";
 
 import { decodeEntities, extract as extractHtml } from "../../../lib/docgraph/extract-html.js";
 import { extract as extractDocx } from "../../../lib/docgraph/extract-docx.js";
@@ -185,4 +186,13 @@ describe("extract-eml", () => {
     assert.match(sections[0].text, /Plain version here\./);
     assert.ok(!/<p>/.test(sections[0].text), "did not include raw HTML when plain text exists");
   });
+});
+
+describe("Office files that unpack too big", () => {
+  for (const [name, bomb] of [["docx", docxBomb], ["pptx", pptxBomb], ["xlsx", xlsxBomb]]) {
+    test(`extract-${name} refuses them`, async () => {
+      const { extract } = await import(`../../../lib/docgraph/extract-${name}.js`);
+      await assert.rejects(async () => extract(bomb(), `bomb.${name}`), /expands beyond/);
+    });
+  }
 });

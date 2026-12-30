@@ -35,8 +35,8 @@ describe("document parsers load on first use", () => {
     assert.deepEqual(loadedParsers(), []);
   });
 
-  test("a Word file loads only the Word parser, and its error reaches the caller", async () => {
+  test("a Word file loads only the Word parser and the zip reader for the size check, and its error reaches the caller", async () => {
     await assert.rejects(extractors.docx(Buffer.from("not a docx"), "a.docx"));
-    assert.deepEqual(loadedParsers(), ["mammoth"]);
+    assert.deepEqual(loadedParsers(), ["mammoth", "adm-zip"]);
   });
 });

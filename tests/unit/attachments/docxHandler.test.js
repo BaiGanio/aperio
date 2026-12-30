@@ -3,6 +3,7 @@
 
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
+import { docxBomb } from "../../helpers/officeBomb.js";
 import { handleDocx } from "../../../lib/handlers/attachments/docxHandler.js";
 
 // ─── Stubs ────────────────────────────────────────────────────────────────────
@@ -12,7 +13,7 @@ const mockConvertToHtml = mock.fn(async () => ({
   messages: [],
 }));
 
-const deps = { _mammoth: { convertToHtml: mockConvertToHtml } };
+const deps = { _mammoth: { convertToHtml: mockConvertToHtml }, _assertSize: async () => {} };
 
 function makeAtt(text = "dummy") {
   return { data: Buffer.from(text).toString("base64") };
@@ -107,4 +108,12 @@ describe("handleDocx", () => {
     assert.ok(result.hint.includes("bad.docx"));
     assert.ok(result.hint.includes("corrupt docx"));
   });
+});
+
+test("a DOCX that unpacks too big is refused before the parser runs", async () => {
+  const convertToHtml = mock.fn();
+  const result = await handleDocx({ data: docxBomb().toString("base64") }, "bomb.docx", { _mammoth: { convertToHtml } });
+  assert.equal(convertToHtml.mock.callCount(), 0);
+  assert.deepEqual(result.blocks, []);
+  assert.match(result.hint, /expands beyond/);
 });

@@ -1,5 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { docxBomb } from "../../helpers/officeBomb.js";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -111,6 +112,19 @@ describe("previewDocumentArtifact", () => {
           root,
           resolveArtifact: () => path,
           convertToHtml: async () => { throw new Error("must not be reached — bound check must reject first"); },
+        }),
+        error => error.status === 413 && /expands beyond/i.test(error.message),
+      );
+    });
+
+    test("rejects a small archive with too many tags", async () => {
+      const { root, path } = documentFixture();
+      writeFileSync(path, docxBomb());
+      await assert.rejects(
+        previewDocumentArtifact("/scratch/session-123/report.docx", {
+          root,
+          resolveArtifact: () => path,
+          convertToHtml: async () => { throw new Error("must not be reached"); },
         }),
         error => error.status === 413 && /expands beyond/i.test(error.message),
       );

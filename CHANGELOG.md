@@ -22,6 +22,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a wiki article that uses a private or sensitive memory is hidden from cloud models: `wiki_get`, `wiki_search` and `wiki_list` leave it out, `wiki_write` cannot overwrite it, and `db_query` does not read the wiki tables for a cloud model
 - after the model reads indexed documents (`doc_*` tools) or the GitHub issue list, Aperio asks before the next file write in that turn, and marks the text as untrusted
 - internal model calls (summarize, discuss, resume, handoff) can no longer run tools with Anthropic and Claude Code
+- `office_convert` checks the real file behind a link, so it no longer reads or overwrites a secret file through a link
+- a small Word, PowerPoint or Excel file that unpacks to a huge size is refused before it is read; before, it could use up the memory and stop Aperio
 
 
 ## [0.82.0] — 2026-12-30
