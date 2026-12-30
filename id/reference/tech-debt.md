@@ -20,9 +20,16 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2026-12-30 The terminal (`lib/terminal/runtime.js`) still compares env values with the last boot. If the server gets values from Docker or k8s and the terminal uses the same database without them, the next server start can drop those saved Settings. MCP hosts and scripts no longer do this.
 
+- 2026-12-30 The `claim_id` check in `completeAgentInterrupt()` (`db/postgres/agentInterrupts.js`, F-R4-A17-5) never ran on a real Postgres. SQLite is tested.
+
 ## Agent loop and tool calls
 
 - 2026-12-30 A person cannot approve an action that a background job asks for: the Agents panel shows it, but has no approve button, and a file request expires after 2 minutes (`public/scripts/agents-panel.js`, `lib/routes/api-interrupts.js`).
+- 2026-12-31 Image questions get a long description, also when the user asks for one word: Gemma-4-E4B did this in 2 of 3 live tries. Likely cause: the "be thorough and detailed" text in `imageHintParts()` (`lib/agent/index.js`).
+- 2026-12-31 An image counts as 1024 tokens for every local model (`lib/helpers/imageTokens.js`), but some models, such as Gemma, may need only about 256. Old messages are then cut too early. Better: one value per model.
+- 2026-12-31 Live check still owed: a memory that a trim removed comes back (F-R4-A07-1, `recallAgain` in `lib/agent/index.js`). The live llama.cpp run had embeddings off, so only the mock test covers it.
+- 2026-12-31 Live check still owed on a cloud provider for the #723 context changes (F-R4-A07-1 to A07-4). Skipped because it costs money.
+- 2026-12-30 No test covers Stop during `run_shell` (`collectPipeline()` in `mcp/tools/shell.js`), and Stop during a real `office_convert` was never tried. Scripts are tested.
 - 2026-12-30 No test covers discuss mode after a model switch in the terminal client: a `provider` event without `roundtableAvailable` must leave discuss mode as it is (`lib/terminal/proxy.js`).
 - 2026-12-30 When the model was changed in another tab and this tab waits for "new chat or keep", a message sent before the choice is refused with an error and is lost: the user must type it again (`waitsForChoice()` in `lib/emitters/handlers/wsHandler.js`).
 - 2026-12-30 Stop does not end the short summary that Discuss makes: `handleDiscussStart()` (`lib/emitters/handlers/ws/summarize.js`) runs outside the turn lock and passes no abort hooks to `askModel()`. A failed summary is not used.
