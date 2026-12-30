@@ -876,6 +876,22 @@ describe("runAnthropicLoop — per-turn tool-step cap", () => {
     assert.equal(capped.limit, 3);
   });
 
+  test("a tool call that comes back after the cap does not run, and the turn ends (F-R4-A19-3)", async () => {
+    process.env.APERIO_TURN_MAX_TOOL_STEPS = "3";
+    let calls = 0;
+    const ctx = baseCtx({
+      getAnthropicTools: () => [{ name: "probe_1", description: "", inputSchema: { type: "object", properties: {} } }],
+      provider: testProvider(() => { calls++; assert.ok(calls <= 6, "the loop did not end"); return walkingToolStream(calls); }),
+    });
+    const messages = [{ role: "user", content: "Look into it." }];
+
+    await runAnthropicLoop(messages, { send: mock.fn() }, {}, undefined, undefined, ctx);
+
+    assert.equal(calls, 4);
+    assert.equal(ctx.callTool.mock.calls.length, 3);
+    assert.deepEqual(messages.at(-1).content.map(block => block.type), ["text"]);
+  });
+
   test("the same tool call 3 times in a row turns the tools off and must answer", async () => {
     const params = [];
     const ctx = baseCtx({

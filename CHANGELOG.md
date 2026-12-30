@@ -39,6 +39,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - in the terminal, a model switch no longer turns off discuss mode (#723)
 - when `IDLE_SHUTDOWN` is not set, the server stays on, as Settings shows. Before, it stopped 3 minutes after the last tab closed with llama.cpp. Set it to `auto` to get that back (#723)
 - the overlap of document chunks is never more than a quarter of the chunk size, so a large value no longer makes thousands of chunks. A chunk size of 0 uses the default (#723)
+- Gemini and Anthropic always end the turn at the step limit: a tool call that still comes after it does not run (#723)
+- a plan is followed only in the turn that wrote it (#723)
 
 
 ## [0.84.0] — 2026-12-30

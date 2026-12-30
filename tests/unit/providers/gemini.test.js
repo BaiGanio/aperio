@@ -956,7 +956,7 @@ describe("runGeminiLoop — per-turn tool-step cap", () => {
 
   // Records what each getGenerativeModel() call was configured with, and walks a
   // different tool name/argument every pass so no repeat detector can fire.
-  function cappedCtx(toolPasses, callFor = (n) => ({ name: `probe_${n}`, args: { n } })) {
+  function cappedCtx(toolPasses, callFor = (n) => ({ name: `probe_${n}`, args: { n } }), { callsWithoutTools = false } = {}) {
     const configs = [];
     let calls = 0;
     return {
@@ -974,7 +974,7 @@ describe("runGeminiLoop — per-turn tool-step cap", () => {
               // Guard rail on the test itself: without the cap this never stops.
               assert.ok(calls <= toolPasses + 3, "the loop did not break — the model was still offered tools");
               const n = calls;
-              const useTool = cfg.tools !== undefined && n <= toolPasses;
+              const useTool = (callsWithoutTools || cfg.tools !== undefined) && n <= toolPasses;
               return {
                 generateContentStream: async () => ({
                   stream: makeStream(useTool ? [] : [textChunk("Done.")]),
@@ -1008,6 +1008,19 @@ describe("runGeminiLoop — per-turn tool-step cap", () => {
     assert.ok(capped, "the cap is observable to the UI");
     assert.equal(capped.steps, 3);
     assert.equal(capped.limit, 3);
+  });
+
+  test("a tool call that comes back after the cap does not run, and the turn ends (F-R4-A19-3)", async () => {
+    process.env.APERIO_TURN_MAX_TOOL_STEPS = "3";
+    const { ctx, passes } = cappedCtx(6, undefined, { callsWithoutTools: true });
+    const messages = [{ role: "user", content: "Look into it." }];
+
+    const result = await runGeminiLoop(messages, { send: mock.fn() }, {}, undefined, undefined, ctx);
+
+    assert.equal(result, EMPTY_RESPONSE_FALLBACK);
+    assert.equal(passes(), 4);
+    assert.equal(ctx.callTool.mock.calls.length, 3);
+    assert.deepEqual(messages.at(-1).content.map(block => block.type), ["text"]);
   });
 
   test("the same tool call 3 times in a row loses the tools and must answer", async () => {

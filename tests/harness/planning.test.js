@@ -16,6 +16,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { makeSinkEmitter } from "../../lib/emitters/sinkEmitter.js";
+import { runWithPaths } from "../../lib/routes/paths.js";
 import { runScenario } from "./run-scenario.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -142,5 +144,28 @@ describe("Planning middleware — G0 parity with the gate on and off", () => {
       firstSafetyAfterTool.sequence < firstPlanningAfterTool.sequence,
       `expected safety (seq ${firstSafetyAfterTool.sequence}) before planning (seq ${firstPlanningAfterTool.sequence})`,
     );
+  });
+});
+
+describe("Planning middleware — a plan belongs to one turn (F-R4-A05-2)", () => {
+  async function secondTurn(t, script) {
+    const { agent, messages, root, scratchDir } = await runScenario(t, loadScenario("plan-valid-execution"));
+    agent.setProvider({ name: "mock", script });
+    const sink = makeSinkEmitter();
+    messages.push({ role: "user", content: "Now analyze it once more." });
+    await runWithPaths([root], [root], scratchDir, () => agent.runAgentLoop(messages, sink.emitter, {}));
+    return sink.events.filter(e => e.type.startsWith("plan_") || e.type === "workflow_replay");
+  }
+
+  test("the next turn does not follow the plan of the last turn", async (t) => {
+    const events = await withPlanningEnabled(() => secondTurn(t, [{ tool: "analyze_data", args: {} }, { text: "Done." }]));
+    assert.deepEqual(events, []);
+  });
+
+  test("a new plan in the next turn is followed", async (t) => {
+    const plan = 'APERIO_PLAN:{"steps":[{"tool":"analyze_data","purpose":"again"}]}';
+    const events = await withPlanningEnabled(() => secondTurn(t, [{ plan }, { tool: "analyze_data", args: {} }, { text: "Done." }]));
+    assert.deepEqual(events.map(e => e.type), ["plan_created", "plan_step"]);
+    assert.deepEqual(events[0].steps.map(step => step.tool), ["analyze_data"]);
   });
 });
