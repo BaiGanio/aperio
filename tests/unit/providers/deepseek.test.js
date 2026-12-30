@@ -177,6 +177,24 @@ describe("runDeepSeekLoop — Stop/abort latch (F-R2-04)", () => {
 describe("runDeepSeekLoop — error paths", () => {
   afterEach(() => { reset(); });
 
+  test("an error in the stream is shown: no tool runs and nothing is saved (F-R4-A06-5)", async () => {
+    mockFetchSSE([
+      'data: {"choices":[{"index":0,"delta":{"content":"Half an answer"}}]}\n\n',
+      'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"t1","function":{"name":"write_file","arguments":"{}"}}]}}]}\n\n',
+      'data: {"error":{"message":"server overloaded"}}\n\n',
+    ]);
+    const messages = [{ role: "user", content: "Hi" }];
+    const emitter = { send: mock.fn() };
+    const ctx = baseCtx({ getOpenAiTools: () => [{ type: "function", function: { name: "write_file", parameters: {} } }] });
+    const result = await runDeepSeekLoop(messages, emitter, {}, undefined, () => {}, ctx);
+    const sent = emitter.send.mock.calls.map(call => call.arguments[0]);
+    assert.equal(result, "server overloaded");
+    assert.ok(sent.some(event => event.type === "token" && /DeepSeek error: server overloaded/.test(event.text)));
+    assert.equal(sent.at(-1).failed, true);
+    assert.equal(ctx.callTool.mock.callCount(), 0);
+    assert.equal(messages.length, 1);
+  });
+
   test("returns error when API returns non-200", async () => {
     mockFetchError(401, JSON.stringify({ error: { message: "Invalid API key" } }));
 

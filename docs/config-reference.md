@@ -294,7 +294,7 @@ Store a complete tool result outside model context when its redacted UTF-8 conte
 
 number · tier 1 (Settings UI, restart to apply) · default: `10` · advanced
 
-Maximum tool-calling passes allowed in one reply for the built-in provider loops (llama.cpp, DeepSeek, Anthropic, Gemini). At the limit the tools are withdrawn for one pass and the model must answer, which guarantees the turn ends — the repeated-call breaker only catches the SAME call issued over and over, not a model alternating between different tools. Nothing else bounds a turn's total length, so this is the only stop. 10 leaves room for multi-step work such as making a document (load the skill, write a script, run it, fix it, run it again). Lower it to stop a lost model sooner; set to 0 to disable. (Codex has its own equivalent: CODEX_TURN_MAX_TOOL_CALLS.)
+Maximum tool-calling passes allowed in one reply for the built-in provider loops (llama.cpp, DeepSeek, Anthropic, Gemini) and for Claude Code. At the limit the tools are withdrawn for one pass and the model must answer, which guarantees the turn ends (Claude Code stops there and asks you to write: continue) — the repeated-call breaker only catches the SAME call issued over and over, not a model alternating between different tools. Nothing else bounds a turn's total length, so this is the only stop. 10 leaves room for multi-step work such as making a document (load the skill, write a script, run it, fix it, run it again). Lower it to stop a lost model sooner; set to 0 to disable. (Codex has its own equivalent: CODEX_TURN_MAX_TOOL_CALLS.)
 
 ### llama.cpp (local) extras
 

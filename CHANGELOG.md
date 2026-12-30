@@ -27,6 +27,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a slow office conversion is no longer reported as failed after 60 seconds while it still runs (#723)
 - a model switch during an answer, also from another tab, no longer sends text of the local model to the cloud. In the same tab, the switch stops the answer first (#723)
 - after a model switch, nothing of the old provider stays: local models with vision see images again, the DeepSeek key does not go to the local engine, and a chat works after you choose the first provider (#723)
+- a DeepSeek error in the middle of an answer is shown, no tool runs after it, and the half answer is not saved as complete (#723)
+- Claude Code failures are shown and no longer look like empty answers. Its step limit now follows `APERIO_TURN_MAX_TOOL_STEPS` (#723)
 
 
 ## [0.84.0] — 2026-12-30

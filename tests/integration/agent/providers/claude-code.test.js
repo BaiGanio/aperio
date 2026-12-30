@@ -829,3 +829,59 @@ describe("runClaudeCodeLoop — the answer enters the chat history (F-R4-A06-2)"
     assert.equal((await historyAfter([INIT("s"), { type: "result", subtype: "error_max_turns", errors: [], usage: {} }])).length, 1);
   });
 });
+
+describe("runClaudeCodeLoop — a failure is visible (F-R4-A06-6)", () => {
+  const saved = process.env.APERIO_TURN_MAX_TOOL_STEPS;
+  afterEach(() => {
+    reset();
+    if (saved === undefined) delete process.env.APERIO_TURN_MAX_TOOL_STEPS;
+    else process.env.APERIO_TURN_MAX_TOOL_STEPS = saved;
+  });
+
+  const token = (text) => ({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text } } });
+  const failure = (subtype, errors = []) => ({ type: "result", subtype, errors, usage: {} });
+  const run = async (events, getAbort = null) => {
+    const sent = [];
+    __setMockEvents([INIT("s"), ...events]);
+    const answer = await runClaudeCodeLoop([{ role: "user", content: "Hi" }], { send: event => sent.push(event) }, {}, getAbort, () => {}, baseCtx());
+    return { answer, end: sent.at(-1), shown: sent.filter(e => e.type === "token").map(e => e.text).join("") };
+  };
+
+  for (const [name, events, expected] of [
+    ["the step limit", [failure("error_max_turns")], /step limit.*continue/i],
+    ["an error in the run", [failure("error_during_execution", ["disk is full"])], /disk is full/],
+    ["an error without a text", [failure("error_max_budget_usd")], /error_max_budget_usd/],
+    ["an API error", [RESULT("API Error: 529 overloaded", { is_error: true })], /529 overloaded/],
+  ]) test(`${name} is shown`, async () => {
+    const { answer, end, shown } = await run(events);
+    assert.match(shown, expected);
+    assert.match(end.text, expected);
+    assert.match(answer, /^⚠️/);
+    assert.equal(end.failed, true);
+  });
+
+  test("text that came before the failure stays, and the failure is shown once", async () => {
+    const { end, shown } = await run([token("Half an answer"), failure("error_during_execution", ["disk is full"]), { __throw: new Error("process exited with code 1") }]);
+    assert.match(end.text, /^Half an answer\n\n⚠️.*disk is full/);
+    assert.equal(shown.match(/⚠️/g).length, 1);
+    assert.doesNotMatch(shown, /exited with code/);
+  });
+
+  test("Stop is not a failure", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const { answer, end, shown } = await run([{ __throw: new Error("aborted by user") }], () => controller);
+    assert.equal(shown, "");
+    assert.equal(answer, "");
+    assert.equal(end.failed, undefined);
+  });
+
+  test("the step limit comes from the shared setting", async () => {
+    process.env.APERIO_TURN_MAX_TOOL_STEPS = "7";
+    await run([RESULT("ok")]);
+    assert.equal(__getLastQueryArgs().options.maxTurns, 8);
+    process.env.APERIO_TURN_MAX_TOOL_STEPS = "0";
+    await run([RESULT("ok")]);
+    assert.equal(__getLastQueryArgs().options.maxTurns, undefined);
+  });
+});
