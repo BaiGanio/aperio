@@ -448,3 +448,37 @@ describe("runStandalone lookup of old messages", () => {
     assert.ok(lastLoopMessages.length > before);
   });
 });
+
+describe("/resume keeps the current chat (F-R4-A04-4)", () => {
+  const talk = async (topic, turns = 4) => { for (let i = 0; i < turns; i++) await type(`${topic} ${i}`, "FAKE-ANSWER"); };
+  const savedText = async (id) => {
+    const { getSession } = await import("../../../lib/helpers/sessions.js");
+    return JSON.stringify(getSession(id)?.messages ?? null);
+  };
+  const currentId = async () => (await import("../../../lib/terminal/state.js")).state.sessionId;
+
+  test("the chat you leave is saved", async () => {
+    const { createSession } = await import("../../../lib/helpers/sessions.js");
+    await type("/restart", "FAKE-GREETING");
+    await talk("alpha", 8);
+    const left = await currentId();
+    const target = createSession({ model: "m", provider: "faketest", source: "terminal" });
+    await type(`/resume ${target}`, "FAKE-ANSWER");
+    assert.equal(await currentId(), target);
+    const saved = await savedText(left);
+    for (let i = 0; i < 8; i++) assert.match(saved, new RegExp(`alpha ${i}`));
+  });
+
+  test("a resume of the chat that is open keeps its messages", async () => {
+    await type("/restart", "FAKE-GREETING");
+    await talk("beta");
+    const id = await currentId();
+    await type(`/resume ${id}`, "FAKE-ANSWER");
+    assert.match(JSON.stringify(lastLoopMessages), /beta 3/);
+    await talk("gamma");
+    await type("/restart", "FAKE-GREETING");
+    const saved = await savedText(id);
+    assert.equal(saved.match(/beta 0/g).length, 1);
+    assert.match(saved, /gamma 3/);
+  });
+});

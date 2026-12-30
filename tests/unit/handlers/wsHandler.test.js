@@ -1515,6 +1515,16 @@ describe("only one turn writes to the chat (F-R4-A04-2, F-R4-A04-3)", { timeout:
     assert.equal(seen.at(-1).messages.length, 6);
   });
 
+  test("a resume of the chat that is open keeps its messages, once", async (t) => {
+    const { getSession } = await import("../../../lib/helpers/sessions.js");
+    const { ws, firstId } = openChat(t);
+    await talk(ws);
+    await ws.emit({ type: "resume_session", id: firstId });
+    await talk(ws, 1);
+    ws.triggerClose();
+    assert.equal(textOf(getSession(firstId)).match(/answer to question 3/g)?.length, 1);
+  });
+
   test("a tab that closes during a resume keeps the old chat, once", async (t) => {
     const { createSession, getSession } = await import("../../../lib/helpers/sessions.js");
     let finish;

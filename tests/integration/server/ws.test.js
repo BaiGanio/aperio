@@ -13,6 +13,9 @@
 import "#require-box";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { WebSocket } from "ws";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -347,5 +350,37 @@ describe("ws liveness sweep", () => {
     assert.strictEqual(result._pingTimer.hasRef(), false);
     // Sweeping after close must not throw
     assert.doesNotThrow(() => result._pingSweep());
+  });
+});
+
+describe("a bad frame ends only its own connection (F-R4-A04-5)", { timeout: 5000 }, () => {
+  test("the socket closes, the server goes on, and nothing is thrown", async (t) => {
+    const httpServer = createServer();
+    const { wss } = createWsServer(defaultOpts({ httpServer }));
+    t.after(() => { for (const client of wss.clients) client.terminate(); wss.close(); httpServer.close(); });
+    httpServer.listen(0, "127.0.0.1");
+    await once(httpServer, "listening");
+    const open = async () => {
+      const client = new WebSocket(`ws://127.0.0.1:${httpServer.address().port}`);
+      await once(client, "open");
+      return client;
+    };
+    const healthy = await open();
+    const bad = await open();
+    const thrown = [];
+    const before = process.listeners("uncaughtException");
+    process.removeAllListeners("uncaughtException");
+    process.on("uncaughtException", (err) => thrown.push(err.message));
+    try {
+      bad.send(Buffer.from([0xff, 0xfe]), { binary: false });
+      const [code] = await once(bad, "close");
+      assert.equal(code, 1007);
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      process.removeAllListeners("uncaughtException");
+      for (const listener of before) process.on("uncaughtException", listener);
+    }
+    assert.deepEqual(thrown, []);
+    assert.equal(healthy.readyState, WebSocket.OPEN);
   });
 });
