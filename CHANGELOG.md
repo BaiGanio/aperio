@@ -43,6 +43,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a plan is followed only in the turn that wrote it (#723)
 - when old messages are cut to make room, a saved memory that matches the question is added again (#723)
 - local models always get the folder rules and the chosen skill: also after an automatic document lookup, and after a cut in the middle of a turn (#723)
+- images count when Aperio checks if a chat still fits. With a local model, old messages go before the system prompt is cut (#723)
+- a turn with many tool results shortens its oldest results and goes on. If it still does not fit, the error names the real cause (#723)
 
 
 ## [0.84.0] — 2026-12-30

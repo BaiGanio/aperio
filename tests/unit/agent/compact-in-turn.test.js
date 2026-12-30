@@ -30,12 +30,16 @@ const sse = (text) => new ReadableStream({
   },
 });
 
-async function makeAgent(t, onSummary, hostTools = []) {
+async function makeAgent(t, onSummary, hostTools = [], { tokensPerChar = null } = {}) {
   stubMcpTransport(t);
   const bodies = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const u = String(url);
     if (u.endsWith("/health")) return { ok: true, status: 200, text: async () => "" };
+    if (tokensPerChar && u.endsWith("/tokenize")) {
+      const { content } = JSON.parse(init.body);
+      return { ok: true, status: 200, json: async () => ({ tokens: Array(Math.ceil(content.length * tokensPerChar)).fill(1) }) };
+    }
     if (!u.includes("/chat/completions")) return { ok: false, status: 404, text: async () => "Not found" };
     const body = JSON.parse(init.body);
     bodies.push(body);
@@ -144,5 +148,24 @@ describe("a local model keeps the folder rules (F-R4-A07-2)", () => {
     const [first, second] = bodies.map(body => body.messages);
     assert.equal(count(bodies[1]), 1);
     assert.deepEqual(second.slice(0, first.length), first);
+  });
+});
+
+describe("old chat goes before the system prompt is cut (F-R4-A07-3)", () => {
+  test("when the server counts more tokens than Aperio guessed", async (t) => {
+    const { agent, bodies } = await makeAgent(t, okSummary, [], { tokensPerChar: 0.7 });
+    await agent.runAgentLoop([{ role: "user", content: "hi" }], { send() {} }, {});
+    const messages = [];
+    for (let i = 0; i < 18; i++) messages.push({ role: "user", content: `question ${i} ${"q".repeat(900)}` }, { role: "assistant", content: `answer ${i} ${"a".repeat(900)}` });
+    messages.push({ role: "user", content: "the new question" });
+    const trimmed = [];
+    await agent.runAgentLoop(messages, { send() {} }, { onHistoryTrimmed: (turns) => trimmed.push(...turns) });
+    const sent = bodies.at(-1);
+    assert.equal(sent.messages[0].content, bodies[0].messages[0].content, "the system prompt is complete");
+    assert.ok(!JSON.stringify(sent.messages).includes("question 0 "));
+    assert.match(sent.messages.at(-1).content, /the new question$/);
+    assert.ok(JSON.stringify({ messages: sent.messages, tools: sent.tools }).length * 0.7 < 16_384 * 0.9, "the request fits");
+    assert.ok(trimmed.length > 0, "the cut turns are saved");
+    assert.ok(messages.length < 37, "the cut stays for the next request");
   });
 });

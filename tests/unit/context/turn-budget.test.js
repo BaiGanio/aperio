@@ -507,3 +507,62 @@ describe("scaled token guess", () => {
     assert.equal(hasImageContent([userResult("t1", [{ type: "image", source: { data: "x" } }])]), true);
   });
 });
+
+describe("images count in the budget (F-R4-A07-3)", () => {
+  const picture = (text) => user([{ type: "text", text }, { type: "image", source: { type: "base64", media_type: "image/png", data: "aGk=" } }]);
+
+  test("estimateMsgTokens adds a fixed number for each image, also in tool results, and does not scale it", () => {
+    const text = estimateMsgTokens(user("abc"));
+    assert.equal(estimateMsgTokens(picture("abc"), 1, { imageTokens: 1000 }), text + 1000);
+    assert.equal(estimateMsgTokens(picture("abc"), 0.5, { imageTokens: 1000 }), 1 + 1000);
+    assert.equal(estimateMsgTokens(userResult("t1", [{ type: "image", source: {} }, { type: "image", source: {} }]), 1, { imageTokens: 1000 }), 2001);
+    assert.equal(estimateMsgTokens(picture("abc")), text);
+  });
+
+  test("old turns with images are dropped, and the last one stays", async () => {
+    const messages = [];
+    for (let i = 0; i < 20; i++) messages.push(picture(`picture ${i}`), answer("ok"));
+    messages.push(user("and now?"));
+    const { dropped } = await applyTurnBudget(messages, { contextWindow: 16_384, prefixTokens: 500, imageTokens: 1024, emitter: { send() {} }, logger });
+    assert.ok(dropped > 0);
+    assert.ok(estimateTotalTokens(messages, 1, { imageTokens: 1024 }) < 16_384 - 500 - 2048);
+    assert.equal(messages.at(-1).content, "and now?");
+  });
+});
+
+describe("a long tool turn stays inside the window (F-R4-A07-4)", () => {
+  const longTurn = (steps, size) => {
+    const messages = [user("count the open bugs")];
+    for (let i = 0; i < steps; i++) messages.push(call(`t${i}`), result(`t${i}`, `START-${i} ${"x".repeat(size)} END-${i}`));
+    return messages;
+  };
+  const budget = (messages, extra = {}) => applyTurnBudget(messages, { contextWindow: 8192, prefixTokens: 500, emitter: { send() {} }, logger, ...extra });
+
+  test("the oldest tool results of the turn get shorter, and no pair is lost", async () => {
+    const messages = longTurn(12, 3500);
+    const shed = [];
+    await budget(messages, { onShed: (info) => shed.push(info) });
+    assert.ok(estimateTotalTokens(messages) <= 8192 - 500 - 2048);
+    assert.equal(messages[0].content, "count the open bugs");
+    assert.equal(messages.length, 1 + 24);
+    assertNoOrphan(messages);
+    assert.match(resultText(messages.at(-1)), /START-11 x+ END-11$/, "the newest result is complete");
+    assert.match(resultText(messages[2]), /START-0[\s\S]*truncated to fit context[\s\S]*END-0$/);
+    assert.ok(shed[0].cappedToolResults > 0);
+  });
+
+  test("the next steps do not change the history again right away", async () => {
+    const messages = longTurn(12, 3500);
+    await budget(messages);
+    const before = JSON.stringify(messages);
+    messages.push(call("n"), result("n", "small"));
+    await budget(messages);
+    assert.ok(JSON.stringify(messages).startsWith(before.slice(0, -1)));
+  });
+
+  test("the error names the real cause", async () => {
+    const big = () => ({ role: "assistant", content: [{ type: "tool_use", id: "w", name: "write_file", input: { content: "x".repeat(60_000) } }] });
+    await assert.rejects(budget([user("write it"), big(), result("w", "ok")]), (e) => e.code === "context_full" && !/This message is too long/.test(e.message));
+    await assert.rejects(budget([user("x".repeat(60_000))]), (e) => e.code === "context_full" && /This message is too long/.test(e.message));
+  });
+});
