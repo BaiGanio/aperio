@@ -80,7 +80,7 @@ export async function startServer(opts = {}) {
   }
 
   const { applyConfigToEnv } = await import("../lib/config-resolver.js");
-  await applyConfigToEnv(store);
+  await applyConfigToEnv(store, { reconcile: false });
 
   const ctx = await createContext(store, opts);
 

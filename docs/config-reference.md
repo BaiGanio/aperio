@@ -1000,9 +1000,9 @@ Restrict outbound fetches to these hosts (comma-separated). Unset = no allowlist
 
 #### `APERIO_PROVIDER_LOCAL`
 
-boolean · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
+boolean · tier 0 (bootstrap — .env only) · default: *(unset)*
 
-Advanced: force the active provider to be treated as local (affects tool/memory gating).
+Advanced, only for an outside MCP host: 1 = the model of that host runs on this machine, so it may read private memories and the agent's own notes. Never set it for a cloud model. Aperio sets the right value for its own models.
 
 #### `APERIO_ALLOW_DEFAULT_DB_PASSWORD`
 

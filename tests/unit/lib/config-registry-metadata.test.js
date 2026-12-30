@@ -35,9 +35,9 @@ describe("config registry metadata (#252 group A)", () => {
     }
   });
 
-  test("A1: template key budget ≤ 41", () => {
+  test("A1: template key budget ≤ 42", () => {
     const n = CONFIG.filter((e) => e.envTemplate).length;
-    assert.ok(n <= 41, `envTemplate keys = ${n}, budget is 41`);
+    assert.ok(n <= 42, `envTemplate keys = ${n}, budget is 42`);
   });
 
   test("A1 edge: tier-1 template keys are START-HERE provider lines only", () => {
@@ -60,7 +60,7 @@ describe("config registry metadata (#252 group A)", () => {
 
   test("security and bootstrap keys are Tier-0 (#613)", () => {
     const tier = Object.fromEntries(CONFIG.map((e) => [e.key, e.tier]));
-    for (const k of ["APERIO_CONFIG_PRECEDENCE", "PORT", "HOST", "SQLITE_PATH", "APERIO_ALLOWED_PATHS", "APERIO_ALLOWED_PATHS_TO_READ", "APERIO_ALLOWED_PATHS_TO_WRITE"]) {
+    for (const k of ["APERIO_CONFIG_PRECEDENCE", "APERIO_PROVIDER_LOCAL", "PORT", "HOST", "SQLITE_PATH", "APERIO_ALLOWED_PATHS", "APERIO_ALLOWED_PATHS_TO_READ", "APERIO_ALLOWED_PATHS_TO_WRITE"]) {
       assert.equal(tier[k], 0, `${k} must be Tier-0`);
     }
   });

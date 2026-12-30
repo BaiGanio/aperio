@@ -65,11 +65,7 @@ export async function main(argv = process.argv.slice(2), { log = console.log, er
 
   try {
     const { applyConfigToEnv } = await import("../lib/config-resolver.js");
-    // Same reason mcp/index.js hydrates before touching embeddings: under the
-    // default `db` precedence the authoritative provider setting lives in the
-    // database, and reindexing against the wrong one would rebuild every
-    // vector in a space nothing else uses.
-    await applyConfigToEnv(store);
+    await applyConfigToEnv(store, { reconcile: false });
 
     const { getEmbeddingSignature, generateEmbedding, checkEmbeddingProvider, isEmbeddingDisabled } =
       await import("../lib/helpers/embeddings.js");

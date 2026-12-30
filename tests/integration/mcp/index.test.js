@@ -99,6 +99,21 @@ describe("startServer — initialization", () => {
     );
   });
 
+  test("a start by an outside host does not change the saved Settings or the env record", async () => {
+    await withEnv({ APERIO_PROC_ROLE: undefined, LLAMACPP_MODEL: "from-host" }, async () => {
+      const writes = [];
+      const store = {
+        ...makeStore(),
+        getSettings: async () => ({ "config.LLAMACPP_MODEL": "from-ui", "config-env-seen": { salt: "s", keys: {} } }),
+        setSetting: async (key) => { writes.push(key); },
+        deleteSetting: async (key) => { writes.push(key); },
+      };
+      await startServer({ transport: makeTransport(), store, vectorEnabled: false });
+      assert.deepEqual(writes.filter((key) => key.startsWith("config")), []);
+      assert.equal(process.env.LLAMACPP_MODEL, "from-ui");
+    });
+  });
+
   test("detects an embedding provider change on boot (Gap 2 — MCP-only deployments)", async () => {
     // A stale fingerprint stored under a previous provider must be caught here,
     // the same way lib/server/hydrateRuntime.js catches it for the HTTP server —
@@ -211,6 +226,15 @@ describe("createContext — providerIsLocal fail-closed default", () => {
       });
     });
   }
+
+  test("a value saved in Settings cannot turn a cloud child into a local one", async () => {
+    await withEnv({ APERIO_PROVIDER_LOCAL: "0", APERIO_PROC_ROLE: "mcp" }, async () => {
+      const { applyConfigToEnv } = await import("../../../lib/config-resolver.js");
+      await applyConfigToEnv({ getSettings: async () => ({ "config.APERIO_PROVIDER_LOCAL": "1" }) });
+      const ctx = await createContext(makeStore(), { vectorEnabled: false });
+      assert.equal(ctx.providerIsLocal, false);
+    });
+  });
 
   test("stays false for an explicit \"0\" (codex.js's cloud path)", async () => {
     await withEnv({ APERIO_PROVIDER_LOCAL: "0" }, async () => {

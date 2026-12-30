@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Changed
+- `APERIO_PROVIDER_LOCAL` can be set only in `.env` or the environment. A value saved in Settings is ignored; if you use one for an outside MCP host with a local model, move it to `.env`
 - `update_memory` can raise the sensitivity of a memory with `tier`; it cannot lower it
 
 ### Security
@@ -26,8 +27,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a small Word, PowerPoint or Excel file that unpacks to a huge size is refused before it is read; before, it could use up the memory and stop Aperio
 - the `/scratch`, `/uploads` and `/roundtables` pages check the real file behind a link, and refuse a file outside the folder or a secret file; a folder address no longer opens its `index.html`
 - a script, shell command or LibreOffice job that ignores the stop signal is now forced to stop after its time limit, with its helper processes. Helper processes that a finished script leaves behind are stopped too
+- a saved setting can no longer make a cloud model count as a local one, which gave it private memories
 
 ### Fixed
+- the start of an outside MCP host or of the reindex script no longer deletes saved Settings
 - export and import keep the privacy level of a memory. Before, the export left it out, so private memories became normal after an import. Make a new export: an older file has no levels
 - importing a backup over 256 KB no longer fails; one import takes up to 50,000 memories and 50 MB
 

@@ -18,6 +18,8 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2026-12-30 On SQLite, `wiki_search` ignores its `tags` and `status` filters; Postgres applies them (`search` in `db/sqlite/wiki.js`). `wiki_list` is correct on both.
 
+- 2026-12-30 The terminal (`lib/terminal/runtime.js`) still compares env values with the last boot. If the server gets values from Docker or k8s and the terminal uses the same database without them, the next server start can drop those saved Settings. MCP hosts and scripts no longer do this.
+
 ## Agent loop and tool calls
 
 - 2026-12-30 In a round-table with a local and a cloud agent, the local agent can recall private memories, and its answer goes to the cloud agent as text (`runRoundTable` in `lib/workers/roundtable.js`). Redact mode covers cloud agents only.

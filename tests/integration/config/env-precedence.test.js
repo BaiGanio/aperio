@@ -175,6 +175,17 @@ for (const backend of BACKENDS) describe(`${backend.name}`, () => {
       assert.equal(JSON.stringify(await store.getSettings()), before);
     });
 
+    test("server, then a process that does not compare, then server: the Settings value survives", async () => {
+      await boot({ shell: { [T1]: "shell-1" } });
+      await ui(T1, "from-ui");
+      const { applyConfigToEnv } = await boot({ shell: { APERIO_PROC_ROLE: "mcp" } });
+      delete process.env.APERIO_PROC_ROLE;
+      await applyConfigToEnv(store, { envPath, reconcile: false });
+      await boot({ shell: { [T1]: "shell-1" } });
+      assert.equal(process.env[T1], "from-ui");
+      assert.equal(await uiValue(T1), "from-ui");
+    });
+
     test("a precedence value saved in the DB is ignored, with a boot warning that names it", async () => {
       await boot({ file: { [T1]: "env-a" } });
       await ui(PREC, "env");
