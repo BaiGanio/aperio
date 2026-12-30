@@ -21,6 +21,7 @@ const CLIENT_SAMPLES = Object.freeze({
   get_self_memories: { type: "get_self_memories" },
   delete_memory: { type: "delete_memory", id: "a1b2" },
   summarize: { type: "summarize" },
+  save_summary: { type: "save_summary", accepted: true },
   discuss_start: { type: "discuss_start" },
   discuss_confirm: { type: "discuss_confirm", accepted: true },
   handoff: { type: "handoff", focus: "the auth bug" },

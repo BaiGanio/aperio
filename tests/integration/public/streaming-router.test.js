@@ -26,7 +26,7 @@ const EXPECTED_TYPES = [
   "stream_start", "token", "retract", "stream_end", "error",
   // context + session
   "context_compacting", "context_compacted", "handoff_written",
-  "context_summarized", "suggestions_saved", "session_created", "session_resumed", "session_branched",
+  "context_summarized", "summary_saved", "suggestions_saved", "session_created", "session_resumed", "session_branched",
   // knowledge
   "memories", "deleted", "ttl_chip", "skills_matched",
   "generated_file", "answer_artifacts", "no_tool_use_detected", "slow_local_turn_detected",
@@ -420,4 +420,33 @@ test("a second compact keeps its banner when the first done timer was still open
   runTimers();
   assert.equal(banners().length, 1);
   assert.equal(bannerText(), 'ctx_compacting({"pct":87})');
+});
+
+test("the page asks before it saves a summary, and asks again when the save fails", () => {
+  const { context, banners, bannerText } = loadBannerApp();
+  const sent = [];
+  context.safeSend = (raw) => sent.push(JSON.parse(raw));
+  context.handleMessage({ type: "context_summarized", ok: true });
+  assert.match(banners()[0].innerHTML, /ctx_summary_ask[\s\S]*saveSummary[\s\S]*skipSummary/);
+  assert.deepEqual(sent, [], "nothing is saved before the answer");
+
+  context.saveSummary();
+  assert.equal(banners().length, 0);
+  context.handleMessage({ type: "summary_saved", ok: false });
+  assert.match(banners()[0].innerHTML, /ctx_summary_failed[\s\S]*saveSummary/);
+
+  context.saveSummary();
+  context.handleMessage({ type: "summary_saved", ok: true });
+  assert.equal(bannerText(), "ctx_summary_saved");
+  assert.deepEqual(sent, [{ type: "save_summary", accepted: true }, { type: "save_summary", accepted: true }]);
+});
+
+test("No thanks closes the summary question and tells the server", () => {
+  const { context, banners } = loadBannerApp();
+  const sent = [];
+  context.safeSend = (raw) => sent.push(JSON.parse(raw));
+  context.handleMessage({ type: "context_summarized", ok: true });
+  context.skipSummary();
+  assert.equal(banners().length, 0);
+  assert.deepEqual(sent, [{ type: "save_summary", accepted: false }]);
 });

@@ -42,6 +42,38 @@ const contextBanner = createStatusBanner({ readyMs: 6000, readyIcon: BANNER_CHEC
 const modelBanner = createStatusBanner({ readyMs: 5000, readyIcon: BANNER_SPINNER });
 window.contextBanner = contextBanner;
 
+let summaryQuestion = null;
+
+function closeSummaryQuestion() {
+  summaryQuestion?.remove();
+  summaryQuestion = null;
+}
+
+function showSummaryQuestion(text) {
+  closeSummaryQuestion();
+  contextBanner.dismiss();
+  summaryQuestion = document.createElement("div");
+  summaryQuestion.className = "ctx-banner";
+  summaryQuestion.innerHTML =
+    `<span class="ctx-banner-text" role="status">${text}</span>` +
+    `<button class="ctx-banner-btn" data-action="saveSummary">${t("ctx_summary_save")}</button>` +
+    `<button class="ctx-banner-btn" data-action="skipSummary">${t("ctx_summary_skip")}</button>`;
+  document.querySelector(".chat-area")?.prepend(summaryQuestion);
+}
+
+function answerSummaryQuestion(accepted) {
+  closeSummaryQuestion();
+  safeSend(JSON.stringify({ type: "save_summary", accepted }));
+}
+
+function saveSummary() {
+  answerSummaryQuestion(true);
+}
+
+function skipSummary() {
+  answerSummaryQuestion(false);
+}
+
 function showHandoffResult(ok, payload) {
   const note = document.createElement("div");
   note.className = "ctx-banner ctx-banner--trimmed";

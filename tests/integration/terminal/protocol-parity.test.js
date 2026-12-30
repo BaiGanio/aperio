@@ -88,6 +88,7 @@ const CLI_EVENT_POLICY = {
   context_compacting: HANDLED,
   context_compacted: HANDLED,
   context_summarized: HANDLED,
+  summary_saved: HANDLED,
   handoff_written: HANDLED,
 
   // ── knowledge ─────────────────────────────────────────────────────────────
@@ -144,6 +145,7 @@ const PROXY_INBOUND_POLICY = {
   chat: "sends",
   set_lang: "sends",
   summarize: "sends",
+  save_summary: "sends",
   handoff: "sends",
   restore_session: "sends",
   resume_session: "sends",

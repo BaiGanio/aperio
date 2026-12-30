@@ -16,16 +16,15 @@ onStreamEvent("handoff_written", (msg) => {
 onStreamEvent("context_summarized", (msg) => {
   if (!msg.ok) {
     addMessage("ai", t("ctx_summarize_failed", { reason: msg.reason }));
-  } else {
-    window.resetContextBar?.(maxCtx);
-    const note = document.createElement("div");
-    note.className = "ctx-banner ctx-banner--trimmed";
-    note.style.cssText = "font-size:10px;opacity:0.75;";
-    const text = msg.saved ? t("ctx_summarize_ok") : t("ctx_summarize_no_save");
-    note.innerHTML = `<span class="ctx-banner-text">${text}</span>` +
-      `<button class="ctx-banner-btn" data-action="removeParent">${t("ctx_dismiss")}</button>`;
-    document.querySelector(".chat-area")?.prepend(note);
+    return;
   }
+  window.resetContextBar?.(maxCtx);
+  showSummaryQuestion(t("ctx_summary_ask"));
+});
+
+onStreamEvent("summary_saved", (msg) => {
+  if (msg.ok) contextBanner.show(t("ctx_summary_saved"), true);
+  else showSummaryQuestion(t("ctx_summary_failed"));
 });
 
 onStreamEvent("suggestions_saved", (msg) => {

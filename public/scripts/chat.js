@@ -82,6 +82,7 @@ function connect() {
     setStatus("", t("status_disconnected"));
     setOfflineBanner(true);
     window.contextBanner?.dismiss();
+    window.closeSummaryQuestion?.();
     window.sendBtn.disabled = true;
     setTimeout(connect, 3000);
   };

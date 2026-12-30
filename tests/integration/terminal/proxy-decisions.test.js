@@ -448,3 +448,37 @@ describe("proxy /save-workflow", () => {
     await waitFor(seen, 'saved workflow "add-notes"', "the saved receipt");
   });
 });
+
+describe("proxy /summarize", () => {
+  async function offer() {
+    const seen = watch();
+    serverSend({ type: "context_summarized", ok: true });
+    await waitFor(seen, /Keep the summary in memory\?[\s\S]*You:/, "the question");
+    received = [];
+  }
+
+  test("y asks the server to save the summary and shows the result", async () => {
+    await offer();
+    const seen = watch();
+    stdin.write("y\n");
+    assert.deepEqual(await frame("save_summary"), { type: "save_summary", accepted: true });
+    serverSend({ type: "summary_saved", ok: true });
+    await waitFor(seen, /is saved to memory[\s\S]*You:/, "the receipt");
+  });
+
+  test("n tells the server to forget the summary", async () => {
+    await offer();
+    const seen = watch();
+    stdin.write("n\n");
+    assert.deepEqual(await frame("save_summary"), { type: "save_summary", accepted: false });
+    await waitFor(seen, /was not saved to memory[\s\S]*You:/, "the notice");
+  });
+
+  test("any other line saves nothing and is sent as a message", async () => {
+    await offer();
+    stdin.write("go on with the plan\n");
+    assert.equal((await frame("chat")).text, "go on with the plan");
+    assert.equal(received.some(f => f.type === "save_summary"), false);
+    await endTurn("ok");
+  });
+});

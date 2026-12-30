@@ -393,8 +393,11 @@ const TRANSLATIONS = {
     ctx_cost_tip:             "This session: ~${cost} ({model}). Estimated from published per-token pricing, not the provider's actual bill — treat it as a guide, not a guarantee.",
     ctx_cost_unavailable:     "No pricing data available. Aperio fetches prices from OpenRouter at boot.",
     ctx_summarize_failed:     "⚠ Could not summarize: {reason}",
-    ctx_summarize_no_save:    "Summary generated but could not be saved to memory — it will be lost on refresh.",
-    ctx_summarize_ok:         "✓ Conversation summarized and saved to memory.",
+    ctx_summary_ask:          "Keep the summary in memory?",
+    ctx_summary_save:         "Save to memory",
+    ctx_summary_skip:         "No thanks",
+    ctx_summary_saved:        "The summary is saved to memory.",
+    ctx_summary_failed:       "The summary could not be saved to memory.",
     ctx_suggestions_saved_one:  "✓ 1 suggestion saved to memory",
     ctx_suggestions_saved_many: "✓ {n} suggestions saved to memory",
 

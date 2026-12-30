@@ -73,37 +73,30 @@ describe("handleSummarize", () => {
     assert.equal(opts.lang, "es");
   });
 
-  test("persists summary to memory via callTool(remember)", async () => {
-    const callTool = mock.fn(async () => "OK");
+  test("offers the summary and saves nothing by itself", async () => {
     const { handleSummarize } = await import(
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
-    const deps = makeDeps({ callTool });
+    const offerSummary = mock.fn();
+    const deps = makeDeps({ offerSummary });
     await handleSummarize(deps);
 
-    // Should have called callTool("remember", ...) with type: "project" and tags including "conversation-summary"
-    const rememberCalls = callTool.mock.calls.filter(c => c.arguments[0] === "remember");
-    assert.equal(rememberCalls.length, 1);
-    const [, args] = rememberCalls[0].arguments;
-    assert.equal(args.type, "project");
-    assert.deepEqual(args.tags, ["conversation-summary"]);
-    assert.equal(args.importance, 3);
+    assert.equal(deps.callTool.mock.calls.length, 0);
+    assert.match(offerSummary.mock.calls[0].arguments[0], /Key point about TypeScript/);
+    assert.deepEqual(deps.send.mock.calls.at(-1).arguments, ["context_summarized", { ok: true }]);
   });
 
-  test("persists summary even when summary is empty or minimal", async () => {
-    const callTool = mock.fn(async () => "OK");
+  test("an empty summary keeps the chat and offers nothing", async () => {
     const { handleSummarize } = await import(
       "../../../../lib/emitters/handlers/ws/summarize.js"
     );
-    const deps = makeDeps({
-      callTool,
-      runAgentLoop: mock.fn(async () => ""),
-    });
+    const offerSummary = mock.fn();
+    const deps = makeDeps({ offerSummary, runAgentLoop: mock.fn(async () => "") });
     await handleSummarize(deps);
 
-    // Short or empty summary should still be persisted (non-fatal)
-    const rememberCalls = callTool.mock.calls.filter(c => c.arguments[0] === "remember");
-    assert.equal(rememberCalls.length, 1);
+    assert.equal(deps.messages.length, 3);
+    assert.equal(offerSummary.mock.calls.length, 0);
+    assert.equal(deps.send.mock.calls.at(-1).arguments[1].ok, false);
   });
 
   test("compresses messages array to just the first message + summary block", async () => {
@@ -178,20 +171,6 @@ describe("handleSummarize", () => {
     await handleSummarize(deps);
 
     assert.equal(resetProviderSession.mock.calls.length, 0);
-  });
-
-  test("broadcasts memories after saving", async () => {
-    const { handleSummarize } = await import(
-      "../../../../lib/emitters/handlers/ws/summarize.js"
-    );
-    const deps = makeDeps();
-    await handleSummarize(deps);
-
-    // After sending context_summarized, should also send memories
-    const sendTypes = deps.send.mock.calls.map(c => c.arguments[0]);
-    const ctxIdx = sendTypes.indexOf("context_summarized");
-    const memoriesIdx = sendTypes.indexOf("memories");
-    assert.ok(memoriesIdx > ctxIdx, "memories broadcast after context_summarized");
   });
 
   test("invalidates the CONNECTION's doc_batch dedup cache via clearDocSessionCache, keyed by docSessionId not sessionId, since messages[] and ragStore both drop tool-result content on summarization (P1 fix, round 3; wiring updated round 5; keyed by docSessionId round 6 P1)", async () => {

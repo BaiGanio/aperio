@@ -401,9 +401,31 @@ describe("runStandalone lookup of old messages", () => {
     assert.equal(lastTurnContext, "");
     await type("Next topic, please.", "FAKE-ANSWER");
     await type("One more thing.", "FAKE-ANSWER");
-    await type("/summarize", "Summarized");
+    await type("/summarize", "Keep the summary in memory?");
     await type("What was my database port?", "FAKE-ANSWER");
     assert.match(lastTurnContext, /Relevant earlier context[\s\S]*5433/);
+  });
+
+  test("a summary is saved only after y", async () => {
+    const remembered = () => toolCalls.filter(call => call.name === "remember").length;
+    async function summarize() {
+      for (const text of ["One.", "Two."]) await type(text, "FAKE-ANSWER");
+      toolCalls = [];
+      await type("/summarize", "Keep the summary in memory?");
+      assert.equal(remembered(), 0);
+    }
+    await summarize();
+    await type("n", "was not saved to memory");
+    assert.equal(remembered(), 0);
+
+    await summarize();
+    await type("y", "is saved to memory");
+    assert.equal(remembered(), 1);
+
+    await summarize();
+    const seen = await type("Go on with the plan.", "FAKE-ANSWER");
+    assert.match(seen, /was not saved to memory/);
+    assert.equal(remembered(), 0);
   });
 
   test("/handoff writes the document and keeps the chat as it is", async () => {

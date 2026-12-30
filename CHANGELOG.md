@@ -15,11 +15,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - one banner in the web page, and the same text in the terminal, says when a compact starts and when it is done. The header meter now shows the percentage too (#719)
 
 ### Changed
+- after a summary, Aperio asks "Keep the summary in memory?" and saves it only after a yes, in the web page and in the terminal (#720)
 - `CONTEXT_TRIM_AT_PCT` is now a percentage of the whole context window (#718)
 - `/handoff` only writes the document. The chat stays as it is, and no handoff starts by itself (#718)
 
 ### Removed
-- the "older messages will be dropped soon" and "handoff suggested" banners, with their Summarize and Run handoff buttons. `/summarize` and `/handoff` stay in the terminal (#719)
+- the "older messages will be dropped soon" and "handoff suggested" banners, with their Summarize and Run handoff buttons. In the web page, write "summarize the conversation"; in the terminal, use `/summarize` and `/handoff` (#719)
 
 ### Security
 - sign-out now closes every open chat of that session at once, and a chat whose session ran out takes no more messages (#722)
@@ -32,6 +33,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a script can no longer use a link in place of the sandbox temp folder to make Aperio create folders elsewhere (#722)
 
 ### Fixed
+- a summary that could not be saved to memory is no longer reported as saved (#720)
+- when the model writes an empty summary, the chat stays as it is (#720)
 - saved Settings values of removed settings are deleted at the start (`APERIO_TOOL_PIN_TURNS`, `APERIO_SKILL_PIN_TURNS`, `APERIO_SKILL_SEMANTIC`, `APERIO_SKILL_SEMANTIC_FLOOR`). A saved value that Aperio does not know, and that is not in `.env` or the environment, is no longer used, and the log names it (#661)
 - a background job that waits for approval is saved as "needs approval", not "ok", and its history shows the action that waits (#722)
 - Aperio can look up old messages after they leave the context window: after a compact, a reconnect, a resumed or branched chat, and tool calls, and in the terminal without a server (#717)

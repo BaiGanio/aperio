@@ -713,6 +713,62 @@ describe("message type: chat", () => {
     assert.equal(sentOf(ws, "context_summarized").at(-1).ok, true);
   });
 
+  describe("a summary goes to memory only after a yes", () => {
+    const FAILURES = {
+      "an error result": async (_name, _args, _meta, { onRawResult }) => { onRawResult({ isError: true }); return "store is closed"; },
+      "an error text": async () => "❌ Tool error (remember): store is closed",
+    };
+    async function summarized(t, callTool) {
+      const ws = makeWs(t);
+      const agent = makeAgent({
+        callTool,
+        runAgentLoop: async (messages, _emitter, opts) => {
+          if (opts.noTools) return "- Port 5433";
+          messages.push({ role: "assistant", content: "Answer" });
+          return "Answer";
+        },
+      });
+      makeWsHandler({ agent, store: { listAll: async () => [] }, varRoot: TEST_DIR })(ws);
+      await ws.emit({ type: "chat", text: "First topic" });
+      await ws.emit({ type: "chat", text: "Second topic" });
+      await ws.emit({ type: "summarize" });
+      return ws;
+    }
+    const saves = (callTool) => callTool.mock.calls.filter(c => c.arguments[0] === "remember");
+
+    test("yes saves it once and confirms it", async (t) => {
+      const callTool = t.mock.fn(async () => "saved");
+      const ws = await summarized(t, callTool);
+      assert.equal(saves(callTool).length, 0);
+      await ws.emit({ type: "save_summary", accepted: true });
+      await ws.emit({ type: "save_summary", accepted: true });
+      assert.equal(saves(callTool).length, 1);
+      assert.match(saves(callTool)[0].arguments[1].content, /5433/);
+      assert.deepEqual(sentOf(ws, "summary_saved").map(m => m.ok), [true, false]);
+    });
+
+    test("no saves nothing, also when a yes comes later", async (t) => {
+      const callTool = t.mock.fn(async () => "saved");
+      const ws = await summarized(t, callTool);
+      await ws.emit({ type: "save_summary", accepted: false });
+      await ws.emit({ type: "save_summary", accepted: true });
+      assert.equal(saves(callTool).length, 0);
+    });
+
+    for (const [name, failure] of Object.entries(FAILURES)) {
+      test(`a failed save (${name}) is reported, and the user can try again`, async (t) => {
+        let broken = true;
+        const callTool = t.mock.fn(async (...args) => (broken && args[0] === "remember" ? failure(...args) : "saved"));
+        const ws = await summarized(t, callTool);
+        await ws.emit({ type: "save_summary", accepted: true });
+        assert.equal(sentOf(ws, "summary_saved").at(-1).ok, false);
+        broken = false;
+        await ws.emit({ type: "save_summary", accepted: true });
+        assert.equal(sentOf(ws, "summary_saved").at(-1).ok, true);
+      });
+    }
+  });
+
   // capability_notice / images_dropped (provider-ux-parity WS6/F1) was
   // deleted 2026-08-26: every provider now either carries an image natively
   // or routes it through the local vision bridge (ensureVisionEngine for a
