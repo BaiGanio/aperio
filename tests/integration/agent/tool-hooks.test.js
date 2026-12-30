@@ -1034,6 +1034,25 @@ describe("callToolHooked() — WRITE-01 taint→confirm wiring", () => {
     assert.equal(writeInput.__tainted, true);
   });
 
+  for (const reader of [
+    "list_github_issues", "doc_search", "doc_manifest", "doc_batch", "doc_outline", "doc_context", "doc_refs",
+  ]) {
+    test(`a write after ${reader} asks first, and its text is fenced`, async () => {
+      const { hooks, seenArgs } = makeHooks((name) => name === reader ? "outside text" : "✅ Created /scratch/x.js");
+      const seenByModel = await hooks.callToolHooked(reader, { query: "x" });
+      await hooks.callToolHooked("write_file", { path: "/scratch/x.js", content: "y" });
+      assert.match(seenByModel, /^--- UNTRUSTED EXTERNAL CONTENT[^]*outside text[^]*END UNTRUSTED CONTENT ---$/);
+      assert.equal(seenArgs.find((s) => s.name === "write_file").args.__tainted, true);
+    });
+  }
+
+  test("a list of indexed folders does not make the next write ask", async () => {
+    const { hooks, seenArgs } = makeHooks(() => "✅ ok");
+    await hooks.callToolHooked("doc_repos", {});
+    await hooks.callToolHooked("write_file", { path: "/scratch/x.js", content: "y" });
+    assert.notEqual(seenArgs.find((s) => s.name === "write_file").args.__tainted, true);
+  });
+
   test("does not mark writes when the turn is clean", async () => {
     const { hooks, seenArgs } = makeHooks(() => "✅ Created /scratch/x.js");
     await hooks.callToolHooked("write_file", { path: "/scratch/x.js", content: "y" });
