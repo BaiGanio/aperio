@@ -38,7 +38,7 @@ export const MEMORY_SEED_LITE = [
   {
     type: 'project',
     title: 'Getting started — three easy first steps',
-    content: 'Try one of: (1) tell the assistant a fact about yourself — it will save a memory and remember it next time; (2) attach a document (PDF, Word, Excel…) and ask questions about it; (3) open Settings (gear icon) and try a different AI model, language, or theme. Guided tours live at https://baiganio.github.io/aperio and the built-in help page at /help.html explains what was installed and how everything works.',
+    content: 'Try one of: (1) tell the assistant a fact about yourself — it will save a memory and remember it next time; (2) attach a document (PDF, Word, Excel…) and ask questions about it; (3) open Settings (gear icon) and try a different AI model, language, or theme. Guided tours live at https://www.aperio.live and the built-in help page at /help.html explains what was installed and how everything works.',
     tags: ['aperio', 'onboarding'],
     importance: 4,
     pinned: 1,

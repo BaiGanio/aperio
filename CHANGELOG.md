@@ -32,6 +32,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a saved setting can no longer make a cloud model count as a local one, which gave it private memories
 
 ### Fixed
+- links to the website in the app, the help page and the README go to `https://www.aperio.live`; the "Model guide" link opened a missing page
 - a background job with a prompt stops its own MCP process when it ends; before, each run left one behind
 - the MCP server starts from a path that has a space or goes through a link; before, it stopped with no message
 - the start of an outside MCP host or of the reindex script no longer deletes saved Settings

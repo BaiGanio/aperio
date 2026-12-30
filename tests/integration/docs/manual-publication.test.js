@@ -19,7 +19,7 @@ test("landing page links to the English A4 manual index", () => {
   const landing = readFileSync(join(DOCS, "index.html"), "utf8");
   const readme = readFileSync(join(ROOT, "README.md"), "utf8");
   assert.match(landing, /<a href="manual\.html">Manual<\/a>/);
-  assert.match(readme, /https:\/\/baiganio\.github\.io\/aperio\/manual\.html/);
+  assert.match(readme, /https:\/\/www\.aperio\.live\/manual\.html/);
 });
 
 test("manual index publishes exactly the six approved A4 downloads", () => {

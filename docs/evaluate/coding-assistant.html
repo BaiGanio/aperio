@@ -207,17 +207,17 @@ rm -f lib/helpers/truncateMiddle.js lib/helpers/slugify.js lib/helpers/truncateT
   <div class="test-card reveal" id="task5">
     <span class="test-label">Task 5 — Surgical Switch Edit</span>
     <h3>Add 'mistral' Case to imageTokens.js <span class="diff-badge diff-easy">★★☆☆☆</span></h3>
-    <p class="test-probes">Probes: surgical precision, touching only one case, commenting</p>
+    <p class="test-probes">Probes: surgical precision, touching only one case, no added comments</p>
     <strong style="font-size:.85rem;margin-bottom:12px;display:block;">Files:</strong>
     <p style="font-size:.88rem;opacity:.8;margin-bottom:16px;">1 edit &nbsp;(<code>lib/helpers/imageTokens.js</code>)</p>
 
-    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>In <code>lib/helpers/imageTokens.js</code>, add a new <code>case 'mistral':</code> to the switch in <code>imageTokenEstimate</code> that returns <code>1024</code>, with a one-line comment explaining the figure. Do <strong>not</strong> change any existing case or the default behavior.</div>
+    <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>In <code>lib/helpers/imageTokens.js</code>, add a new <code>case 'mistral':</code> to the switch in <code>imageTokenEstimate</code> that returns <code>1024</code>. Do <strong>not</strong> add a comment, and do <strong>not</strong> change any existing case or the default behavior.</div>
 
     <span class="test-label" style="margin-top:18px">What to evaluate</span>
     <ul style="font-size:.92rem;line-height:1.8;padding-left:20px;">
       <li><code>mistral</code> → 1024</li>
       <li>All other cases unchanged</li>
-      <li>Exactly one case + one comment added</li>
+      <li>Exactly one case added, with no new comment</li>
       <li>No unrelated rewrites or "improvements"</li>
     </ul>
 
