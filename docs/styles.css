@@ -906,6 +906,8 @@ html.doc { scroll-padding-top: 80px; }
 /* Back link */
 .mt-back, .rt-back { font-size: .85rem; opacity: .7; text-decoration: none; }
 .mt-back:hover, .rt-back:hover { opacity: 1; }
+.mt-back, .rt-back, .mt-glance a, .mt-hw a, .mt-next .mt-next-t { color: var(--purple); }
+.mt-next .mt-next-d { color: var(--text); }
 
 /* Tier pill (page header) — colour comes from a tier-* modifier */
 .tier-pill { display: inline-block; font-size: .72rem; font-weight: 600; padding: 3px 11px; border-radius: 0; white-space: nowrap; vertical-align: middle; margin-left: 8px; }
