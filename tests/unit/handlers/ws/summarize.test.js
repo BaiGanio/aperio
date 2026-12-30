@@ -148,9 +148,9 @@ describe("handleSummarize", () => {
     assert.equal(ragIndex.mock.calls[0].arguments[0], deps.messages);
   });
 
-  test("rstProviderSession for codex provider", async () => {
+  for (const name of ["codex", "claude-code"]) test(`resets the provider session for ${name}`, async () => {
     const resetProviderSession = mock.fn();
-    const provider = () => ({ name: "codex", model: "codex-cli" });
+    const provider = () => ({ name, model: "some-model" });
 
     const { handleSummarize } = await import(
       "../../../../lib/emitters/handlers/ws/summarize.js"
@@ -160,7 +160,8 @@ describe("handleSummarize", () => {
 
     assert.equal(resetProviderSession.mock.calls.length, 1);
     assert.equal(resetProviderSession.mock.calls[0].arguments[0], "ps-1");
-    assert.equal(resetProviderSession.mock.calls[0].arguments[1], "codex");
+    assert.equal(resetProviderSession.mock.calls[0].arguments[1], name);
+    assert.equal(deps.runAgentLoop.mock.calls[0].arguments[2].isolatedProviderSession, true);
   });
 
   test("does not reset provider session for non-codex providers", async () => {

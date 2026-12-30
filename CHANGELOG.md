@@ -9,6 +9,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Fixed
+- with Claude Code, each chat has its own session. Before, all chats shared one. A branched Codex chat no longer joins the thread of another chat (#723)
+- answers from Codex and Claude Code are saved in the chat history, so summaries see them and short chats are not deleted (#723)
+- Codex gets the question, the images and the found data after an automatic document lookup (#723)
+- a new Claude Code session gets the earlier messages of the chat, for example after a branch, a resume or a model switch (#723)
+- after you approve an action, Claude Code continues the task and does not get the old question again (#723)
+
 
 ## [0.84.0] — 2026-12-30
 

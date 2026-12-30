@@ -109,6 +109,7 @@ mock.method(fsSync, "unlinkSync", mockUnlinkSync);
 
 // Dynamic import: codex.js loads here and binds to our patched functions.
 const { runCodexLoop } = await import("../../../../lib/agent/providers/codex.js");
+const { SYNTHETIC_USER } = await import("../../../../lib/agent/tool-profiles.js");
 
 // ─── Spawn mock (unchanged from original) ─────────────────────────────────────
 
@@ -1433,5 +1434,59 @@ describe("runCodexLoop", () => {
       assert.equal(types.filter(t => t === "reasoning_start").length, 1);
       assert.equal(types.filter(t => t === "reasoning_done").length, 1);
     });
+  });
+});
+
+describe("runCodexLoop — chat history and scope (F-R4-A04-1, F-R4-A05-1, F-R4-A06-2)", () => {
+  const ANSWER = [{ type: "item.completed", item: { type: "agent_message", text: "Done" } }];
+  const run = async (messages, { opts = {}, ctx = {}, child = {} } = {}) => {
+    const capture = {};
+    const result = await runCodexLoop(
+      messages, { send: mock.fn() }, opts, null, () => {},
+      baseCtx({ codexSpawn: mockChild({ capture, stdoutLines: ANSWER, ...child }), ...ctx }),
+    );
+    return { result, capture, prompt: capture.args.at(-1) };
+  };
+  const lookedUp = () => [
+    { role: "user", content: [
+      { type: "text", text: "Which folders are indexed?" },
+      { type: "image", source: { type: "base64", media_type: "image/png", data: "aGk=" } },
+    ] },
+    { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "doc_repos", input: {} }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "Folder: /bills" }], [SYNTHETIC_USER]: true },
+  ];
+
+  for (const [name, threadId] of [["new", null], ["resumed", "thread-1"]]) {
+    test(`a ${name} thread gets the question, the fetched text and the image after an automatic lookup`, async () => {
+      const { capture, prompt } = await run(lookedUp(), {
+        opts: { aperioSessionId: "chat-a" }, ctx: { getProviderSessionId: () => threadId },
+      });
+      const request = prompt.split("## Current user request\n").at(-1);
+      assert.match(request, /Folder: \/bills/);
+      assert.match(request, /Which folders are indexed\?/);
+      assert.equal(capture.args.filter(a => a.startsWith("--image=")).length, 1);
+    });
+  }
+
+  test("a chat's thread id does not become the agent-wide thread", async () => {
+    const state = {};
+    await run([{ role: "user", content: "Hi" }], {
+      opts: { aperioSessionId: "chat-a" },
+      ctx: { codexState: state },
+      child: { stdoutLines: [{ type: "thread.started", thread_id: "thread-a" }, ...ANSWER] },
+    });
+    assert.equal(state.sessionId, undefined);
+  });
+
+  test("a finished answer is the last message; a failed one is not saved", async () => {
+    const good = [{ role: "user", content: "Hi" }];
+    await run(good);
+    assert.deepEqual(good.at(-1), { role: "assistant", content: [{ type: "text", text: "Done" }] });
+
+    for (const child of [{ code: 1 }, { error: new Error("ENOENT") }, { stdoutLines: [{ type: "turn.failed", error: { message: "no" } }] }, { stdoutLines: [] }]) {
+      const messages = [{ role: "user", content: "Hi" }];
+      await run(messages, { child });
+      assert.equal(messages.length, 1);
+    }
   });
 });

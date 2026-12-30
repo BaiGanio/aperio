@@ -249,12 +249,12 @@ describe("message type: init", () => {
     assert.strictEqual(chatSent[0]?.status, "completed");
   });
 
-  test("scopes Codex turns to the connection's Aperio session", async (t) => {
+  for (const name of ["codex", "claude-code"]) test(`scopes ${name} turns to the connection's Aperio session`, async (t) => {
     const ws = makeWs(t);
     const loopArgs = [];
     const handler = makeWsHandler({
       agent: makeAgent({
-        provider: { name: "codex", model: "gpt-5.5", contextWindow: 200000 },
+        provider: { name, model: "some-model", contextWindow: 200000 },
         runAgentLoop: async (_msgs, _emitter, opts) => { loopArgs.push(opts); return ""; },
       }),
       store: { listAll: async () => [] },

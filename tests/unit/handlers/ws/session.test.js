@@ -92,6 +92,7 @@ describe("handleBranchConversation", () => {
       releaseClear();
       const result = await pending;
       childId = result?.sessionId ?? null;
+      assert.equal(result.providerSessionSourceId, childId, "a branch owns its provider session");
       assert.equal(
         send.mock.calls.some(c => c.arguments[0] === "session_branched"), true,
         "the ack is emitted only after the invalidation completed",

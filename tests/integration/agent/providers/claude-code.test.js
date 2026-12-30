@@ -40,6 +40,7 @@ after(() => {
 
 import { SYNTHETIC_USER } from "../../../../lib/agent/tool-profiles.js";
 import { sandboxAskTrailer } from "../../../../lib/helpers/sandboxAsk.js";
+import { confirmedActionNote } from "../../../../lib/agent/confirm-continue.js";
 
 let runClaudeCodeLoop;
 let TOOL_RESULT_NUDGE;
@@ -710,5 +711,121 @@ describe("runClaudeCodeLoop — internal calls with noTools (F-R4-A18-1)", () =>
     };
     assert.deepEqual(await tools({ noTools: true }), []);
     assert.deepEqual(await tools({}), ["read_file", "recall"]);
+  });
+});
+
+const INIT = (id) => ({ type: "system", subtype: "init", session_id: id });
+const RESULT = (text, extra = {}) => ({ type: "result", subtype: "success", result: text, usage: {}, ...extra });
+
+async function sentPrompt() {
+  const events = [];
+  for await (const event of __getLastQueryArgs().prompt) events.push(event);
+  const { content } = events[0].message;
+  return typeof content === "string" ? content : content.filter(b => b.type === "text").map(b => b.text).join("\n");
+}
+
+function sessionStore(seed = {}) {
+  const saved = new Map(Object.entries(seed));
+  return {
+    saved,
+    getProviderSessionId: (id, key) => saved.get(`${id}/${key}`) ?? null,
+    updateProviderSessionId: (id, key, value) => saved.set(`${id}/${key}`, value),
+  };
+}
+
+describe("runClaudeCodeLoop — one provider session per chat (F-R4-A04-1)", () => {
+  afterEach(() => { reset(); });
+
+  const run = (ctx, opts, messages = [{ role: "user", content: "Hi" }]) =>
+    runClaudeCodeLoop(messages, { send: mock.fn() }, opts, null, () => {}, ctx);
+
+  test("a second chat does not resume the first chat's session", async () => {
+    const store = sessionStore();
+    const ctx = baseCtx(store);
+    __setMockEvents([INIT("sess-a"), RESULT("A")]);
+    await run(ctx, { aperioSessionId: "chat-a" });
+    __setMockEvents([INIT("sess-b"), RESULT("B")]);
+    await run(ctx, { aperioSessionId: "chat-b" });
+    assert.equal(__getLastQueryArgs().options.resume, undefined);
+    await run(ctx, { aperioSessionId: "chat-a" });
+    assert.equal(__getLastQueryArgs().options.resume, "sess-a");
+    assert.equal(ctx.claudeCodeState.sessionId, undefined);
+  });
+
+  test("an isolated call neither resumes nor replaces the chat session", async () => {
+    const store = sessionStore({ "chat-a/claude-code": "sess-a" });
+    await run(baseCtx(store), { aperioSessionId: "chat-a", isolatedProviderSession: true });
+    assert.equal(__getLastQueryArgs().options.resume, undefined);
+    assert.equal(__getLastQueryArgs().options.persistSession, false);
+    assert.equal(store.saved.get("chat-a/claude-code"), "sess-a");
+  });
+
+  test("a new session gets the earlier turns, redacted; a resumed one does not", async () => {
+    const secret = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
+    const messages = () => [
+      { role: "user", content: `Branch note ${secret}` },
+      { role: "assistant", content: [{ type: "text", text: "Earlier answer" }] },
+      { role: "user", content: "Go on" },
+    ];
+    await run(baseCtx(sessionStore()), { aperioSessionId: "child" }, messages());
+    const fresh = await sentPrompt();
+    assert.match(fresh, /Branch note/);
+    assert.match(fresh, /Earlier answer/);
+    assert.match(fresh, /Go on$/);
+    assert.ok(!fresh.includes(secret));
+
+    await run(baseCtx(sessionStore({ "chat-a/claude-code": "sess-a" })), { aperioSessionId: "chat-a" }, messages());
+    assert.equal(await sentPrompt(), "Go on");
+  });
+
+  for (const [name, events] of Object.entries({
+    "an error result": [{ type: "result", subtype: "error_during_execution", errors: ["No conversation found with session ID: gone"], usage: {} }, { __throw: new Error("process exited with code 1") }],
+    "a thrown error": [{ __throw: new Error("No conversation found with session ID: gone") }],
+  })) {
+    test(`a saved session that no longer exists starts again with the history (${name})`, async () => {
+      const store = sessionStore({ "chat-a/claude-code": "gone" });
+      const messages = [
+        { role: "user", content: "First question" },
+        { role: "assistant", content: "First answer" },
+        { role: "user", content: "Go on" },
+      ];
+      __setMockEvents(events);
+      const answer = await run(baseCtx(store), { aperioSessionId: "chat-a" }, messages);
+      assert.equal(answer, "Mock response");
+      assert.equal(__getLastQueryArgs().options.resume, undefined);
+      assert.match(await sentPrompt(), /First answer/);
+      assert.equal(store.saved.get("chat-a/claude-code"), "sess-mock-1");
+    });
+  }
+
+  test("an approved action continues with its note, not with the old question", async () => {
+    const messages = [
+      { role: "user", content: "Delete the file" },
+      { role: "assistant", content: "Deleted" },
+      confirmedActionNote("delete_file"),
+    ];
+    await run(baseCtx(sessionStore({ "chat-a/claude-code": "sess-a" })), { aperioSessionId: "chat-a" }, messages);
+    assert.match(await sentPrompt(), /user approved the pending `delete_file` action/);
+  });
+});
+
+describe("runClaudeCodeLoop — the answer enters the chat history (F-R4-A06-2)", () => {
+  afterEach(() => { reset(); });
+
+  const historyAfter = async (events) => {
+    const messages = [{ role: "user", content: "Hi" }];
+    if (events) __setMockEvents(events);
+    await runClaudeCodeLoop(messages, { send: mock.fn() }, {}, null, () => {}, baseCtx());
+    return messages;
+  };
+
+  test("a finished answer is the last message", async () => {
+    assert.deepEqual((await historyAfter()).at(-1), { role: "assistant", content: [{ type: "text", text: "Mock response" }] });
+  });
+
+  test("a failed answer is not saved", async () => {
+    assert.equal((await historyAfter([INIT("s"), { __throw: new Error("boom") }])).length, 1);
+    assert.equal((await historyAfter([INIT("s"), RESULT("API Error: 500", { is_error: true })])).length, 1);
+    assert.equal((await historyAfter([INIT("s"), { type: "result", subtype: "error_max_turns", errors: [], usage: {} }])).length, 1);
   });
 });
