@@ -1,6 +1,6 @@
 {
   "name": "Aperio",
-  "version": "0.84.1",
+  "version": "0.84.2",
   "description": "Personal AI memory layer — Postgres + MCP + Claude",
   "type": "module",
   "imports": {
