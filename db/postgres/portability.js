@@ -82,6 +82,7 @@ export const withPortability = (Base) => class extends Base {
         content:    m.content,
         tags:       m.tags || [],
         importance: Number(m.importance),
+        tier:       Number(m.tier),
         expires_at: m.expires_at,
         source:     m.source,
         pinned:     m.pinned,

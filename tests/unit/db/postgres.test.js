@@ -1316,7 +1316,7 @@ describe("PostgresStore — exportAll / importAll / close", () => {
     _poolQuery = async (sql) => {
       if (sql.includes("SELECT id, type, title, content") && sql.includes("memories")) {
         phase = "memories";
-        return { rows: [{ id: "m1", type: "fact", title: "Exported", content: "Exported memory", tags: ["t"], importance: 3, expires_at: null, source: "manual", pinned: false, lang: "english", confidence: 1.0 }] };
+        return { rows: [{ id: "m1", type: "fact", title: "Exported", content: "Exported memory", tags: ["t"], importance: 3, tier: 3, expires_at: null, source: "manual", pinned: false, lang: "english", confidence: 1.0 }] };
       }
       if (sql.includes("wiki_articles") && sql.includes("LEFT JOIN")) {
         phase = "wiki";
@@ -1344,6 +1344,7 @@ describe("PostgresStore — exportAll / importAll / close", () => {
     assert.ok(Array.isArray(data.agent_runs));
     assert.ok(Array.isArray(data.self_memories));
     assert.equal(data.memories[0].title, "Exported");
+    assert.equal(data.memories[0].tier, 3);
     assert.equal(data.self_memories[0].title, "Self exported");
   });
 
