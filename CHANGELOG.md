@@ -16,6 +16,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - in a container, the shell tool is on by default, and Aperio asks before each command. `APERIO_ENABLE_SHELL=off` turns it off
 
 ### Security
+- a wiki refresh with a cloud model gets only normal memories, with secrets removed; an article that uses a private or sensitive memory is not sent, and stays as it is until a local model refreshes it
+- Claude Code gets tool results and added context with secrets removed, like the other cloud models
 - the image tools (`read_image`, `preprocess_image`, `describe_image`) refuse secret files behind a link, and any file that is not a real JPEG, PNG, GIF or WebP image, such as an SVG that pulls in another file
 - the file tools refuse Aperio's own state in `var/`: saved chats, logs, handoffs, round tables and more. Work files, uploads, own skills and the container's home folder stay open
 - when the sandbox cannot start (for example Linux without `bubblewrap`, `socat` or `ripgrep`), Aperio asks before each script. Before, it ran scripts with your full rights and only logged a warning
