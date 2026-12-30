@@ -54,6 +54,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - after a crash, approvals no longer stay open forever: an old approval that did not run expires, and an action with an unknown end is saved as failed, is named in the log, and does not run again. Finished approvals are deleted after `SESSION_RETENTION_DAYS` (#723)
 - a skill keeps its settings when its description or keywords contain `---` or an empty line. Before, a skill that you turned off could come back (#723)
 - a change to a skill keeps its category and its base skill. Before, `docx-advanced` lost the `docx` instructions after you switched it. If you changed it before this fix, press Restore once (#723)
+- when a confirmation fails, you can try again. If the action still waits for you, its buttons come back. Before, the second try was ignored without a message (#723)
 
 
 ## [0.84.0] — 2026-12-30

@@ -5,6 +5,7 @@ import os from "os";
 import { makeWsHandler } from "../../../lib/emitters/handlers/wsHandler.js";
 import logger from "../../../lib/helpers/logger.js";
 import { SYNTHETIC_USER } from "../../../lib/agent/tool-profiles.js";
+import { makeMemoryInterruptStore } from "../../../lib/security/memoryInterruptStore.js";
 
 // Suppress llama-server session log creation during tests. beginSessionLog()
 // guards against this env var so tests never write {uuid}.log files to the
@@ -878,6 +879,24 @@ describe("message type: confirm_action", () => {
     assert.deepStrictEqual(sentOf(ws, "turn_complete").map(m => m.status), ["completed"]);
   });
 
+  test("a confirmation that failed can be tried again (F-R4-A04-10)", async (t) => {
+    const ws = makeWs(t);
+    let calls = 0;
+    const callTool = t.mock.fn(async () => {
+      if (++calls === 1) throw new Error("engine is busy");
+      return "Wrote 1 row.";
+    });
+    makeHandler({ callTool })(ws);
+    const confirm = { type: "confirm_action", token: "db_918ap8", tool: "db_execute" };
+
+    await ws.emit(confirm);
+    assert.match(sentOf(ws, "error").at(-1).text, /engine is busy/);
+    await ws.emit(confirm);
+    assert.equal(sentOf(ws, "stream_end").at(-1).text, "Wrote 1 row.");
+    await ws.emit(confirm);
+    assert.equal(calls, 2, "a confirmation that worked does not run again");
+  });
+
   test("an invalid confirmation does not continue the agent", async (t) => {
     const ws = makeWs(t);
     const runAgentLoop = t.mock.fn(async () => "");
@@ -913,6 +932,26 @@ describe("message type: confirm_action", () => {
 });
 
 describe("message type: interrupt_decision", () => {
+  test("a refused edit shows the action again, and the next decision works (F-R4-A04-10)", async (t) => {
+    const ws = makeWs(t);
+    const store = Object.assign(makeMemoryInterruptStore(), { listAll: async () => [] });
+    await store.createAgentInterrupt({
+      id: "wr_retry1", sessionId: "session-a", toolName: "write_file", digest: "sha256:abc",
+      canonicalArguments: { path: "/tmp/example.txt", content: "hello" }, allowedDecisions: ["approve", "edit", "reject"],
+    });
+    makeWsHandler({ agent: makeAgent(), store, varRoot: TEST_DIR })(ws);
+    await new Promise(resolve => setImmediate(resolve));
+    const shown = sentOf(ws, "interrupts").length;
+
+    await ws.emit({ type: "interrupt_decision", id: "wr_retry1", decision: "edit", editedArguments: { path: "/not-allowed/a.txt", content: "x" } });
+    assert.match(sentOf(ws, "error").at(-1).text, /Write not allowed/);
+    assert.equal(sentOf(ws, "interrupts").length, shown + 1);
+    assert.equal(sentOf(ws, "interrupts").at(-1).interrupts[0].id, "wr_retry1");
+
+    await ws.emit({ type: "interrupt_decision", id: "wr_retry1", decision: "reject" });
+    assert.equal(sentOf(ws, "interrupt_decided").at(-1).interrupt.status, "rejected");
+  });
+
   test("records reject decisions and refreshes pending interrupt cards", async (t) => {
     const ws = makeWs(t);
     const store = makeInterruptStore({
