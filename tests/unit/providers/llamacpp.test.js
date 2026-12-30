@@ -6,6 +6,7 @@
 // the mock HTTP responses normally.
 
 import "#require-box";
+import { assertStopDuringAnswerEndsTurn, assertStopDuringToolEndsTurn } from "../../helpers/stopMidTurn.js";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";
@@ -219,6 +220,19 @@ describe("runLlamaCppLoop — health check failure", () => {
     assert.ok(result.includes("llama.cpp engine is not running"));
   });
 
+  test("Stop during the health probe ends the turn without an engine warning (F-R4-A17-1)", async () => {
+    let controller = null;
+    mock.method(globalThis, "fetch", async () => {
+      controller.abort();
+      throw new DOMException("aborted", "AbortError");
+    });
+    const emitter = { send: makeEmittersend() };
+    const result = await runLlamaCppLoop([{ role: "user", content: "Hello" }], emitter, {}, () => controller, (c) => { controller = c; }, baseCtx("gemma4:e4b"));
+    assert.equal(result, "");
+    assert.equal(emitter.send.mock.calls.some(call => call.arguments[0].type === "token"), false);
+    assert.equal(globalThis.fetch.mock.callCount(), 1);
+  });
+
   test("a timed-out probe is reported as slow, not 'not running'", async () => {
     let probes = 0;
     mock.method(globalThis, "fetch", async (url) => {
@@ -419,6 +433,12 @@ describe("runLlamaCppLoop — Stop/abort latch (F-R2-04)", () => {
     assert.equal(last.type, "stream_end");
     assert.equal(last.text, "");
   });
+
+  test("Stop during a tool ends the turn: no next tool, no next request (F-R4-A17-1)", () =>
+    assertStopDuringToolEndsTurn(runLlamaCppLoop, (extra) => baseCtx(undefined, extra)));
+
+  test("Stop during an answer ends the turn without an error (F-R4-A17-1)", () =>
+    assertStopDuringAnswerEndsTurn(runLlamaCppLoop, (extra) => baseCtx(undefined, extra)));
 });
 
 // =============================================================================

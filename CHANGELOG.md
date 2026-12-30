@@ -15,6 +15,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Codex gets the question, the images and the found data after an automatic document lookup (#723)
 - a new Claude Code session gets the earlier messages of the chat, for example after a branch, a resume or a model switch (#723)
 - after you approve an action, Claude Code continues the task and does not get the old question again (#723)
+- Stop works while a tool runs with llama.cpp and DeepSeek: the model does not continue. With every API provider, the next tools in the list do not start (#723)
+- Stop during an answer or during the engine check no longer shows an error (#723)
+- a llama.cpp or DeepSeek request that takes too long shows "Request timeout" and not an empty answer (#723)
 
 
 ## [0.84.0] — 2026-12-30

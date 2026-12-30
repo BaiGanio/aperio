@@ -5,6 +5,7 @@
 // responses (same approach as llamacpp.test.js).
 
 import "#require-box";
+import { assertStopDuringAnswerEndsTurn, assertStopDuringToolEndsTurn } from "../../helpers/stopMidTurn.js";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
@@ -162,6 +163,12 @@ describe("runDeepSeekLoop — Stop/abort latch (F-R2-04)", () => {
     assert.equal(last.type, "stream_end");
     assert.equal(last.text, "");
   });
+
+  test("Stop during a tool ends the turn: no next tool, no next request (F-R4-A17-1)", () =>
+    assertStopDuringToolEndsTurn(runDeepSeekLoop, (extra) => baseCtx(extra)));
+
+  test("Stop during an answer ends the turn without an error (F-R4-A17-1)", () =>
+    assertStopDuringAnswerEndsTurn(runDeepSeekLoop, (extra) => baseCtx(extra)));
 });
 
 // =============================================================================

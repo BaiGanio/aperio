@@ -164,3 +164,23 @@ describe("adoptThinking", () => {
     assert.deepEqual(sent, []);
   });
 });
+
+describe("createTurn — stop and timeout (F-R4-A17-1)", () => {
+  test("after a stop in the first tool, the second does not run and still gets a result", async () => {
+    const { turn, abort } = makeTurn();
+    turn.beginPass();
+    const callTool = mock.fn(async () => { abort(); return "done"; });
+    const results = await turn.runToolCalls([{ id: "a", name: "one", input: {} }, { id: "b", name: "two", input: {} }], callTool);
+    assert.equal(callTool.mock.callCount(), 1);
+    assert.deepEqual(results.map(result => result.tool_use_id), ["a", "b"]);
+    assert.match(results[1].content, /not run/i);
+  });
+
+  test("a request timeout shows an error; a user stop does not", () => {
+    mock.method(logger, "warn", () => {});
+    const { turn } = makeTurn();
+    const aborted = (extra) => Object.assign(new Error("aborted"), { name: "AbortError" }, extra);
+    assert.equal(turn.requestFailed(aborted({ isTimeout: true }), { timeoutMs: 1000 }), "Request timeout");
+    assert.equal(turn.requestFailed(aborted(), {}), "");
+  });
+});

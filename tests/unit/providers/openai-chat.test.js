@@ -49,28 +49,26 @@ describe("postChatStream", () => {
   test("posts JSON with the headers and returns the response", async () => {
     let seen;
     mock.method(globalThis, "fetch", async (url, opts) => { seen = { url, opts }; return { ok: true }; });
-    let controller;
-    const res = await postChatStream({ url: "http://x/chat/completions", headers: { Authorization: "Bearer k" }, body: { a: 1 }, setAbort: (c) => { controller = c; }, timeoutMs: 1000 });
+    const res = await postChatStream({ url: "http://x/chat/completions", headers: { Authorization: "Bearer k" }, body: { a: 1 }, signal: new AbortController().signal, timeoutMs: 1000 });
     assert.deepEqual(res, { ok: true });
     assert.equal(seen.opts.method, "POST");
     assert.deepEqual(seen.opts.headers, { "Content-Type": "application/json", Authorization: "Bearer k" });
     assert.equal(seen.opts.body, '{"a":1}');
-    assert.ok(controller instanceof AbortController);
   });
 
   test("a timeout marks the error isTimeout", async () => {
     mock.method(globalThis, "fetch", (url, opts) => new Promise((_, reject) => {
       opts.signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
     }));
-    await assert.rejects(postChatStream({ url: "u", body: {}, setAbort: () => {}, timeoutMs: 10 }), (e) => e.isTimeout === true);
+    await assert.rejects(postChatStream({ url: "u", body: {}, signal: new AbortController().signal, timeoutMs: 10 }), (e) => e.isTimeout === true);
   });
 
   test("a user abort is not a timeout", async () => {
     mock.method(globalThis, "fetch", (url, opts) => new Promise((_, reject) => {
       opts.signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
     }));
-    let controller;
-    const p = postChatStream({ url: "u", body: {}, setAbort: (c) => { controller = c; }, timeoutMs: 10000 });
+    const controller = new AbortController();
+    const p = postChatStream({ url: "u", body: {}, signal: controller.signal, timeoutMs: 10000 });
     controller.abort();
     await assert.rejects(p, (e) => e.name === "AbortError" && !e.isTimeout);
   });
