@@ -75,6 +75,15 @@ describe("old messages can be found after they leave the context window", () => 
     assert.ok(!saved.includes("remember"));
   });
 
+  test("a cut whose summary cannot be saved still saves the old messages (F-R4-A07-5)", async (t) => {
+    const env = setup(t);
+    const ws = connect(env.handler);
+    await env.chat(ws, FACT);
+    env.state.trim = { toJSON() { throw new Error("disk full"); } };
+    await env.chat(ws, "Next topic, please continue.").catch(() => {});
+    assert.match(JSON.stringify(getSession(ws.ids()[0]).messages), /5433/);
+  });
+
   test("after /summarize", async (t) => {
     const env = setup(t);
     const ws = connect(env.handler);

@@ -2015,6 +2015,46 @@ describe("archived turns (#610)", () => {
     assert.deepEqual(saved("resumed-trim").messages.map(m => m.content), ["old", "q1", "a1", "q2", "a2"]);
   });
 
+  describe("turns that could not be saved (F-R4-A07-5)", () => {
+    const withFullDisk = (run) => {
+      const normalWrite = mockWriteFileSyncImpl;
+      mockWriteFileSyncImpl = () => { throw new Error("ENOSPC: no space left on device"); };
+      try { assert.throws(run, /ENOSPC/); }
+      finally { mockWriteFileSyncImpl = normalWrite; }
+    };
+    const texts = messages => messages.map(m => m.content);
+
+    test("are saved with the next cut, once and in order", () => {
+      seedSession({ id: "retry" });
+      withFullDisk(() => sessions.archiveMessages("retry", turn("q1", "a1")));
+      assert.deepEqual(texts(sessions.getSession("retry").messages), ["q1", "a1"], "a reader still sees them");
+      sessions.archiveMessages("retry", turn("q2", "a2"));
+      sessions.archiveMessages("retry", turn("q3", "a3"));
+      assert.deepEqual(texts(saved("retry").archived), ["q1", "a1", "q2", "a2", "q3", "a3"]);
+    });
+
+    test("are saved when the chat closes", () => {
+      seedSession({ id: "retry-close" });
+      withFullDisk(() => sessions.archiveMessages("retry-close", turn("How do I build a web scraper?", "Use puppeteer.")));
+      sessions.finaliseSession("retry-close", turn("thanks", "bye"));
+      assert.deepEqual(texts(saved("retry-close").messages), ["How do I build a web scraper?", "Use puppeteer.", "thanks", "bye"]);
+      assert.equal(sessions.getSession("retry-close").messages.length, 4, "they are not added a second time");
+    });
+
+    test("wait while the chat file cannot be read, and are gone when the chat is deleted", () => {
+      seedSession({ id: "unreadable" });
+      const path = join(sessionsDir(), "unreadable.json");
+      const good = memFS.get(path);
+      memFS.set(path, "{broken");
+      sessions.archiveMessages("unreadable", turn("q1", "a1"));
+      memFS.set(path, good);
+      assert.deepEqual(texts(sessions.getSession("unreadable").messages), ["q1", "a1"]);
+      sessions.deleteSession("unreadable");
+      seedSession({ id: "unreadable" });
+      assert.deepEqual(sessions.getSession("unreadable").messages, []);
+    });
+  });
+
   test("getSession shows archived turns before finalisation", () => {
     seedSession({ id: "live", title: "Live", summaries: [], messages: [] });
     sessions.archiveMessages("live", turn("q1", "a1"));

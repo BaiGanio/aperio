@@ -55,6 +55,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a skill keeps its settings when its description or keywords contain `---` or an empty line. Before, a skill that you turned off could come back (#723)
 - a change to a skill keeps its category and its base skill. Before, `docx-advanced` lost the `docx` instructions after you switched it. If you changed it before this fix, press Restore once (#723)
 - when a confirmation fails, you can try again. If the action still waits for you, its buttons come back. Before, the second try was ignored without a message (#723)
+- when old messages are cut from a long chat and the save fails, they are kept and saved the next time. Before, they were lost from the history (#723)
 
 
 ## [0.84.0] — 2026-12-30
