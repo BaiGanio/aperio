@@ -730,3 +730,13 @@ describe("wikiGetHandler()", () => {
 // =============================================================================
 // (Refresh-path tests require mock.module() support which is unavailable
 //  in this Node.js build — see tests/lib/tools/shell.test.js comment.)
+
+describe("redact-mode placeholders in wiki writes", () => {
+  test("wiki_write and propose_wiki refuse a body with a placeholder", async () => {
+    const article = { slug: "a", title: "T", body_md: "«0f0e0d0c-0b0a-4908-8706-050403020100_0_EMAIL_0»" };
+    const ctx = makeWikiCtx();
+    for (const handler of [wiki.wikiWriteHandler, wiki.proposeWikiHandler]) {
+      assert.match((await handler(ctx, article)).content[0].text, /^❌ .*hidden/);
+    }
+  });
+});

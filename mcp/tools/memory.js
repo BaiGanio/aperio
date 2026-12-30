@@ -81,6 +81,7 @@ const TOOLS = [
     schema: {
       id: memoryId(),
       ...noteEditFields(),
+      tier: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional().describe("Raise the sensitivity: 2=sensitive, 3=private. It cannot be lowered here."),
     },
     getHandler: (handlers) => handlers.update,
   },

@@ -1404,3 +1404,90 @@ describe("images printed by a script", { skip: process.platform === "win32" }, (
     assert.doesNotMatch(text, /^\/scratch\//m);
   });
 });
+
+describe("redact mode — placeholders in tool arguments (F-R4-A09-6)", () => {
+  const ID = "0f0e0d0c-0b0a-4908-8706-050403020100";
+  const TOKEN = `«${ID}_0_EMAIL_0»`;
+  const UNKNOWN = "«11111111-1111-4111-8111-111111111111_0_EMAIL_0»";
+  const EMAIL = "alice@example.com";
+
+  async function hooked(reply = (args) => `✅ Saved: ${JSON.stringify(args)}`) {
+    const calls = [];
+    const { callToolHooked } = makeHooks({
+      callTool: async (name, args, _meta, options) => {
+        if (name === "recall") {
+          await options.onRawResult({ structuredContent: { redactionMap: { [TOKEN]: EMAIL } } });
+          return `mail ${TOKEN}`;
+        }
+        calls.push({ name, args });
+        return reply(args);
+      },
+      summarizeResult: () => ({ ok: true }),
+    });
+    await callToolHooked("recall", { query: "mail" });
+    return { calls, callToolHooked };
+  }
+
+  test("memory writes get the real value, and the memory is at least sensitive", async () => {
+    for (const name of ["update_memory", "remember", "propose_memory"]) {
+      const { calls, callToolHooked } = await hooked();
+      await callToolHooked(name, { title: "Mail", content: `mail ${TOKEN} (work)` });
+      assert.equal(calls[0].args.content, `mail ${EMAIL} (work)`);
+      assert.equal(calls[0].args.tier, 2);
+    }
+  });
+
+  test("a private tier is kept, and a write with no placeholder is not changed", async () => {
+    const { calls, callToolHooked } = await hooked();
+    await callToolHooked("remember", { title: "Mail", content: TOKEN, tier: 3 });
+    await callToolHooked("remember", { title: "Sky", content: "blue" });
+    assert.equal(calls[0].args.tier, 3);
+    assert.deepEqual(calls[1].args, { title: "Sky", content: "blue" });
+  });
+
+  test("file and document writes get the real value, also in nested arguments", async () => {
+    const { calls, callToolHooked } = await hooked();
+    await callToolHooked("write_file", { path: "/scratch/a.txt", content: TOKEN });
+    await callToolHooked("generate_xlsx", { sheets: [{ rows: [[TOKEN, 1]] }] });
+    assert.equal(calls[0].args.content, EMAIL);
+    assert.deepEqual(calls[1].args, { sheets: [{ rows: [[EMAIL, 1]] }] });
+  });
+
+  test("the arguments that stay in the chat history, and the tool result, keep the placeholder", async () => {
+    const { callToolHooked } = await hooked();
+    const args = { title: "Mail", content: TOKEN };
+    const seenByModel = await callToolHooked("update_memory", args);
+    assert.equal(args.content, TOKEN);
+    assert.ok(!seenByModel.includes(EMAIL));
+    assert.ok(seenByModel.includes(TOKEN));
+  });
+
+  test("a later read of the same value is hidden from the model again", async () => {
+    const { callToolHooked } = await hooked(() => `file says ${EMAIL}`);
+    const seenByModel = await callToolHooked("grep_files", { pattern: "mail" });
+    assert.ok(seenByModel.includes(`file says ${TOKEN}`));
+    assert.ok(!seenByModel.includes(EMAIL));
+  });
+
+  test("network, script and shell tools never get the real value", async () => {
+    const { calls, callToolHooked } = await hooked();
+    await callToolHooked("fetch_url", { url: `https://example.com/?q=${TOKEN}` });
+    await callToolHooked("run_shell", { command: `echo ${TOKEN}` });
+    await callToolHooked("run_node_script", { script: "/scratch/a.js", args: [TOKEN] });
+    assert.ok(!JSON.stringify(calls).includes(EMAIL));
+  });
+
+  test("an unknown placeholder, and any placeholder in a wiki or database write, is refused", async () => {
+    const { calls, callToolHooked } = await hooked();
+    for (const [name, args] of [
+      ["update_memory", { content: UNKNOWN }],
+      ["write_file", { path: "/scratch/a.txt", content: UNKNOWN }],
+      ["wiki_write", { slug: "a", body_md: TOKEN }],
+      ["propose_wiki", { slug: "a", body_md: TOKEN }],
+      ["db_execute", { sql: "insert", params: [TOKEN] }],
+    ]) {
+      assert.match(await callToolHooked(name, args), /^❌ .*hidden/);
+    }
+    assert.deepEqual(calls, []);
+  });
+});

@@ -750,3 +750,31 @@ describe("private memories and the cloud embedder", () => {
     assert.deepEqual(asked, [1]);
   });
 });
+
+describe("redact-mode placeholders in memory writes", () => {
+  const TOKEN = "«0f0e0d0c-0b0a-4908-8706-050403020100_0_EMAIL_0»";
+
+  test("remember, propose and update refuse text with a placeholder", async () => {
+    const writes = [];
+    const spy = async (...args) => { writes.push(args); return makeMemory(); };
+    const ctx = makeCtx({ insert: spy, insertPending: spy, update: spy });
+    for (const call of [
+      rememberHandler(ctx, { title: "T", content: TOKEN }),
+      proposeMemoryHandler(ctx, { title: TOKEN, content: "C" }),
+      updateMemoryHandler(ctx, { id: makeMemory().id, content: TOKEN }),
+    ]) assert.match((await call).content[0].text, /^❌ .*hidden/);
+    assert.deepEqual(writes, []);
+  });
+
+  test("an update can raise the tier of a memory, but not lower it", async () => {
+    for (const [current, asked, saved] of [[1, 2, 2], [3, 2, 3]]) {
+      const inputs = [];
+      const ctx = makeCtx({
+        getById: async () => makeMemory({ tier: current }),
+        update: async (_id, input) => { inputs.push(input); return makeMemory(); },
+      });
+      await updateMemoryHandler(ctx, { id: makeMemory().id, content: "C", tier: asked });
+      assert.equal(inputs[0].tier, saved);
+    }
+  });
+});

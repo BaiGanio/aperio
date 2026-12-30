@@ -18,6 +18,7 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Agent loop and tool calls
 
+- 2026-12-30 In a round-table with a local and a cloud agent, the local agent can recall private memories, and its answer goes to the cloud agent as text (`runRoundTable` in `lib/workers/roundtable.js`). Redact mode covers cloud agents only.
 - 2026-12-28 The sandbox report repeats old blocks when the same command runs again: `sandbox-runtime` keeps violations by command text. The model can see a "no" that is not true any more (`sandboxReport` in `mcp/tools/shell/sandbox.js`).
 - 2026-12-28 The tool handlers still have their old "run with a confirm token" branch, but `mcp/tool-approvals.js` refuses such calls first. Only tests use the branch. Remove it and move the tests to the `decide*` functions (`mcp/tools/files/`, `mcp/tools/github.js`, `mcp/tools/extraction.js`, `lib/handlers/database/databaseHandlers.js`).
 - 2026-08-22 Live checks still owed: `extractPipeAngleToolCall()` (gemma) and `extractAngleToolCall()` (Ornith) in `lib/tools/executor.js`, the repeat breaker and `APERIO_TURN_MAX_TOOL_STEPS` are proven only on recorded strings and scripted loops.
