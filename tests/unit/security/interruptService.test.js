@@ -102,6 +102,13 @@ describe("interruptDigest", () => {
     assert.equal(a, b);
     assert.match(a, /^sha256:[0-9a-f]{64}$/);
   });
+
+  test("is the same before and after the arguments are stored as JSON", () => {
+    const args = { title: "Bug", labels: undefined, patch: { state: "closed", body: undefined } };
+    const digest = canonicalArguments => interruptDigest({ toolName: "create_github_issue", canonicalArguments });
+    assert.equal(digest(args), digest(JSON.parse(JSON.stringify(args))));
+    assert.notEqual(digest(args), digest({ ...args, labels: ["x"] }));
+  });
 });
 
 describe("createInterruptService", () => {
@@ -264,6 +271,18 @@ describe("createInterruptService", () => {
       InterruptConflictError,
     );
     assert.equal(calls, 1);
+  });
+
+  test("claimAndExecute saves an error result as failed and returns its text (F-R4-A17-6)", async () => {
+    const store = makeStore();
+    const result = { content: [{ type: "text", text: "❌ disk full" }], isError: true };
+    const service = createInterruptService({ store, idFactory: () => "interrupt-error", executeTool: async () => result });
+    await service.create({ toolName: "write_file", canonicalArguments: { path: "/tmp/a.txt" }, allowedDecisions: ["approve"] });
+    await service.decide("interrupt-error", { decision: "approve" });
+
+    const done = await service.claimAndExecute("interrupt-error");
+    assert.equal(done.interrupt.status, "failed");
+    assert.deepEqual(done.result, result);
   });
 
   test("expires pending interrupts before list and decision", async () => {

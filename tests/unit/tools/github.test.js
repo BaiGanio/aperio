@@ -16,6 +16,7 @@ import {
   recordIssueTriageHandler,
   register,
 } from "../../../mcp/tools/github.js";
+import { makeMemoryInterruptStore } from "../../../lib/security/memoryInterruptStore.js";
 
 // ─── Generic mock fetch helper ────────────────────────────────────────────────
 
@@ -406,6 +407,43 @@ describe("update_github_issue", () => {
       assert.match(confirm.content[0].text, /state/);
       assert.match(confirm.content[0].text, /comment/);
     }));
+});
+
+describe("a failed GitHub action is saved as failed (F-R4-A17-6)", () => {
+  const refused = { ok: false, status: 403, text: async () => "Forbidden", json: async () => ({}) };
+
+  async function approve(handler, args, routes) {
+    const store = Object.assign(makeMemoryInterruptStore(), { getSetting: async () => "test-token" });
+    const token = extractToken((await handler(args, { store })).content[0].text);
+    const result = await withMockFetch(mockRoutes(routes), () => handler({ confirmation_token: token }, { store }));
+    return { result, text: result.content[0].text, status: (await store.getAgentInterrupt(token)).status };
+  }
+
+  test("a new issue that GitHub refuses", async () => {
+    const { result, text, status } = await approve(createGithubIssueHandler, { repo: "owner/repo", title: "Bug" }, { "/issues": refused });
+    assert.match(text, /^❌ GitHub API error 403/);
+    assert.equal(result.isError, true);
+    assert.equal(status, "failed");
+  });
+
+  test("an update whose comment fails names the part that was saved", async () => {
+    const { result, text, status } = await approve(
+      updateGithubIssueHandler, { repo: "owner/repo", issue: 5, state: "closed", comment: "Done." },
+      { "/issues/5/comments": refused, "/issues/5": jsonResponse({ number: 5 }) },
+    );
+    assert.match(text, /^❌ Comment failed — GitHub API error 403: Forbidden/);
+    assert.match(text, /already saved.*state→closed/);
+    assert.equal(result.isError, true);
+    assert.equal(status, "failed");
+  });
+
+  test("an action that works is saved as executed", async () => {
+    const { result, status } = await approve(
+      updateGithubIssueHandler, { repo: "owner/repo", issue: 5, state: "closed" }, { "/issues/5": jsonResponse({ number: 5 }) },
+    );
+    assert.equal(result.isError, undefined);
+    assert.equal(status, "executed");
+  });
 });
 
 // =============================================================================

@@ -789,6 +789,8 @@ describe("write confirm gate (WRITE-01)", () => {
     const committed = await editFileHandler(durableCtx, { confirmation_token: token });
     assert.match(committed.content[0].text, /old_string not found.*changed since this edit was proposed/);
     assert.equal(vfsRead(p), "const a = 9;\n");
+    assert.equal(committed.isError, true);
+    assert.equal((await store.getAgentInterrupt(token)).status, "failed");
   });
 
   // #299: two edit_file proposals against the same file, both derived from the

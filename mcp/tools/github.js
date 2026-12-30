@@ -9,6 +9,7 @@ import { pickBackend } from "../../lib/codegraph/indexer.js";
 import { getUserPaths } from "../../lib/routes/paths.js";
 import logger          from "../../lib/helpers/logger.js";
 import { textOut }     from "./files/helpers.js";
+import { errText }     from "../../lib/handlers/toolText.js";
 import { safeFetch }     from "../../lib/helpers/ssrfGuard.js";
 import { logEgress }       from "../../lib/helpers/egressLog.js";
 import { createInterruptService } from "../../lib/security/interruptService.js";
@@ -465,7 +466,7 @@ function readToken(args) {
 
 async function executeGithubAction(toolName, args, ctx) {
   const authToken = await resolveToken(ctx);
-  if (!authToken) return textOut("❌ No GitHub token configured.");
+  if (!authToken) return errText("No GitHub token configured.");
   if (toolName === "create_github_issue") {
     const { owner, repo, title, body = "", labels, assignees } = args;
     logEgress({ tool: "create_github_issue", host: "api.github.com", target: `${owner}/${repo}` });
@@ -475,7 +476,7 @@ async function executeGithubAction(toolName, args, ctx) {
       body: JSON.stringify({ title, body, ...(labels?.length ? { labels } : {}), ...(assignees?.length ? { assignees } : {}) }),
       signal: AbortSignal.timeout(15_000),
     });
-    if (!resp.ok) return textOut(`❌ GitHub API error ${resp.status}: ${(await resp.text().catch(() => "")).slice(0, 300)}`);
+    if (!resp.ok) return errText(`GitHub API error ${resp.status}: ${(await resp.text().catch(() => "")).slice(0, 300)}`);
     const issue = await resp.json();
     logger.info(`✅ created github issue #${issue.number} in ${owner}/${repo}`);
     return textOut(`✅ Created issue #${issue.number} in ${owner}/${repo}\n${issue.html_url}`);
@@ -490,7 +491,7 @@ async function executeGithubAction(toolName, args, ctx) {
         method: "PATCH", headers: { ...githubHeaders(authToken), "Content-Type": "application/json" },
         body: JSON.stringify(patch), signal: AbortSignal.timeout(15_000),
       });
-      if (!resp.ok) return textOut(`❌ GitHub API error ${resp.status} on update: ${(await resp.text().catch(() => "")).slice(0, 300)}`);
+      if (!resp.ok) return errText(`GitHub API error ${resp.status} on update: ${(await resp.text().catch(() => "")).slice(0, 300)}`);
       done.push(...Object.keys(patch).map(k => k === "state" ? `state→${patch.state}` : k));
     }
     if (comment) {
@@ -499,7 +500,10 @@ async function executeGithubAction(toolName, args, ctx) {
         method: "POST", headers: { ...githubHeaders(authToken), "Content-Type": "application/json" },
         body: JSON.stringify({ body: comment }), signal: AbortSignal.timeout(15_000),
       });
-      if (!resp.ok) return textOut(`⚠️ Comment failed — GitHub API error ${resp.status}: ${(await resp.text().catch(() => "")).slice(0, 300)}`);
+      if (!resp.ok) {
+        const saved = done.length ? `\nThese changes were already saved: ${done.join(", ")}` : "";
+        return errText(`Comment failed — GitHub API error ${resp.status}: ${(await resp.text().catch(() => "")).slice(0, 300)}${saved}`);
+      }
       done.push("comment");
     }
     logger.info(`✅ updated github issue #${issue} in ${owner}/${repo} (${done.join(", ")})`);
