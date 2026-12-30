@@ -7,6 +7,7 @@
 // tests/integration/db/contract/import-export.test.js for the shared contract.
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import { emptyImportResult } from '../storeShared.js';
+import { savedTier } from '../../lib/privacy/tiers.js';
 import { memoryImportProblem, importDates, assertImportCounts } from '../importRules.js';
 
 const isoOrNull = (v) => (v == null ? null : new Date(v).toISOString());
@@ -17,7 +18,7 @@ export const withPortability = (Base) => class extends Base {
   async exportAll() {
     const { rows: memories } = await this.pool.query(`
       SELECT id, type, title, content, tags, importance,
-             expires_at, source, pinned, lang, confidence, created_at, updated_at
+             tier, expires_at, source, pinned, lang, confidence, created_at, updated_at
         FROM memories
        WHERE valid_until IS NULL
        ORDER BY pinned DESC, importance DESC
@@ -117,11 +118,11 @@ export const withPortability = (Base) => class extends Base {
         if (problem) { result.rejected.push({ kind: 'memories', id: m?.id ?? null, ...problem }); continue; }
         const dates = importDates(m, now);
         const { rowCount } = await client.query(`
-          INSERT INTO memories (id, type, title, content, tags, importance, expires_at, source, pinned, lang, confidence, valid_from, created_at, updated_at)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+          INSERT INTO memories (id, type, title, content, tags, importance, tier, expires_at, source, pinned, lang, confidence, valid_from, created_at, updated_at)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
           ON CONFLICT (id) DO NOTHING
         `, [m.id, m.type, m.title, m.content, m.tags ?? [],
-            m.importance ?? 3, m.expires_at ?? null, m.source ?? 'import',
+            m.importance ?? 3, savedTier(m.tier, m.tags), m.expires_at ?? null, m.source ?? 'import',
             m.pinned ?? false, m.lang ?? 'english', m.confidence ?? 1.0,
             dates.valid_from, dates.created_at, dates.updated_at]);
         if (rowCount > 0) { result.imported.memories++; result.importedIds.push(m.id); } else result.skipped.memories++;

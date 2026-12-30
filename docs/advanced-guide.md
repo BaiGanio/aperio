@@ -202,8 +202,10 @@ It is not encrypted, so keep it in a safe place.
 - The export holds memories, wiki articles, background jobs and Aperio's own notes.
 - **Import** in the web UI reads memories, wiki articles and Aperio's own notes. It does not restore background jobs.
 - You can import the same file two times. It makes no duplicates.
-- One import in the web UI takes at most 1,000 memories and 2 MB. For a bigger file, ask the agent in the chat to
+- One import in the web UI takes at most 50,000 memories and 50 MB. For a bigger file, ask the agent in the chat to
   import it with the `import_data` tool. That tool reads memories and wiki articles only.
+- The export keeps the privacy level of each memory. A file from version 0.82.0 or older has no levels: after you
+  import it, private memories are normal ones. Make a new export.
 - Aperio builds the embeddings again after the import.
 
 ## Development

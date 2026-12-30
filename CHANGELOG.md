@@ -27,7 +27,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - the `/scratch`, `/uploads` and `/roundtables` pages check the real file behind a link, and refuse a file outside the folder or a secret file; a folder address no longer opens its `index.html`
 
 ### Fixed
-- importing a backup over 256 KB no longer fails
+- export and import keep the privacy level of a memory. Before, the export left it out, so private memories became normal after an import. Make a new export: an older file has no levels
+- importing a backup over 256 KB no longer fails; one import takes up to 50,000 memories and 50 MB
 
 
 ## [0.82.0] — 2026-12-30

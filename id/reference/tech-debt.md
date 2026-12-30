@@ -18,8 +18,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2026-12-30 On SQLite, `wiki_search` ignores its `tags` and `status` filters; Postgres applies them (`search` in `db/sqlite/wiki.js`). `wiki_list` is correct on both.
 
-- 2026-12-30 `POST /api/memories/import` drops the `tier` field: an imported private memory becomes a normal one (`lib/routes/api-memories.js`). The UI uses `/api/data/import`; only scripts use this route.
-
 ## Agent loop and tool calls
 
 - 2026-12-30 In a round-table with a local and a cloud agent, the local agent can recall private memories, and its answer goes to the cloud agent as text (`runRoundTable` in `lib/workers/roundtable.js`). Redact mode covers cloud agents only.

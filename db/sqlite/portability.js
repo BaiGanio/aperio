@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import { nowIso } from './mappers.js';
 import { emptyImportResult } from '../storeShared.js';
+import { savedTier } from '../../lib/privacy/tiers.js';
 import { memoryImportProblem, importDates, assertImportCounts } from '../importRules.js';
 
 export const withPortability = (Base) => class extends Base {
@@ -17,7 +18,7 @@ export const withPortability = (Base) => class extends Base {
   async exportAll() {
     const memories = this.db.prepare(`
       SELECT id, type, title, content, tags, importance,
-             expires_at, source, pinned, lang, confidence, created_at, updated_at
+             tier, expires_at, source, pinned, lang, confidence, created_at, updated_at
         FROM memories
        WHERE valid_until IS NULL
        ORDER BY pinned DESC, importance DESC
@@ -28,6 +29,7 @@ export const withPortability = (Base) => class extends Base {
       content:    m.content,
       tags:       JSON.parse(m.tags || '[]'),
       importance: Number(m.importance),
+      tier:       Number(m.tier),
       expires_at: m.expires_at || null,
       source:     m.source,
       pinned:     !!m.pinned,
@@ -104,8 +106,8 @@ export const withPortability = (Base) => class extends Base {
       const memoryExists = this.db.prepare(`SELECT 1 FROM memories WHERE id = ?`);
       const insertMem = this.db.prepare(`
         INSERT INTO memories
-          (id, type, title, content, tags, importance, expires_at, source, pinned, lang, confidence, valid_from, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (id, type, title, content, tags, importance, tier, expires_at, source, pinned, lang, confidence, valid_from, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       for (const m of memories) {
@@ -115,7 +117,7 @@ export const withPortability = (Base) => class extends Base {
         const dates = importDates(m, now);
         insertMem.run(
           m.id, m.type, m.title, m.content, JSON.stringify(m.tags ?? []),
-          m.importance ?? 3, m.expires_at ? new Date(m.expires_at).toISOString() : null, m.source ?? 'import',
+          m.importance ?? 3, savedTier(m.tier, m.tags), m.expires_at ? new Date(m.expires_at).toISOString() : null, m.source ?? 'import',
           m.pinned ? 1 : 0, m.lang ?? 'english', m.confidence ?? 1.0,
           dates.valid_from, dates.created_at, dates.updated_at,
         );

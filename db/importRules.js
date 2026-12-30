@@ -10,6 +10,7 @@ export function memoryImportProblem(m) {
   if (typeof m.content !== "string" || !m.content.trim()) return { field: "content", why: "must be a non-empty string" };
   if (m.tags != null && (!Array.isArray(m.tags) || m.tags.some((t) => typeof t !== "string"))) return { field: "tags", why: "must be a list of strings" };
   if (!inRange(m.importance, 1, 5) || (m.importance != null && !Number.isInteger(Number(m.importance)))) return { field: "importance", why: "must be a whole number from 1 to 5" };
+  if (m.tier != null && ![1, 2, 3].includes(Number(m.tier))) return { field: "tier", why: "must be 1, 2 or 3" };
   if (!inRange(m.confidence, 0, 1)) return { field: "confidence", why: "must be between 0 and 1" };
   for (const field of ["created_at", "updated_at", "expires_at"]) {
     if (!isDate(m[field])) return { field, why: "is not a date" };

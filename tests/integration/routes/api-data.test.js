@@ -174,17 +174,17 @@ describe("POST /data/import", () => {
     assert.ok(body.error.includes("memories array is required"));
   });
 
-  test("returns 413 when memories exceed 1000", async () => {
+  test("returns 413 when memories exceed 50000", async () => {
     const store = makeStore();
     const router = Router();
     mountDataRoutes(router, { store });
 
-    const many = Array.from({ length: 1001 }, (_, i) => ({ id: `m${i}` }));
+    const many = Array.from({ length: 50_001 }, (_, i) => ({ id: `m${i}` }));
     const { status, body } = await invoke(router, "POST", "/data/import", {
       body: { memories: many },
     });
     assert.strictEqual(status, 413);
-    assert.ok(body.error.includes("max 1000"));
+    assert.ok(body.error.includes("max 50000"));
   });
 
   test("accepts legacy flat array format", async () => {

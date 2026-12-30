@@ -101,6 +101,22 @@ for (const backend of await contractBackends()) {
       await store.delete(id);
     });
 
+    test("export and import keep the privacy level; an old local-only tag counts as sensitive", async () => {
+      const [sensitive, secret, legacy, plain] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+      const row = (id, extra) => ({ id, type: "fact", title: contractId("tier"), content: "x", ...extra });
+      await store.importAll({ memories: [
+        row(sensitive, { tier: 2 }), row(secret, { tier: 3 }), row(legacy, { tags: ["local-only"] }), row(plain, {}),
+      ] });
+      const tiers = {};
+      for (const id of [sensitive, secret, legacy, plain]) tiers[id] = Number((await store.getById(id)).tier);
+      assert.deepEqual(tiers, { [sensitive]: 2, [secret]: 3, [legacy]: 2, [plain]: 1 });
+      const exported = (await store.exportAll()).memories.find((m) => m.id === secret);
+      assert.equal(Number(exported.tier), 3);
+      const bad = await store.importAll({ memories: [row(randomUUID(), { tier: 7 })] });
+      assert.equal(bad.rejected[0].field, "tier");
+      for (const id of [sensitive, secret, legacy, plain]) await store.delete(id);
+    });
+
     test("import reports a row that breaks a rule instead of skipping it silently", async () => {
       const good = randomUUID();
       const bad = randomUUID();

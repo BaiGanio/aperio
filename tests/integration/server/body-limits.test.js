@@ -34,7 +34,8 @@ test("each import route uses its own size limit", async (t) => {
   const post = await start(t);
   assert.equal(await post("/api/data/import", 300 * KB), 200);
   assert.equal(await post("/API/Data/Import/", 300 * KB), 200);
-  assert.equal(await post("/api/data/import", 2100 * KB), 413);
+  assert.equal(await post("/api/data/import", 3 * KB * KB), 200);
+  assert.equal(await post("/api/data/import", 51 * KB * KB), 413);
   assert.equal(await post("/api/memories/import", 300 * KB), 200);
   assert.equal(await post("/api/memories/import", 600 * KB), 413);
 });
@@ -43,4 +44,20 @@ test("other routes keep the small limit and the raw body", async (t) => {
   const post = await start(t);
   assert.equal(await post("/api/other", 10 * KB), 200);
   assert.equal(await post("/api/other", 300 * KB), 413);
+});
+
+test("the memories import keeps the privacy level and refuses an unknown one", async (t) => {
+  const saved = [];
+  const app = express();
+  app.use(jsonBody());
+  const router = express.Router();
+  mountMemoryRoutes(router, { store: { bulkInsert: async (rows) => { saved.push(...rows); }, listWithoutEmbeddings: async () => [] } });
+  app.use("/api", router);
+  const base = await listen(t, app);
+  const memories = [{ tier: 3 }, { tags: ["local-only"] }, {}, { tier: 9 }].map((extra) => ({ title: "T", content: "x", ...extra }));
+  const res = await fetch(`${base}/api/memories/import`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ memories }),
+  });
+  assert.deepEqual(saved.map((row) => row.tier), [3, 2, 1]);
+  assert.match((await res.json()).errors[0].reason, /tier/);
 });
