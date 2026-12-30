@@ -9,6 +9,7 @@ import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
 import Database from "better-sqlite3";
 import { SqliteDriver, openSqlite } from "../../../lib/db-connect/drivers/sqlite.js";
+import { readRows } from "../../../lib/db-connect/drivers/sqlite-read.js";
 
 let dbPath;
 
@@ -69,26 +70,26 @@ describe("SqliteDriver introspection", () => {
 });
 
 describe("SqliteDriver reads", () => {
-  test("runRead caps rows and flags truncated", () => {
+  test("runRead caps rows and flags truncated", async () => {
     const d = openSqlite({ file: dbPath, readOnly: true });
-    const res = d.runRead("SELECT * FROM books", [], 5);
+    const res = await d.runRead("SELECT * FROM books", [], 5);
     d.close();
     assert.equal(res.rowCount, 5);
     assert.equal(res.truncated, true);
     assert.ok(res.columns.includes("title"));
   });
 
-  test("runRead returns all rows when under the cap", () => {
+  test("runRead returns all rows when under the cap", async () => {
     const d = openSqlite({ file: dbPath, readOnly: true });
-    const res = d.runRead("SELECT * FROM books", [], 100);
+    const res = await d.runRead("SELECT * FROM books", [], 100);
     d.close();
     assert.equal(res.rowCount, 10);
     assert.equal(res.truncated, false);
   });
 
-  test("runRead binds positional params", () => {
+  test("runRead binds positional params", async () => {
     const d = openSqlite({ file: dbPath, readOnly: true });
-    const res = d.runRead("SELECT * FROM books WHERE title = ?", ["Book 3"], 10);
+    const res = await d.runRead("SELECT * FROM books WHERE title = ?", ["Book 3"], 10);
     d.close();
     assert.equal(res.rowCount, 1);
     assert.equal(res.rows[0].title, "Book 3");
@@ -116,5 +117,55 @@ describe("SqliteDriver read-only enforcement", () => {
     assert.ok(res.lastInsertRowid > 0);
     d.runWrite("DELETE FROM authors WHERE name = ?", ["Ursula"]); // cleanup
     d.close();
+  });
+});
+
+describe("SqliteDriver reads run in their own process", () => {
+  const ENDLESS = "WITH RECURSIVE c AS (SELECT 1 AS x UNION ALL SELECT x+1 FROM c) SELECT count(*) FROM c";
+  const open = (t, options = {}) => {
+    const d = new SqliteDriver(new Database(dbPath, { readonly: options.readOnly ?? true }), { readOnly: true, ownsHandle: true, ...options });
+    t.after(() => d.close());
+    return d;
+  };
+
+  test("an endless query ends at the deadline, and the process keeps working", { timeout: 15_000 }, async (t) => {
+    const d = open(t, { readTimeoutMs: 700 });
+    let ticks = 0;
+    const timer = setInterval(() => { ticks++; }, 50);
+    t.after(() => clearInterval(timer));
+    const started = Date.now();
+    await assert.rejects(d.runRead(ENDLESS), (err) => err.userFacing === true && /time limit/.test(err.message));
+    assert.ok(Date.now() - started < 5_000);
+    assert.ok(ticks >= 5, `${ticks} ticks`);
+    assert.equal((await d.runRead("SELECT count(*) AS n FROM books")).rows[0].n, 10);
+  });
+
+  test("a read cannot change the file, also on a writable connection", async (t) => {
+    const d = open(t, { readOnly: false });
+    const mode = () => d.db.pragma("journal_mode", { simple: true });
+    assert.equal(mode(), "delete");
+    await d.runRead("PRAGMA journal_mode = WAL").catch(() => {});
+    assert.equal(mode(), "delete");
+    readRows(d.db, "PRAGMA journal_mode = WAL", [], 1);
+    assert.equal(mode(), "wal", "the same command does change the file on the writable handle");
+    d.db.pragma("journal_mode = DELETE");
+  });
+
+  test("a bad query gives the SQLite message", async (t) => {
+    await assert.rejects(open(t).runRead("SELECT * FROM nope"), /no such table: nope/);
+  });
+
+  test("binary, big and named parameters and values work", async (t) => {
+    const { rows } = await open(t).runRead("SELECT :b AS b, :n AS n, 9007199254740991 AS big", [{ b: Buffer.from("abc"), n: null }]);
+    assert.deepEqual(rows, [{ b: "<3 bytes>", n: null, big: 9007199254740991 }]);
+  });
+
+  test("a database in memory is read in place", async () => {
+    const db = new Database(":memory:");
+    db.exec("CREATE TABLE t (a); INSERT INTO t VALUES (1), (2)");
+    const res = await new SqliteDriver(db, { ownsHandle: true }).runRead("SELECT a FROM t", [], 1);
+    assert.deepEqual([res.rows, res.truncated], [[{ a: 1 }], true]);
+    assert.deepEqual(readRows(db, "SELECT a FROM t", [], 5).rowCount, 2);
+    db.close();
   });
 });
