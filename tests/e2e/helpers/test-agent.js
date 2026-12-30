@@ -149,7 +149,6 @@ export function createTestAgent(opts = {}) {
     getToolCount: () => 0,
     getStartupBreakdown: () => "test agent ready",
     getSkillList: () => [],
-    setPendingForcedSkills: () => {},
     setProvider: () => {},
     resetProviderSession: () => {},
     handleRememberIntent: async () => {},

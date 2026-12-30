@@ -371,6 +371,27 @@ describe("writeRoundtableManifesto", () => {
   });
 });
 
+describe("runRoundTable — forced skills (F-R4-A10-2)", () => {
+  test("both agents get the skills that the user forced for the message", async () => {
+    const seen = [];
+    const agent = (name, reply) => ({
+      provider: { name, model: name },
+      runAgentLoop: async (_messages, _emitter, opts) => {
+        seen.push([name, opts.forcedSkills]);
+        return reply;
+      },
+    });
+    let stopped = false;
+    await runRoundTable({
+      primary: agent("a", "Tabs."), verifier: agent("b", "Spaces."), userText: "Tabs or spaces?",
+      forcedSkills: ["debugging"], maxRounds: 1,
+      ws: { send: (raw) => { stopped ||= JSON.parse(raw).type === "roundtable_no_agreement"; } },
+      isStopped: () => stopped,
+    });
+    assert.deepEqual(seen.slice(0, 2), [["a", ["debugging"]], ["b", ["debugging"]]]);
+  });
+});
+
 describe("runRoundTable — Stop (F-R4-A17-4)", () => {
   async function discuss(stopAtCall, reply) {
     const lock = createTurnLock();

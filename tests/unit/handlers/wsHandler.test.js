@@ -455,13 +455,13 @@ describe("message type: chat", () => {
     let releaseA;
     const startedA = new Promise(resolve => { releaseA = resolve; });
     let historyAtLastTurn = null;
-    const setPendingForcedSkills = t.mock.fn();
+    const forcedSkills = [];
     const handler = makeWsHandler({
       agent: makeAgent({
         getSkillList: () => [{ name: "debugging" }],
-        setPendingForcedSkills,
-        runAgentLoop: async (messages, _emitter, _opts, _getAbort, setAbort) => {
+        runAgentLoop: async (messages, _emitter, opts, _getAbort, setAbort) => {
           calls++;
+          forcedSkills.push(opts.forcedSkills);
           if (calls === 1) {
             const controller = new AbortController();
             setAbort(controller);
@@ -480,8 +480,6 @@ describe("message type: chat", () => {
 
     const a = ws.emit({ type: "chat", text: "first", turnId: "turn-a" });
     await startedA;
-    // Both handlers are entered before either can register: turn-c supersedes
-    // turn-b while turn-b is still parked behind turn-a's unwind.
     const b = ws.emit({ type: "chat", text: "/debugging second", turnId: "turn-b" });
     const c = ws.emit({ type: "chat", text: "third", turnId: "turn-c" });
     await Promise.all([a, b, c]);
@@ -492,15 +490,11 @@ describe("message type: chat", () => {
       { type: "turn_complete", turnId: "turn-c", status: "completed" },
     ]);
 
-    // Exactly two turns ran a model call — the queued one never reached the
-    // provider, so it also never emitted "thinking" for a turn nobody awaited.
     assert.equal(calls, 2, "the superseded queued turn must not run the agent loop");
     assert.equal(sentOf(ws, "thinking").length, 2);
 
-    // Its forced skill must not leak into the next turn's context assembly.
-    assert.equal(setPendingForcedSkills.mock.callCount(), 0, "a dead turn must not stage forced skills");
+    assert.deepEqual(forcedSkills, [[], []], "the skill of a dead turn must not reach another turn");
 
-    // But the user really sent it, so it stays in the transcript, in order.
     assert.equal(historyAtLastTurn.length, 3);
     assert.equal(historyAtLastTurn[0], "first");
     assert.equal(historyAtLastTurn[1], "second", "the queued turn's message is recorded, without an interrupted note");
@@ -509,6 +503,31 @@ describe("message type: chat", () => {
       /^\[Note: you were interrupted/,
       "the note is handed to the turn that actually generates",
     );
+  });
+
+  test("forced skills go to the turn of their own message, also in a round-table", async (t) => {
+    const ws = makeWs(t);
+    const seen = [];
+    const record = name => async (_messages, _emitter, opts) => { seen.push([name, opts.forcedSkills]); return ""; };
+    const discussing = {
+      provider: { name: "test", model: "m" },
+      runAgentLoop: async (...args) => {
+        await record("round-table")(...args);
+        throw new Error("end of the test discussion");
+      },
+    };
+    makeWsHandler({
+      agent: makeAgent({ getSkillList: () => [{ name: "debugging" }], runAgentLoop: record("chat") }),
+      roundtable: { roundtableAvailable: true, getAgents: async () => ({ primaryRoundtable: discussing, verifier: discussing }) },
+      store: { listAll: async () => [] },
+      varRoot: TEST_DIR,
+    })(ws);
+
+    await ws.emit({ type: "chat", text: "/debugging first", forcedSkills: ["pdf"], turnId: "turn-a" });
+    await ws.emit({ type: "chat", text: "/debugging second", roundtable: true, turnId: "turn-b" });
+    await ws.emit({ type: "chat", text: "third", turnId: "turn-c" });
+
+    assert.deepEqual(seen, [["chat", ["pdf", "debugging"]], ["round-table", ["debugging"]], ["chat", []]]);
   });
 
   test("closing the socket during an active generating turn does not throw and suppresses the late rejection", async (t) => {

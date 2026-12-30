@@ -41,22 +41,22 @@ after(() => {
 describe("planTurnTools — skills (forced first, then always-on; nothing else)", () => {
   test("injects forced then always-on skills, and nothing for a message that only mentions a skill", () => {
     const result = planTurnTools([], "please use the widget helper on this", {
-      turnNum: 2, skillIndex, shellAllowed: true, pendingForcedSkillNames: ["forced-only-skill"],
+      turnNum: 2, skillIndex, shellAllowed: true, forcedSkills: ["forced-only-skill"],
     });
     assert.deepStrictEqual(result.skills.map(s => s.name), ["forced-only-skill", "always-on-skill"]);
   });
 
   test("a forced skill name not present in the index is reported in notFound, not in skills", () => {
     const result = planTurnTools([], "hello there", {
-      turnNum: 1, skillIndex, shellAllowed: true, pendingForcedSkillNames: ["does-not-exist"],
+      turnNum: 1, skillIndex, shellAllowed: true, forcedSkills: ["does-not-exist"],
     });
     assert.ok(!result.skills.some(s => s.name === "does-not-exist"));
     assert.deepStrictEqual(result.notFound, ["does-not-exist"]);
   });
 
-  test("pendingForcedSkillNames is read by value — the caller owns consuming its own queue", () => {
+  test("forcedSkills is read by value — the caller owns consuming its own queue", () => {
     const forced = ["forced-only-skill"];
-    planTurnTools([], "hi", { turnNum: 1, skillIndex, shellAllowed: true, pendingForcedSkillNames: forced });
+    planTurnTools([], "hi", { turnNum: 1, skillIndex, shellAllowed: true, forcedSkills: forced });
     assert.deepStrictEqual(forced, ["forced-only-skill"], "planTurnTools must not mutate the array it was given");
   });
 });
@@ -64,21 +64,21 @@ describe("planTurnTools — skills (forced first, then always-on; nothing else)"
 describe("planTurnTools — shell and first-turn tools", () => {
   test("respects shellAllowed:false by omitting run_shell", () => {
     const result = planTurnTools([], "run a shell command to check status", {
-      turnNum: 1, skillIndex, shellAllowed: false, pendingForcedSkillNames: [],
+      turnNum: 1, skillIndex, shellAllowed: false, forcedSkills: [],
     });
     assert.ok(!result.names.has("run_shell"));
   });
 
   test("offers run_shell when shellAllowed:true", () => {
     const result = planTurnTools([], "run a shell command to check status", {
-      turnNum: 1, skillIndex, shellAllowed: true, pendingForcedSkillNames: [],
+      turnNum: 1, skillIndex, shellAllowed: true, forcedSkills: [],
     });
     assert.ok(result.names.has("run_shell"));
   });
 
   test("turn 1 or below always includes the FIRST_TURN_TOOLS recall floor", () => {
     const result = planTurnTools([], "hello", {
-      turnNum: 1, skillIndex, shellAllowed: true, pendingForcedSkillNames: [],
+      turnNum: 1, skillIndex, shellAllowed: true, forcedSkills: [],
     });
     assert.ok(result.names.has("recall"));
   });
@@ -92,7 +92,7 @@ describe("planTurnTools — fixed core plus loaded tools (#657)", () => {
     "read docs/index.html",
   ];
   const plan = (text, extra = {}) => planTurnTools([], text, {
-    turnNum: 2, skillIndex, shellAllowed: true, pendingForcedSkillNames: [], ...extra,
+    turnNum: 2, skillIndex, shellAllowed: true, forcedSkills: [], ...extra,
   });
 
   test("the four ticket messages all get read_file, grep_files, write_file and edit_file", () => {
@@ -144,7 +144,7 @@ describe("planTurnTools — vision flags", () => {
       { type: "image", source: { type: "base64", media_type: "image/png", data: "pixels" } },
     ] }];
     const result = planTurnTools(messages, "describe this image", {
-      turnNum: 1, skillIndex, shellAllowed: true, pendingForcedSkillNames: [],
+      turnNum: 1, skillIndex, shellAllowed: true, forcedSkills: [],
     });
     assert.strictEqual(result.hasInlineImage, true);
     assert.strictEqual(result.standaloneVision, true);
@@ -152,7 +152,7 @@ describe("planTurnTools — vision flags", () => {
 
   test("does not flag hasInlineImage when there is no image block", () => {
     const result = planTurnTools([{ role: "user", content: "hello" }], "hello", {
-      turnNum: 1, skillIndex, shellAllowed: true, pendingForcedSkillNames: [],
+      turnNum: 1, skillIndex, shellAllowed: true, forcedSkills: [],
     });
     assert.strictEqual(result.hasInlineImage, false);
     assert.strictEqual(result.standaloneVision, false);
@@ -165,7 +165,7 @@ describe("planTurnTools — vision flags", () => {
     ] }];
     const trimmedNoImage = [{ role: "user", content: "read this file" }];
     const result = planTurnTools(untrimmedWithStaleImage, "read this file", {
-      turnNum: 2, skillIndex, shellAllowed: true, pendingForcedSkillNames: [],
+      turnNum: 2, skillIndex, shellAllowed: true, forcedSkills: [],
       imageMessages: trimmedNoImage,
     });
     assert.strictEqual(result.hasInlineImage, false, "the stale image lives only in the untrimmed `messages`, not in imageMessages");
@@ -178,7 +178,7 @@ describe("planTurnTools — vision flags", () => {
       { type: "image", source: { type: "base64", media_type: "image/png", data: "pixels" } },
     ] }];
     const result = planTurnTools(messages, "describe this image", {
-      turnNum: 1, skillIndex, shellAllowed: true, pendingForcedSkillNames: [],
+      turnNum: 1, skillIndex, shellAllowed: true, forcedSkills: [],
     });
     assert.strictEqual(result.hasInlineImage, true);
   });
@@ -194,7 +194,7 @@ describe("a disabled skill never loads (F-R4-A10-1)", () => {
   });
   after(() => { fs.rmSync(home, { recursive: true, force: true }); });
 
-  const plan = (text, forced = []) => planTurnTools([], text, { turnNum: 1, skillIndex: index, shellAllowed: true, pendingForcedSkillNames: forced });
+  const plan = (text, forced = []) => planTurnTools([], text, { turnNum: 1, skillIndex: index, shellAllowed: true, forcedSkills: forced });
 
   for (const [name, args] of Object.entries({
     "/skill name": ["/skill retired do it"],
