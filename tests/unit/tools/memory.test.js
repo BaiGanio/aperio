@@ -778,3 +778,42 @@ describe("redact-mode placeholders in memory writes", () => {
     }
   });
 });
+
+describe("private titles and cloud callers (F-R4-A12-3)", () => {
+  const cloud = (overrides) => ({ ...makeCtx(overrides), providerIsLocal: false });
+  const local = (overrides) => ({ ...makeCtx(overrides), providerIsLocal: true });
+  const pair = (title, tier_b) => ({ id_a: "a", title_a: "Open", type_a: "fact", tier_a: 1, id_b: title, title_b: title, type_b: "fact", tier_b, similarity: 0.99 });
+  const PAIRS = [pair("Open twin", 1), pair("Sensitive twin", 2), pair("Private twin", 3)];
+
+  test("deduplicate_memories shows and merges only normal pairs for a cloud model", async () => {
+    const merged = [];
+    const store = { findDuplicates: async () => PAIRS, mergeDuplicate: async (_a, b) => { merged.push(b); } };
+    const text = (await dedupHandler(cloud(store), { dry_run: false })).content[0].text;
+    assert.match(text, /Open twin/);
+    assert.doesNotMatch(text, /Sensitive twin|Private twin/);
+    assert.deepEqual(merged, ["Open twin"]);
+    assert.match((await dedupHandler(local(store), {})).content[0].text, /Private twin/);
+  });
+
+  test("remember does not show the title or id of a private duplicate to a cloud model", async () => {
+    const store = { recall: async () => [makeMemory({ title: "Private twin", tier: 3, similarity: 0.999 })] };
+    const result = await rememberHandler(cloud(store), { title: "T", content: "C" });
+    assert.match(result.content[0].text, /Already saved/);
+    assert.ok(!JSON.stringify(result).includes("Private twin"));
+    assert.ok(!JSON.stringify(result).includes(makeMemory().id));
+    assert.match((await rememberHandler(local(store), { title: "T", content: "C" })).content[0].text, /Private twin/);
+  });
+
+  test("recall in redact mode hides personal data in the title, and both values can be restored", async (t) => {
+    process.env.APERIO_CLOUD_SENSITIVE_MODE = "redact";
+    t.after(() => { delete process.env.APERIO_CLOUD_SENSITIVE_MODE; });
+    const row = makeMemory({ tier: 2, title: "Mail alice@example.com", content: "Mail bob@example.com" });
+    const result = await recallHandler(cloud({ recall: async () => [row] }), {});
+    const text = result.content[0].text;
+    assert.doesNotMatch(text, /@example\.com/);
+    const map = takeRedactionMap(result.structuredContent.redactionCorrelationId);
+    const shown = restore(text, new Map(Object.entries(map)));
+    assert.match(shown, /alice@example\.com/);
+    assert.match(shown, /bob@example\.com/);
+  });
+});

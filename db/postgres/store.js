@@ -202,7 +202,7 @@ export class PostgresStore extends PostgresStoreBase {
     const wellFormed = (ids ?? []).filter(isUuid);
     if (!wellFormed.length) return [];
     const { rows } = await this.pool.query(
-      `SELECT id, title, updated_at FROM memories
+      `SELECT id, title, tier, updated_at FROM memories
         WHERE id = ANY($1::uuid[])
           AND valid_until IS NULL
           AND (expires_at IS NULL OR expires_at > NOW())`,
@@ -417,8 +417,8 @@ export class PostgresStore extends PostgresStoreBase {
   async findDuplicates(threshold) {
     const { rows } = await this.pool.query(
       `SELECT
-         a.id AS id_a, a.title AS title_a, a.type AS type_a,
-         b.id AS id_b, b.title AS title_b, b.type AS type_b,
+         a.id AS id_a, a.title AS title_a, a.type AS type_a, a.tier AS tier_a,
+         b.id AS id_b, b.title AS title_b, b.type AS type_b, b.tier AS tier_b,
          1 - (a.embedding <=> b.embedding) AS similarity
        FROM memories a
        JOIN memories b ON a.id < b.id
@@ -437,14 +437,14 @@ export class PostgresStore extends PostgresStoreBase {
   async mergeDuplicate(id_a, id_b) {
     if (!isUuid(id_a) || !isUuid(id_b)) return;
     const { rows } = await this.pool.query(
-      `SELECT id, content FROM memories WHERE id = ANY($1)`, [[id_a, id_b]]
+      `SELECT id, content, tier FROM memories WHERE id = ANY($1)`, [[id_a, id_b]]
     );
     const a = rows.find(r => r.id === id_a);
     const b = rows.find(r => r.id === id_b);
     if (a && b && !a.content.includes(b.content.slice(0, 40))) {
       await this.pool.query(
-        `UPDATE memories SET content = content || ' | ' || $1 WHERE id = $2`,
-        [b.content, id_a]
+        `UPDATE memories SET content = content || ' | ' || $1, tier = GREATEST(tier, $3) WHERE id = $2`,
+        [b.content, id_a, b.tier ?? 1]
       );
     }
     // Fold the duplicate's wiki citations into the survivor before it's deleted:

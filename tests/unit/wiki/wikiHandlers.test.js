@@ -740,3 +740,17 @@ describe("redact-mode placeholders in wiki writes", () => {
     }
   });
 });
+
+describe("wiki_get and private source titles (F-R4-A12-3)", () => {
+  test("a cloud model does not see the title of a private source", async () => {
+    const live = [{ ...makeMem("m1", "Open source"), tier: 1 }, { ...makeMem("m2", "Private source"), tier: 3 }];
+    const article = { slug: "a", title: "T", body_md: "B", status: "fresh", revision: 1, generated_at: "2026-01-01", source_memory_ids: ["m1", "m2"] };
+    const read = async (providerIsLocal) => (await wiki.wikiGetHandler(
+      makeWikiCtx({ get: async () => article }, { cache: live, ctxOverrides: { providerIsLocal } }), { slug: "a" },
+    )).content[0].text;
+    assert.match(await read(false), /Open source/);
+    assert.doesNotMatch(await read(false), /Private source/);
+    assert.match(await read(false), /\[\[mem:m2\]\] \(private memory\)/);
+    assert.match(await read(true), /Private source/);
+  });
+});

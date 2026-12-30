@@ -18,6 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Claude Code gets tool results and added context with secrets removed, like the other cloud models
 - in redact mode, the second model in a round-table no longer gets the hidden personal data, and neither does the chat history; you still see it
 - in redact mode, a cloud model can no longer save a placeholder over the real value: memory and file writes get the real value back, unknown placeholders are refused, and wiki and database writes with a placeholder are refused. A memory saved this way is at least sensitive
+- cloud models no longer see the titles of private and sensitive memories in `deduplicate_memories`, `wiki_get` and the "already saved" reply; in redact mode, `recall` hides personal data in titles too. A merge that adds private text to a normal memory makes that memory private
 
 
 ## [0.82.0] — 2026-12-30

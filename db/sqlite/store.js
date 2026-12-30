@@ -195,7 +195,7 @@ export class SqliteStore extends SqliteStoreBase {
   async getLiveByIds(ids) {
     if (!ids?.length) return [];
     return this.db.prepare(`
-      SELECT id, title, updated_at FROM memories
+      SELECT id, title, tier, updated_at FROM memories
        WHERE id IN (SELECT value FROM json_each(?))
          AND valid_until IS NULL
          AND (expires_at IS NULL OR expires_at > ?)
@@ -404,13 +404,13 @@ export class SqliteStore extends SqliteStoreBase {
   // ── Duplicates ────────────────────────────────────────────────────────────
   async findDuplicates(threshold) {
     const rows = this.db.prepare(`
-      SELECT m.id, m.title, m.type, v.embedding
+      SELECT m.id, m.title, m.type, m.tier, v.embedding
         FROM memories m
         JOIN vec_memories v ON v.rowid = m.rowid
        WHERE m.valid_until IS NULL
     `).all();
     const decoded = rows.map(r => ({
-      id: r.id, title: r.title, type: r.type,
+      id: r.id, title: r.title, type: r.type, tier: r.tier,
       vec: new Float32Array(r.embedding.buffer, r.embedding.byteOffset, r.embedding.byteLength / 4),
     }));
     const out = [];
@@ -420,8 +420,8 @@ export class SqliteStore extends SqliteStoreBase {
         const sim = cosineSimilarity(a.vec, b.vec);
         if (sim !== null && sim >= threshold) {
           out.push({
-            id_a: a.id, title_a: a.title, type_a: a.type,
-            id_b: b.id, title_b: b.title, type_b: b.type,
+            id_a: a.id, title_a: a.title, type_a: a.type, tier_a: a.tier,
+            id_b: b.id, title_b: b.title, type_b: b.type, tier_b: b.tier,
             similarity: sim,
           });
         }
@@ -435,8 +435,8 @@ export class SqliteStore extends SqliteStoreBase {
       const a = this._getByIdSync(id_a);
       const b = this._getByIdSync(id_b);
       if (a && b && !a.content.includes(b.content.slice(0, 40))) {
-        this.db.prepare(`UPDATE memories SET content = content || ' | ' || ? WHERE id = ?`)
-          .run(b.content, id_a);
+        this.db.prepare(`UPDATE memories SET content = content || ' | ' || ?, tier = MAX(tier, ?) WHERE id = ?`)
+          .run(b.content, b.tier, id_a);
       }
       this.db.prepare(`
         UPDATE wiki_articles SET status = 'stale'
