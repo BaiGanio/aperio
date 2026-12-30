@@ -73,7 +73,7 @@ async function main() {
 
   if (orphaned.length) {
     console.log(`\nOrphaned  : ${orphaned.length} DB config value(s) whose key is gone from both`);
-    console.log(`            the registry and .env (still injected at boot — consider deleting):`);
+    console.log(`            the registry and .env (not used any more — consider deleting):`);
     for (const k of orphaned) console.log(`   • config.${k}`);
   } else {
     console.log(`Orphaned  : none.`);

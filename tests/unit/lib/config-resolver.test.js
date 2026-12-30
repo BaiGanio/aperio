@@ -11,7 +11,7 @@ import {
   configSourceLabel,
   EDITABLE_KEYS,
 } from "../../../lib/config-resolver.js";
-import { CONFIG } from "../../../lib/config.js";
+import { CONFIG, RETIRED_KEYS } from "../../../lib/config.js";
 import { mock } from "node:test";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -106,11 +106,93 @@ describe("config-resolver", () => {
     assert.equal(process.env[T0], "31337");
   });
 
-  test("unmanaged config.<KEY> (no registry entry) is injected too (Phase 2b)", async () => {
-    delete process.env.MY_IMPORTED_VAR;
-    const applied = await applyConfigToEnv(storeWith({ "config.MY_IMPORTED_VAR": "hello" }));
-    assert.equal(process.env.MY_IMPORTED_VAR, "hello");
-    assert.ok(applied.includes("MY_IMPORTED_VAR"));
+  describe("saved keys that are not in the registry", () => {
+    const deletingStore = (settings) => {
+      const deleted = [];
+      return {
+        settings, deleted,
+        async getSettings() { return { ...settings }; },
+        async setSetting(key, value) { settings[key] = value; },
+        async deleteSetting(key) { deleted.push(key); delete settings[key]; return true; },
+      };
+    };
+    const logged = (t, level) => {
+      const spy = t.mock.method(logger, level, () => {});
+      return () => spy.mock.calls.map((call) => String(call.arguments[0]));
+    };
+
+    test("the user's own key from .env still takes its value from Settings", async () => {
+      for (const line of ["MY_IMPORTED_VAR=old\n", "MY_IMPORTED_VAR=\n"]) {
+        delete process.env.MY_IMPORTED_VAR;
+        const env = envFile(line);
+        try {
+          const applied = await applyConfigToEnv(storeWith({ "config.MY_IMPORTED_VAR": "hello" }), { envPath: env.path });
+          assert.equal(process.env.MY_IMPORTED_VAR, "hello", line);
+          assert.ok(applied.includes("MY_IMPORTED_VAR"));
+        } finally { env.done(); }
+      }
+    });
+
+    test("the user's own key from Docker or the shell does too, also on a second call", async () => {
+      process.env.MY_IMPORTED_VAR = "old";
+      for (let i = 0; i < 2; i++) {
+        await applyConfigToEnv(storeWith({ "config.MY_IMPORTED_VAR": "hello" }), { envPath: "/none" });
+        assert.equal(process.env.MY_IMPORTED_VAR, "hello");
+      }
+    });
+
+    test("an unknown key is not applied, is named in a warning without its value, and stays saved", async (t) => {
+      delete process.env.MY_LOST_VAR;
+      const warnings = logged(t, "warn");
+      const store = deletingStore({ "config.MY_LOST_VAR": "private-value" });
+      for (let i = 0; i < 2; i++) {
+        const applied = await applyConfigToEnv(store, { envPath: "/none" });
+        assert.equal(process.env.MY_LOST_VAR, undefined);
+        assert.deepEqual(applied, []);
+      }
+      assert.notEqual(configSourceOf("MY_LOST_VAR"), "db");
+      assert.deepEqual(store.deleted, []);
+      const lines = warnings().filter((line) => line.includes("MY_LOST_VAR"));
+      assert.equal(lines.length, 2);
+      assert.ok(!lines.join().includes("private-value"));
+    });
+
+    test("a retired key is deleted once, logged, and never applied", async (t) => {
+      const infos = logged(t, "info");
+      const store = deletingStore(Object.fromEntries(RETIRED_KEYS.map((key, i) => [configSettingKey(key), i ? "3" : ""])));
+      for (const key of RETIRED_KEYS) delete process.env[key];
+      assert.deepEqual(await applyConfigToEnv(store, { envPath: "/none", reconcile: true }), []);
+      assert.deepEqual(store.deleted.sort(), RETIRED_KEYS.map(configSettingKey).sort());
+      for (const key of RETIRED_KEYS) {
+        assert.equal(process.env[key], undefined, key);
+        assert.equal(infos().filter((line) => line.includes(`${key}:`)).length, 1, key);
+      }
+      await applyConfigToEnv(store, { envPath: "/none", reconcile: true });
+      assert.equal(store.deleted.length, RETIRED_KEYS.length);
+    });
+
+    test("a helper process does not delete a retired key, but does not apply it either", async () => {
+      const [key] = RETIRED_KEYS;
+      delete process.env[key];
+      const store = deletingStore({ [configSettingKey(key)]: "3" });
+      assert.deepEqual(await applyConfigToEnv(store, { envPath: "/none", reconcile: false }), []);
+      assert.equal(process.env[key], undefined);
+      assert.deepEqual(store.deleted, []);
+    });
+
+    test("a failed delete does not stop the start", async (t) => {
+      const warnings = logged(t, "warn");
+      const [key] = RETIRED_KEYS;
+      const store = deletingStore({ [configSettingKey(key)]: "3", [configSettingKey(T1)]: "from-db" });
+      store.deleteSetting = async () => { throw new Error("db is busy"); };
+      assert.deepEqual(await applyConfigToEnv(store, { envPath: "/none", reconcile: true }), [T1]);
+      assert.ok(warnings().some((line) => line.includes(key) && line.includes("db is busy")));
+    });
+
+    test("a retired key is never in the registry", () => {
+      assert.ok(RETIRED_KEYS.includes("APERIO_TOOL_PIN_TURNS") && RETIRED_KEYS.includes("APERIO_SKILL_PIN_TURNS"));
+      assert.deepEqual(CONFIG.filter((e) => RETIRED_KEYS.includes(e.key)), []);
+    });
   });
 
   test("non-config.* settings are ignored", async () => {

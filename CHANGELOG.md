@@ -23,6 +23,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a script can no longer use a link in place of the sandbox temp folder to make Aperio create folders elsewhere (#722)
 
 ### Fixed
+- saved Settings values of removed settings are deleted at the start (`APERIO_TOOL_PIN_TURNS`, `APERIO_SKILL_PIN_TURNS`, `APERIO_SKILL_SEMANTIC`, `APERIO_SKILL_SEMANTIC_FLOOR`). A saved value that Aperio does not know, and that is not in `.env` or the environment, is no longer used, and the log names it (#661)
 - a background job that waits for approval is saved as "needs approval", not "ok", and its history shows the action that waits (#722)
 
 
