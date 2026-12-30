@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import express from "express";
 import { createAuthGuard } from "../../../lib/helpers/authGuard.js";
 import { createNetGuard, buildAllowedHosts } from "../../../lib/helpers/netGuard.js";
+import { trustProxies } from "../../../lib/server/trustedProxies.js";
 import { readLoginConfig } from "../../../lib/auth/loginConfig.js";
 import { createOidcClient } from "../../../lib/auth/oidcClient.js";
 import { startFakeOidc } from "../../helpers/fake-oidc.js";
@@ -16,7 +17,7 @@ const ENV = {
   APERIO_OIDC_CLIENT_ID: "aperio-web",
   APERIO_OIDC_CLIENT_SECRET: SECRET,
 };
-const KEYS = [...Object.keys(ENV), "APERIO_OIDC_ISSUER", "APERIO_OIDC_ROLE", "APERIO_OIDC_ROLE_CLAIM", "APERIO_OIDC_SCOPES", "APERIO_OIDC_ALLOWED_EMAILS", "APERIO_OIDC_ALLOWED_DOMAINS", "APERIO_LOGIN_HOURS", "APERIO_AUTH_TOKEN"];
+const KEYS = [...Object.keys(ENV), "APERIO_OIDC_ISSUER", "APERIO_OIDC_ROLE", "APERIO_OIDC_ROLE_CLAIM", "APERIO_OIDC_SCOPES", "APERIO_OIDC_ALLOWED_EMAILS", "APERIO_OIDC_ALLOWED_DOMAINS", "APERIO_LOGIN_HOURS", "APERIO_AUTH_TOKEN", "APERIO_TRUSTED_PROXIES"];
 const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
 
 let idp;
@@ -38,6 +39,7 @@ after(async () => {
 
 async function listen(client) {
   const app = express();
+  trustProxies(app);
   app.use(createNetGuard({ allowedHosts: buildAllowedHosts("127.0.0.1", "aperio.test,aperio.local") }));
   app.use(createAuthGuard({ client }));
   app.use((req, res) => res.send(`app ${req.path}`));
@@ -122,6 +124,30 @@ describe("too many calls to the login return page", () => {
     for (let i = 0; i < 120; i++) assert.equal((await call("/auth/callback")).status, 302);
     assert.equal((await call("/auth/callback")).status, 429);
     assert.equal((await call("/")).status, 302);
+  });
+
+  const callbackFrom = (address) => call("/auth/callback", { headers: { "x-forwarded-for": address } });
+
+  test("behind a trusted proxy, one visitor cannot block the sign-in of another", async () => {
+    await restartWith({ APERIO_TRUSTED_PROXIES: "loopback, 10.42.0.0/16" });
+    for (let i = 0; i < 120; i++) await callbackFrom(`198.51.100.${i}, 203.0.113.7, 10.42.0.9`);
+    assert.equal((await callbackFrom("203.0.113.7")).status, 429, "a made-up first address does not help");
+    const start = await call("/");
+    const owner = await call(idp.approve(start.headers.location), { headers: { cookie: jar(start.cookies), "x-forwarded-for": "203.0.113.8" } });
+    assert.equal(owner.status, 302);
+    assert.match(jar(owner.cookies), /__Host-aperio_session=/);
+  });
+
+  test("without a trusted proxy, a made-up address does not avoid the limit", async () => {
+    for (let i = 0; i < 120; i++) await callbackFrom(`203.0.113.${i}`);
+    assert.equal((await callbackFrom("203.0.113.200")).status, 429);
+  });
+
+  test("a trusted proxy that is not an address stops the start", () => {
+    for (const bad of ["true", "1", "traefik", "10.0.0.0/99"]) {
+      process.env.APERIO_TRUSTED_PROXIES = bad;
+      assert.throws(() => trustProxies(express()), (err) => err.name === "ConfigError" && err.message.includes("APERIO_TRUSTED_PROXIES"), bad);
+    }
   });
 });
 

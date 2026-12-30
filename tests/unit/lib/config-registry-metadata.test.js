@@ -35,9 +35,9 @@ describe("config registry metadata (#252 group A)", () => {
     }
   });
 
-  test("A1: template key budget ≤ 42", () => {
+  test("A1: template key budget ≤ 43", () => {
     const n = CONFIG.filter((e) => e.envTemplate).length;
-    assert.ok(n <= 42, `envTemplate keys = ${n}, budget is 42`);
+    assert.ok(n <= 43, `envTemplate keys = ${n}, budget is 43`);
   });
 
   test("A1 edge: tier-1 template keys are START-HERE provider lines only", () => {

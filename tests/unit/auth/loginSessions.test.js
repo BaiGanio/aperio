@@ -1,6 +1,6 @@
 import { afterEach, describe, mock, test } from "node:test";
 import assert from "node:assert/strict";
-import { closeSession, hasSession, openSession, SESSION_COOKIE } from "../../../lib/auth/loginSessions.js";
+import { closeSession, hasSession, onSessionEnd, openSession, SESSION_COOKIE } from "../../../lib/auth/loginSessions.js";
 
 const withCookie = (id) => ({ headers: { cookie: `other=1; ${SESSION_COOKIE}=${id}` } });
 
@@ -31,6 +31,19 @@ describe("login sessions", () => {
     assert.equal(closeSession(withCookie(id)), "the-token");
     assert.equal(hasSession(withCookie(id)), false);
     assert.equal(closeSession(withCookie(id)), null);
+  });
+
+  test("listeners hear the end of a session, until they stop listening", () => {
+    const heard = mock.fn();
+    const off = onSessionEnd(heard);
+    const [one, two] = [1, 2].map(() => openSession({ idToken: "t", lifetimeMs: 1000 }));
+    closeSession(withCookie("nope"));
+    assert.equal(heard.mock.callCount(), 0);
+    closeSession(withCookie(one));
+    assert.equal(heard.mock.callCount(), 1);
+    off();
+    closeSession(withCookie(two));
+    assert.equal(heard.mock.callCount(), 1);
   });
 
   test("the store is bounded: the oldest session goes first", () => {

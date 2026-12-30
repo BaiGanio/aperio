@@ -9,6 +9,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- `APERIO_TRUSTED_PROXIES`: the addresses of your own reverse proxies. The request limits then count each visitor alone, so one visitor cannot block the sign-in of the others. Empty by default (#722)
+
+### Security
+- sign-out now closes every open chat of that session at once, and a chat whose session ran out takes no more messages (#722)
+
 
 ## [0.82.1] — 2026-12-30
 

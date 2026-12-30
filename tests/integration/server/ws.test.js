@@ -308,8 +308,12 @@ describe("ws liveness sweep", () => {
       client.emit("pong");
       assert.strictEqual(client.terminated, 0);
       closeSession(req);
+      assert.strictEqual(client.terminated, 1, "logout cuts the socket without a sweep");
+      const expired = mockClient();
+      result.wss.clients = new Set([expired]);
+      result.wss.emit("connection", expired, { url: "/", headers: { cookie: `${SESSION_COOKIE}=${openSession({ idToken: "t", lifetimeMs: 0 })}` } });
       result._pingSweep();
-      assert.strictEqual(client.terminated, 1);
+      assert.strictEqual(expired.terminated, 1, "the sweep cuts an expired session");
     } finally {
       delete process.env.APERIO_REQUIRE_AUTH;
     }

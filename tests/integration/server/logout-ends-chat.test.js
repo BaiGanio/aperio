@@ -1,4 +1,4 @@
-import { after, before, test } from "node:test";
+import { after, before, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -79,7 +79,7 @@ before(async () => {
     roundtable: null,
     store: { listAll: async () => [] },
     isShuttingDown: () => false,
-    pingIntervalMs: 50,
+    pingIntervalMs: 60_000,
   });
 });
 
@@ -125,6 +125,41 @@ async function waitFor(check, ms = 2000) {
   throw new Error("timed out");
 }
 
+function closedSoon(chat) {
+  return Promise.race([chat.closed, new Promise((_r, reject) => setTimeout(() => reject(new Error("socket stayed open")), 2000))]);
+}
+
+async function openChats(...cookies) {
+  const chats = cookies.map(openChat);
+  await Promise.all(chats.map((chat) => chat.next((e) => e.type === "session_created")));
+  return chats;
+}
+
+test("sign-out closes every chat of that session at once, and no other chat", async () => {
+  const [mine, other] = [await signIn(), await signIn()];
+  const [one, two, stays] = await openChats(mine.cookie, mine.cookie, other.cookie);
+  await call("/auth/logout", { headers: { cookie: mine.cookie, "sec-fetch-site": "same-origin" } });
+  assert.deepEqual(await Promise.all([closedSoon(one), closedSoon(two)]), [1006, 1006]);
+  assert.equal(stays.socket.readyState, WebSocket.OPEN);
+  stays.socket.close();
+  await stays.closed;
+});
+
+test("a message after the session ran out is not handled", async () => {
+  const { cookie } = await signIn();
+  const [chat] = await openChats(cookie);
+  const before = turn.count;
+  const later = Date.now() + 13 * 3_600_000;
+  const clock = mock.method(Date, "now", () => later);
+  try {
+    chat.send({ type: "chat", text: "Is anyone still there?", turnId: "late" });
+    assert.equal(await closedSoon(chat), 1006);
+  } finally {
+    clock.mock.restore();
+  }
+  assert.equal(turn.count, before);
+});
+
 test("sign-out mid-answer cuts the chat socket, stops the answer and saves the long chat", async () => {
   const { cookie } = await signIn();
   const chat = openChat(cookie);
@@ -141,8 +176,7 @@ test("sign-out mid-answer cuts the chat socket, stops the answer and saves the l
   const logout = await call("/auth/logout", { headers: { cookie, "sec-fetch-site": "same-origin" } });
   assert.equal(logout.status, 302);
 
-  const code = await Promise.race([chat.closed, new Promise((_r, reject) => setTimeout(() => reject(new Error("socket stayed open")), 2000))]);
-  assert.equal(code, 1006, "the server cut the socket");
+  assert.equal(await closedSoon(chat), 1006, "the server cut the socket");
   assert.ok(await waitFor(() => turn.controller.signal.aborted), "the running answer was stopped");
 
   const session = await waitFor(() => getSession(id)?.endedAt && getSession(id));

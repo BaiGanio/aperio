@@ -114,6 +114,23 @@ describe("createApp", () => {
     assert.equal(typeof result.isShuttingDown, "function", "has isShuttingDown function");
   });
 
+  test("reads the trusted proxies from the environment", async () => {
+    const { createApp } = await import("../../../lib/server.js");
+    const saved = process.env.APERIO_TRUSTED_PROXIES;
+    process.env.APERIO_TRUSTED_PROXIES = "10.42.0.0/16";
+    try {
+      const { app } = await createApp({
+        root: resolve(process.cwd()), version: "0.0.0-test", port: TEST_PORT + 5, skipBoot: true, autoListen: false,
+      });
+      const isTrusted = app.get("trust proxy fn");
+      assert.equal(isTrusted("10.42.0.9", 0), true);
+      assert.equal(isTrusted("203.0.113.7", 0), false);
+    } finally {
+      if (saved === undefined) delete process.env.APERIO_TRUSTED_PROXIES;
+      else process.env.APERIO_TRUSTED_PROXIES = saved;
+    }
+  });
+
   test("isReady is false before boot", async () => {
     const { createApp } = await import("../../../lib/server.js");
     const result = await createApp({

@@ -968,6 +968,12 @@ list · tier 0 (bootstrap — .env only) · default: *(unset)*
 
 Extra hostnames accepted by the Host-header / DNS-rebinding guard (comma-separated). Add these if you reach Aperio via a reverse proxy or LAN name.
 
+#### `APERIO_TRUSTED_PROXIES`
+
+list · tier 0 (bootstrap — .env only) · default: *(unset)*
+
+Addresses of your own reverse proxies (IPs, CIDR ranges, or the names loopback, linklocal and uniquelocal, comma-separated). For calls from these addresses only, Aperio reads the visitor's address from X-Forwarded-For, so the request limits count each visitor alone. List only proxies that set or extend that header themselves. Empty = the header is ignored. Restart to apply a change.
+
 #### `APERIO_CSP`
 
 select · tier 0 (bootstrap — .env only) · default: `on` · options: `on | report | off`
