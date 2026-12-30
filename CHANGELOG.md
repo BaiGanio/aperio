@@ -9,6 +9,25 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.82.0] — 2026-12-30
+
+### Added
+- open only real images in the image tools
+- ask before a local chat goes to a cloud model
+- close saved chats to file tools, ask when the sandbox is missing
+- keep the workspace writable in the Linux sandbox
+- keep Aperio's database out of the file tools
+- hide the database and .env from sandboxed scripts
+- apply cloud rules after a switch from a local model
+- protect git settings in the Linux sandbox
+- protect the whole .git entry in the macOS sandbox
+- let only the user approve a waiting action
+- link script images instead of copying them
+- stop fetches on a failed address check and limit body size
+
+---
+
 ### Added
 - a switch from a local to a cloud model in a chat with answers first asks: start a new chat, keep this chat, or don't switch. In the terminal: `/model new` or `/model keep`
 
