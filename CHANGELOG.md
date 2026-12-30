@@ -9,6 +9,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Changed
+- `update_memory` can raise the sensitivity of a memory with `tier`; it cannot lower it
+
+### Security
+- with Voyage embeddings, private and sensitive memories, the agent's own notes, wiki articles that use a private memory, and old chat turns are no longer sent to Voyage; word search still finds them. Secrets are removed from all text that goes to Voyage
+- a wiki refresh with a cloud model gets only normal memories, with secrets removed; an article that uses a private or sensitive memory is not sent, and stays as it is until a local model refreshes it
+- Claude Code gets tool results and added context with secrets removed, like the other cloud models
+- in redact mode, the second model in a round-table no longer gets the hidden personal data, and neither does the chat history; you still see it
+- in redact mode, a cloud model can no longer save a placeholder over the real value: memory and file writes get the real value back, unknown placeholders are refused, and wiki and database writes with a placeholder are refused. A memory saved this way is at least sensitive
+
 
 ## [0.82.0] — 2026-12-30
 
@@ -35,9 +45,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - in a container, the shell tool is on by default, and Aperio asks before each command. `APERIO_ENABLE_SHELL=off` turns it off
 
 ### Security
-- with Voyage embeddings, private and sensitive memories, the agent's own notes, wiki articles that use a private memory, and old chat turns are no longer sent to Voyage; word search still finds them. Secrets are removed from all text that goes to Voyage
-- a wiki refresh with a cloud model gets only normal memories, with secrets removed; an article that uses a private or sensitive memory is not sent, and stays as it is until a local model refreshes it
-- Claude Code gets tool results and added context with secrets removed, like the other cloud models
 - the image tools (`read_image`, `preprocess_image`, `describe_image`) refuse secret files behind a link, and any file that is not a real JPEG, PNG, GIF or WebP image, such as an SVG that pulls in another file
 - the file tools refuse Aperio's own state in `var/`: saved chats, logs, handoffs, round tables and more. Work files, uploads, own skills and the container's home folder stay open
 - when the sandbox cannot start (for example Linux without `bubblewrap`, `socat` or `ripgrep`), Aperio asks before each script. Before, it ran scripts with your full rights and only logged a warning
