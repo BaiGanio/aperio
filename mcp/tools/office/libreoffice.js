@@ -6,6 +6,7 @@ import { delimiter, join } from "path";
 import { pathToFileURL } from "url";
 import { scriptChildEnv } from "../shell/childEnv.js";
 import { collectOutput } from "../shell.js";
+import { groupOptions } from "../shell/childGroup.js";
 
 const MAC_APP = "/Applications/LibreOffice.app/Contents/MacOS/soffice";
 const WIN_APP = "C:\\Program Files\\LibreOffice\\program\\soffice.exe";
@@ -57,7 +58,7 @@ async function runSoffice(soffice, args, profile, timeoutMs) {
   const env = { ...scriptChildEnv(), SAL_USE_VCLPLUGIN: "svp", TMPDIR: profile };
   let child;
   try {
-    child = spawn(soffice, [profileArg(profile), "--headless", "--norestore", ...args], { stdio: ["ignore", "pipe", "pipe"], env });
+    child = spawn(soffice, [profileArg(profile), "--headless", "--norestore", ...args], { stdio: ["ignore", "pipe", "pipe"], env, ...groupOptions });
   } catch (spawnError) {
     return { spawnError };
   }

@@ -11,6 +11,7 @@ import { scriptChildEnv } from "./shell/childEnv.js";
 import { askReason, launchSpec, sandboxReport, shellAllowed } from "./shell/sandbox.js";
 import { offerRunAsk, offerSandboxAsk } from "./shell/sandboxAsk.js";
 import { netAskPending, withNetAsk } from "./shell/netAsk.js";
+import { groupOptions, releaseChildren, stopChildren, trackChild } from "./shell/childGroup.js";
 
 const outputCap = () => {
   const max = parseInt(process.env.APERIO_SHELL_MAX_OUTPUT_BYTES || "48000", 10);
@@ -220,19 +221,19 @@ export function collectOutput(child, label, timeoutMs = TIMEOUT_MS) {
     const outBuf = makeTailBiasedSink();
     const errBuf = makeTailBiasedSink();
     let timedOut = false;
+    let cancelStop = () => {};
 
     child.stdout.on("data", (chunk) => outBuf.push(chunk));
     child.stderr.on("data", (chunk) => errBuf.push(chunk));
+    trackChild(child);
 
-    const stopTimer = expiryTimer(timeoutMs, () => {
-      timedOut = true;
-      try { child.kill("SIGTERM"); } catch (err) {
-        logger.error(`[${label}] SIGTERM failed: ${err.message}`);
-      }
-    });
-
-    child.on("close", (code) => {
+    const release = () => {
       stopTimer();
+      cancelStop();
+      releaseChildren([child]);
+    };
+    const finish = (code) => {
+      release();
       res({
         exitCode: code,
         timedOut,
@@ -241,10 +242,17 @@ export function collectOutput(child, label, timeoutMs = TIMEOUT_MS) {
         stdoutBytes: outBuf.bytes,
         stderrBytes: errBuf.bytes,
       });
+    };
+
+    const stopTimer = expiryTimer(timeoutMs, () => {
+      timedOut = true;
+      logger.warn(`[${label}] time limit reached — stopping the process group`);
+      cancelStop = stopChildren([child], () => finish(null));
     });
 
+    child.on("close", finish);
     child.on("error", (err) => {
-      stopTimer();
+      release();
       res({ spawnError: err });
     });
   });
@@ -260,7 +268,7 @@ async function runLaunched(argv, cwd, label) {
   try { launch = await launchSpec(argv, cwd); } catch (refused) { return { refused }; }
   let child;
   try {
-    child = spawn(launch.file, launch.args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: launch.env });
+    child = spawn(launch.file, launch.args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: launch.env, ...groupOptions });
   } catch (spawnThrew) {
     return { spawnThrew };
   }
@@ -416,11 +424,14 @@ function collectPipeline(launches, cwd, timeoutMs, githubToken) {
     const children = [];
     const exitCodes = Array(launches.length).fill(null);
     let closed = 0, settled = false, timedOut = false;
+    let cancelStop = () => {};
 
     const finish = (extra = {}) => {
       if (settled) return;
       settled = true;
       stopTimer();
+      cancelStop();
+      releaseChildren(children);
       resolveResult({
         exitCode: exitCodes.find(code => code !== null && code !== 0) ?? exitCodes.at(-1) ?? null,
         timedOut,
@@ -434,9 +445,7 @@ function collectPipeline(launches, cwd, timeoutMs, githubToken) {
 
     const stopTimer = expiryTimer(Math.max(1, timeoutMs), () => {
       timedOut = true;
-      for (const child of children) {
-        try { child.kill("SIGTERM"); } catch { /* best effort */ }
-      }
+      cancelStop = stopChildren(children, finish);
     });
 
     try {
@@ -445,15 +454,12 @@ function collectPipeline(launches, cwd, timeoutMs, githubToken) {
           cwd,
           stdio: [i === 0 ? "ignore" : "pipe", "pipe", "pipe"],
           env: launches[i].env,
+          ...groupOptions,
         });
         children.push(child);
+        trackChild(child);
         child.stderr.on("data", chunk => errBuf.push(chunk));
-        child.on("error", spawnError => {
-          for (const running of children) {
-            try { running.kill("SIGTERM"); } catch { /* best effort */ }
-          }
-          finish({ spawnError });
-        });
+        child.on("error", spawnError => finish({ spawnError }));
         child.on("close", code => {
           exitCodes[i] = code;
           closed++;
@@ -463,9 +469,6 @@ function collectPipeline(launches, cwd, timeoutMs, githubToken) {
       }
       children.at(-1).stdout.on("data", chunk => outBuf.push(chunk));
     } catch (spawnError) {
-      for (const child of children) {
-        try { child.kill("SIGTERM"); } catch { /* best effort */ }
-      }
       finish({ spawnError });
     }
   });
