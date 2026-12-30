@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <title>Aperio | Gemma 4 e4B — tool calling in a tiny model</title>
-  <meta name="description" content="Gemma 4 e4B inside Aperio — the default local model, a 4B that uses tools and reads images, in about 4 GB. Hardware and hands-on tasks scaled to its real, slightly-fragile capability." />
+  <title>Aperio | Gemma 4 E4B — tool calling in a tiny model</title>
+  <meta name="description" content="Gemma 4 E4B inside Aperio — the default local model, a 4B that uses tools and reads images, in about 4 GB. Hardware and hands-on tasks scaled to its real, slightly-fragile capability." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -36,8 +36,8 @@
   <div class="section-inner">
     <a href="../guides.html#compare" class="mt-back reveal">← All models</a>
     <div class="eyebrow reveal" style="margin-top:14px">Google · 4B · Local</div>
-    <h1 class="section-heading reveal">Gemma 4 e4B <span class="tier-pill tier-tools">tools + vision · the default</span></h1>
-    <p class="lead-text reveal">Aperio's default local model. Most 4B models fumble tool calls — reliable tool use normally needs 7–8B. Google's "efficient" e4B breaks that rule: it uses Aperio's memory, files and web, and reads images, in about 4 GB of RAM. Not bulletproof, but genuinely capable for its size.</p>
+    <h1 class="section-heading reveal">Gemma 4 E4B <span class="tier-pill tier-tools">tools + vision · the default</span></h1>
+    <p class="lead-text reveal">Aperio's default local model. Most 4B models fumble tool calls — reliable tool use normally needs 7–8B. Google's "efficient" E4B breaks that rule: it uses Aperio's memory, files and web, and reads images, in about 4 GB of RAM. Not bulletproof, but genuinely capable for its size.</p>
   </div>
 </section>
 
@@ -45,6 +45,7 @@
   <div class="section-inner">
     <dl class="mt-glance glance-amber reveal">
       <div><dt>Size</dt><dd>4B (efficient)</dd></div>
+      <div><dt>Type</dt><dd>Dense — <a href="model-qwen4-35b-a3b.html#moe">what is that?</a></dd></div>
       <div><dt>Comfortable RAM</dt><dd>8 GB</dd></div>
       <div><dt>Memory used</dt><dd>~4 GB + context</dd></div>
       <div><dt>Tool calling</dt><dd class="ok">~75% — works, retry sometimes</dd></div>
@@ -72,7 +73,7 @@
 <section class="section" id="tryit" style="padding:20px 0">
   <div class="section-inner">
     <h2 class="reveal">Try it yourself</h2>
-    <p class="reveal mg-desc">These tasks prove the tools work — and show you the retry habit that makes a 4B tool-user practical. When a call doesn't fire, naming the tool usually fixes it.</p>
+    <p class="reveal mg-desc">Tasks 1–4 prove the tools work — and show you the retry habit that makes a 4B tool-user practical. Tasks 5–7 use its eyes, so have a few pictures ready. Task 8 is just for writing. When a call doesn't fire, naming the tool usually fixes it.</p>
 
     <div class="feat-card reveal mg-card">
       <h3>1 · The moment of truth — memory across chats</h3>
@@ -99,7 +100,7 @@
       <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Remember that I'm working on a project called "Balcony Herbs." Then read the README.md in the project directory and tell me one thing in it that's relevant to a beginner.</div>
       <div class="mg-row mg-good"><span class="mg-tag">✅ Good</span><span class="mg-txt">It stores the project, reads the file, and answers — both tools, right order.</span></div>
       <div class="mg-row mg-bad"><span class="mg-tag">❌ The wall</span><span class="mg-txt">It does one and forgets the other, or muddles the order. Normal at the 4B frontier.</span></div>
-      <div class="mg-row mg-means"><span class="mg-tag">→ Means</span><span class="mg-txt">Keep chains to two steps. For longer workflows, step up to <a href="model-llama3.1-8b.html">Llama 3.1 8B</a>.</span></div>
+      <div class="mg-row mg-means"><span class="mg-tag">→ Means</span><span class="mg-txt">Keep chains to two steps. For longer workflows, step up to <a href="model-qwen4-35b-a3b.html">Qwen4 35B-A3B</a>.</span></div>
     </div>
 
     <div class="feat-card reveal mg-card">
@@ -110,17 +111,53 @@
       <div class="mg-row mg-bad"><span class="mg-tag">❌ The wall</span><span class="mg-txt">It answers from stale memory without fetching. Retry: <em>"Use the web fetch tool to look it up."</em></span></div>
       <div class="mg-row mg-means"><span class="mg-tag">→ Means</span><span class="mg-txt">With web fetch working, the cutoff stops mattering for facts you can look up.</span></div>
     </div>
+
+    <div class="feat-card reveal mg-card">
+      <h3>5 · Describe a picture</h3>
+      <p class="mg-desc">It reads images on its own. Pick a photo with a few clear things in it: a room, a street, objects on a table.</p>
+      <div class="mg-prompt"><span class="mg-prompt-label">Paste this (with an image attached)</span>Describe this image in detail. What do you see? Be specific about objects, colours, layout, and anything that stands out.</div>
+      <div class="mg-row mg-good"><span class="mg-tag">✅ Good</span><span class="mg-txt">A concrete description — "a red ceramic mug to the left of a silver laptop" — not a vague "some objects on a surface".</span></div>
+      <div class="mg-row mg-bad"><span class="mg-tag">❌ The wall</span><span class="mg-txt">A vague, generic description. This usually means a dark or blurry image, so try a clearer one.</span></div>
+      <div class="mg-row mg-means"><span class="mg-tag">→ Means</span><span class="mg-txt">Your local AI can see, and the image stays on your machine.</span></div>
+    </div>
+
+    <div class="feat-card reveal mg-card">
+      <h3>6 · Read text from a photo, then use it</h3>
+      <p class="mg-desc">Photograph a document, sign, menu or book page, then ask it to read the words and act on them.</p>
+      <div class="mg-prompt"><span class="mg-prompt-label">Paste this (with a text image attached)</span>Read all the text in this image and transcribe it exactly. Then summarise the main point in one sentence.</div>
+      <div class="mg-row mg-good"><span class="mg-tag">✅ Good</span><span class="mg-txt">A close transcription of the printed text, followed by a correct one-sentence summary.</span></div>
+      <div class="mg-row mg-bad"><span class="mg-tag">❌ The wall</span><span class="mg-txt">Garbled text from messy handwriting or a low-resolution photo. Printed text works far better.</span></div>
+      <div class="mg-row mg-means"><span class="mg-tag">→ Means</span><span class="mg-txt">You can turn a photographed page into text you can edit. Check names and numbers yourself.</span></div>
+    </div>
+
+    <div class="feat-card reveal mg-card">
+      <h3>7 · Compare two pictures</h3>
+      <p class="mg-desc">Attach two pictures — two rooms, two products, two designs. Aperio takes several images in one message.</p>
+      <div class="mg-prompt"><span class="mg-prompt-label">Paste this (with two images attached)</span>Compare these two images. What's similar, what's different, and which one feels more inviting — and why?</div>
+      <div class="mg-row mg-good"><span class="mg-tag">✅ Good</span><span class="mg-txt">It keeps both pictures in view and compares them: light, colours, materials, mood.</span></div>
+      <div class="mg-row mg-bad"><span class="mg-tag">❌ The wall</span><span class="mg-txt">It describes only one picture, or its comparison doesn't match what you see.</span></div>
+      <div class="mg-row mg-means"><span class="mg-tag">→ Means</span><span class="mg-txt">A second eye for design choices, shopping, and before-and-after photos.</span></div>
+    </div>
+
+    <div class="feat-card reveal mg-card">
+      <h3>8 · Everyday writing</h3>
+      <p class="mg-desc">No tools here, only words. Small models are at their most charming with short writing jobs.</p>
+      <div class="mg-prompt"><span class="mg-prompt-label">Paste this</span>Rewrite this so it sounds friendly and confident, not stiff: "Per my last email, kindly action the attached at your earliest convenience."</div>
+      <div class="mg-row mg-good"><span class="mg-tag">✅ Good</span><span class="mg-txt">A natural rewrite that you could send as it is.</span></div>
+      <div class="mg-row mg-bad"><span class="mg-tag">❌ The wall</span><span class="mg-txt">It explains the sentence instead of rewriting it, or keeps the stiff tone.</span></div>
+      <div class="mg-row mg-means"><span class="mg-tag">→ Also try</span><span class="mg-txt"><em>"Give me 15 cosy, slightly unusual names for a small neighbourhood bakery. Mix playful and elegant."</em> Or: <em>"Explain what a mortgage is to a curious twelve-year-old, in under 120 words, with one everyday analogy."</em></span></div>
+    </div>
   </div>
 </section>
 
 <section class="section" id="verdict" style="padding:20px 0 60px">
   <div class="section-inner">
     <h2 class="reveal">The verdict</h2>
-    <p class="reveal">Gemma 4 e4B is impressive engineering: real tool calling at a fraction of the usual memory cost. That's why it's Aperio's default: memory, files and images on machines that can't fit a full 8B model. Just budget for the occasional retry — at 4B, tool calling works most of the time, not every time.</p>
+    <p class="reveal">Gemma 4 E4B is impressive engineering: real tool calling at a fraction of the usual memory cost. That's why it's Aperio's default: memory, files and images on machines that can't fit a full 8B model. Just budget for the occasional retry — at 4B, tool calling works most of the time, not every time.</p>
     <h3 class="reveal" style="margin-top:28px">Where to go next</h3>
     <div class="mt-next reveal">
-      <a href="model-llama3.1-8b.html"><span class="mt-next-t">More reliable? → Llama 3.1 8B</span><span class="mt-next-d">~85% tool reliability and 2–3 tool chains, at 16 GB.</span></a>
-      <a href="model-small-local.html"><span class="mt-next-t">Just chatting? → Small models</span><span class="mt-next-d">If you don't need tools, the small 3–4B models are lighter still.</span></a>
+      <a href="model-qwen4-35b-a3b.html"><span class="mt-next-t">Longer jobs? → Qwen4 35B-A3B</span><span class="mt-next-d">A big MoE model for many-step work, on a strong computer.</span></a>
+      <a href="../guides.html#easy5"><span class="mt-next-t">Can you trust it? → The five-test check</span><span class="mt-next-d">Small models refuse less and invent more. Test yours before you rely on it.</span></a>
       <a href="../guides.html#compare"><span class="mt-next-t">Compare everything →</span><span class="mt-next-d">The full lineup in one table.</span></a>
     </div>
   </div>
