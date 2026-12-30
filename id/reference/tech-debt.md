@@ -21,7 +21,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 - 2026-12-30 The terminal (`lib/terminal/runtime.js`) still compares env values with the last boot. If the server gets values from Docker or k8s and the terminal uses the same database without them, the next server start can drop those saved Settings. MCP hosts and scripts no longer do this.
 
 - 2026-12-31 Never ran on a real Postgres (`db/postgres/agentInterrupts.js`): the `claim_id` check in `completeAgentInterrupt()` (F-R4-A17-5), and `failLostAgentInterrupts()`, `pruneAgentInterrupts()` and the wider `expireAgentInterrupts()` (F-R4-A17-7). SQLite is tested. The contract tests run them when `APERIO_E2E_POSTGRES_URL` is set.
-- 2026-12-31 A full disk can destroy a saved chat: `writeSecureFile()` (`lib/helpers/secureFile.js`) empties the file before it writes the new text. Found by reading, not tried. Better: write a second file first, then rename it.
 - 2026-12-31 `SESSION_RETENTION_DAYS` has two defaults: Settings and `lib/config.js` say 14 days, `sessionRetentionMs()` (`lib/helpers/sessionRetention.js`) uses 90 when it is not set. A change to 14 deletes chats, so the developer must choose.
 
 ## Agent loop and tool calls

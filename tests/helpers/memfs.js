@@ -180,6 +180,11 @@ export function installMemfs({ root = "/mem" } = {}) {
     if (!e) throw enoent("chmod", p);
     e.mode = mode;
   });
+  mock.method(fsSync, "renameSync", (from, to) => {
+    if (!inRoot(from) || !inRoot(to)) throw new Error(`memfs: refusing real renameSync outside ${root}: ${from} -> ${to}`);
+    vfs.set(toKey(to), readEntry("rename", from));
+    vfs.delete(toKey(from));
+  });
   mock.method(fsSync, "unlinkSync", (p) => { if (inRoot(p)) vfs.delete(toKey(p)); });
   mock.method(fsSync, "rmSync", (p, opts) => {
     if (!inRoot(p)) return;

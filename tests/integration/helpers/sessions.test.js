@@ -134,6 +134,7 @@ let mockExistsSyncImpl = null;
 let mockUnlinkSyncImpl = null;
 let mockRmSyncImpl = null;
 let mockCopyFileSyncImpl = null;
+let mockRenameSyncImpl = null;
 
 // Resolve a path that may be relative against the mock workspace root, and
 // return it in memFS key form. POSIX resolution on purpose: `path.resolve`
@@ -222,6 +223,11 @@ function setupTest() {
     }
   };
 
+  mockRenameSyncImpl = (from, to) => {
+    memFS.set(_resolve(to), memFS.get(_resolve(from)));
+    memFS.delete(_resolve(from));
+  };
+
   mockCopyFileSyncImpl = (src, dst) => {
     const resolvedSrc = _resolve(src);
     const resolvedDst = _resolve(dst);
@@ -252,6 +258,7 @@ const REAL = {
   unlinkSync: fs.unlinkSync,
   rmSync: fs.rmSync,
   copyFileSync: fs.copyFileSync,
+  renameSync: fs.renameSync,
 };
 
 function callMockOrReal(funcName, impl, ...args) {
@@ -276,6 +283,7 @@ mock.method(fs, "readdirSync",   (...args) => callMockOrReal("readdirSync", mock
 mock.method(fs, "existsSync",    (...args) => callMockOrReal("existsSync", mockExistsSyncImpl, ...args));
 mock.method(fs, "unlinkSync",    (...args) => callMockOrReal("unlinkSync", mockUnlinkSyncImpl, ...args));
 mock.method(fs, "rmSync",        (...args) => callMockOrReal("rmSync", mockRmSyncImpl, ...args));
+mock.method(fs, "renameSync",    (...args) => callMockOrReal("renameSync", mockRenameSyncImpl, ...args));
 mock.method(fs, "copyFileSync",  (...args) => callMockOrReal("copyFileSync", mockCopyFileSyncImpl, ...args));
 
 // Also mock process.cwd so module-level path defaults match our mock
@@ -2018,11 +2026,21 @@ describe("archived turns (#610)", () => {
   describe("turns that could not be saved (F-R4-A07-5)", () => {
     const withFullDisk = (run) => {
       const normalWrite = mockWriteFileSyncImpl;
-      mockWriteFileSyncImpl = () => { throw new Error("ENOSPC: no space left on device"); };
+      mockWriteFileSyncImpl = (path) => {
+        memFS.set(_resolve(path), "");
+        throw new Error("ENOSPC: no space left on device");
+      };
       try { assert.throws(run, /ENOSPC/); }
       finally { mockWriteFileSyncImpl = normalWrite; }
     };
     const texts = messages => messages.map(m => m.content);
+
+    test("a full disk does not destroy the chat file, and leaves no second file", () => {
+      seedSession({ id: "full-disk", messages: turn("old question", "old answer") });
+      withFullDisk(() => sessions.archiveMessages("full-disk", turn("q1", "a1")));
+      assert.deepEqual(texts(saved("full-disk").messages), ["old question", "old answer"]);
+      assert.deepEqual([...memFS.keys()].filter(key => key.endsWith(".tmp")), []);
+    });
 
     test("are saved with the next cut, once and in order", () => {
       seedSession({ id: "retry" });

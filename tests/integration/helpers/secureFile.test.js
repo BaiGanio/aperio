@@ -4,7 +4,7 @@
 import "#require-box";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, statSync, writeFileSync, chmodSync } from "fs";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, chmodSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { ensureSecureDir, writeSecureFile } from "../../../lib/helpers/secureFile.js";
@@ -28,6 +28,25 @@ describe("writeSecureFile", () => {
     chmodSync(p, 0o644);
     writeSecureFile(p, "new");
     assert.equal(mode(p), 0o600);
+  });
+
+  test("swaps in a complete new file and leaves no second file", () => {
+    const folder = join(dir, "swap");
+    mkdirSync(folder);
+    const p = join(folder, "chat.json");
+    writeSecureFile(p, "old");
+    const before = statSync(p).ino;
+    writeSecureFile(p, "new");
+    assert.equal(readFileSync(p, "utf8"), "new");
+    assert.notEqual(statSync(p).ino, before);
+    assert.deepEqual(readdirSync(folder), ["chat.json"]);
+  });
+
+  test("a write that fails leaves the folder clean", () => {
+    const folder = join(dir, "target-is-a-folder");
+    mkdirSync(join(folder, "chat.json", "inside"), { recursive: true });
+    assert.throws(() => writeSecureFile(join(folder, "chat.json"), "new"));
+    assert.deepEqual(readdirSync(folder), ["chat.json"]);
   });
 });
 
