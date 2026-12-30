@@ -1589,3 +1589,50 @@ describe("no new model turn after Stop or close (F-R4-A04-6)", { timeout: 5000 }
     });
   }
 });
+
+describe("a model switch during an answer (F-R4-A06-3)", { timeout: 5000 }, () => {
+  test("stops the answer first, and the answer keeps the name of its own model", async (t) => {
+    const provider = { name: "deepseek", model: "old-model", contextWindow: 64000 };
+    const ws = makeWs(t);
+    const order = [];
+    const seen = [];
+    makeHandler({
+      provider,
+      setProvider: (next) => { order.push("switch"); Object.assign(provider, next); },
+      runAgentLoop: async (messages, _emitter, _opts, _getAbort, setAbort) => {
+        seen.push(messages);
+        const controller = new AbortController();
+        setAbort(controller);
+        await new Promise(resolve => controller.signal.addEventListener("abort", resolve));
+        messages.push({ role: "assistant", content: "half" });
+        order.push("answer ended");
+        return "";
+      },
+    })(ws);
+    const running = ws.emit({ type: "chat", text: "hi" });
+    await new Promise(resolve => setImmediate(resolve));
+    await ws.emit({ type: "switch_model", provider: "anthropic", model: "new-model" });
+    await running;
+    assert.deepEqual(order, ["answer ended", "switch"]);
+    assert.equal(seen[0].at(-1)._model, "old-model");
+    assert.equal(sentOf(ws, "provider").at(-1).model, "new-model");
+  });
+
+  test("a message sent right after a switch with a new chat gets its answer", async (t) => {
+    const provider = { name: "llamacpp", model: "qwen" };
+    const ws = makeWs(t);
+    const answered = [];
+    makeHandler({
+      provider,
+      clearDocSessionCache: async () => {},
+      setProvider: (next) => Object.assign(provider, next),
+      runAgentLoop: async (messages) => { answered.push(messages.at(-1).content); messages.push({ role: "assistant", content: "ok" }); return "ok"; },
+    })(ws);
+    await ws.emit({ type: "chat", text: "one" });
+    await Promise.all([
+      ws.emit({ type: "switch_model", provider: "anthropic", model: "m", history: "new" }),
+      ws.emit({ type: "chat", text: "two" }),
+    ]);
+    assert.deepEqual(answered, ["one", "two"]);
+  });
+});

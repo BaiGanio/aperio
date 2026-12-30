@@ -5,6 +5,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { createAgent } from "../../../lib/agent.js";
 import { CLOUD_CALL } from "../../../lib/helpers/cloudCall.js";
+import { resolveProvider } from "../../../lib/providers/index.js";
 import { attachTurnContext } from "../../../lib/agent/user-turn.js";
 
 const ENV = { DEEPSEEK_API_KEY: "test-key", APERIO_AUTO_RECALL: "on" };
@@ -28,6 +29,9 @@ describe("switch from a local to a cloud model", () => {
     const cloudBodies = [];
     const cleared = [];
     const cloudDeltas = [];
+    const localBodies = [];
+    const localDeltas = [];
+    const duringTool = [];
     t.mock.method(StdioClientTransport.prototype, "start", async () => {});
     t.mock.method(StdioClientTransport.prototype, "close", async () => {});
     t.mock.method(Client.prototype, "connect", async () => {});
@@ -37,10 +41,14 @@ describe("switch from a local to a cloud model", () => {
     t.mock.method(Client.prototype, "request", async ({ method, params }) => { if (method === "aperio/clearDocSessionCache") cleared.push(params.sessionId); return {}; });
     t.mock.method(Client.prototype, "callTool", async ({ name, _meta }) => {
       calls.push({ name, cloud: _meta?.[CLOUD_CALL] === true });
+      if (name === "read_file") duringTool.shift()?.();
       return { content: [{ type: "text", text: name === "read_file" ? "CLOUD-RESULT" : "No memories found." }] };
     });
     t.mock.method(globalThis, "fetch", async (url, init) => {
-      if (!String(url).includes("deepseek")) return streamOf({ content: "ok" });
+      if (!String(url).includes("deepseek")) {
+        if (String(url).endsWith("/chat/completions")) localBodies.push(String(init?.body ?? ""));
+        return streamOf(String(url).endsWith("/chat/completions") && localDeltas.shift() || { content: "ok" });
+      }
       cloudBodies.push(String(init?.body ?? ""));
       return streamOf(cloudDeltas.shift() ?? { content: "ok" });
     });
@@ -49,8 +57,10 @@ describe("switch from a local to a cloud model", () => {
       messages.push({ role: "user", content: text });
       await agent.runAgentLoop(messages, { send() {} }, { docSessionId: "doc-1" });
     };
-    return { agent, calls, cloudBodies, cloudDeltas, cleared, turn };
+    return { agent, calls, cloudBodies, cloudDeltas, localBodies, localDeltas, duringTool, cleared, turn };
   }
+
+  const readFile = () => ({ tool_calls: [{ index: 0, id: "t2", type: "function", function: { name: "read_file", arguments: "{}" } }] });
 
   function localHistory() {
     const question = { role: "user", content: "What is my plan?" };
@@ -105,5 +115,50 @@ describe("switch from a local to a cloud model", () => {
     agent.setProvider(CLOUD);
     await turn(localHistory(), "Go on");
     assert.match(cloudBodies[0], /PRIVATE-RESULT/);
+  });
+
+  test("a switch to the cloud during a tool leaves the running turn on the local model (F-R4-A06-3)", async (t) => {
+    const { agent, cloudBodies, localBodies, localDeltas, duringTool, turn } = await setup(t);
+    localDeltas.push(readFile());
+    duringTool.push(() => agent.setProvider(CLOUD));
+    await turn(localHistory(), "Read the file");
+    assert.equal(localBodies.length, 2);
+    assert.deepEqual(cloudBodies, []);
+    assert.equal(agent.provider.name, "deepseek");
+  });
+
+  test("a switch to the local model during a tool keeps the marks of the running cloud turn (F-R4-A06-3)", async (t) => {
+    const { agent, calls, cloudBodies, cloudDeltas, localBodies, duringTool, turn } = await setup(t);
+    agent.setProvider(CLOUD);
+    cloudDeltas.push(readFile(), { ...readFile(), tool_calls: [{ ...readFile().tool_calls[0], id: "t3", function: { name: "read_file", arguments: "{\"path\":\"b\"}" } }] });
+    duringTool.push(() => agent.setProvider(LOCAL));
+    await turn([], "Read both files");
+    assert.equal(cloudBodies.length, 3);
+    assert.deepEqual(localBodies, []);
+    assert.ok(calls.length >= 2 && calls.every(({ cloud }) => cloud));
+    for (const body of cloudBodies) assert.doesNotMatch(body, /self_recall/);
+  });
+
+  test("a switch leaves no field of the old provider (F-R4-A06-4)", async (t) => {
+    const { agent } = await setup(t);
+    for (const config of [CLOUD, LOCAL]) {
+      agent.setProvider(config);
+      assert.deepEqual(agent.provider, resolveProvider(config));
+    }
+    assert.equal("apiKey" in agent.provider, false);
+    assert.equal("vision" in agent.provider, false);
+  });
+
+  test("an agent without a provider can chat after a switch (F-R4-A06-4)", async (t) => {
+    await setup(t);
+    const saved = process.env.AI_PROVIDER;
+    process.env.AI_PROVIDER = "nothing";
+    t.after(() => { if (saved === undefined) delete process.env.AI_PROVIDER; else process.env.AI_PROVIDER = saved; });
+    const agent = await createAgent({ root: "/fake/project", version: "1.0.0" });
+    assert.equal(agent.provider.notConfigured, true);
+    agent.setProvider(CLOUD);
+    const sent = [];
+    await agent.runAgentLoop([{ role: "user", content: "Hi" }], { send: event => sent.push(event) }, {});
+    assert.equal(sent.some(({ type }) => type === "error"), false);
   });
 });

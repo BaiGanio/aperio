@@ -25,6 +25,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - after Stop or after the tab closes, queued messages and the step after an approved action do not start the model (#723)
 - Stop also ends a tool that already runs: scripts, shell commands, office conversions and local image reading. A tool that saves something can still finish its step (#723)
 - a slow office conversion is no longer reported as failed after 60 seconds while it still runs (#723)
+- a model switch during an answer, also from another tab, no longer sends text of the local model to the cloud. In the same tab, the switch stops the answer first (#723)
+- after a model switch, nothing of the old provider stays: local models with vision see images again, the DeepSeek key does not go to the local engine, and a chat works after you choose the first provider (#723)
 
 
 ## [0.84.0] — 2026-12-30
