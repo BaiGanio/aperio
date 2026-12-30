@@ -61,7 +61,7 @@
 
 <!-- ── Navbar ─────────────────────────────────────────────────── -->
 <nav class="aperio-nav">
-  <div class="nav-inner">
+  <div class="nav-inner nav-inner--levels">
 
     <a href="#" class="brand">
       <div class="logo-mark">A</div>
@@ -70,7 +70,8 @@
 
     <button class="nav-toggle" id="navToggle"><i class="bi bi-list"></i></button>
 
-    <ul class="nav-links" id="navLinks">
+    <div class="nav-links" id="navLinks">
+    <ul class="nav-level nav-level--pages">
       <li><a href="manual.html">Manual</a></li>
       <li><a href="guides.html" data-i18n="nav_guide">Guide</a></li>
       <li><a href="guides/vms.html">VMs</a></li>
@@ -81,7 +82,8 @@
       <li><a href="benchmarks/integration/integration.html">Integration</a></li>
       <li><a href="benchmarks/e2e/e2e.html">E2E</a></li>
       <li><a href="benchmarks/harness/harness.html">Behavior</a></li>
-      <li class="nav-row-break" aria-hidden="true"></li>
+    </ul>
+    <ul class="nav-level nav-level--sections">
       <li class="main-nav-item"><a href="#features" data-i18n="nav_features">Features</a></li>
       <li class="main-nav-item"><a href="#architecture" data-i18n="nav_stack">Stack</a></li>
       <li class="main-nav-item"><a href="#tools" data-i18n="nav_tools">Tools</a></li>
@@ -92,7 +94,9 @@
       <li class="main-nav-item"><a href="#setup" data-i18n="nav_setup">Setup</a></li>
       <li class="main-nav-item"><a href="#aperio-lite" data-i18n="nav_lite">Lite</a></li>
     </ul>
+    </div>
 
+    <div class="nav-tools">
     <!-- Language switcher — world map overlay (see lang-map.js) -->
     <button class="lang-globe-btn" id="langMapBtn" type="button" aria-label="Language" title="Language — pick on the map">
       <i class="bi bi-globe2"></i><span id="langMapBtnCode">en</span>
@@ -104,6 +108,7 @@
       <button class="theme-btn"        data-theme="light"  title="Light">☀️</button>
       <button class="theme-btn"        data-theme="aurora" title="Aurora">✦</button>
       <button class="theme-btn"        data-theme="system" title="System">⊙</button>
+    </div>
     </div>
 
     <!-- <a href="https://github.com/BaiGanio/aperio" target="_blank" class="btn-github">
@@ -136,7 +141,7 @@
     </div>
     <div class="eyebrow reveal" data-i18n="hero_eyebrow">Open Source · Self-Hosted · Privacy-First · Local by Default</div>
     <h1 class="hero-heading reveal" data-i18n-html="hero_h1">Every memory. Any agent.<br><span class="aurora-text">Total recall.</span></h1>
-    <p class="lead-text reveal" data-i18n-html="hero_lead">A self-hosted memory layer with an agent runtime built in — run any model, local or cloud, and share the same memory with Claude Code, Codex and other MCP tools.<br>Built on SQLite or Postgres with on-device embeddings. Runs 100% local by default.<br>No API keys. No cloud dependency. Your data never leaves your machine.<br><span>You are a software developer?</span> <a href="#setup" style="color:var(--accent);text-decoration:none;font-weight:500">✦ Try Aperio-dev</a><span style="font-size:.9em"> — basic terminal comfort is required.</span><br><span>You are a normal human?</span> <a href="#aperio-lite" style="color:var(--accent);text-decoration:none;font-weight:500">✦ Try Aperio-lite</a><span style="font-size:.9em"> — double-click and go, no tech skills needed.</span></p>
+    <p class="lead-text reveal" data-i18n-html="hero_lead">A self-hosted memory layer with an agent runtime built in — run any model, local or cloud, and share the same memory with Claude Code, Codex and other MCP tools.<br>Built on SQLite or Postgres with on-device embeddings. Runs 100% local by default.<br>No API keys. No cloud dependency. Your data never leaves your machine.<br><span>You are a software developer?</span> <a href="#setup" style="color:var(--accent);text-decoration:none;font-weight:500">✦ Try Aperio-dev</a><span style="font-size:.9em"> — basic terminal comfort is required.</span><br><span>You are a normal human?</span> <a href="#aperio-lite" style="color:var(--accent);text-decoration:none;font-weight:500">✦ Try Aperio-lite</a><span style="font-size:.9em"> — run one file and go, no tech skills needed.</span></p>
     <div class="cta-group reveal">
       <a href="https://github.com/BaiGanio/aperio/releases/latest/download/aperio-lite.zip" target="_blank" class="btn-primary-aurora">
         <i class="bi bi-download"></i> <span data-i18n="hero_download_lite">Download Aperio-lite</span>
@@ -451,6 +456,25 @@
           </div>
         </div>
       </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-inbox tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">propose_memory</div>
+                <div class="tool-desc" data-i18n="tool_propose_memory_desc">Suggest a memory — you approve it in your inbox before it is saved</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> propose_memory</div>
+            <p class="flip-prompt" data-i18n="tool_propose_memory_prompt">Our deploy steps came up three times today. Suggest a memory for them and I will review it.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="tool-cat-label reveal"><i class="bi bi-person-badge"></i><span data-i18n="tools_cat_self_memory">Self-Memory</span><span class="cat-count" data-i18n="tools_count_4">4 tools</span></div>
@@ -527,6 +551,48 @@
           <div class="flip-face flip-back">
             <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> self_forget</div>
             <p class="flip-prompt" data-i18n="tool_self_forget_prompt">Drop your note about preferring tabs — we moved that repo to spaces months ago.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-cat-label reveal"><i class="bi bi-journal-bookmark"></i><span data-i18n="tools_cat_self_wiki">Self-Wiki</span><span class="cat-count" data-i18n="tools_count_2">2 tools</span></div>
+    <div class="tools-grid">
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-journal-text tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">self_wiki_write</div>
+                <div class="tool-desc" data-i18n="tool_self_wiki_write_desc">The agent writes its own article from its own notes</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> self_wiki_write</div>
+            <p class="flip-prompt" data-i18n="tool_self_wiki_write_prompt">Turn what you have learned about working in this repo into one article for yourself.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-journal-richtext tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">self_wiki_get</div>
+                <div class="tool-desc" data-i18n="tool_self_wiki_get_desc">The agent reads its own article — and sees when it is out of date</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> self_wiki_get</div>
+            <p class="flip-prompt" data-i18n="tool_self_wiki_get_prompt">Before we start, read your own article about how we work here.</p>
             <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
           </div>
         </div>
@@ -706,6 +772,25 @@
           </div>
         </div>
       </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-search tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">grep_files</div>
+                <div class="tool-desc" data-i18n="tool_grep_files_desc">Find exact text in your files — returns paths and line numbers</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> grep_files</div>
+            <p class="flip-prompt" data-i18n="tool_grep_files_prompt">Find every file under src that still mentions LEGACY_API_URL.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="tool-cat-label reveal"><i class="bi bi-book"></i><span data-i18n="tools_cat_wiki">Wiki</span><span class="cat-count" data-i18n="tools_count_5">5 tools</span></div>
@@ -786,6 +871,25 @@
           </div>
         </div>
       </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-journal-plus tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">propose_wiki</div>
+                <div class="tool-desc" data-i18n="tool_propose_wiki_desc">Draft an article from related memories — you publish it</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> propose_wiki</div>
+            <p class="flip-prompt" data-i18n="tool_propose_wiki_prompt">You have ten notes about our billing rules. Draft one wiki article from them for me to review.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="tool-cat-label reveal"><i class="bi bi-code-slash"></i><span data-i18n="tools_cat_code_graph">Code Graph</span><span class="cat-count" data-i18n="tools_count_9">9 tools</span></div>
@@ -832,7 +936,7 @@
         <div class="flip-inner">
           <div class="flip-face flip-front">
             <div class="chip-row">
-              <i class="bi bi-list-tree tool-icon"></i>
+              <i class="bi bi-list-nested tool-icon"></i>
               <div class="chip-body">
                 <div class="tool-name">code_outline</div>
                 <div class="tool-desc" data-i18n="tool_code_outline_desc">List every symbol in a file with line ranges</div>
@@ -904,6 +1008,63 @@
           </div>
         </div>
       </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-share tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">code_neighbors</div>
+                <div class="tool-desc" data-i18n="tool_code_neighbors_desc">See everything linked to a symbol — calls, imports, extends, references</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> code_neighbors</div>
+            <p class="flip-prompt" data-i18n="tool_code_neighbors_prompt">Show me everything within two steps of createStore, not only its callers.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-signpost-split tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">code_path</div>
+                <div class="tool-desc" data-i18n="tool_code_path_desc">Find the shortest link between two symbols</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> code_path</div>
+            <p class="flip-prompt" data-i18n="tool_code_path_prompt">How is the login handler connected to the audit log? Show me the shortest path.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-bar-chart-line tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">code_insights</div>
+                <div class="tool-desc" data-i18n="tool_code_insights_desc">Hotspots, clusters and import cycles in a repo</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> code_insights</div>
+            <p class="flip-prompt" data-i18n="tool_code_insights_prompt">Which functions does most of this repo depend on, and are there any import cycles?</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="tool-cat-label reveal"><i class="bi bi-file-earmark-richtext"></i><span data-i18n="tools_cat_doc_graph">Doc Graph</span><span class="cat-count" data-i18n="tools_count_7">7 tools</span></div>
@@ -950,7 +1111,7 @@
         <div class="flip-inner">
           <div class="flip-face flip-front">
             <div class="chip-row">
-              <i class="bi bi-list-tree tool-icon"></i>
+              <i class="bi bi-list-nested tool-icon"></i>
               <div class="chip-body">
                 <div class="tool-name">doc_outline</div>
                 <div class="tool-desc" data-i18n="tool_doc_outline_desc">Section tree (TOC) for one document</div>
@@ -999,6 +1160,44 @@
           <div class="flip-face flip-back">
             <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> doc_refs</div>
             <p class="flip-prompt" data-i18n="tool_doc_refs_prompt">Which of our documents reference invoice INV-2024-0912?</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-card-checklist tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">doc_manifest</div>
+                <div class="tool-desc" data-i18n="tool_doc_manifest_desc">List the matching documents before reading them — copies are merged</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> doc_manifest</div>
+            <p class="flip-prompt" data-i18n="tool_doc_manifest_prompt">Make a list of all 2024 invoices in my documents before you open any of them.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-collection tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">doc_batch</div>
+                <div class="tool-desc" data-i18n="tool_doc_batch_desc">Read a list of documents in batches — finds dates and amounts</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> doc_batch</div>
+            <p class="flip-prompt" data-i18n="tool_doc_batch_prompt">Now read the invoices on that list and give me the due date and total of each one.</p>
             <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
           </div>
         </div>
@@ -1079,6 +1278,29 @@
           <div class="flip-face flip-back">
             <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> run_shell</div>
             <p class="flip-prompt" data-i18n="tool_run_shell_prompt">Run the test suite and show me only the failures.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-cat-label reveal"><i class="bi bi-file-earmark-word"></i><span data-i18n="tools_cat_office">Office</span><span class="cat-count" data-i18n="tools_count_1">1 tool</span></div>
+    <div class="tools-grid">
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-file-earmark-pdf tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">office_convert</div>
+                <div class="tool-desc" data-i18n="tool_office_convert_desc">Convert to PDF, recalculate a spreadsheet or accept tracked changes</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> office_convert</div>
+            <p class="flip-prompt" data-i18n="tool_office_convert_prompt">Turn the signed offer into a PDF and put it in the same folder.</p>
             <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
           </div>
         </div>
@@ -1285,6 +1507,25 @@
           </div>
         </div>
       </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-folder2-open tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">list_github_repos</div>
+                <div class="tool-desc" data-i18n="tool_list_github_repos_desc">List your repositories, or the public ones of any account</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> list_github_repos</div>
+            <p class="flip-prompt" data-i18n="tool_list_github_repos_prompt">Which GitHub repos do I have access to?</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="tool-cat-label reveal"><i class="bi bi-arrow-down-up"></i><span data-i18n="tools_cat_data">Data</span><span class="cat-count" data-i18n="tools_count_2">2 tools</span></div>
@@ -1403,6 +1644,181 @@
           <div class="flip-face flip-back">
             <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> db_execute</div>
             <p class="flip-prompt" data-i18n="tool_db_execute_prompt">Add a nullable 'cancelled_at' column to orders — show me the SQL before you run it.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-currency-exchange tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">db_normalize_amount</div>
+                <div class="tool-desc" data-i18n="tool_db_normalize_amount_desc">Turn a written amount into a clean number and currency</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> db_normalize_amount</div>
+            <p class="flip-prompt" data-i18n="tool_db_normalize_amount_prompt">These invoices write amounts as "1 266 250,00 EUR". Clean them up before you save them.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-cat-label reveal"><i class="bi bi-receipt"></i><span data-i18n="tools_cat_extraction">Extraction</span><span class="cat-count" data-i18n="tools_count_8">8 tools</span></div>
+    <div class="tools-grid">
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-ui-checks tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">extraction_template_match</div>
+                <div class="tool-desc" data-i18n="tool_extraction_template_match_desc">Check if a document looks like one Aperio already knows</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> extraction_template_match</div>
+            <p class="flip-prompt" data-i18n="tool_extraction_template_match_prompt">Do you already know this kind of invoice?</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-file-earmark-plus tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">extraction_template_propose</div>
+                <div class="tool-desc" data-i18n="tool_extraction_template_propose_desc">Learn a new kind of document — you confirm before it is saved</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> extraction_template_propose</div>
+            <p class="flip-prompt" data-i18n="tool_extraction_template_propose_prompt">This is a new electricity bill. Learn its layout so the next one is quicker.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-list-ul tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">extraction_template_list</div>
+                <div class="tool-desc" data-i18n="tool_extraction_template_list_desc">List every kind of document Aperio has learned</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> extraction_template_list</div>
+            <p class="flip-prompt" data-i18n="tool_extraction_template_list_prompt">Which document layouts have you learned so far?</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-file-earmark-code tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">extraction_template_get</div>
+                <div class="tool-desc" data-i18n="tool_extraction_template_get_desc">Show the fields and keywords of one template</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> extraction_template_get</div>
+            <p class="flip-prompt" data-i18n="tool_extraction_template_get_prompt">Show me which fields you read from the electricity bill template.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-file-earmark-x tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">extraction_template_delete</div>
+                <div class="tool-desc" data-i18n="tool_extraction_template_delete_desc">Remove a template — the data you already saved stays</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> extraction_template_delete</div>
+            <p class="flip-prompt" data-i18n="tool_extraction_template_delete_prompt">Delete the template for my old phone provider.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-magic tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">extraction_apply</div>
+                <div class="tool-desc" data-i18n="tool_extraction_apply_desc">Pull the fields out of a document — a missing field is never made up</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> extraction_apply</div>
+            <p class="flip-prompt" data-i18n="tool_extraction_apply_prompt">Read the number, date and total from this invoice.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-clock-history tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">extraction_log_check</div>
+                <div class="tool-desc" data-i18n="tool_extraction_log_check_desc">Check if a document was already processed</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> extraction_log_check</div>
+            <p class="flip-prompt" data-i18n="tool_extraction_log_check_prompt">Did we already save the data from this receipt?</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-check2-square tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">extraction_log_record</div>
+                <div class="tool-desc" data-i18n="tool_extraction_log_record_desc">Mark a document as done — only after its data is really saved</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> extraction_log_record</div>
+            <p class="flip-prompt" data-i18n="tool_extraction_log_record_prompt">The invoice is saved. Mark it as done so we do not add it twice.</p>
             <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
           </div>
         </div>
@@ -1704,7 +2120,7 @@
           <tr><td data-i18n="compare_row_source">Full source access</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_source">Open source — fork it</span></td><td><span class="cross">✗</span> <span data-i18n="compare_cl_source">Closed API</span></td></tr>
           <tr><td data-i18n="compare_row_mcp">MCP integration</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_mcp">Native protocol</span></td><td><span class="cross">⚠</span> <span data-i18n="compare_cl_mcp">Varies</span></td></tr>
           <tr><td data-i18n="compare_row_offline">Works offline</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_offline">With llama.cpp</span></td><td><span class="cross">✗</span> <span data-i18n="compare_cl_offline">Requires internet</span></td></tr>
-          <tr><td data-i18n="compare_row_nodev">Non-developer friendly</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_nodev">Aperio-lite — double-click &amp; go</span></td><td><span class="cross">✗</span> <span data-i18n="compare_cl_nodev">Requires dev setup</span></td></tr>
+          <tr><td data-i18n="compare_row_nodev">Non-developer friendly</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_nodev">Aperio-lite — run START &amp; go</span></td><td><span class="cross">✗</span> <span data-i18n="compare_cl_nodev">Requires dev setup</span></td></tr>
           <tr><td data-i18n="compare_row_team">Team memory</td><td class="col-aperio"><span class="tick">✅</span> <span data-i18n="compare_ap_team">Shared DB — one brain for the team</span></td><td><span class="cross">⚠</span> <span data-i18n="compare_cl_team">Varies by plan</span></td></tr>
         </tbody>
       </table>
@@ -1745,7 +2161,7 @@
       <div class="step-card reveal">
         <div class="step-title"><i class="bi bi-mouse me-1"></i> <span data-i18n="setup_method_lite">1 · Aperio-lite</span></div>
         <div class="code-block" style="font-family:var(--font-sans);font-size:12.5px;line-height:1.9">
-          <div data-i18n-html="setup_method_lite_desc"><strong>No code, no terminal.</strong> Download → unzip → double-click. A browser wizard installs everything and downloads one curated model, or uses one you already have.</div>
+          <div data-i18n-html="setup_method_lite_desc"><strong>No code.</strong> Download → unzip → run START. A browser wizard installs everything and downloads one curated model, or uses one you already have.</div>
           <div style="margin-top:8px"><a href="#aperio-lite" class="flip-hint" style="text-decoration:none" data-i18n="setup_jump_lite">Jump to the lite guide →</a></div>
         </div>
       </div>
@@ -1862,12 +2278,12 @@
     <div class="mascot-bubble reveal">
       <img src="assets/mascot/body-256.webp" alt="" aria-hidden="true" loading="lazy" width="96" height="96" />
       <div class="mascot-bubble-body">
-        <code class="lead-text" data-i18n-html="lite_lead">The fastest path to your own private AI.<br>Runs 100% on your machine. No Money. No Cloud. No <code>register your email</code> here and there.<br><strong>Download → unzip → double-click. That's it.</strong></code>
+        <code class="lead-text" data-i18n-html="lite_lead">The fastest path to your own private AI.<br>Runs 100% on your machine. No Money. No Cloud. No <code>register your email</code> here and there.<br><strong>Download → unzip → run START. That's it.</strong></code>
       </div>
     </div>
 
     <div class="badge-row reveal" style="margin-bottom:48px">
-      <span class="tech-badge"><i class="bi bi-mouse me-1"></i> <span data-i18n="lite_badge_launch">Double-click Launch</span></span>
+      <span class="tech-badge"><i class="bi bi-mouse me-1"></i> <span data-i18n="lite_badge_launch">One-file start</span></span>
       <span class="tech-badge"><i class="bi bi-apple me-1"></i> macOS</span>
       <span class="tech-badge"><i class="bi bi-ubuntu me-1"></i> Linux</span>
       <span class="tech-badge"><i class="bi bi-windows me-1"></i> Windows</span>
@@ -1936,7 +2352,7 @@
             <div><strong>Nothing to configure.</strong></div>
             <div>✅ No databases to set up.<br>✅ No config files to edit.<br>✅ No environment variables.<br>✅ No package managers.</div>
             <div style="border-top:1px solid var(--border);margin:12px 0"></div>
-            <div><strong>Just download and double-click.</strong></div>
+            <div><strong>Just download and run START.</strong></div>
             <div>First run installs everything automatically in the background.<br>You'll see a terminal window — that's normal.<br> The terminal is yours GOD EYE on what is happening.</div>
             <div style="border-top:1px solid var(--border);margin:12px 0"></div>
           </div>

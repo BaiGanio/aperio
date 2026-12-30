@@ -42,7 +42,7 @@ through a web UI, terminal chat, and MCP-compatible tools.
 
 ### Easiest: Aperio-lite
 
-For a guided installation, [download Aperio-lite](https://github.com/BaiGanio/aperio/releases/latest/download/aperio-lite.zip), unzip it, and double-click `START`.
+For a guided installation, [download Aperio-lite](https://github.com/BaiGanio/aperio/releases/latest/download/aperio-lite.zip), unzip it, and run START: double-click `START.bat` on Windows, or run `bash START.sh` in a terminal on macOS and Linux.
 
 ### From source
 
