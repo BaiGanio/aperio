@@ -48,6 +48,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - a skill you pick for a message is used only for that message, and also in a round-table. Before, it could go to another chat or to the next message (#723)
 - when two chats answer at the same time, each one shows its own skill card (#723)
 - the warnings "slow model" and "answers with code and writes no file" count each chat and each model alone. After a model switch, the new model can get its own warning (#723)
+- the log text of the MCP process is not kept in memory after a good start. A failed start still shows the newest part (#723)
 
 
 ## [0.84.0] — 2026-12-30
