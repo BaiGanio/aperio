@@ -32,7 +32,7 @@ async function startChat(t, recall) {
     await runWithPaths([root], [root], root, () => agent.runAgentLoop(messages, sink.emitter, opts, () => null, () => {}));
     return prepared.at(-1);
   };
-  return { turn, messages };
+  return { turn, messages, agent };
 }
 
 const preferenceRecall = async (args) =>
@@ -136,4 +136,21 @@ test("a turn with no context sends the user's words unchanged", async (t) => {
   const { turn } = await startChat(t, async () => "No memories found.");
   const first = await turn("hello");
   assert.ok(first.messages.some(m => m.content === "hello"));
+});
+
+test("a memory that a trim removed comes back when it matches the new question (F-R4-A07-1)", async (t) => {
+  const { turn, messages, agent } = await startChat(t, memoryRecall([]));
+  const count = (prepared) => JSON.stringify(prepared.messages).split("oat flat whites").length - 1;
+  const first = await turn("what coffee should I get for Maya?");
+  assert.equal(count(first), 1);
+
+  for (let i = 0; i < 20; i++) messages.push({ role: "user", content: `question ${i} ${"q ".repeat(900)}` }, { role: "assistant", content: `answer ${i} ${"a ".repeat(900)}` });
+  agent.provider.contextWindow = 24_000;
+  const second = await turn("remind me, what does Maya drink?");
+  assert.ok(second.dropped > 0, "the old turn was trimmed");
+  assert.equal(count(second), 1);
+  assert.match(sentText(second, "remind me, what does Maya drink?"), /oat flat whites/);
+
+  agent.provider.contextWindow = 128_000;
+  assert.equal(count(await turn("and again?")), 1, "it is not sent twice");
 });

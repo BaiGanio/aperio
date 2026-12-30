@@ -30,7 +30,7 @@ const sse = (text) => new ReadableStream({
   },
 });
 
-async function makeAgent(t, onSummary) {
+async function makeAgent(t, onSummary, hostTools = []) {
   stubMcpTransport(t);
   const bodies = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
@@ -43,7 +43,7 @@ async function makeAgent(t, onSummary) {
     if (isSummary) return onSummary(body, init);
     return { ok: true, status: 200, text: async () => "", body: sse("FINAL ANSWER") };
   });
-  const agent = await createAgent({ root, version: "1.0.0" });
+  const agent = await createAgent({ root, version: "1.0.0", hostTools });
   agent.provider.contextWindow = 16_384;
   return { agent, bodies };
 }
@@ -108,5 +108,41 @@ describe("automatic compact inside a turn", () => {
     assert.equal(text, "");
     assert.equal(messages.length, count);
     assert.equal(bodies.length, 1, "no answer request after the stop");
+  });
+});
+
+describe("a local model keeps the folder rules (F-R4-A07-2)", () => {
+  const RULES = "FOLDER-RULES: write only in /work";
+  const count = (body) => JSON.stringify(body.messages).split("FOLDER-RULES").length - 1;
+  const run = (agent, messages) => agent.runAgentLoop(messages, { send() {} }, { extraSystem: RULES });
+
+  test("also when Aperio looks something up before the first request", async (t) => {
+    const { agent, bodies } = await makeAgent(t, okSummary, [{
+      name: "doc_repos", description: "List indexed folders", inputSchema: { type: "object", properties: {} }, handler: async () => "/bills",
+    }]);
+    await run(agent, [{ role: "user", content: "Which folders are indexed?" }]);
+    assert.match(JSON.stringify(bodies[0].messages), /\/bills/);
+    assert.equal(count(bodies[0]), 1);
+  });
+
+  test("also when the message that carried them is trimmed in the middle of a turn", async (t) => {
+    const { agent, bodies } = await makeAgent(t, okSummary);
+    const messages = [{ role: "user", content: "hello" }];
+    await run(agent, messages);
+    assert.equal(count(bodies[0]), 1);
+    await run(agent, [...messages, ...chatWithToolJump()]);
+    assert.ok(!JSON.stringify(bodies.at(-1).messages).includes("question 0 "), "the old turns were trimmed");
+    assert.equal(count(bodies.at(-1)), 1);
+  });
+
+  test("and the text is sent once, so the prompt cache stays valid", async (t) => {
+    const { agent, bodies } = await makeAgent(t, okSummary);
+    const messages = [{ role: "user", content: "hello" }];
+    await run(agent, messages);
+    messages.push({ role: "user", content: "again" });
+    await run(agent, messages);
+    const [first, second] = bodies.map(body => body.messages);
+    assert.equal(count(bodies[1]), 1);
+    assert.deepEqual(second.slice(0, first.length), first);
   });
 });

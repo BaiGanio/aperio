@@ -41,6 +41,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - the overlap of document chunks is never more than a quarter of the chunk size, so a large value no longer makes thousands of chunks. A chunk size of 0 uses the default (#723)
 - Gemini and Anthropic always end the turn at the step limit: a tool call that still comes after it does not run (#723)
 - a plan is followed only in the turn that wrote it (#723)
+- when old messages are cut to make room, a saved memory that matches the question is added again (#723)
+- local models always get the folder rules and the chosen skill: also after an automatic document lookup, and after a cut in the middle of a turn (#723)
 
 
 ## [0.84.0] — 2026-12-30
