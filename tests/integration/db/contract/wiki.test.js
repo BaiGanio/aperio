@@ -79,6 +79,28 @@ for (const backend of await contractBackends()) {
       for (const { id } of [open, hidden]) await store.delete(id);
     });
 
+    test("search and list can leave out articles that use private memories, in every mode", async () => {
+      const { wikiWriteHandler } = await import("../../../../lib/handlers/wiki/wikiHandlers.js");
+      const word = contractId("zebra").replace(/[^a-z0-9]/gi, "");
+      const vector = randomEmbedding();
+      const embed = async () => vector;
+      const open = await store.insert({ type: "fact", title: contractId("o"), content: "a" }, null);
+      const hidden = await store.insert({ type: "fact", title: contractId("h"), content: "b", tier: 2 }, null);
+      const openSlug = contractId("wiki-shown");
+      const hiddenSlug = contractId("wiki-private");
+      for (const [slug, ids] of [[openSlug, [open.id]], [hiddenSlug, [open.id, hidden.id]]]) {
+        await wikiWriteHandler({ store, generateEmbedding: embed }, { slug, title: word, body_md: word, tags: [word], source_memory_ids: ids });
+      }
+      const slugs = (rows) => rows.map((r) => r.slug).filter((s) => [openSlug, hiddenSlug].includes(s)).sort();
+      for (const mode of ["auto", "fulltext", "semantic"]) {
+        assert.deepEqual(slugs(await searchArticles(store, embed, { query: word, mode, maxTier: 1 })), [openSlug], mode);
+        assert.equal(slugs(await searchArticles(store, embed, { query: word, mode })).length, 2, mode);
+      }
+      assert.deepEqual(slugs(await listArticles(store, { tag: word, maxTier: 1 })), [openSlug]);
+      assert.equal(slugs(await listArticles(store, { tag: word })).length, 2);
+      for (const { id } of [open, hidden]) await store.delete(id);
+    });
+
     test("a rewrite with no new vector leaves no old vector on the article", async () => {
       const { wikiWriteHandler } = await import("../../../../lib/handlers/wiki/wikiHandlers.js");
       const { getWikiPending } = await import("../../../../lib/helpers/embeddings.js");

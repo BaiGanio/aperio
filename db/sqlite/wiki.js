@@ -9,6 +9,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { logError } from '../../lib/helpers/logger.js';
+import { wikiTierClause } from '../storeShared.js';
 import { ftsMatchQuery, nowIso, rowToArticle, vecBuf } from './mappers.js';
 
 export const WIKI_TABLES = { articles: 'wiki_articles', sources: 'wiki_article_sources', fts: 'wiki_articles_fts', vec: 'vec_wiki' };
@@ -103,11 +104,11 @@ export class SqliteWiki {
     return { id: row.id, slug, status: 'fresh' };
   }
 
-  async list({ tag, status, updated_since, limit = 25, offset = 0 }) {
+  async list({ tag, status, updated_since, limit = 25, offset = 0, maxTier = 3 }) {
     const { articles } = this.t;
     const cap  = Math.min(Math.max(parseInt(limit,  10) || 25, 1), 100);
     const off  = Math.max(parseInt(offset, 10) || 0, 0);
-    const parts = [];
+    const parts = [wikiTierClause(articles, maxTier)];
     const params = {};
     if (status) { parts.push(`status = @status`);                              params.status = status; }
     else        { parts.push(`status <> 'archived'`); }
@@ -139,7 +140,7 @@ export class SqliteWiki {
     return { ...rowToArticle(row), source_memory_ids: rows };
   }
 
-  async search({ query, queryEmbedding, tags, status, limit = 10, mode = 'auto' }) {
+  async search({ query, queryEmbedding, limit = 10, mode = 'auto', maxTier = 3 }) {
     const { articles, fts, vec } = this.t;
     const cap = Math.min(Math.max(parseInt(limit, 10) || 10, 1), 25);
     const ftsQuery  = ftsMatchQuery(query);
@@ -174,6 +175,7 @@ export class SqliteWiki {
                MAX(fu.rrf) * CASE WHEN a.status = 'stale' THEN 0.7 ELSE 1.0 END AS score
           FROM fused fu
           JOIN ${articles} a ON a.rowid = fu.rid
+         WHERE ${wikiTierClause('a', maxTier)}
          GROUP BY a.id
          ORDER BY score DESC
          LIMIT ?
@@ -187,8 +189,9 @@ export class SqliteWiki {
                (1.0 - vec_distance_cosine(v.embedding, @vec)) * CASE WHEN a.status='stale' THEN 0.7 ELSE 1.0 END AS score
           FROM ${vec} v
           JOIN ${articles} a ON a.rowid = v.rowid
-         WHERE v.embedding MATCH @vec AND k = @cap
+         WHERE v.embedding MATCH @vec AND k = 60 AND ${wikiTierClause('a', maxTier)}
          ORDER BY score DESC
+         LIMIT @cap
       `).all({ vec: vecBuf(queryEmbedding), cap });
       return rows.map(r => ({ ...rowToArticle(r), score: Number(r.score) }));
     }
@@ -198,7 +201,7 @@ export class SqliteWiki {
              (-bm25(${fts}, 4.0, 1.0)) * CASE WHEN a.status='stale' THEN 0.7 ELSE 1.0 END AS score
         FROM ${fts} f
         JOIN ${articles} a ON a.rowid = f.rowid
-       WHERE ${fts} MATCH ?
+       WHERE ${fts} MATCH ? AND ${wikiTierClause('a', maxTier)}
        ORDER BY score DESC
        LIMIT ?
     `).all(ftsQuery, cap);
@@ -206,18 +209,16 @@ export class SqliteWiki {
   }
 
   async listWithoutEmbeddings({ limit = null, offset = 0, maxTier = 3 } = {}) {
-    const { articles, sources, vec } = this.t;
+    const { articles, vec } = this.t;
     return this.db.prepare(`
       SELECT a.id, a.title, a.body_md
         FROM ${articles} a
         LEFT JOIN ${vec} v ON v.rowid = a.rowid
        WHERE v.rowid IS NULL
-         AND NOT EXISTS (
-           SELECT 1 FROM ${sources} s JOIN memories m ON m.id = s.memory_id
-            WHERE s.article_id = a.id AND m.tier > ?)
+         AND ${wikiTierClause('a', maxTier)}
        ORDER BY a.rowid
        LIMIT ? OFFSET ?
-    `).all(maxTier, limit ?? -1, offset);
+    `).all(limit ?? -1, offset);
   }
 
   async setEmbedding(id, embedding) {

@@ -115,3 +115,11 @@ export const agentRunValues = (run) => [
 ];
 
 export const storeBackend = (store) => (store?.pool ? "postgres" : "sqlite");
+
+export function wikiTierClause(articleAlias, maxTier = 3) {
+  if (!Number.isInteger(maxTier)) throw new TypeError('maxTier must be a whole number');
+  if (maxTier >= 3) return '1 = 1';
+  return `NOT EXISTS (
+    SELECT 1 FROM wiki_article_sources src JOIN memories mem ON mem.id = src.memory_id
+     WHERE src.article_id = ${articleAlias}.id AND mem.tier > ${maxTier})`;
+}

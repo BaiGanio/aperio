@@ -202,7 +202,7 @@ export class PostgresStore extends PostgresStoreBase {
     const wellFormed = (ids ?? []).filter(isUuid);
     if (!wellFormed.length) return [];
     const { rows } = await this.pool.query(
-      `SELECT id, title, tier, updated_at FROM memories
+      `SELECT id, title, updated_at FROM memories
         WHERE id = ANY($1::uuid[])
           AND valid_until IS NULL
           AND (expires_at IS NULL OR expires_at > NOW())`,

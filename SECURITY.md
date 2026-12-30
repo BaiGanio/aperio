@@ -356,8 +356,9 @@ and not with the sharp edges filed off.
   tables** (`lib/db-connect/aperio-guard.js`). Settings (which hold API keys),
   confirm tokens, pending memories, agent jobs and the agent's own memories are
   refused, and so is each new table until it is put on the list. A cloud model
-  also cannot read the `memories` table with SQL; it uses `recall`, which holds
-  back private memories. Two limits: `db_schema` still shows the names and
+  also cannot read the `memories` table or the wiki tables with SQL; it uses
+  `recall` and the wiki tools, which hold back private memories and each wiki
+  article that lists one as a source. Two limits: `db_schema` still shows the names and
   columns of all tables, and a local model can read every memory, also the
   private ones.
 

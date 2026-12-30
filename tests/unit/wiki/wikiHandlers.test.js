@@ -741,16 +741,43 @@ describe("redact-mode placeholders in wiki writes", () => {
   });
 });
 
-describe("wiki_get and private source titles (F-R4-A12-3)", () => {
-  test("a cloud model does not see the title of a private source", async () => {
-    const live = [{ ...makeMem("m1", "Open source"), tier: 1 }, { ...makeMem("m2", "Private source"), tier: 3 }];
-    const article = { slug: "a", title: "T", body_md: "B", status: "fresh", revision: 1, generated_at: "2026-01-01", source_memory_ids: ["m1", "m2"] };
-    const read = async (providerIsLocal) => (await wiki.wikiGetHandler(
-      makeWikiCtx({ get: async () => article }, { cache: live, ctxOverrides: { providerIsLocal } }), { slug: "a" },
-    )).content[0].text;
-    assert.match(await read(false), /Open source/);
-    assert.doesNotMatch(await read(false), /Private source/);
-    assert.match(await read(false), /\[\[mem:m2\]\] \(private memory\)/);
-    assert.match(await read(true), /Private source/);
+describe("wiki articles that use private memories, and cloud callers", () => {
+  const article = { slug: "a", title: "T", body_md: "Private body", status: "stale", revision: 1, generated_at: "2026-01-01", source_memory_ids: ["m1", "m2"] };
+  const memories = { m1: { ...makeMem("m1"), tier: 1 }, m2: { ...makeMem("m2"), tier: 2 } };
+
+  function ctxFor(providerIsLocal, overrides = {}) {
+    const ctx = makeWikiCtx({ get: async () => article, ...overrides }, { cache: Object.values(memories), ctxOverrides: { providerIsLocal } });
+    ctx.store.getById = async (id) => memories[id] ?? null;
+    return ctx;
+  }
+
+  test("wiki_get does not give the article to a cloud model, also with refresh", async () => {
+    for (const refresh of [false, true]) {
+      const text = (await wiki.wikiGetHandler(ctxFor(false), { slug: "a", refresh })).content[0].text;
+      assert.match(text, /uses private memories/);
+      assert.doesNotMatch(text, /Private body/);
+    }
+    assert.match((await wiki.wikiGetHandler(ctxFor(true), { slug: "a" })).content[0].text, /Private body/);
+  });
+
+  test("a cloud model cannot overwrite the article, a local model can", async () => {
+    const written = [];
+    const upsert = async (input) => { written.push(input); return { id: "1", revision: 2, inserted: false }; };
+    const input = { slug: "a", title: "T", body_md: "new" };
+    assert.match((await wiki.wikiWriteHandler(ctxFor(false, { upsert }), input)).content[0].text, /^❌ .*uses private memories/);
+    assert.equal(written.length, 0);
+    await wiki.wikiWriteHandler(ctxFor(true, { upsert }), input);
+    assert.equal(written.length, 1);
+  });
+
+  test("wiki_search and wiki_list ask only for normal articles for a cloud model", async () => {
+    const asked = [];
+    const spy = async ({ maxTier }) => { asked.push(maxTier); return []; };
+    for (const local of [false, true]) {
+      const ctx = ctxFor(local, { search: spy, list: spy });
+      await wiki.wikiSearchHandler(ctx, { query: "q" });
+      await wiki.wikiListHandler(ctx, {});
+    }
+    assert.deepEqual(asked, [1, 1, 3, 3]);
   });
 });

@@ -195,7 +195,7 @@ export class SqliteStore extends SqliteStoreBase {
   async getLiveByIds(ids) {
     if (!ids?.length) return [];
     return this.db.prepare(`
-      SELECT id, title, tier, updated_at FROM memories
+      SELECT id, title, updated_at FROM memories
        WHERE id IN (SELECT value FROM json_each(?))
          AND valid_until IS NULL
          AND (expires_at IS NULL OR expires_at > ?)

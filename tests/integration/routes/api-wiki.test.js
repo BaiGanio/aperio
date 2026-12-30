@@ -282,8 +282,8 @@ describe("GET /wiki/article/:slug", () => {
     const { status, body } = await invoke(router, "GET", "/wiki/article/my-article");
     assert.strictEqual(status, 200);
     assert.strictEqual(body.sources.length, 2);
-    assert.deepStrictEqual(body.sources[0], { id: "mem-1", title: "Memory One", tier: 1 });
-    assert.deepStrictEqual(body.sources[1], { id: "mem-2", title: "mem-2", tier: 1 });
+    assert.deepStrictEqual(body.sources[0], { id: "mem-1", title: "Memory One" });
+    assert.deepStrictEqual(body.sources[1], { id: "mem-2", title: "mem-2" });
   });
 
   test("returns 404 for non-existent slug", async () => {

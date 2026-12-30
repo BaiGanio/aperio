@@ -76,8 +76,8 @@ describe("db_query on the aperio connection", () => {
     }
   });
 
-  test("lets a cloud model read the wiki", () => {
-    assert.equal(aperioReadProblem("SELECT slug FROM wiki_articles", TABLES, { providerIsLocal: false }), null);
+  test("lets a cloud model read a table with no memory text", () => {
+    assert.equal(aperioReadProblem("SELECT path FROM cg_files", [...TABLES, "cg_files"], { providerIsLocal: false }), null);
   });
 
   test("never returns an API key or a confirm token", async (t) => {
@@ -88,4 +88,13 @@ describe("db_query on the aperio connection", () => {
       assert.doesNotMatch(text, /fake-key|del_fake/);
     }
   });
+});
+
+test("a cloud model cannot read wiki text with SQL, a local model can", () => {
+  const tables = ["wiki_articles", "wiki_article_revisions", "wiki_article_sources"];
+  for (const table of tables) {
+    const sql = `SELECT * FROM ${table}`;
+    assert.match(aperioReadProblem(sql, tables, { providerIsLocal: false }), /private memories/);
+    assert.equal(aperioReadProblem(sql, tables, { providerIsLocal: true }), null);
+  }
 });

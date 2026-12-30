@@ -16,9 +16,10 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2026-08-04 `splitStatements()` (`lib/db-connect/classify.js`) uses one comment grammar for all SQL dialects. No reachable effect: drivers run with multi-statement off.
 
+- 2026-12-30 On SQLite, `wiki_search` ignores its `tags` and `status` filters; Postgres applies them (`search` in `db/sqlite/wiki.js`). `wiki_list` is correct on both.
+
 ## Agent loop and tool calls
 
-- 2026-12-30 A cloud model can still read a whole wiki article that was built on private memories: `wiki_get`, `wiki_search` and `wiki_list` hide only the titles of private sources, not the article text (`lib/handlers/wiki/wikiHandlers.js`).
 - 2026-12-30 In a round-table with a local and a cloud agent, the local agent can recall private memories, and its answer goes to the cloud agent as text (`runRoundTable` in `lib/workers/roundtable.js`). Redact mode covers cloud agents only.
 - 2026-12-28 The sandbox report repeats old blocks when the same command runs again: `sandbox-runtime` keeps violations by command text. The model can see a "no" that is not true any more (`sandboxReport` in `mcp/tools/shell/sandbox.js`).
 - 2026-12-28 The tool handlers still have their old "run with a confirm token" branch, but `mcp/tool-approvals.js` refuses such calls first. Only tests use the branch. Remove it and move the tests to the `decide*` functions (`mcp/tools/files/`, `mcp/tools/github.js`, `mcp/tools/extraction.js`, `lib/handlers/database/databaseHandlers.js`).
