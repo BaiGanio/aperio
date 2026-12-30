@@ -21,6 +21,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - resume, branch, summarize and handoff stop a running answer and wait for it, so text never goes to the wrong chat. Stop also ends a summary and a handoff (#723)
 - a tab that closes during a resume no longer deletes the old chat (#723)
 - when a summary or handoff fails or is stopped, the chat stays as it is, and no error text is saved to memory or to a file (#723)
+- Stop ends a round-table. The next message is no longer marked as an interruption after a round-table (#723)
+- after Stop or after the tab closes, queued messages and the step after an approved action do not start the model (#723)
 
 
 ## [0.84.0] — 2026-12-30

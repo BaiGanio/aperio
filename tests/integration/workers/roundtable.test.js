@@ -12,6 +12,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  runRoundTable,
   parseAgreement,
   foldReplyToPlainText,
   detectProviderError,
@@ -24,6 +25,7 @@ import {
   writeRoundtableRecord,
   writeRoundtableManifesto,
 } from "../../../lib/workers/roundtable.js";
+import { createTurnLock } from "../../../lib/emitters/handlers/ws/turnLock.js";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // parseAgreement
@@ -366,5 +368,51 @@ describe("writeRoundtableManifesto", () => {
     });
     // Either null (mkdir failed) or a string path (disk write succeeded)
     assert.ok(result === null || typeof result === "string");
+  });
+});
+
+describe("runRoundTable — Stop (F-R4-A17-4)", () => {
+  async function discuss(stopAtCall, reply) {
+    const lock = createTurnLock();
+    const chatTurn = lock.beginChatTurn("t1");
+    const events = [];
+    const transcript = [];
+    let calls = 0;
+    const agent = (name) => ({
+      provider: { name, model: name },
+      runAgentLoop: async (_messages, _emitter, _opts, _getAbort, setAbort) => {
+        calls++;
+        setAbort(new AbortController());
+        if (calls === stopAtCall) lock.stop();
+        return reply(calls);
+      },
+    });
+    lock.startChatTurn(chatTurn, () => runRoundTable({
+      primary: agent("a"), verifier: agent("b"), userText: "Tabs or spaces?", sharedTranscript: transcript,
+      ws: { send: (raw) => events.push(JSON.parse(raw).type) },
+      getAbort: lock.getAbort, setAbort: lock.setAbort, isStopped: () => chatTurn.interrupted,
+    }));
+    return { result: await chatTurn.promise, calls, events, transcript };
+  }
+
+  test("a stop in the first turn ends the discussion", async () => {
+    const { result, calls, events, transcript } = await discuss(1, () => "Tabs.");
+    assert.equal(calls, 1);
+    assert.equal(result.interrupted, true);
+    assert.equal(events.at(-1), "roundtable_aborted");
+    assert.deepEqual(transcript, []);
+  });
+
+  test("an error text caused by the stop is not reported as a provider error", async () => {
+    const { result, events } = await discuss(1, () => "⚠️ Claude Code provider error: aborted");
+    assert.equal(result.interrupted, true);
+    assert.equal(events.includes("roundtable_error"), false);
+  });
+
+  test("a stop in the first manifesto skips the second one", async () => {
+    const { result, calls } = await discuss(3, (call) => call === 2 ? "AGREED: Tabs." : "Tabs.");
+    assert.equal(calls, 3);
+    assert.equal(result.agreed, true);
+    assert.equal(result.manifesto, undefined);
   });
 });

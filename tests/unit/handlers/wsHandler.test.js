@@ -1547,3 +1547,45 @@ describe("only one turn writes to the chat (F-R4-A04-2, F-R4-A04-3)", { timeout:
     assert.ok(folders[0].includes(target), folders[0]);
   });
 });
+
+describe("no new model turn after Stop or close (F-R4-A04-6)", { timeout: 5000 }, () => {
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+
+  for (const [name, end] of Object.entries({
+    stop: ws => ws.emit({ type: "stop" }),
+    close: ws => ws.triggerClose(),
+  })) {
+    test(`a queued chat does not run after ${name}`, async (t) => {
+      const ws = makeWs(t);
+      let release;
+      let runs = 0;
+      makeHandler({
+        runAgentLoop: async () => { if (++runs === 1) await new Promise(resolve => { release = resolve; }); return ""; },
+      })(ws);
+      const first = ws.emit({ type: "chat", text: "one" });
+      await settle();
+      const second = ws.emit({ type: "chat", text: "two" });
+      await end(ws);
+      release();
+      await Promise.all([first, second]);
+      assert.equal(runs, 1);
+    });
+
+    test(`the model does not go on after ${name} during an approved tool`, async (t) => {
+      const ws = makeWs(t);
+      let release;
+      let runs = 0;
+      makeHandler({
+        callTool: () => new Promise(resolve => { release = () => resolve("done"); }),
+        runAgentLoop: async () => { runs++; return ""; },
+      })(ws);
+      const approved = ws.emit({ type: "confirm_action", token: "db_918ap8", tool: "db_execute" });
+      await settle();
+      assert.ok(release, "the approved tool runs");
+      await end(ws);
+      release();
+      await approved;
+      assert.equal(runs, 0);
+    });
+  }
+});

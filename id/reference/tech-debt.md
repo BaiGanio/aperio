@@ -23,6 +23,7 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 ## Agent loop and tool calls
 
 - 2026-12-30 A person cannot approve an action that a background job asks for: the Agents panel shows it, but has no approve button, and a file request expires after 2 minutes (`public/scripts/agents-panel.js`, `lib/routes/api-interrupts.js`).
+- 2026-12-30 Stop does not end the short summary that Discuss makes: `handleDiscussStart()` (`lib/emitters/handlers/ws/summarize.js`) runs outside the turn lock and passes no abort hooks to `askModel()`. A failed summary is not used.
 - 2026-12-30 In a round-table with a local and a cloud agent, the local agent can recall private memories, and its answer goes to the cloud agent as text (`runRoundTable` in `lib/workers/roundtable.js`). Redact mode covers cloud agents only.
 - 2026-12-28 The sandbox report repeats old blocks when the same command runs again: `sandbox-runtime` keeps violations by command text. The model can see a "no" that is not true any more (`sandboxReport` in `mcp/tools/shell/sandbox.js`).
 - 2026-12-30 `saveWorkflowMemory()` (`lib/agent/workflow-detection.js`) and `handleSaveSuggestions()` (`lib/emitters/handlers/ws/suggestions.js`) report "saved" also when `remember` fails: `callTool` returns the error as text and does not throw. `rememberSummary()` checks it (#720); let all three share that check.

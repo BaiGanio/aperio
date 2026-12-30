@@ -327,3 +327,62 @@ describe("createTurnLock", () => {
     });
   });
 });
+
+describe("createTurnLock — stop and close reach every turn (F-R4-A04-6, F-R4-A17-4)", () => {
+  function runningTurn(lock) {
+    const turn = lock.beginChatTurn("t1");
+    lock.startChatTurn(turn, () => new Promise(() => {}));
+    return turn;
+  }
+
+  for (const method of ["stop", "abortForClose"]) {
+    test(`${method}() marks the running turn, also when it has no controller`, () => {
+      const lock = createTurnLock();
+      const turn = runningTurn(lock);
+      lock[method]();
+      assert.equal(turn.interrupted, true);
+      const controller = new AbortController();
+      lock.setAbort(controller);
+      assert.equal(controller.signal.aborted, true);
+    });
+
+    test(`${method}() marks a queued turn`, () => {
+      const lock = createTurnLock();
+      runningTurn(lock);
+      const queued = lock.beginChatTurn("t2");
+      lock[method]();
+      assert.equal(queued.interrupted, true);
+    });
+  }
+
+  test("a queued turn never starts after close", async () => {
+    const lock = createTurnLock();
+    const first = runningTurn(lock);
+    let started = false;
+    const queued = dispatch(lock, "t2", async () => { started = true; });
+    lock.abortForClose();
+    lock.finishChatTurn(first);
+    await queued;
+    assert.equal(started, false);
+  });
+
+  test("a turn after a stop runs as usual", async () => {
+    const lock = createTurnLock();
+    const first = runningTurn(lock);
+    lock.stop();
+    lock.finishChatTurn(first);
+    let started = false;
+    const next = await dispatch(lock, "t2", async () => { started = true; });
+    assert.equal(started, true);
+    assert.equal(next.interrupted, false);
+  });
+
+  test("a finished turn leaves no controller behind", () => {
+    const lock = createTurnLock();
+    const first = runningTurn(lock);
+    lock.setAbort(new AbortController());
+    lock.finishChatTurn(first);
+    assert.equal(lock.getAbort(), null);
+    assert.equal(lock.beginChatTurn("t2").wasGenerating, false);
+  });
+});
