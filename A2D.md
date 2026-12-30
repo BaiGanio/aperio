@@ -32,3 +32,7 @@ the issue. Delete an entry when it is fixed or becomes an issue or a plan.
 ## UX
 
 - 2026-12-24 Short command replies in the terminal ("bye", "unknown command", `/status` labels, usage lines) are still English (`lib/terminal/shared.js`, `proxy.js`, `standalone.js`, `ui.js`), and so are labels that the server sends (`lib/agent/tool-hooks.js`). Use `resolveStrings(lang)`, as `cliEmitter.js` does.
+
+## aperio.live
+
+- 2026-12-30 Turn on `APERIO_TRUSTED_PROXIES` on the Pi — until then one visitor can still block sign-in for all (F-R4-A23-1, #722). First check on the Pi which address Aperio gets in `X-Forwarded-For`; Traefik probably needs `forwardedHeaders.trustedIPs` too. Then set the key in `k8s/configmap.yaml` and run `sudo ./k8s/deploy.sh`.

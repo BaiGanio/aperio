@@ -14,6 +14,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Security
 - sign-out now closes every open chat of that session at once, and a chat whose session ran out takes no more messages (#722)
+- `delete_file` deletes only one file: it refuses folders, and links that are outside the allowed folders. A link inside them is removed, and its target stays (#722)
+- `syntax_check` follows a link first, and refuses secret files and files that are not JavaScript (#722)
 
 
 ## [0.82.1] — 2026-12-30

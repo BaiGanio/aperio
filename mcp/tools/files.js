@@ -125,7 +125,7 @@ export function register(server, ctx) {
   server.registerTool(
     "delete_file",
     {
-      description: "Delete a file from disk. Confirm-before-write: call once to propose. The user approves it in Aperio, and Aperio then deletes the file. You cannot approve it. Do NOT call again — propose, then end your turn.",
+      description: "Delete one file from disk. Folders are refused. Confirm-before-write: call once to propose. The user approves it in Aperio, and Aperio then deletes the file. You cannot approve it. Do NOT call again — propose, then end your turn.",
       inputSchema: z.object({
         path: z.string().describe("Absolute path to the file to delete"),
       }).passthrough(),

@@ -1,15 +1,13 @@
-// mcp/tools/files/delete.js — delete_file, two-phase commit (always requires
-// confirmation; there is no confirm-bypass path for deletes).
-
 import { confirmToken } from "../../../lib/security/confirmToken.js";
 import { isWritePathAllowed, pathExists } from "../../../lib/routes/paths.js";
-import { formatPathError } from "./helpers.js";
+import { formatPathError, textOut } from "./helpers.js";
+import { deleteTarget } from "./perform.js";
 import {
   fileInterruptService, commitFileInterrupt, currentTargetDigest,
   FILE_INTERRUPT_SESSION_ID,
 } from "./interrupt.js";
 
-const DELETE_TOKEN_TTL_MS = 2 * 60 * 1000; // 2 minutes
+const DELETE_TOKEN_TTL_MS = 2 * 60 * 1000;
 
 export async function deleteFileHandler(args, ctx = {}) {
   const confirmation_token =
@@ -24,7 +22,12 @@ export async function deleteFileHandler(args, ctx = {}) {
   if (!await isWritePathAllowed(filePath))
     return formatPathError("Write", filePath);
   if (!await pathExists(filePath))
-    return { content: [{ type: "text", text: `❌ File not found: ${filePath}` }] };
+    return textOut(`❌ File not found: ${filePath}`);
+  try {
+    await deleteTarget(filePath);
+  } catch (err) {
+    return textOut(`❌ delete_file refused: ${err.message}`);
+  }
 
   const service = fileInterruptService(ctx);
   const pending = await service.list({

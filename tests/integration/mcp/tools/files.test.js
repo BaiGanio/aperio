@@ -265,7 +265,7 @@ mock.method(fsAsync, "open", keyed(mockOpen));
 mock.method(fsAsync, "access", keyed(mockAccess));
 mock.method(fsAsync, "readdir", keyed(mockReaddir));
 mock.method(fsAsync, "rm", keyed(mockRm));
-mock.method(fsAsync, "unlink", keyed(mockRm));
+mock.method(fsAsync, "unlink", keyed(async (path) => { if (!vfs.delete(path)) throw enoent(path); }));
 syncBuiltinESMExports();
 
 // Dynamic import: files.js loads here and binds to our patched functions.
@@ -854,6 +854,52 @@ describe("write confirm gate (WRITE-01)", () => {
     assert.match(committed.content[0].text, /✅ Deleted/);
     assert.ok(!vfsExists(p), committed.content[0].text);
     assert.equal((await store.getAgentInterrupt(token)).status, "executed");
+  });
+
+  const proposeDelete = async (path) => {
+    const durableCtx = { store: makeInterruptStore(), sessionId: "session-delete" };
+    const text = (await deleteFileHandler({ path }, durableCtx)).content[0].text;
+    const token = text.match(/Token:\s*(del_[a-z0-9]+)/)?.[1];
+    return { text, token, approve: async () => (await deleteFileHandler({ confirmation_token: token }, durableCtx)).content[0].text };
+  };
+
+  test("delete_file refuses a folder and keeps it", async () => {
+    const kept = tmpFile("keep-dir/inside.txt");
+    const { text, token } = await proposeDelete(join(TMP, "keep-dir"));
+    assert.match(text, /❌.*folder/);
+    assert.equal(token, undefined);
+    assert.ok(vfsExists(kept));
+  });
+
+  test("delete_file refuses a folder that took the place of the file after the question", async () => {
+    vfsSetupDir(join(TMP, "swap"));
+    vfsSetupSymlink(join(TMP, "swap-me"), join(TMP, "swap"));
+    const { token, approve } = await proposeDelete(join(TMP, "swap-me"));
+    assert.ok(token);
+    vfs.delete(`${TMP}/swap-me`);
+    const kept = tmpFile("swap-me/inside.txt");
+    assert.match(await approve(), /❌.*folder/);
+    assert.ok(vfsExists(kept));
+  });
+
+  test("delete_file refuses a link outside the allowed folders", async () => {
+    const target = tmpFile("linked.txt");
+    const outside = "/vfs/outside/link.txt";
+    vfsSetupSymlink(outside, target);
+    const { text, token } = await proposeDelete(outside);
+    assert.match(text, /❌/);
+    assert.equal(token, undefined);
+    assert.ok(vfsExists(outside));
+    assert.ok(vfsExists(target));
+  });
+
+  test("delete_file removes a link inside the allowed folders and keeps its target", async () => {
+    const target = tmpFile("link-target.txt");
+    const link = join(TMP, "link.txt");
+    vfsSetupSymlink(link, target);
+    assert.match(await (await proposeDelete(link)).approve(), /✅ Deleted/);
+    assert.ok(!vfsExists(link));
+    assert.ok(vfsExists(target));
   });
 });
 

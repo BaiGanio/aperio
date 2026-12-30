@@ -1,5 +1,6 @@
 import fs from "fs/promises";
-import { gatedRead, gatedWrite, pathExists } from "../../../lib/routes/paths.js";
+import { basename, dirname, join, resolve } from "path";
+import { expandTilde, gatedRead, gatedWrite, isWritePathAllowed, realpathSafe } from "../../../lib/routes/paths.js";
 import { textOut } from "./helpers.js";
 
 const kb = (bytes) => (bytes / 1024).toFixed(1);
@@ -42,10 +43,18 @@ export async function performEdit({ path: filePath, old_string, new_string, repl
   return textOut(`✅ Edited ${filePath} (replaced ${replaced} occurrence${replaced > 1 ? "s" : ""}, ${original.split("\n").length} → ${updated.split("\n").length} lines)`);
 }
 
+export async function deleteTarget(filePath) {
+  const full = resolve(expandTilde(filePath));
+  const parent = await realpathSafe(dirname(full));
+  if (!await isWritePathAllowed(parent)) throw new Error(`outside the allowed folders: ${filePath}`);
+  const target = join(parent, basename(full));
+  if ((await fs.lstat(target)).isDirectory()) throw new Error(`this is a folder, and delete_file deletes only one file: ${filePath}`);
+  return target;
+}
+
 export async function performDelete({ path: filePath }) {
   try {
-    await fs.rm(filePath, { recursive: true, force: false });
-    if (await pathExists(filePath)) throw new Error("file still exists after delete");
+    await fs.unlink(await deleteTarget(filePath));
     return textOut(`✅ Deleted ${filePath}`);
   } catch (err) {
     return textOut(`❌ delete_file failed: ${err.message}`);

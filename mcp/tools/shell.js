@@ -3,7 +3,8 @@ import { spawn }         from "child_process";
 import { randomUUID }    from "crypto";
 import { basename, dirname, join, resolve as resolvePath, extname, sep } from "path";
 import { existsSync, mkdirSync, unlinkSync } from "fs";
-import { gatedRead, gatedWrite, isScriptPathAllowed, isWritePathAllowed, isReadPathAllowed, getActivePaths, getActiveScratchDir, getWritablePaths } from "../../lib/routes/paths.js";
+import { stat } from "fs/promises";
+import { gatedRead, gatedWrite, isScriptPathAllowed, isWritePathAllowed, isReadPathAllowed, isSecretFile, getActivePaths, getActiveScratchDir, getWritablePaths, realpathSafe } from "../../lib/routes/paths.js";
 import { pythonInterpreter } from "../../lib/helpers/capabilities.js";
 import logger from "../../lib/helpers/logger.js";
 import { ALLOWED_CMDS, parsePipeline, githubCredential, validatePipeline, withGithubAuth } from "./shell/command.js";
@@ -594,10 +595,12 @@ export async function runShellHandler({ command, steps, stop_on_error = true, cw
   return { content: [{ type: "text", text: outputs.join("\n\n") }] };
 }
 
+const JS_EXTENSIONS = new Set([".js", ".mjs", ".cjs"]);
+const isJavaScript = (path) => JS_EXTENSIONS.has(extname(path).toLowerCase());
+const ONLY_JAVASCRIPT = { content: [{ type: "text", text: "❌ Only .js/.mjs/.cjs files are supported" }] };
+
 export async function syntaxCheckHandler({ path: filePath }) {
-  const ext = extname(filePath).toLowerCase();
-  if (ext !== ".js" && ext !== ".mjs" && ext !== ".cjs")
-    return { content: [{ type: "text", text: `❌ Only .js/.mjs/.cjs files are supported` }] };
+  if (!isJavaScript(filePath)) return ONLY_JAVASCRIPT;
 
   const resolved = resolvePath(filePath);
 
@@ -606,7 +609,12 @@ export async function syntaxCheckHandler({ path: filePath }) {
     return { content: [{ type: "text", text: `❌ File not in allowed read path: ${resolved}\nAllowed paths: ${readPaths.join(", ")}` }] };
   }
 
-  if (!existsSync(resolved))
+  const real = await realpathSafe(resolved);
+  if (isSecretFile(resolved) || isSecretFile(real))
+    return { content: [{ type: "text", text: `❌ Secret or credential files are not allowed: ${resolved}` }] };
+  if (!isJavaScript(real)) return ONLY_JAVASCRIPT;
+
+  if (!(await stat(real).catch(() => null))?.isFile())
     return { content: [{ type: "text", text: `❌ File not found: ${resolved}` }] };
 
   return new Promise((res) => {
@@ -614,7 +622,7 @@ export async function syntaxCheckHandler({ path: filePath }) {
 
     let child;
     try {
-      child = spawn("node", ["--check", resolved], { stdio: ["ignore", "pipe", "pipe"], env: scriptChildEnv() });
+      child = spawn("node", ["--check", real], { stdio: ["ignore", "pipe", "pipe"], env: scriptChildEnv() });
     } catch (err) {
       logger.error(`[syntax_check] spawn threw: ${err.message}`);
       return res({ content: [{ type: "text", text: `❌ Failed to spawn node --check: ${err.message}` }] });
