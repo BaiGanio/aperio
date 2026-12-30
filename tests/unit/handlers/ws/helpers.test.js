@@ -5,11 +5,11 @@ import {
   normalizeMessages,
   isSummarizeIntent,
   buildHistoryText,
-  tagLastAssistant,
   buildSummaryPrompt,
   rememberSummary,
   buildHandoffPrompt,
 } from "../../../../lib/emitters/handlers/ws/helpers.js";
+import { tagLastAssistant } from "../../../../lib/agent/forwarded-turn.js";
 
 // =============================================================================
 // normalizeMessages — collapse content arrays to plain text

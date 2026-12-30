@@ -34,6 +34,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `/resume` in the terminal saves the chat you leave (#723)
 - a resume of the chat that is already open no longer loses its messages, in the web page and in the terminal (#723)
 - an error on one browser connection ends only that connection (#723)
+- a model switch in one tab shows in all tabs. If a tab holds answers of a local model and the new model is in the cloud, that tab asks first and sends nothing until you choose (#723)
+- Claude Code and Codex see the messages that another model wrote in the same chat (#723)
+- in the terminal, a model switch no longer turns off discuss mode (#723)
 
 
 ## [0.84.0] — 2026-12-30

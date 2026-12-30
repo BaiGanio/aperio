@@ -1489,4 +1489,14 @@ describe("runCodexLoop — chat history and scope (F-R4-A04-1, F-R4-A05-1, F-R4-
       assert.equal(messages.length, 1);
     }
   });
+
+  test("a resumed thread gets the turns of another model (F-R4-A06-7)", async () => {
+    const { prompt } = await run([
+      { role: "user", content: "Q-SEEN" }, { role: "assistant", content: "A-SEEN", _provider: "codex" },
+      { role: "user", content: "Q-OTHER" }, { role: "assistant", content: "A-OTHER", _provider: "llamacpp" },
+      { role: "user", content: "Go on" },
+    ], { opts: { aperioSessionId: "chat-a" }, ctx: { getProviderSessionId: () => "thread-1" } });
+    assert.match(prompt, /A-OTHER[\s\S]*Go on$/);
+    assert.doesNotMatch(prompt, /SEEN/);
+  });
 });

@@ -1646,3 +1646,71 @@ describe("a model switch during an answer (F-R4-A06-3)", { timeout: 5000 }, () =
     assert.deepEqual(answered, ["one", "two"]);
   });
 });
+
+describe("a model switch in another tab (F-R4-A04-7)", () => {
+  function twoTabs(t) {
+    const provider = { name: "llamacpp", model: "qwen", contextWindow: 8192 };
+    const listeners = new Set();
+    const seen = [];
+    const handler = makeHandler({
+      provider,
+      clearDocSessionCache: async () => {},
+      onProviderChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+      setProvider: (next) => { Object.assign(provider, next); for (const fn of listeners) fn(); },
+      runAgentLoop: async (messages) => {
+        seen.push(JSON.stringify(messages));
+        messages.push({ role: "assistant", content: [{ type: "text", text: "PRIVATE-ANSWER" }] });
+        return "PRIVATE-ANSWER";
+      },
+    });
+    const [a, b] = [makeWs(t), makeWs(t)];
+    handler(a);
+    handler(b);
+    return { a, b, seen, listeners };
+  }
+  const toCloud = { type: "switch_model", provider: "deepseek", model: "deepseek-chat" };
+
+  test("the other tab learns the new model once, and so does the tab that switched", async (t) => {
+    const { a, b, listeners } = twoTabs(t);
+    const before = [a, b].map(ws => sentOf(ws, "provider").length);
+    await a.emit(toCloud);
+    assert.deepEqual([a, b].map((ws, i) => sentOf(ws, "provider").length - before[i]), [1, 1]);
+    assert.equal(sentOf(b, "provider").at(-1).name, "deepseek");
+    assert.equal(sentOf(b, "switch_needs_choice").length, 0);
+    a.triggerClose();
+    b.triggerClose();
+    assert.equal(listeners.size, 0);
+  });
+
+  test("a chat with local answers asks first, and sends nothing until the user chooses", async (t) => {
+    const { a, b, seen } = twoTabs(t);
+    await b.emit({ type: "chat", text: "one" });
+    await a.emit(toCloud);
+    assert.equal(sentOf(b, "switch_needs_choice").length, 1);
+    seen.length = 0;
+    await b.emit({ type: "chat", text: "two" });
+    await b.emit({ type: "summarize" });
+    await b.emit({ type: "handoff" });
+    await b.emit({ type: "discuss_start" });
+    await b.emit({ type: "branch_conversation" });
+    assert.deepEqual(seen, []);
+    assert.equal(sentOf(b, "session_branched").length, 0);
+    assert.match(sentOf(b, "error").at(-1).text, /deepseek-chat/);
+
+    await b.emit({ ...toCloud, history: "keep" });
+    await b.emit({ type: "chat", text: "three" });
+    assert.equal(seen.length, 1);
+    assert.match(seen[0], /PRIVATE-ANSWER/);
+    assert.doesNotMatch(seen[0], /"two"/);
+  });
+
+  test("a new chat after the question holds nothing of the old one", async (t) => {
+    const { a, b, seen } = twoTabs(t);
+    await b.emit({ type: "chat", text: "one" });
+    await a.emit(toCloud);
+    await b.emit({ ...toCloud, history: "new" });
+    seen.length = 0;
+    await b.emit({ type: "chat", text: "two" });
+    assert.doesNotMatch(seen[0], /PRIVATE-ANSWER/);
+  });
+});

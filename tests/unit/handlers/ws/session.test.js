@@ -275,3 +275,19 @@ describe("handleResumeSession", () => {
     }
   });
 });
+
+describe("resume of a chat that another model continued (F-R4-A06-7)", () => {
+  for (const [last, resets] of [["deepseek", 1], ["claude-code", 0]]) test(`last answer by ${last}: ${resets} new provider session`, async (t) => {
+    const { handleResumeSession } = await import("../../../../lib/emitters/handlers/ws/session.js");
+    const { archiveMessages, createSession, deleteSession } = await import("../../../../lib/helpers/sessions.js");
+    const id = createSession({ model: "m", provider: "claude-code", source: "web" });
+    t.after(() => deleteSession(id));
+    archiveMessages(id, [{ role: "user", content: "hi" }, { role: "assistant", content: "yo", _provider: last }]);
+    const resetProviderSession = mock.fn();
+    await handleResumeSession(id, {
+      messages: [], currentLang: "en", runAgentLoop: async () => "", emitter: { send() {} }, send() {},
+      getAbort: () => null, setAbort() {}, sessionId: id, resetProviderSession, provider: () => ({ name: "claude-code", model: "m" }),
+    });
+    assert.equal(resetProviderSession.mock.callCount(), resets);
+  });
+});

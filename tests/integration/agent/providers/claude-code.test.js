@@ -885,3 +885,30 @@ describe("runClaudeCodeLoop — a failure is visible (F-R4-A06-6)", () => {
     assert.equal(__getLastQueryArgs().options.maxTurns, undefined);
   });
 });
+
+describe("runClaudeCodeLoop — turns of another model (F-R4-A06-7)", () => {
+  afterEach(() => { reset(); });
+  const answer = (text, provider) => ({ role: "assistant", content: text, _provider: provider });
+  const promptFor = async (messages) => {
+    const ctx = baseCtx(sessionStore({ "chat-a/claude-code": "sess-a" }));
+    await runClaudeCodeLoop(messages, { send: mock.fn() }, { aperioSessionId: "chat-a" }, null, () => {}, ctx);
+    assert.equal(__getLastQueryArgs().options.resume, "sess-a");
+    return sentPrompt();
+  };
+
+  test("a resumed session gets only the turns that it did not see", async () => {
+    const prompt = await promptFor([
+      { role: "user", content: "Q-SEEN" }, answer("A-SEEN", "claude-code"),
+      { role: "user", content: "Q-OTHER" }, answer("A-OTHER", "deepseek"),
+      { role: "user", content: "Go on" },
+    ]);
+    assert.match(prompt, /Q-OTHER[\s\S]*A-OTHER[\s\S]*Go on$/);
+    assert.doesNotMatch(prompt, /SEEN/);
+  });
+
+  test("nothing is sent twice when no other model wrote", async () => {
+    assert.equal(await promptFor([
+      { role: "user", content: "Q" }, answer("A", "claude-code"), { role: "user", content: "stopped" }, { role: "user", content: "Go on" },
+    ]), "Go on");
+  });
+});
