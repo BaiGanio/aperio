@@ -6,6 +6,7 @@
 
 import { describe, test, mock } from "node:test";
 import assert from "node:assert/strict";
+import { useEmbedder } from "../../helpers/useEmbedder.js";
 import { createRagStore } from "../../../lib/context/ragStore.js";
 
 // ─── Helper: deterministic embedding mock ───────────────────────────────────
@@ -612,5 +613,21 @@ describe("store cap (CONTEXT_RAG_MAX_PAIRS)", () => {
   test("the cap has a registry default", async () => {
     const { configNumber } = await import("../../../lib/config.js");
     assert.ok(configNumber("CONTEXT_RAG_MAX_PAIRS") > 0);
+  });
+});
+
+describe("old chat turns and the cloud embedder", () => {
+  test("nothing goes to Voyage, and word matching finds the right turn", async (t) => {
+    useEmbedder(t, "voyage");
+    const embed = mock.fn(async () => [1, 0, 0]);
+    const store = createRagStore();
+    await store.index([...makeMessages(), ...makeWeatherMessages()], embed);
+    assert.equal(store.size, 2);
+    const found = await store.retrieve("Was the weather sunny?", embed);
+    assert.equal(found.length, 1);
+    assert.match(found[0], /sunny and warm/);
+    assert.deepEqual(await store.retrieve("database migration", embed), []);
+    assert.deepEqual(await store.retrieve("?", embed), []);
+    assert.equal(embed.mock.callCount(), 0);
   });
 });

@@ -16,6 +16,7 @@
 
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { useEmbedder } from "../../../helpers/useEmbedder.js";
 import { contractBackends, postgresSkipNotice, contractId } from "./backends.js";
 import { randomEmbedding } from "./embeddings.js";
 import { searchArticles, listArticles, getArticle } from "../../../../lib/handlers/wiki/wikiQueries.js";
@@ -49,6 +50,43 @@ for (const backend of await contractBackends()) {
       assert.deepEqual(article.sources.map((s) => ({ id: String(s.id), title: s.title })), [{ id: live.id, title: live.title }]);
 
       for (const id of [live.id, next.id]) await store.delete(id);
+    });
+
+    test("an article that uses a private memory is not sent to Voyage, on write or on backfill", async (t) => {
+      useEmbedder(t, "voyage");
+      const { wikiWriteHandler } = await import("../../../../lib/handlers/wiki/wikiHandlers.js");
+      const { getWikiPending } = await import("../../../../lib/helpers/embeddings.js");
+      const open = await store.insert({ type: "fact", title: contractId("open"), content: "a" }, null);
+      const hidden = await store.insert({ type: "fact", title: contractId("hidden"), content: "b", tier: 3 }, null);
+      const sent = [];
+      const write = (slug, ids, vector) => wikiWriteHandler(
+        { store, generateEmbedding: async (text) => { sent.push(text); return vector; } },
+        { slug, title: slug, body_md: "# body", source_memory_ids: ids },
+      );
+      const pendingSlugs = async () => (await getWikiPending(store)).map((row) => row.title);
+
+      const openSlug = contractId("wiki-open");
+      const hiddenSlug = contractId("wiki-hidden");
+      await write(openSlug, [open.id], null);
+      await write(hiddenSlug, [open.id, hidden.id], randomEmbedding());
+      assert.equal(sent.length, 1);
+      assert.ok(sent[0].startsWith(openSlug));
+      assert.ok((await pendingSlugs()).includes(openSlug));
+      assert.ok(!(await pendingSlugs()).includes(hiddenSlug));
+
+      process.env.EMBEDDING_PROVIDER = "transformers";
+      assert.ok((await pendingSlugs()).includes(hiddenSlug));
+      for (const { id } of [open, hidden]) await store.delete(id);
+    });
+
+    test("a rewrite with no new vector leaves no old vector on the article", async () => {
+      const { wikiWriteHandler } = await import("../../../../lib/handlers/wiki/wikiHandlers.js");
+      const { getWikiPending } = await import("../../../../lib/helpers/embeddings.js");
+      const slug = contractId("wiki-rewrite");
+      for (const vector of [randomEmbedding(), null]) {
+        await wikiWriteHandler({ store, generateEmbedding: async () => vector }, { slug, title: slug, body_md: `# ${vector ? "old" : "new"}` });
+      }
+      assert.ok((await getWikiPending(store)).some((row) => row.title === slug));
     });
 
     test("proposeWikiDraft creates a draft that appears in listWikiDrafts", async () => {

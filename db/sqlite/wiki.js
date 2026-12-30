@@ -55,8 +55,8 @@ export class SqliteWiki {
         rowid = info.lastInsertRowid;
       }
 
+      if (vec) this.db.prepare(`DELETE FROM ${vec} WHERE rowid = ?`).run(BigInt(rowid));
       if (embedding && vec) {
-        this.db.prepare(`DELETE FROM ${vec} WHERE rowid = ?`).run(BigInt(rowid));
         this.db.prepare(`INSERT INTO ${vec} (rowid, embedding) VALUES (?, ?)`)
           .run(BigInt(rowid), vecBuf(embedding));
       }
@@ -205,16 +205,19 @@ export class SqliteWiki {
     return rows.map(r => ({ ...rowToArticle(r), score: Number(r.score) }));
   }
 
-  async listWithoutEmbeddings({ limit = null, offset = 0 } = {}) {
-    const { articles, vec } = this.t;
+  async listWithoutEmbeddings({ limit = null, offset = 0, maxTier = 3 } = {}) {
+    const { articles, sources, vec } = this.t;
     return this.db.prepare(`
       SELECT a.id, a.title, a.body_md
         FROM ${articles} a
         LEFT JOIN ${vec} v ON v.rowid = a.rowid
        WHERE v.rowid IS NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM ${sources} s JOIN memories m ON m.id = s.memory_id
+            WHERE s.article_id = a.id AND m.tier > ?)
        ORDER BY a.rowid
        LIMIT ? OFFSET ?
-    `).all(limit ?? -1, offset);
+    `).all(maxTier, limit ?? -1, offset);
   }
 
   async setEmbedding(id, embedding) {
