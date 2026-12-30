@@ -93,7 +93,7 @@
   }
 
   async function pickFolder() {
-    const res = await fetch("/api/pick-folder");
+    const res = await fetch("/api/pick-folder", { method: "POST" });
     if (res.status === 501) return browseServerFolders();
     const { path, error } = await res.json();
     if (error) throw new Error(error);

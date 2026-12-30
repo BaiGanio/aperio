@@ -17,6 +17,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `delete_file` deletes only one file: it refuses folders, and links that are outside the allowed folders. A link inside them is removed, and its target stays (#722)
 - `syntax_check` follows a link first, and refuses secret files and files that are not JavaScript (#722)
 - with `APERIO_CONFIG_PRECEDENCE=env`, the background-agents switch can no longer change a value that the environment sets (#722)
+- another website can no longer open the folder dialog on your computer, and only one dialog is open at a time (#722)
+- secrets in the extra fields of a log line are removed, not only those in its message (#722)
 
 ### Fixed
 - a background job that waits for approval is saved as "needs approval", not "ok", and its history shows the action that waits (#722)

@@ -9,10 +9,12 @@
 
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { Router } from "express";
+import express, { Router } from "express";
 
 import logger from "../../../lib/helpers/logger.js";
 import { mountMetaRoutes } from "../../../lib/routes/api-meta.js";
+import { buildAllowedHosts, createNetGuard } from "../../../lib/helpers/netGuard.js";
+import { listen } from "../../helpers/listen.js";
 
 // ─── Bootstrap ───────────────────────────────────────────────────────────────
 
@@ -100,6 +102,54 @@ describe("GET /capabilities", () => {
     for (let i = 0; i < 30; i++) assert.equal((await invoke(router, "GET", "/capabilities")).status, 200);
     assert.equal((await invoke(router, "GET", "/capabilities")).status, 429);
     assert.equal(detectCapabilities.mock.callCount(), 30);
+  });
+});
+
+describe("POST /pick-folder", () => {
+  async function start(t, pickFolder) {
+    const app = express();
+    app.use(createNetGuard({ allowedHosts: buildAllowedHosts("127.0.0.1") }));
+    app.use("/api", makeRouter({}, {}, {}, { pickFolder }));
+    const base = await listen(t, app);
+    return (headers = { "x-aperio-client": "1" }, method = "POST") => fetch(`${base}/api/pick-folder`, { method, headers });
+  }
+
+  test("another site cannot open the dialog", async (t) => {
+    const pickFolder = mock.fn(async () => "/x");
+    const call = await start(t, pickFolder);
+    assert.equal((await call({})).status, 403);
+    assert.equal((await call({ "x-aperio-client": "1", origin: "https://evil.example" })).status, 403);
+    assert.equal((await call({}, "GET")).status, 404);
+    assert.equal(pickFolder.mock.callCount(), 0);
+  });
+
+  test("only one dialog is open at a time, and the next one works after it closes", async (t) => {
+    const closers = [];
+    const opened = [];
+    const pickFolder = mock.fn(() => new Promise((resolve, reject) => { closers.push({ resolve, reject }); opened.shift()?.(); }));
+    const call = await start(t, pickFolder);
+    const nextOpen = () => new Promise((resolve) => opened.push(resolve));
+
+    let open = nextOpen();
+    const first = call();
+    await open;
+    assert.equal((await call()).status, 409);
+    assert.equal(pickFolder.mock.callCount(), 1);
+    closers[0].reject(new Error("dialog broke"));
+    assert.equal((await first).status, 500);
+
+    open = nextOpen();
+    const second = call();
+    await open;
+    closers[1].resolve("/home/me/docs");
+    assert.deepEqual(await (await second).json(), { path: "/home/me/docs" });
+  });
+
+  test("a closed dialog and a missing dialog program are told apart", async (t) => {
+    const answers = [async () => null, async () => { throw Object.assign(new Error("none"), { status: 501 }); }];
+    const call = await start(t, () => answers.shift()());
+    assert.deepEqual(await (await call()).json(), { path: null, cancelled: true });
+    assert.equal((await call()).status, 501);
   });
 });
 
