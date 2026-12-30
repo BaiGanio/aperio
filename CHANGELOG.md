@@ -9,6 +9,19 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.83.1] — 2026-12-30
+
+### Fixed
+- delete saved values of removed settings and skip unknown ones (#661)
+- check the SQL Server certificate and refuse a linked sandbox temp folder (#722)
+- guard the folder dialog and remove secrets from all log fields (#722)
+- respect the env lock and save waiting jobs as "needs approval" (#722)
+- delete only single files and check the real file in syntax_check (#722)
+- count sign-in limits per visitor and close chats at logout (#722)
+
+---
+
 ### Added
 - `APERIO_TRUSTED_PROXIES`: the addresses of your own reverse proxies. The request limits then count each visitor alone, so one visitor cannot block the sign-in of the others. Empty by default (#722)
 
