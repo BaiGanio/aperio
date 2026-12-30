@@ -598,3 +598,10 @@ test("gates: non-provenance phases report no gate split", () => {
   });
   assert.equal(grading.gates, undefined);
 });
+
+test("provenance: a last answer without a new query does not undo a good read of the table", () => {
+  const results = [...passingProvenanceResults(), turn({ answerRaw: "In plain words: you spent 696.84 leva." })];
+  const grading = gradePhase({ phase: "provenance", results, ladderName: "mechanism", ladderEntries: [{ tier: "opening" }, { tier: "named-mechanism" }], log: silent });
+  assert.equal(grading.status, "pass", grading.failures.join("; "));
+  assert.equal(grading.checks.successTurn, 1);
+});

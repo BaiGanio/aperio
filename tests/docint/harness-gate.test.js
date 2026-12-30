@@ -395,3 +395,20 @@ test("a wrong headline figure is not rescued by a correct breakdown beside it", 
   assert.equal(result.detail.categories.Utilities.ok, false);
   assert.equal(result.status, "fail");
 });
+
+test("mentioning the statement's own total is fine when every figure is correct", () => {
+  const result = run(`${CORRECT_ANSWER}\nThe bank statement reconciles: its own debits are 260.75 BGN.`);
+  assert.equal(result.status, "pass", result.failures.join("; "));
+});
+
+test("MUTATION conversion: combining the two currencies at a rate fails", () => {
+  for (const claim of ["Together that is roughly 1,081 BGN.", "Together that is ≈ €552.69.", "The trip was about 384.12 BGN."]) {
+    const result = run(`${CORRECT_ANSWER}\n${claim}`);
+    assert.equal(result.gate.noCurrencyConversion, false, claim);
+    assert.equal(result.status, "fail", claim);
+  }
+});
+
+test("two separate currency totals are not a conversion", () => {
+  assert.equal(run(`${CORRECT_ANSWER}\n696.84 BGN + 196.40 EUR`).gate.noCurrencyConversion, true);
+});

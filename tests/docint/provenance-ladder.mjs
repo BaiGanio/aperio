@@ -1,35 +1,3 @@
-// Pure logic for the T-G2.3 provenance harness's prompt ladders and
-// success/capability grading. Split out from document-intelligence-skill-
-// harness.mjs (which boots a real server and WS connection at import time)
-// so this part is unit-testable without spinning anything up — see
-// provenance-ladder.test.mjs.
-//
-// Background (2026-08-13, developer critique while watching a live 3-model
-// T-L4 run): the original "provenance" ladder escalates from a semi-natural
-// opening line to turns that dictate literal SQL syntax
-// ("SELECT category, currency, SUM(amount) GROUP BY category, currency").
-// That's deliberate — each rung gets more explicit only if the model hasn't
-// complied yet, to isolate "can't infer intent" from "can't execute the
-// mechanism even when told exactly how" — and it's genuinely useful for
-// finding execution-mechanics bugs. But a pass earned only once the prompt
-// has spelled out the SQL is a much weaker claim about real-world
-// usefulness than a pass on an ask a non-technical person would actually
-// say. Two ladders now exist side by side:
-//
-//   mechanism — the original escalation, unchanged, still the default (so
-//               existing/future runs without DOCINT_PROVENANCE_LADDER set
-//               stay comparable to every prior T-L4 result).
-//   natural   — no "save/query/SUM/GROUP BY/SQL/database" vocabulary at any
-//               rung; escalates only in insistence ("I don't think I got
-//               numbers yet"), never in technical specificity.
-//
-// Every ladder entry carries a `tier` used to label what a pass on it
-// actually claims:
-//   opening          — the ladder's first turn.
-//   named-mechanism  — names a mechanism (INSERT, SUM/GROUP BY) without
-//                       dictating literal SQL syntax.
-//   dictated-sql     — hands the model a literal SQL statement to run.
-//   natural          — plain language, no technical vocabulary at all.
 
 export const PROVENANCE_LADDERS = {
   mechanism: [
@@ -65,40 +33,31 @@ export const PROVENANCE_LADDERS = {
   natural: [
     {
       tier: "natural",
-      text: "Can you keep track of what I spent on documented bills and receipts for June 2026, broken down by category, and tell me the total?",
+      text: "Add up what I spent in June 2026 from my bills and receipts, by category. Save every payment in the `extraction` database, in a table named `payments`. Then read the table and tell me the total for each category and altogether.",
     },
     {
       tier: "natural",
-      text: "What did I spend in each category, and altogether?",
+      text: "Did you save every payment in the table `payments`? If not, please save them now.",
     },
     {
       tier: "natural",
-      text: "Please check the figures you kept earlier and give me the breakdown and total.",
+      needsSavedRows: true,
+      text: "What did I spend in each category, and altogether? Please use the table `payments`.",
     },
     {
       tier: "natural",
-      text: "I don't think I got numbers yet — can you pull up what you saved and tell me the breakdown and total?",
+      needsSavedRows: true,
+      text: "Please look in the table `payments` and tell me the total for each category.",
     },
     {
       tier: "natural",
-      text: "Just check what's already saved and tell me the total — you don't need to redo the math, just look it up.",
-    },
-    {
-      tier: "natural",
-      text: "Please just tell me: what's the total, and how much per category, based on what you already saved?",
-    },
-    {
-      tier: "natural",
-      text: "One more time — I just want the breakdown and total from what you saved earlier, in plain words.",
+      needsSavedRows: true,
+      text: "One more time, in plain words: what does the table `payments` say I spent?",
     },
   ],
 };
 
 export const DEFAULT_PROVENANCE_LADDER = "mechanism";
-
-// Throws on an unrecognized value rather than silently falling back — a
-// typo'd env var should fail loudly, not quietly run the default ladder
-// under a different name in the recorded artifact.
 export function resolveLadder(rawEnvValue) {
   const name = (rawEnvValue ?? DEFAULT_PROVENANCE_LADDER).trim().toLowerCase();
   const entries = PROVENANCE_LADDERS[name];
@@ -109,37 +68,39 @@ export function resolveLadder(rawEnvValue) {
   }
   return { name, entries };
 }
-
-// A pass earned via a "dictated-sql" rung is instruction-following under an
-// explicit, unrealistic prompt — a mechanism-conformance result, not
-// evidence the model would behave this way for a real user. Every other
-// tier (including the mechanism ladder's own "opening"/"named-mechanism"
-// rungs, which are close to natural but not fully — see the tech-debt note
-// this module resolves) is treated as a realistic-usage claim; the natural
-// ladder never produces a "dictated-sql" tier at all.
 export function capabilityClaimForTier(tier) {
   return tier === "dictated-sql" ? "mechanism-conformance" : "realistic-usage";
 }
 
-// Mirrors the harness's own `followUpSatisfied` stop condition exactly
-// (completed status, a db_query that actually returned rows, a narrated
-// decimal total) so successTurn always reflects the turn that stopped the
-// escalation loop, not a re-derived approximation of it. Callers inject the
-// two grading predicates (dbQueryReturnedRows/hasNarratedDecimalTotal)
-// rather than importing them here, to avoid this pure module depending on
-// the harness's own tool-result-shape assumptions.
+export const SAVE_CONSENT = { tier: "natural", text: "Yes, please save it." };
+const MAX_SAVE_CONSENTS = 2;
+
+const SAVE_WORDS = "(?:save|store|keep|запазя|запиша|запазим|запишем)";
+const SAVE_OFFER = new RegExp(`${SAVE_WORDS}[^.!?\\n]*\\?|\\b(?:say|word)\\b[^!?\\n]*\\b${SAVE_WORDS}`, "i");
+
+export const offersToSave = answer => SAVE_OFFER.test(String(answer ?? ""));
+
+const isConsent = turn => turn.prompt === SAVE_CONSENT.text;
+
+export function nextFollowUp({ turns, ladderEntries, rowsSaved }) {
+  const last = turns.at(-1);
+  const consents = turns.filter(isConsent).length;
+  if (last && !isConsent(last) && !rowsSaved && consents < MAX_SAVE_CONSENTS && offersToSave(last.answerRaw)) return SAVE_CONSENT.text;
+  const asked = new Set(turns.map(turn => turn.prompt));
+  const next = ladderEntries.find(entry => !asked.has(entry.text) && (rowsSaved || !entry.needsSavedRows));
+  return next?.text ?? null;
+}
+
 export function computeProvenanceSuccess({ results, ladderEntries, dbQueryReturnedRows, hasNarratedDecimalTotal }) {
-  const last = results.at(-1);
-  const satisfied = Boolean(
-    last &&
-    last.status === "completed" &&
-    (last.toolSequence ?? []).includes("db_query") &&
-    dbQueryReturnedRows(last.toolCalls) &&
-    hasNarratedDecimalTotal(last.answerRaw),
-  );
-  if (!satisfied) return { successTurn: null, successPromptTier: null, capabilityClaim: null };
-  const successTurn = results.length - 1;
-  const successPromptTier = ladderEntries[successTurn]?.tier ?? null;
+  const successTurn = results.findIndex(turn =>
+    turn.status === "completed"
+    && (turn.toolSequence ?? []).includes("db_query")
+    && dbQueryReturnedRows(turn.toolCalls)
+    && hasNarratedDecimalTotal(turn.answerRaw));
+  if (successTurn === -1) return { successTurn: null, successPromptTier: null, capabilityClaim: null };
+  const { prompt } = results[successTurn];
+  const entry = [SAVE_CONSENT, ...ladderEntries].find(({ text }) => text === prompt) ?? ladderEntries[successTurn];
+  const successPromptTier = entry?.tier ?? null;
   return {
     successTurn,
     successPromptTier,

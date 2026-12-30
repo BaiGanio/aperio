@@ -9,13 +9,14 @@ import { once } from "node:events";
 import net from "node:net";
 import { WebSocket } from "ws";
 import { buildExpectations } from "../../fixtures/household-gen/harness-gate.mjs";
-import { resolveLadder } from "../provenance-ladder.mjs";
+import { nextFollowUp, resolveLadder } from "../provenance-ladder.mjs";
 import {
   cleanupEvaluationExtraction,
   includeEvaluationModelInCapableModels,
 } from "./evaluation-env.mjs";
 import { hasNarratedDecimalTotal, dbQueryReturnedRows } from "../grading-predicates.mjs";
-import { gradePhase } from "../grading.mjs";
+import { gradePhase, insertedRealRows, writeEvidence } from "../grading.mjs";
+import { confirmationTexts, summarizeToolCalls, turnSettled } from "./turn-events.mjs";
 import { registerRunnerCleanup } from "../../../scripts/model-tier-bench/process.js";
 import { REPO_ROOT, householdRoot, runArchiveDir } from "../paths.mjs";
 
@@ -67,7 +68,6 @@ const EVALUATION_MODEL = process.env.DOCINT_EVALUATION_MODEL
   ?? (EVALUATION_PROVIDER === "codex" ? "gpt-5.6-terra"
     : EVALUATION_PROVIDER === "llamacpp" ? process.env.LLAMACPP_MODEL
     : "deepseek-v4-flash");
-const PROVENANCE_FOLLOW_UP_CAP = 8;
 // DOCINT_PROVENANCE_LADDER=mechanism|natural (default mechanism — so any run
 // without this set stays comparable to every historical T-L4 result). See
 // provenance-ladder.mjs for the full rationale: "mechanism" is the original
@@ -151,29 +151,6 @@ function connect(port) {
   });
 }
 
-function summarizeToolCalls(events) {
-  const starts = events.filter(event => event.type === "tool_start");
-  const outcomes = events.filter(event => event.type === "tool_result");
-  return starts.map(start => {
-    const outcome = outcomes.find(candidate => candidate.seq === start.seq);
-    return {
-      seq: start.seq,
-      name: start.name,
-      arguments: start.arguments,
-      ok: outcome?.ok,
-      summary: outcome?.summary,
-      // Full (capped) result text — db_query's rowCount/rows and db_execute's
-      // rowsAffected live here, not in `summary` (see toolActivity.js's
-      // withDetail: a short ack like "✅ Executed on..." can fit entirely in
-      // `summary`, but db_query's JSON payload almost always exceeds the
-      // 80-char cutoff and collapses `summary` to a byte-size string instead).
-      detail: outcome?.detail,
-      ms: outcome?.ms,
-      pending: !outcome,
-    };
-  });
-}
-
 async function copyFixtureSet(fixture, primary, secondary) {
   await mkdir(primary, { recursive: true });
   await mkdir(secondary, { recursive: true });
@@ -218,81 +195,53 @@ async function indexCorpus(primary, secondary, dbPath) {
   }
 }
 
-// Drives one chat turn to completion. When a db_execute proposal surfaces as a
-// pending interrupt mid-turn (the turn itself ends without executing, per the
-// tool's own "propose, then end your turn" contract), this approves it and
-// keeps listening on the SAME connection for the resulting confirmation
-// stream_end, then returns a merged event log so the gate can see both halves.
 function runTurn(ws, prompt, { approveInterrupts = false } = {}) {
   return new Promise((resolvePromise, reject) => {
     const turnId = randomUUID();
     const events = [];
     const started = Date.now();
     const approvedIds = new Set();
-    const approved = () => approvedIds.size > 0;
-    let turnComplete = false;
     let pendingGrace = null;
     let settled = false;
-    // Each runTurn call registers its own message/error listeners on a WS
-    // connection shared across a whole prompt sequence (see
-    // runPromptSequence) — without removing them on finish, every prior
-    // turn's listener stays attached, so turn N re-processes every message
-    // N times (duplicate tool_start/tool_result logs, and — worse —
-    // duplicate interrupt-approval sends that the server correctly rejects
-    // with InterruptConflictError, but which still cost a round trip). Strip
-    // both listeners the moment this turn settles, on every exit path.
-    const finish = status => {
-      if (settled) return;
+    const settle = () => {
+      if (settled) return false;
       settled = true;
       clearTimeout(timer);
       clearTimeout(pendingGrace);
       ws.off("message", onMessage);
       ws.off("error", onError);
-      const toolSequence = events.filter(e => e.type === "tool_start").map(e => e.name).filter(Boolean);
+      return true;
+    };
+    const finish = status => {
+      if (!settle()) return;
       const lastStreamEnd = events.filter(e => e.type === "stream_end").at(-1);
       const answer = lastStreamEnd?.text
         ?? events.filter(e => e.type === "token").map(e => e.text ?? "").join("");
-      // T-G2.3 problem #3: per-turn wall time was observed climbing as context
-      // grew, but nobody confirmed whether that tracks prompt size. The
-      // provider already reports usage on stream_end (see
-      // lib/agent/providers/deepseek.js) — surface it instead of guessing
-      // from wall-clock time alone.
       const usage = lastStreamEnd?.usage ?? null;
       const wallMs = Date.now() - started;
       console.error(`HARNESS turn wallMs=${wallMs} input_tokens=${usage?.input_tokens ?? "?"} output_tokens=${usage?.output_tokens ?? "?"} thinking_tokens=${usage?.thinking_tokens ?? "?"}`);
       resolvePromise({
         prompt,
         wallMs,
-        toolSequence,
+        toolSequence: events.filter(e => e.type === "tool_start").map(e => e.name).filter(Boolean),
         toolCalls: summarizeToolCalls(events),
-        interruptApproved: approved(),
+        confirmations: confirmationTexts(events),
+        interruptApproved: approvedIds.size > 0,
         approvedCount: approvedIds.size,
         answerRaw: String(answer),
         usage,
         status,
       });
     };
-    const timer = setTimeout(() => {
-      finish("timeout");
-    }, TIMEOUT_MS);
-    const onError = error => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      clearTimeout(pendingGrace);
-      ws.off("message", onMessage);
-      ws.off("error", onError);
-      reject(error);
-    };
-    ws.on("error", onError);
-    // Any pending db_execute interrupt gets approved, however many arrive —
-    // a real user session confirms every proposal it sees, not just the
-    // first. Once the turn has ended, wait a short grace window after each
-    // approval for a possible next proposal (e.g. CREATE TABLE then INSERT)
-    // before declaring the turn done.
-    const armGrace = () => {
-      clearTimeout(pendingGrace);
-      pendingGrace = setTimeout(() => finish("completed"), 4000);
+    const timer = setTimeout(() => finish("timeout"), TIMEOUT_MS);
+    const onError = error => { if (settle()) reject(error); };
+    const approvePending = interrupts => {
+      for (const { id, tool, status } of interrupts ?? []) {
+        if (tool !== "db_execute" || status !== "pending" || approvedIds.has(id)) continue;
+        approvedIds.add(id);
+        console.error(`HARNESS approving db_execute interrupt ${id}`);
+        ws.send(JSON.stringify({ type: "interrupt_decision", id, decision: "approve" }));
+      }
     };
     const onMessage = raw => {
       const message = JSON.parse(raw.toString());
@@ -303,42 +252,13 @@ function runTurn(ws, prompt, { approveInterrupts = false } = {}) {
       if (message.type === "tool_result") {
         console.error(`HARNESS tool_result ${message.name} ok=${message.ok} ms=${message.ms} summary=${String(message.summary).slice(0, 200)}`);
       }
-      if (message.type === "interrupts" && approveInterrupts) {
-        const pending = (message.interrupts ?? []).filter(i => i.tool === "db_execute" && i.status === "pending" && !approvedIds.has(i.id));
-        for (const p of pending) {
-          approvedIds.add(p.id);
-          console.error(`HARNESS approving db_execute interrupt ${p.id}`);
-          ws.send(JSON.stringify({ type: "interrupt_decision", id: p.id, decision: "approve" }));
-        }
-        if (pending.length && turnComplete) armGrace();
-      }
-      // A turn abandoned by TIMEOUT_MS above has its listener removed by
-      // finish() at the moment the client gives up, but the SERVER doesn't
-      // know that — it keeps running until turnLock aborts it, which happens
-      // only once the NEXT chat message arrives (see turnLock.js). That real,
-      // late turn_complete for the abandoned turn is still in flight on the
-      // same WS connection when the next runTurn() call's listener attaches,
-      // and — without this turnId check — gets misread as THIS turn's own
-      // completion the moment it arrives (often within milliseconds), firing
-      // armGrace()/finish() long before this turn's own request has even
-      // gotten a response. That single misattribution is self-perpetuating:
-      // this turn's still-in-flight request then gets cut off by the turn
-      // sent after it, producing its own late stray turn_complete for the
-      // NEXT call to misattribute — an unbounded cascade of turns that each
-      // "complete" in ~4s (pure armGrace padding) with zero real tokens.
-      // Root-caused 2026-08-14 against a live run (tech-debt.md, "harness
-      // grader scoping"): three prior sessions attributed this shape to
-      // model/cache/product defects before anyone checked whether the
-      // harness was reading its own turn's messages.
-      if (message.type === "turn_complete" && message.turnId === turnId) {
-        turnComplete = true;
-        // A db_execute proposal may still be in flight (the "interrupts" push
-        // can arrive slightly after turn_complete) — give it a short grace
-        // window before declaring the turn done.
-        if (approveInterrupts) armGrace();
-        else finish(message.status);
+      if (message.type === "interrupts" && approveInterrupts) approvePending(message.interrupts);
+      clearTimeout(pendingGrace);
+      if (turnSettled(events, { turnId, approvals: approvedIds.size })) {
+        pendingGrace = setTimeout(() => finish("completed"), approveInterrupts ? 4000 : 0);
       }
     };
+    ws.on("error", onError);
     ws.on("message", onMessage);
     ws.send(JSON.stringify({
       type: "chat",
@@ -533,7 +453,7 @@ async function runModelPhase({ primary, secondary, dbPath }) {
     console.error(`HARNESS capability-enabled model=${EVALUATION_MODEL}`);
   }
   const { createApp } = await import("../../../lib/server.js");
-  app = await createApp({ root: REPO_ROOT, runtimeRoot: scratch, skipBoot: false, skipBrowser: true, autoListen: false });
+  app = await createApp({ root: REPO_ROOT, runtimeRoot: process.env.APERIO_RUNTIME_ROOT, skipBoot: false, skipBrowser: true, autoListen: false });
   const boot = await app.bootAppOnce();
   gracefulShutdown = boot.gracefulShutdown;
   harnessStore = boot.store;
@@ -550,40 +470,18 @@ async function runModelPhase({ primary, secondary, dbPath }) {
 
   if (PHASE === "provenance") {
     console.error(`HARNESS provenance ladder=${PROVENANCE_LADDER_NAME}`);
-    // Capped, condition-driven follow-up loop (see runPromptSequence) — a
-    // fixed 2-turn budget observed the model finish the confirmed write and
-    // then run out of turns before narrating the SQL-derived total back.
-    // Follow-ups come from the resolved ladder (mechanism or natural, see
-    // DOCINT_PROVENANCE_LADDER above) — index 0 is the opening turn already
-    // in PHASE_PROMPTS.provenance, so the follow-up list starts at index 1.
-    const followUpPrompts = PROVENANCE_LADDER_ENTRIES.slice(1).map(entry => entry.text);
     const followUpSatisfied = turns => {
       const last = turns.at(-1);
       if (!last || last.status !== "completed" || !last.toolSequence.includes("db_query")) return false;
-      // The 2026-08-02 gemma4 run stopped the escalation ladder right here:
-      // db_query ran, the answer was decimal-shaped prose, but the query had
-      // come back empty (no INSERT had ever landed) and the model was openly
-      // reciting a remembered breakdown instead. Require the db_query in THIS
-      // turn to have actually returned rows before any prose is trusted —
-      // otherwise the 2nd–8th escalation prompts (written for exactly this
-      // scenario) never get sent.
-      if (!dbQueryReturnedRows(last.toolCalls)) return false;
-      const answer = String(last.answerRaw ?? "").trim();
-      // A raw "✅ Executed on <connection>..." confirmation is the tool's own
-      // ack for a write the model made mid-turn (e.g. fixing a missed row) —
-      // it always contains digits (rowsAffected/lastInsertRowid), which made
-      // the old bare /\d/ check false-positive on a turn that never actually
-      // narrated a total back in prose. Require an actual decimal figure
-      // (a stated amount, not just any digit) outside that ack shape.
-      return hasNarratedDecimalTotal(answer);
+      return dbQueryReturnedRows(last.toolCalls) && hasNarratedDecimalTotal(String(last.answerRaw ?? "").trim());
     };
-    const dynamicFollowUp = turns => {
-      if (followUpSatisfied(turns)) return null;
-      const askedSoFar = turns.length - PHASE_PROMPTS.provenance.length;
-      return askedSoFar < Math.min(followUpPrompts.length, PROVENANCE_FOLLOW_UP_CAP)
-        ? followUpPrompts[askedSoFar]
-        : null;
-    };
+    const dynamicFollowUp = turns => followUpSatisfied(turns)
+      ? null
+      : nextFollowUp({
+        turns,
+        ladderEntries: PROVENANCE_LADDER_ENTRIES,
+        rowsSaved: insertedRealRows(turns.flatMap(turn => turn.toolCalls), turns.flatMap(writeEvidence)),
+      });
     const turns = await runPromptSequence(webPort, PHASE_PROMPTS.provenance, {
       approveInterrupts: true,
       dynamicFollowUp,

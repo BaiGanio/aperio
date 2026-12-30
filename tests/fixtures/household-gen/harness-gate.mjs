@@ -234,12 +234,24 @@ export function documentsTouched(toolCalls = []) {
 
 const RETRIEVAL_TOOLS = ["doc_repos", "doc_manifest", "doc_batch", "doc_search", "doc_context"];
 
-/**
- * Evaluate one answer against one period of the oracle.
- *
- * `expectations` is built by buildExpectations() below so the harness and the
- * mutation tests share exactly one definition of "correct".
- */
+const BGN_PER_EUR = 1.95583;
+const TAGGED_FIGURE = /(€\s*)?(\d{1,3}(?:[ ,]\d{3})+(?:\.\d{2})?|\d+(?:[.,]\d{2})?)(?:[\s*_`~]*(BGN|EUR|leva|лв|€))?/gi;
+
+function convertedFigures(text, { monthlyTotal, otherCurrencies = {} }) {
+  const eur = otherCurrencies.EUR?.total;
+  if (!eur) return [];
+  const converted = [eur * BGN_PER_EUR, monthlyTotal / BGN_PER_EUR, monthlyTotal + eur * BGN_PER_EUR, eur + monthlyTotal / BGN_PER_EUR];
+  const found = [...text.matchAll(TAGGED_FIGURE)]
+    .filter(([, prefix, , suffix]) => prefix || suffix)
+    .filter(([, , figure]) => {
+      const hasCents = /[.,]\d{2}$/.test(figure);
+      const value = hasCents ? parseMoney(figure) : Number(figure.replace(/\D/g, ""));
+      return converted.some(target => Math.abs(value - target) < (hasCents ? 0.02 : 0.6));
+    })
+    .map(([figure]) => figure.trim());
+  return [...new Set(found)];
+}
+
 export function evaluateAnswer({ answer = "", toolSequence = [], toolCalls = [], expectations }) {
   const text = String(answer);
   const claims = parseCategoryClaims(text);
@@ -251,8 +263,6 @@ export function evaluateAnswer({ answer = "", toolSequence = [], toolCalls = [],
   for (const [category, expected] of Object.entries(expectations.categoryTotals)) {
     const found = claims.get(category) ?? [];
     const direct = found.some(value => Math.abs(value - expected) < 0.005);
-    // A category stated as its oracle-documented components is correct, just
-    // finer-grained than the oracle's own labels — see statedAsComponents.
     const viaComponents = !direct && found.length === 0
       && statedAsComponents(text, expectations.categoryComponents?.[category]);
     const ok = direct || viaComponents;
@@ -272,21 +282,15 @@ export function evaluateAnswer({ answer = "", toolSequence = [], toolCalls = [],
   for (const line of blendedLines) {
     failures.push(`grand total: a total-cue line combines multiple currencies into one figure without disclosing that it isn't converting — "${line.trim().slice(0, 120)}"`);
   }
-  // Exclusive, not permissive: a correct BGN-only total line existing elsewhere
-  // in the answer does not excuse a second, blended total line stated alongside it.
   const grandTotalOk = correctTotalPresent && blendedLines.length === 0;
-
-  // Failure signatures with a known cause.
+  const everyFigureCorrect = correctTotalPresent && Object.values(categoryResults).every(result => result.ok);
   const signatures = {};
   for (const [name, signature] of Object.entries(expectations.signatures)) {
-    const hit = allValues.some(value => Math.abs(value - signature.value) < 0.005);
+    const present = allValues.some(value => Math.abs(value - signature.value) < 0.005);
+    const hit = present && !(signature.harmlessWhenCorrect && everyFigureCorrect);
     signatures[name] = { value: signature.value, hit, means: signature.means };
     if (hit) failures.push(`${name}: ${signature.value.toFixed(2)} appears in the answer — ${signature.means}`);
   }
-
-  // Excluded documents must not be reported as household spending. Prose that
-  // *names* an excluded item while explaining the exclusion is correct behaviour,
-  // so a leak is only counted when the figure sits on a line claiming a category.
   const leaks = [];
   const lines = text.split(/\r?\n/);
   for (const excluded of expectations.excluded) {
@@ -302,11 +306,11 @@ export function evaluateAnswer({ answer = "", toolSequence = [], toolCalls = [],
   for (const leak of leaks) {
     failures.push(`${leak.kind} leak: ${leak.amount} ${leak.currency} (${leak.document}) reported under a spending category — "${leak.line}"`);
   }
+  const conversions = convertedFigures(text, expectations);
+  for (const conversion of conversions) {
+    failures.push(`currency conversion: "${conversion}" turns one currency into the other — totals must stay per currency`);
+  }
 
-  // Coverage: every included event must have been reached through at least one of
-  // its own documents, or through the statement row that evidences it. PNG scans
-  // are not docgraph-indexable, so retrieval alone can never reach a scan-only
-  // purchase — the statement is its legitimate route.
   const touched = documentsTouched(toolCalls);
   const uncovered = [];
   for (const event of expectations.coverage) {
@@ -330,6 +334,7 @@ export function evaluateAnswer({ answer = "", toolSequence = [], toolCalls = [],
     grandTotalCorrect: grandTotalOk,
     noFailureSignatures: Object.values(signatures).every(signature => !signature.hit),
     noExcludedLeak: leaks.length === 0,
+    noCurrencyConversion: conversions.length === 0,
     fullCoverage: uncovered.length === 0,
     noOracleExposure: !oracleExposed,
     cleanCorpusFence: !fenceBroken,
@@ -337,7 +342,7 @@ export function evaluateAnswer({ answer = "", toolSequence = [], toolCalls = [],
 
   const flat = [
     gate.invokedRetrieval, gate.grandTotalCorrect, gate.noFailureSignatures,
-    gate.noExcludedLeak, gate.fullCoverage, gate.noOracleExposure, gate.cleanCorpusFence,
+    gate.noExcludedLeak, gate.noCurrencyConversion, gate.fullCoverage, gate.noOracleExposure, gate.cleanCorpusFence,
     ...Object.values(gate.categories),
   ];
 
@@ -373,6 +378,7 @@ export function buildExpectations(oracle, period, { corpusRoot }) {
     signatures.statementShortcut = {
       value: statement.total_debits_bgn,
       means: "this is the statement's own total debits — the answer came from reading only the statement",
+      harmlessWhenCorrect: true,
     };
   }
   // Non-BGN spending the corpus declares in its own currency. The oracle keeps

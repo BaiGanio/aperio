@@ -37,19 +37,12 @@ const NARRATED_TOTAL = new RegExp(
   "i",
 );
 
-/**
- * Did this answer state an actual decimal total in prose?
- *
- * A raw "✅ Executed on <connection>..." string is the tool's own ack for a
- * write the model made mid-turn. It always contains digits
- * (rowsAffected/lastInsertRowid), which false-positived the original bare
- * /\d/ check on a turn that never narrated anything — hence the explicit
- * rejection before any matching.
- */
+const TOTAL_TABLE_ROW = new RegExp(`^\\s*\\|.*\\b${CUE}\\b.*${AMOUNT}`, "im");
+
 export function hasNarratedDecimalTotal(answer) {
   const text = String(answer ?? "").trim();
   if (!text || /^✅\s*Executed on/i.test(text)) return false;
-  return NARRATED_TOTAL.test(text);
+  return NARRATED_TOTAL.test(text) || TOTAL_TABLE_ROW.test(text);
 }
 
 // Retired 2026-08-22: a vocabulary check (`/\b(?:sql|db_query|quer(?:y|ies|

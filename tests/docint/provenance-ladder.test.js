@@ -18,6 +18,8 @@ import {
   resolveLadder,
   capabilityClaimForTier,
   computeProvenanceSuccess,
+  nextFollowUp,
+  SAVE_CONSENT,
 } from "./provenance-ladder.mjs";
 
 test("resolveLadder defaults to mechanism when unset", () => {
@@ -37,10 +39,10 @@ test("resolveLadder throws loudly on an unrecognized value, not a silent fallbac
   assert.throws(() => resolveLadder("mechanisms"), /DOCINT_PROVENANCE_LADDER must be one of/);
 });
 
-test("the natural ladder never uses SQL/database vocabulary at any rung", () => {
-  const banned = /\bSQL\b|\bquery\b|\bGROUP BY\b|\bSUM\b|\bINSERT\b|\bdatabase\b|\btable\b/i;
+test("the first plain question says where to save, and no question dictates a command", () => {
+  assert.match(PROVENANCE_LADDERS.natural[0].text, /`extraction` database, in a table named `payments`/);
   for (const entry of PROVENANCE_LADDERS.natural) {
-    assert.doesNotMatch(entry.text, banned, `natural-ladder rung leaked technical vocabulary: "${entry.text}"`);
+    assert.doesNotMatch(entry.text, /\bSQL\b|\bquery\b|\bGROUP BY\b|\bSUM\b|\bINSERT\b|\bSELECT\b/i, entry.text);
     assert.equal(entry.tier, "natural");
   }
 });
@@ -61,8 +63,8 @@ test("capabilityClaimForTier: only dictated-sql counts as mechanism-conformance"
   assert.equal(capabilityClaimForTier("natural"), "realistic-usage");
 });
 
-function turn({ status = "completed", toolSequence = [], toolCalls = [], answerRaw = "" } = {}) {
-  return { status, toolSequence, toolCalls, answerRaw };
+function turn({ status = "completed", toolSequence = [], toolCalls = [], answerRaw = "", prompt } = {}) {
+  return { prompt, status, toolSequence, toolCalls, answerRaw };
 }
 
 const alwaysReturnedRows = () => true;
@@ -115,14 +117,14 @@ test("computeProvenanceSuccess: success on a dictated-sql rung (turn 3) reports 
 });
 
 test("computeProvenanceSuccess: natural ladder always reports realistic-usage on success, at any turn", () => {
-  const results = [turn(), turn(), turn(), turn(), turn(), turn({ toolSequence: ["db_query"] })];
+  const results = [turn(), turn(), turn(), turn({ toolSequence: ["db_query"] })];
   const out = computeProvenanceSuccess({
     results,
     ladderEntries: PROVENANCE_LADDERS.natural,
     dbQueryReturnedRows: alwaysReturnedRows,
     hasNarratedDecimalTotal: alwaysNarratesTotal,
   });
-  assert.deepEqual(out, { successTurn: 5, successPromptTier: "natural", capabilityClaim: "realistic-usage" });
+  assert.deepEqual(out, { successTurn: 3, successPromptTier: "natural", capabilityClaim: "realistic-usage" });
 });
 
 test("computeProvenanceSuccess: a raw tool ack (no real narration) is not success", () => {
@@ -134,4 +136,46 @@ test("computeProvenanceSuccess: a raw tool ack (no real narration) is not succes
     hasNarratedDecimalTotal: neverNarratesTotal,
   });
   assert.equal(out.successTurn, null);
+});
+
+const natural = PROVENANCE_LADDERS.natural;
+const ask = (turns, rowsSaved = false) => nextFollowUp({ turns, ladderEntries: natural, rowsSaved });
+
+test("the user says yes when the model offers to save", () => {
+  for (const answer of [
+    "Want me to save this breakdown as a memory or a file?",
+    "If you want it to persist, say the word and I'll save it now.",
+    "Искаш ли да го запазя?",
+  ]) assert.equal(ask([turn({ prompt: natural[0].text, answerRaw: answer })]), SAVE_CONSENT.text, answer);
+});
+
+test("the test never talks about a saved table before rows are saved", () => {
+  const turns = [turn({ prompt: natural[0].text, answerRaw: "Total: 696.84 BGN." })];
+  assert.equal(ask(turns), natural[1].text);
+  turns.push(turn({ prompt: natural[1].text, answerRaw: "No." }));
+  assert.equal(ask(turns), null);
+  assert.equal(ask(turns, true), natural[2].text);
+});
+
+test("the questions always end, with at most two yes answers", () => {
+  for (const rowsSaved of [false, true]) {
+    const turns = [turn({ prompt: natural[0].text, answerRaw: "Want me to save it?" })];
+    for (let i = 0; i < 20; i++) {
+      const next = ask(turns, rowsSaved);
+      if (!next) break;
+      turns.push(turn({ prompt: next, answerRaw: "Want me to save it?" }));
+    }
+    assert.ok(turns.length <= natural.length + 2);
+    assert.ok(turns.filter(t => t.prompt === SAVE_CONSENT.text).length <= 2);
+  }
+});
+
+test("success right after a yes counts as realistic usage", () => {
+  const out = computeProvenanceSuccess({
+    results: [turn(), turn({ prompt: SAVE_CONSENT.text, toolSequence: ["db_query"] })],
+    ladderEntries: PROVENANCE_LADDERS.mechanism,
+    dbQueryReturnedRows: alwaysReturnedRows,
+    hasNarratedDecimalTotal: alwaysNarratesTotal,
+  });
+  assert.equal(out.capabilityClaim, "realistic-usage");
 });

@@ -220,3 +220,11 @@ test("unresolvedForeignCurrencyRows — vacuous rather than inventing a verdict"
   assert.deepEqual(unresolvedForeignCurrencyRows([{ category: "Uncategorized", cur: "EUR" }], {}), []);
   assert.deepEqual(unresolvedForeignCurrencyRows([], EUR_EXPECTATIONS), []);
 });
+
+test("a total in a table row counts as a stated total", () => {
+  assert.equal(hasNarratedDecimalTotal("| **BGN total** | **10** | **696.84 лв** |"), true);
+});
+
+test("a table without a total row does not count", () => {
+  assert.equal(hasNarratedDecimalTotal("| Category | Payments | Total |\n|---|---|---|\n| Fuel | 2 | 215.60 лв |"), false);
+});
