@@ -16,10 +16,11 @@ import {
 } from "./evaluation-env.mjs";
 import { hasNarratedDecimalTotal, dbQueryReturnedRows } from "../grading-predicates.mjs";
 import { gradePhase } from "../grading.mjs";
-import { householdRoot, runArchiveDir } from "../paths.mjs";
+import { registerRunnerCleanup } from "../../../scripts/model-tier-bench/process.js";
+import { REPO_ROOT, householdRoot, runArchiveDir } from "../paths.mjs";
 
 const HOUSEHOLD = householdRoot();
-const ORACLE_PATH = resolve(process.env.ORACLE_PATH ?? "tests/fixtures/household-gen/ground-truth.json");
+const ORACLE_PATH = resolve(REPO_ROOT, process.env.ORACLE_PATH ?? "tests/fixtures/household-gen/ground-truth.json");
 const RUN_ID = `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`;
 const RUN_ARCHIVE_DIR = runArchiveDir();
 const SERVER_LOG_CAPTURE_PATH = join(RUN_ARCHIVE_DIR, "server-log-latest.log");
@@ -109,6 +110,7 @@ const PHASE_PROMPTS = {
 };
 
 let scratch = null;
+let cleaned = false;
 let app;
 let gracefulShutdown;
 let harnessStore;
@@ -407,6 +409,8 @@ async function writeArtifact(extra = {}) {
   await writeFile(join(RUN_ARCHIVE_DIR, `${PHASE}-${RUN_ID}.json`), payload);
 }
 
+registerRunnerCleanup({ cleanup });
+
 try {
   const evaluationIsDeepSeek = EVALUATION_PROVIDER === "deepseek" && EVALUATION_MODEL === "deepseek-v4-flash";
   const evaluationIsCodexTerra = EVALUATION_PROVIDER === "codex" && EVALUATION_MODEL === "gpt-5.6-terra";
@@ -461,18 +465,13 @@ try {
   await writeArtifact({ harnessError: String(error?.message ?? error) }).catch(() => {});
   process.exitCode = 1;
 } finally {
+  await cleanup();
+}
+
+async function cleanup() {
+  if (cleaned) return;
+  cleaned = true;
   console.error("HARNESS cleanup");
-  // The isolated llama-server's own stdout/stderr (var/llamacpp/server.log
-  // under APERIO_LLAMACPP_RUNTIME_DIR — see startLlamaCpp.js's SERVER_LOG_PATH)
-  // carries the per-request "slot get_availabl"/"slot launch_slot_"/"slot
-  // print_timing" lines lib/helpers/promptCacheLog.js parses for real
-  // cache-reuse evidence (selection kind, sim_best, f_keep) — richer than the
-  // cache_n the OpenAI-shaped `timings` block alone exposes. Copy it out
-  // BEFORE gracefulShutdown: stopLlamaCpp() (startLlamaCpp.js line ~236)
-  // unlinks SERVER_LOG_PATH itself as part of normal shutdown bookkeeping, so
-  // capturing after that call silently copies nothing (confirmed empty-handed
-  // on the 2026-08-13 T-L4.3 run — the file was already gone by the time this
-  // ran after gracefulShutdown).
   if (scratch) {
     try {
       await cp(join(scratch, "isolated-local-runtime", "server.log"), SERVER_LOG_CAPTURE_PATH);
@@ -534,7 +533,7 @@ async function runModelPhase({ primary, secondary, dbPath }) {
     console.error(`HARNESS capability-enabled model=${EVALUATION_MODEL}`);
   }
   const { createApp } = await import("../../../lib/server.js");
-  app = await createApp({ root: resolve("."), runtimeRoot: scratch, skipBoot: false, skipBrowser: true, autoListen: false });
+  app = await createApp({ root: REPO_ROOT, runtimeRoot: scratch, skipBoot: false, skipBrowser: true, autoListen: false });
   const boot = await app.bootAppOnce();
   gracefulShutdown = boot.gracefulShutdown;
   harnessStore = boot.store;

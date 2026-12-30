@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import "#require-box";
 import { spawn, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createWriteStream, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -313,6 +314,8 @@ async function main() {
     HOST: "127.0.0.1",
     DB_BACKEND: "sqlite",
     SQLITE_PATH: join(tempDir, "aperio.db"),
+    APERIO_RUNTIME_ROOT: tempDir,
+    APERIO_LLAMACPP_RUNTIME_DIR: join(tempDir, "var/llamacpp"),
     APERIO_CONFIG_PRECEDENCE: "env",
     // Code/doc/shell qualification cases need these subsystems live. The graph
     // watchers index every allowed read path, so scoping the allow-list to the
@@ -583,9 +586,6 @@ async function main() {
       writeFileSync(join(modelDir, "metrics.csv"), metricHeader + metricRows + "\n", { mode: 0o600 });
       try {
         writeDashboardData(modelDir);
-        writeDashboardData(modelDir, {
-          outputPath: join(ROOT, "docs/benchmarks/pilot/qualification-data.js"),
-        });
       } catch (error) {
         console.error(`dashboard metrics export failed: ${error.message}`);
       }

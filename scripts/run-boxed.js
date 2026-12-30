@@ -11,7 +11,7 @@ function reportBlocked({ tag, startedAt }) {
   for (const { what, times } of blocked) console.error(`  ${times}x ${what}`);
 }
 
-export function runNode({ nodeArgs, boxed, env = {}, readable = [], programs = [], root = process.cwd() }) {
+export function runNode({ nodeArgs, boxed, env = {}, readable = [], programs = [], root = process.cwd(), cwdInRuntimeRoot = false }) {
   const runtimeRoot = mkdtempSync(path.join(realpathSync(os.tmpdir()), "aperio-test-runtime-"));
   const fakeHome = path.join(runtimeRoot, "home");
   mkdirSync(fakeHome);
@@ -20,9 +20,12 @@ export function runNode({ nodeArgs, boxed, env = {}, readable = [], programs = [
   const command = { file: process.execPath, args: nodeArgs };
   const { file, args } = boxed ? boxedCommand({ ...command, root, tag, readable, programs }) : command;
   const baseEnv = boxed ? boxEnv({ env: process.env, root, node: process.execPath, fakeHome }) : process.env;
+  const waitForChild = () => {};
+  process.on("SIGINT", waitForChild);
   try {
     const result = spawnSync(file, args, {
       stdio: "inherit",
+      cwd: cwdInRuntimeRoot ? runtimeRoot : root,
       env: {
         ...baseEnv,
         NODE_ENV: "test",
@@ -34,6 +37,7 @@ export function runNode({ nodeArgs, boxed, env = {}, readable = [], programs = [
     if (boxed) reportBlocked({ tag, startedAt });
     return result;
   } finally {
+    process.off("SIGINT", waitForChild);
     rmSync(runtimeRoot, { recursive: true, force: true });
   }
 }

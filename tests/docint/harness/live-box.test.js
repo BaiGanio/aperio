@@ -7,9 +7,10 @@ import { LIVE_TESTS, liveBox } from "./live-box.mjs";
 
 const box = () => liveBox({
   env: { HOUSEHOLD_ROOT: "/Users/me/bills", HF_HUB_CACHE: "/Users/me/models", PATH: "/none:/brew/bin" },
+  home: "/Users/me",
   command: "llama-server",
   realpath: (file) => {
-    if (file.startsWith("/none")) throw new Error("missing");
+    if (file.startsWith("/none") || file.includes(".cache")) throw new Error("missing");
     return file.replace("/brew/bin", "/brew/Cellar/bin");
   },
 });
@@ -22,9 +23,11 @@ test("every live test loads the guard before anything else", () => {
 
 test("the live box reads the bills and the models, and always uses the local engine", () => {
   assert.deepEqual(box(), {
+    cwdInRuntimeRoot: true,
     readable: ["/Users/me/bills", "/Users/me/models"],
     programs: ["/brew/Cellar/bin/llama-server"],
     env: {
+      NODE_ENV: undefined,
       HOUSEHOLD_ROOT: "/Users/me/bills",
       DOCINT_EVALUATION_PROVIDER: "llamacpp",
       LLAMACPP_CHECK_UPDATES: "off",

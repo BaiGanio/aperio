@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { chmodSync, copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import os from "node:os";
 import { GIB } from "./constants.js";
@@ -59,7 +59,11 @@ function processTreeRssBytes(rootPid) {
 }
 
 export function readLlamaPid(tempDir) {
-  try { return JSON.parse(readFileSync(join(tempDir, "var/llamacpp/state.json"), "utf8")).pid ?? null; }
+  const dir = join(tempDir, "var/llamacpp");
+  try {
+    const [state] = readdirSync(dir).filter(name => /^state.*\.json$/.test(name));
+    return JSON.parse(readFileSync(join(dir, state), "utf8")).pid ?? null;
+  }
   catch { return null; }
 }
 

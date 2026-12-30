@@ -3,7 +3,7 @@
 import { join, resolve } from "node:path";
 import { writeDashboardData } from "../lib/helpers/modelTierDashboard.js";
 import { resolveBenchmarkArtifactDir } from "./model-tier-bench/campaign.js";
-import { ROOT } from "./model-tier-bench/paths.js";
+import { BENCHMARK_ROOT, ROOT } from "./model-tier-bench/paths.js";
 
 function option(name) {
   const index = process.argv.indexOf(name);
@@ -23,7 +23,7 @@ if (![8, 16, 24, 32].includes(tier) || !modelId || !campaignId) {
 }
 
 try {
-  const artifactDir = resolveBenchmarkArtifactDir(ROOT, tier, modelId, campaignId);
+  const artifactDir = resolveBenchmarkArtifactDir(BENCHMARK_ROOT, tier, modelId, campaignId);
   // Keep the private copy beside the evidence, and refresh the public docs
   // fixture so benchmarking.html always shows the most recently exported run.
   writeDashboardData(artifactDir);
