@@ -71,7 +71,7 @@
     "feat_files_title": "Crea archivos de verdad",
     "feat_files_desc": "Pide un informe, una hoja de cálculo, una presentación o un PDF. Aperio crea el archivo y tú lo descargas desde el chat.",
     "feat_expert_title": "Conviértelo en tu propio experto",
-    "feat_expert_desc": "Dale a Aperio un rol, tus propias habilidades, tus documentos y tus bases de datos. Se convierte en un asistente para tu campo, en tu propia máquina.",
+    "feat_expert_desc": "Dale a Aperio un rol, tus propias habilidades, tus documentos y tus bases de datos. Se convierte en un asistente para tu campo, en tu propia máquina. Con un solo ajuste eliges qué archivo de identidad lee al iniciar.",
     "arch_eyebrow": "Arquitectura",
     "arch_h2": "Stack simple. Potencia seria.",
     "arch_lead": "Una base de datos. Un servidor MCP. Seis proveedores de IA. Tu cerebro es solo una tabla con vectores — SQLite por defecto, Postgres si lo prefieres.",

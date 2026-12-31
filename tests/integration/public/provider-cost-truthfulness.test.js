@@ -98,6 +98,7 @@ function loadApp() {
   context.addEventListener = () => {};
   context.matchMedia = () => ({ matches: false, addEventListener() {} });
   context.t = (key) => key;
+  context.escapeHtml = (text) => String(text).replaceAll("<", "&lt;");
   context.connect = () => {};
   context.applyRoundtableAvailability = (avail, reason) => { roundtableCalls.push({ avail, reason }); };
   context.syncModelSelection = () => {};
@@ -436,4 +437,12 @@ test("F-R4-A19-7: a paid round-table answer shows its cost when the main model i
   context.handleMessage(turnEnd(costOf("other-model", { in: 5, out: 25 })));
   assert.equal(chip.textContent, "~$5.0000");
   assert.equal(chip.style.display, "inline");
+});
+
+test("#689: the startup banner shows the chosen identity file, with HTML made harmless", () => {
+  const { context } = loadApp();
+  context.t = (key, params) => params?.file ? `${key} ${params.file}` : key;
+  const html = context._startupBannerInner({ identity: 500, identityFile: "<b>.md" });
+  assert.match(html, /startup_bd_identity &lt;b>\.md/);
+  assert.doesNotMatch(html, /<b>/);
 });

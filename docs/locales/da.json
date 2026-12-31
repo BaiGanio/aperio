@@ -71,7 +71,7 @@
     "feat_files_title": "Laver rigtige filer",
     "feat_files_desc": "Bed om en rapport, et regneark, en præsentation eller en PDF. Aperio laver filen, og du henter den fra chatten.",
     "feat_expert_title": "Gør det til din egen ekspert",
-    "feat_expert_desc": "Giv Aperio en rolle, dine egne færdigheder, dine dokumenter og dine databaser. Det bliver en assistent til dit fagområde, på din egen maskine.",
+    "feat_expert_desc": "Giv Aperio en rolle, dine egne færdigheder, dine dokumenter og dine databaser. Det bliver en assistent til dit fagområde, på din egen maskine. Med én indstilling vælger du, hvilken identitetsfil det læser ved start.",
     "arch_eyebrow": "Arkitektur",
     "arch_h2": "Enkel stack. Seriøs kraft.",
     "arch_lead": "Én database. Én MCP-server. Seks AI-udbydere. Din hjerne er bare en tabel med vektorer — SQLite som standard, Postgres hvis du foretrækker det.",

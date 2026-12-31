@@ -71,7 +71,7 @@
     "feat_files_title": "Erstellt echte Dateien",
     "feat_files_desc": "Bitten Sie um einen Bericht, eine Tabelle, eine Präsentation oder ein PDF. Aperio erstellt die Datei, und Sie laden sie aus dem Chat herunter.",
     "feat_expert_title": "Machen Sie es zu Ihrem Experten",
-    "feat_expert_desc": "Geben Sie Aperio eine Rolle, eigene Skills, Ihre Dokumente und Ihre Datenbanken. Es wird zum Assistenten für Ihr Fachgebiet, auf Ihrem eigenen Rechner.",
+    "feat_expert_desc": "Geben Sie Aperio eine Rolle, eigene Skills, Ihre Dokumente und Ihre Datenbanken. Es wird zum Assistenten für Ihr Fachgebiet, auf Ihrem eigenen Rechner. Mit einer Einstellung wählen Sie, welche Identitätsdatei es beim Start liest.",
     "arch_eyebrow": "Architektur",
     "arch_h2": "Einfacher Stack. Ernsthafte Leistung.",
     "arch_lead": "Eine Datenbank. Ein MCP-Server. Sechs KI-Anbieter. Ihr Gehirn ist nur eine Tabelle mit Vektoren — standardmäßig SQLite, auf Wunsch Postgres.",

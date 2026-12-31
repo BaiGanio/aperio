@@ -43,7 +43,7 @@ const EVENTS = [
   { type: "workflow_suggestion", names: ["a"] },
   { type: "workflow_replay", title: "T", steps: [] },
   { type: "workflow_saved", title: "T", steps: [] },
-  { type: "startup_breakdown", identity: 1 },
+  { type: "startup_breakdown", identity: 1, identityFile: "research.md" },
   { type: "roundtable_phase", phase: "review" },
   { type: "roundtable_agreed", rounds: 1 },
   { type: "roundtable_no_agreement", rounds: 1 },

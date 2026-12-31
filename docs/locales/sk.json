@@ -71,7 +71,7 @@
     "feat_files_title": "Vytvára skutočné súbory",
     "feat_files_desc": "Požiadajte o správu, tabuľku, prezentáciu alebo PDF. Aperio súbor vytvorí a vy si ho stiahnete z chatu.",
     "feat_expert_title": "Urobte si z neho vlastného experta",
-    "feat_expert_desc": "Dajte Aperiu rolu, vlastné zručnosti, dokumenty a databázy. Stane sa asistentom pre váš odbor, na vašom vlastnom počítači.",
+    "feat_expert_desc": "Dajte Aperiu rolu, vlastné zručnosti, dokumenty a databázy. Stane sa asistentom pre váš odbor, na vašom vlastnom počítači. Jedným nastavením vyberiete, ktorý súbor identity pri štarte načíta.",
     "arch_eyebrow": "Architektúra",
     "arch_h2": "Jednoduchý stack. Vážny výkon.",
     "arch_lead": "Jedna databáza. Jeden MCP server. Šesť AI poskytovateľov. Váš mozog je len tabuľka s vektormi — predvolene SQLite, podľa želania Postgres.",

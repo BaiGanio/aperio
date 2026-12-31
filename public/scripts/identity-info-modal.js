@@ -1,8 +1,9 @@
 (() => {
   let overlay = null;
+  let identityFile = "…";
 
   const SECTION_TITLE = {
-    identity: () => t("idm_identity_heading"),
+    identity: () => t("idm_identity_heading", { file: identityFile }),
     tools:    () => t("idm_tools_heading"),
     skills:   () => t("startup_bd_skill_list"),
     memory:   () => t("idm_memory_heading"),
@@ -26,7 +27,7 @@
         `</div>` +
         `<div class="idm-body">` +
           `<section class="idm-section" data-section="identity">` +
-            `<p class="idm-identity-hint">${t("idm_identity_hint")}</p>` +
+            `<p class="idm-identity-hint" id="idmIdentityHint"></p>` +
             `<textarea id="idmWhoami" class="idm-textarea" spellcheck="false"></textarea>` +
             `<div class="idm-section-footer">` +
               `<span class="idm-status" id="idmIdentityStatus"></span>` +
@@ -86,10 +87,16 @@
       status.textContent = t("idm_identity_saved");
     } catch {
       status.className = "idm-status is-error";
-      status.textContent = t("idm_identity_save_error");
+      status.textContent = t("idm_identity_save_error", { file: identityFile });
     } finally {
       saveBtn.disabled = false;
     }
+  }
+
+  function showIdentityFile(file) {
+    identityFile = file;
+    overlay.querySelector("#idmTitle").textContent = SECTION_TITLE.identity();
+    overlay.querySelector("#idmIdentityHint").textContent = t("idm_identity_hint", { file });
   }
 
   async function loadIdentity() {
@@ -101,7 +108,9 @@
     try {
       const res = await fetch("/api/identity/whoami");
       if (!res.ok) throw new Error(String(res.status));
-      whoami.value = (await res.json()).content || "";
+      const { file, content } = await res.json();
+      showIdentityFile(file);
+      whoami.value = content || "";
     } catch {
       whoami.value = "";
       status.className = "idm-status is-error";

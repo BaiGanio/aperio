@@ -71,7 +71,7 @@
     "feat_files_title": "Joħloq Fajls Veri",
     "feat_files_desc": "Itlob rapport, spreadsheet, preżentazzjoni jew PDF. Aperio joħloq il-fajl, u inti tniżżlu mill-chat.",
     "feat_expert_title": "Agħmlu l-Espert Tiegħek",
-    "feat_expert_desc": "Agħti lil Aperio rwol, il-ħiliet tiegħek, id-dokumenti tiegħek u d-databases tiegħek. Isir assistent għall-qasam tiegħek, fuq il-magna tiegħek stess.",
+    "feat_expert_desc": "Agħti lil Aperio rwol, il-ħiliet tiegħek, id-dokumenti tiegħek u d-databases tiegħek. Isir assistent għall-qasam tiegħek, fuq il-magna tiegħek stess. B'setting wieħed tagħżel liema fajl tal-identità jaqra meta jibda.",
     "arch_eyebrow": "Arkiteettura",
     "arch_h2": "Stack sempliċi. Qawwa serja.",
     "arch_lead": "Database waħda. Server MCP wieħed. Sitt fornituri tal-AI. Moħħok huwa sempliċement tabella b'vetturi — SQLite b'mod awtomatiku, Postgres jekk tippreferi.",

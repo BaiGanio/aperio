@@ -71,7 +71,7 @@
     "feat_files_title": "生成真正的文件",
     "feat_files_desc": "想要报告、表格、演示文稿或 PDF，直接说就行。Aperio 会生成文件，你可以从聊天中下载。",
     "feat_expert_title": "打造你自己的专家",
-    "feat_expert_desc": "给 Aperio 一个角色、你自己的技能、文档和数据库。它会成为你所在领域的助手，运行在你自己的电脑上。",
+    "feat_expert_desc": "给 Aperio 一个角色、你自己的技能、文档和数据库。它会成为你所在领域的助手，运行在你自己的电脑上。只需一项设置，即可选择它启动时读取的身份文件。",
     "arch_eyebrow": "架构",
     "arch_h2": "简洁的技术栈。强大的能力。",
     "arch_lead": "一个数据库。一个 MCP 服务器。六个 AI 提供商。你的大脑只是一张带向量的表——默认 SQLite，也可选 Postgres。",

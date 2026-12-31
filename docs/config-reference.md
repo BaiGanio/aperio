@@ -942,6 +942,12 @@ number · tier 1 (Settings UI, restart to apply) · default: `14`
 
 Days of chat history to keep.
 
+#### `APERIO_IDENTITY_FILE`
+
+text · tier 1 (Settings UI, restart to apply) · default: `whoami.md` · advanced
+
+Which identity file Aperio puts at the start of the system prompt. Give the name of a .md file inside id/ or var/id/ (a subfolder is fine); a file in var/id/ wins over one with the same name in id/. If the file is missing or outside these folders, Aperio uses whoami.md and writes a warning to the log. Restart to apply.
+
 #### `DEFAULT_LOCALE`
 
 text · tier 1 (Settings UI, restart to apply) · default: `en`

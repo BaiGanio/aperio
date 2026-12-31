@@ -71,7 +71,7 @@
     "feat_files_title": "Veido īstus failus",
     "feat_files_desc": "Palūdz atskaiti, izklājlapu, prezentāciju vai PDF. Aperio izveido failu, un tu to lejupielādē no tērzēšanas.",
     "feat_expert_title": "Padari to par savu ekspertu",
-    "feat_expert_desc": "Dod Aperio lomu, savas prasmes, dokumentus un datubāzes. Tas kļūst par tavas jomas asistentu tavā paša datorā.",
+    "feat_expert_desc": "Dod Aperio lomu, savas prasmes, dokumentus un datubāzes. Tas kļūst par tavas jomas asistentu tavā paša datorā. Ar vienu iestatījumu izvēlies, kuru identitātes failu tas nolasa startējot.",
     "arch_eyebrow": "Arhitektūra",
     "arch_h2": "Vienkārša tehnoloģiju izvēle. Nopietns spēks.",
     "arch_lead": "Viena datubāze. Viens MCP serveris. Seši AI nodrošinātāji. Tavas smadzenes ir tikai tabula ar vektoriem — pēc noklusējuma SQLite, ja vēlies — Postgres.",

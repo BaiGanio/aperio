@@ -71,7 +71,7 @@
     "feat_files_title": "Cria ficheiros a sério",
     "feat_files_desc": "Peça um relatório, uma folha de cálculo, uma apresentação ou um PDF. O Aperio cria o ficheiro e pode descarregá-lo a partir do chat.",
     "feat_expert_title": "Faça dele o seu próprio especialista",
-    "feat_expert_desc": "Dê ao Aperio um papel, as suas próprias competências, os seus documentos e as suas bases de dados. Torna-se um assistente para a sua área, na sua própria máquina.",
+    "feat_expert_desc": "Dê ao Aperio um papel, as suas próprias competências, os seus documentos e as suas bases de dados. Torna-se um assistente para a sua área, na sua própria máquina. Com uma única definição, escolhe que ficheiro de identidade ele lê no arranque.",
     "arch_eyebrow": "Arquitetura",
     "arch_h2": "Stack simples. Potência a sério.",
     "arch_lead": "Uma base de dados. Um servidor MCP. Seis fornecedores de IA. O seu cérebro é apenas uma tabela com vetores — SQLite por padrão, Postgres se preferir.",

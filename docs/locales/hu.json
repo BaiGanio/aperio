@@ -71,7 +71,7 @@
     "feat_files_title": "Valódi fájlokat készít",
     "feat_files_desc": "Kérj jelentést, táblázatot, bemutatót vagy PDF-et. Az Aperio elkészíti a fájlt, te pedig letöltöd a csevegésből.",
     "feat_expert_title": "Legyen a saját szakértőd",
-    "feat_expert_desc": "Adj az Aperiónak szerepet, saját készségeket, dokumentumokat és adatbázisokat. A te szakterületed asszisztense lesz, a saját gépeden.",
+    "feat_expert_desc": "Adj az Aperiónak szerepet, saját készségeket, dokumentumokat és adatbázisokat. A te szakterületed asszisztense lesz, a saját gépeden. Egyetlen beállítással kiválaszthatod, melyik identitásfájlt olvassa be induláskor.",
     "arch_eyebrow": "Architektúra",
     "arch_h2": "Egyszerű stack. Komoly erő.",
     "arch_lead": "Egy adatbázis. Egy MCP szerver. Hat AI szolgáltató. Az agyad csak egy vektorokat tartalmazó tábla — alapból SQLite, ha úgy tetszik, Postgres.",

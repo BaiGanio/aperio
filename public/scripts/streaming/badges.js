@@ -29,7 +29,7 @@ function _startupBannerInner(bd, realTotal) {
   // own expand button opens — each row drills into its own modal, not a
   // shared one, so a skill row or the scaffolding row (no matching section)
   // gets no button at all.
-  const items = [[t("startup_bd_identity"), bd.identity || 0, "identity"]];
+  const items = [[t("startup_bd_identity", { file: escapeHtml(bd.identityFile ?? "") }), bd.identity || 0, "identity"]];
   for (const s of (bd.skills || [])) items.push([t("startup_bd_skill_named", { name: s.name }), s.tokens || 0]);
   if (bd.skillList)    items.push([t("startup_bd_skill_list"), bd.skillList, "skills"]);
   if (bd.toolSchemas)  items.push([t("startup_bd_tools"), bd.toolSchemas, "tools"]);

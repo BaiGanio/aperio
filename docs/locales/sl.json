@@ -71,7 +71,7 @@
     "feat_files_title": "Ustvarja prave datoteke",
     "feat_files_desc": "Prosite za poročilo, preglednico, predstavitev ali PDF. Aperio ustvari datoteko, vi pa jo prenesete iz klepeta.",
     "feat_expert_title": "Naredite ga za svojega strokovnjaka",
-    "feat_expert_desc": "Dajte Aperiu vlogo, lastne veščine, svoje dokumente in baze podatkov. Postane pomočnik za vaše področje, na vašem lastnem računalniku.",
+    "feat_expert_desc": "Dajte Aperiu vlogo, lastne veščine, svoje dokumente in baze podatkov. Postane pomočnik za vaše področje, na vašem lastnem računalniku. Z eno nastavitvijo izberete, katero datoteko identitete prebere ob zagonu.",
     "arch_eyebrow": "Arhitektura",
     "arch_h2": "Preprost sklad. Resna moč.",
     "arch_lead": "Ena baza podatkov. En strežnik MCP. Šest ponudnikov AI. Vaši možgani so le tabela z vektorji — privzeto SQLite, po želji Postgres.",

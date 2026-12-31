@@ -71,7 +71,7 @@
     "feat_files_title": "Tekee oikeita tiedostoja",
     "feat_files_desc": "Pyydä raporttia, taulukkoa, esitystä tai PDF-tiedostoa. Aperio tekee tiedoston, ja sinä lataat sen keskustelusta.",
     "feat_expert_title": "Tee siitä oma asiantuntijasi",
-    "feat_expert_desc": "Anna Aperiolle rooli, omat taitosi, dokumenttisi ja tietokantasi. Siitä tulee oman alasi avustaja omalla koneellasi.",
+    "feat_expert_desc": "Anna Aperiolle rooli, omat taitosi, dokumenttisi ja tietokantasi. Siitä tulee oman alasi avustaja omalla koneellasi. Yhdellä asetuksella valitset, minkä identiteettitiedoston se lukee käynnistyessään.",
     "arch_eyebrow": "Arkkitehtuuri",
     "arch_h2": "Yksinkertainen pino. Vakava teho.",
     "arch_lead": "Yksi tietokanta. Yksi MCP-palvelin. Kuusi tekoälypalveluntarjoajaa. Aivosi ovat vain vektoreita sisältävä taulu — oletuksena SQLite, halutessasi Postgres.",

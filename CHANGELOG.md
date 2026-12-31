@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- choose the identity file with `APERIO_IDENTITY_FILE` (default `whoami.md`). The file must be a `.md` file inside `id/` or `var/id/`. If it is missing, Aperio uses `whoami.md` and writes a warning to the log. The startup banner, the identity window and the terminal show the name of the file in use (#689)
+
 ### Fixed
 - when Claude refuses in the middle of a tool call, the open call is not saved, so the next message in the chat works (#723)
 - when Gemini stops an answer, for example for safety, the chat shows the reason and not a general error (#723)

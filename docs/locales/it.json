@@ -71,7 +71,7 @@
     "feat_files_title": "Crea file veri",
     "feat_files_desc": "Chiedi un report, un foglio di calcolo, una presentazione o un PDF. Aperio crea il file e tu lo scarichi dalla chat.",
     "feat_expert_title": "Fanne il tuo esperto",
-    "feat_expert_desc": "Dai ad Aperio un ruolo, le tue competenze, i tuoi documenti e i tuoi database. Diventa un assistente per il tuo settore, sulla tua macchina.",
+    "feat_expert_desc": "Dai ad Aperio un ruolo, le tue competenze, i tuoi documenti e i tuoi database. Diventa un assistente per il tuo settore, sulla tua macchina. Con una sola impostazione scegli quale file di identità legge all'avvio.",
     "arch_eyebrow": "Architettura",
     "arch_h2": "Stack semplice. Potenza seria.",
     "arch_lead": "Un database. Un server MCP. Sei provider di IA. Il tuo cervello è solo una tabella con vettori — SQLite di default, Postgres se preferisci.",

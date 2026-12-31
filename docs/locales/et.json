@@ -71,7 +71,7 @@
     "feat_files_title": "Loob päris faile",
     "feat_files_desc": "Küsi aruannet, tabelit, esitlust või PDF-i. Aperio loob faili ja sina laadid selle vestlusest alla.",
     "feat_expert_title": "Tee sellest oma ekspert",
-    "feat_expert_desc": "Anna Aperiole roll, oma oskused, dokumendid ja andmebaasid. Sellest saab sinu valdkonna abiline sinu enda arvutis.",
+    "feat_expert_desc": "Anna Aperiole roll, oma oskused, dokumendid ja andmebaasid. Sellest saab sinu valdkonna abiline sinu enda arvutis. Ühe seadega valid, millise identiteedifaili see käivitumisel loeb.",
     "arch_eyebrow": "Arhitektuur",
     "arch_h2": "Lihtne tehnoloogiapinu. Tõsine jõud.",
     "arch_lead": "Üks andmebaas. Üks MCP server. Kuus AI pakkujat. Su aju on lihtsalt vektoritega tabel — vaikimisi SQLite, soovi korral Postgres.",

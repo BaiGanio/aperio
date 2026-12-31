@@ -71,7 +71,7 @@
     "feat_files_title": "Kuria tikrus failus",
     "feat_files_desc": "Paprašyk ataskaitos, skaičiuoklės, pristatymo ar PDF. Aperio sukuria failą, o tu jį atsisiunti iš pokalbio.",
     "feat_expert_title": "Paversk jį savo ekspertu",
-    "feat_expert_desc": "Suteik Aperio vaidmenį, savo įgūdžius, dokumentus ir duomenų bazes. Jis tampa tavo srities asistentu tavo paties kompiuteryje.",
+    "feat_expert_desc": "Suteik Aperio vaidmenį, savo įgūdžius, dokumentus ir duomenų bazes. Jis tampa tavo srities asistentu tavo paties kompiuteryje. Vienu nustatymu pasirenki, kurį tapatybės failą jis skaito paleidimo metu.",
     "arch_eyebrow": "Architektūra",
     "arch_h2": "Paprasta technologijų krūva. Rimta galia.",
     "arch_lead": "Viena duomenų bazė. Vienas MCP serveris. Šeši DI tiekėjai. Tavo smegenys — tai tik lentelė su vektoriais: numatytai SQLite, jei nori — Postgres.",

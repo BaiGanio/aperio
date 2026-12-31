@@ -367,18 +367,18 @@ describe("POST /skill/reset", () => {
 // =============================================================================
 
 describe("GET /identity/whoami", () => {
-  test("returns the current whoami.md content", async () => {
-    const router = makeRouter({ getWhoamiContent: () => "# I am Aperio" });
+  test("returns the identity text and the name of its file", async () => {
+    const router = makeRouter({ getIdentity: () => ({ name: "research.md", content: "# I am Aperio" }) });
     const { status, body } = await invoke(router, "GET", "/identity/whoami");
     assert.strictEqual(status, 200);
-    assert.strictEqual(body.content, "# I am Aperio");
+    assert.deepStrictEqual(body, { file: "research.md", content: "# I am Aperio" });
   });
 });
 
 describe("PUT /identity/whoami", () => {
   test("saves new content and reports ok", async () => {
     let saved;
-    const router = makeRouter({ saveWhoamiContent: (content) => { saved = content; } });
+    const router = makeRouter({ saveIdentity: (content) => { saved = content; } });
     const { status, body } = await invoke(router, "PUT", "/identity/whoami", {
       body: { content: "# Updated identity" },
     });
@@ -387,8 +387,8 @@ describe("PUT /identity/whoami", () => {
     assert.strictEqual(saved, "# Updated identity");
   });
 
-  test("returns 400 when saveWhoamiContent throws", async () => {
-    const router = makeRouter({ saveWhoamiContent: () => { throw new Error("disk full"); } });
+  test("returns 400 when saveIdentity throws", async () => {
+    const router = makeRouter({ saveIdentity: () => { throw new Error("disk full"); } });
     const { status, body } = await invoke(router, "PUT", "/identity/whoami", {
       body: { content: "x" },
     });

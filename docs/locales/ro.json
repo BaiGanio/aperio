@@ -71,7 +71,7 @@
     "feat_files_title": "Creează fișiere reale",
     "feat_files_desc": "Cere un raport, o foaie de calcul, o prezentare sau un PDF. Aperio creează fișierul, iar tu îl descarci din chat.",
     "feat_expert_title": "Fă-l propriul tău expert",
-    "feat_expert_desc": "Dă-i lui Aperio un rol, propriile tale abilități, documentele și bazele tale de date. Devine un asistent pentru domeniul tău, pe propriul tău calculator.",
+    "feat_expert_desc": "Dă-i lui Aperio un rol, propriile tale abilități, documentele și bazele tale de date. Devine un asistent pentru domeniul tău, pe propriul tău calculator. Cu o singură setare alegi ce fișier de identitate citește la pornire.",
     "arch_eyebrow": "Arhitectură",
     "arch_h2": "Stack simplu. Putere serioasă.",
     "arch_lead": "O bază de date. Un server MCP. Șase furnizori AI. Creierul tău e doar un tabel cu vectori — SQLite implicit, Postgres dacă preferi.",

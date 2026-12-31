@@ -385,6 +385,26 @@ describe("createAgent initialization", () => {
     assert.match(agent.getSystemPrompt("hi"), /SPEC IDENTITY PROMPT/);
   });
 
+  test("the chosen identity file is in the system prompt and named in the startup numbers (#689)", async (t) => {
+    stubMcpTransport(t);
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "aperio-identity-"));
+    fs.mkdirSync(path.join(root, "id"));
+    fs.writeFileSync(path.join(root, "id", "whoami.md"), "DEFAULT IDENTITY");
+    fs.writeFileSync(path.join(root, "id", "research.md"), "RESEARCH IDENTITY");
+    process.env.APERIO_IDENTITY_FILE = "research.md";
+    t.after(() => { delete process.env.APERIO_IDENTITY_FILE; fs.rmSync(root, { recursive: true, force: true }); });
+
+    const agent = await createAgent({ root, version: "1.0.0", providerConfig: { name: "deepseek", model: "deepseek-v4-flash" } });
+    assert.match(agent.getSystemPrompt("hi"), /RESEARCH IDENTITY/);
+    assert.doesNotMatch(agent.getSystemPrompt("hi"), /DEFAULT IDENTITY/);
+    assert.equal(agent.getStartupBreakdown().identityFile, "research.md");
+
+    agent.saveIdentity("EDITED IDENTITY");
+    assert.match(agent.getSystemPrompt("hi"), /EDITED IDENTITY/);
+    assert.deepEqual(agent.getIdentity(), { name: "research.md", content: "EDITED IDENTITY" });
+    assert.equal(fs.readFileSync(path.join(root, "var", "id", "research.md"), "utf8"), "EDITED IDENTITY");
+  });
+
   test("explicit AgentSpec tool allowlist filters provider-visible MCP tools", async (t) => {
     stubMcpTransport(t);
 

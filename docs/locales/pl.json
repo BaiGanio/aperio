@@ -71,7 +71,7 @@
     "feat_files_title": "Tworzy prawdziwe pliki",
     "feat_files_desc": "Poproś o raport, arkusz, prezentację lub PDF. Aperio tworzy plik, a Ty pobierasz go z czatu.",
     "feat_expert_title": "Zrób z niego własnego eksperta",
-    "feat_expert_desc": "Daj Aperio rolę, własne umiejętności, dokumenty i bazy danych. Stanie się asystentem w Twojej dziedzinie, na Twoim własnym komputerze.",
+    "feat_expert_desc": "Daj Aperio rolę, własne umiejętności, dokumenty i bazy danych. Stanie się asystentem w Twojej dziedzinie, na Twoim własnym komputerze. Jednym ustawieniem wybierasz, który plik tożsamości wczytuje przy starcie.",
     "arch_eyebrow": "Architektura",
     "arch_h2": "Prosty stos. Poważna moc.",
     "arch_lead": "Jedna baza danych. Jeden serwer MCP. Sześciu dostawców AI. Twój mózg to po prostu tabela z wektorami — domyślnie SQLite, a jeśli wolisz, Postgres.",

@@ -1,8 +1,8 @@
 import "#require-box";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { IDENTITY_FILES } from "../lib/agent/identity-files.js";
+import { loadIdentity } from "../lib/agent/identity-files.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -17,21 +17,13 @@ function parseArgs(argv) {
   return out;
 }
 
-function defaultSystem() {
-  return IDENTITY_FILES
-    .map((f) => resolve(ROOT, "id", f))
-    .filter(existsSync)
-    .map((p) => readFileSync(p, "utf-8"))
-    .join("\n\n");
-}
-
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const { withEngine } = await import("./with-engine.js");
   const { resolveProvider } = await import("../lib/providers/index.js");
   const { runPrefixBench, formatPrefixReport, DEFAULT_TURNS } = await import("../lib/helpers/prefixBench.js");
 
-  const system = args.system ? readFileSync(resolve(args.system), "utf-8") : defaultSystem();
+  const system = args.system ? readFileSync(resolve(args.system), "utf-8") : loadIdentity(ROOT).content;
   if (!system.trim()) throw new Error("the system prompt is empty");
 
   console.log("Starting a separate local AI engine…");

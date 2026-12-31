@@ -71,7 +71,7 @@
     "feat_files_title": "Maakt echte bestanden",
     "feat_files_desc": "Vraag om een rapport, een spreadsheet, een presentatie of een pdf. Aperio maakt het bestand en u downloadt het vanuit de chat.",
     "feat_expert_title": "Maak er uw eigen expert van",
-    "feat_expert_desc": "Geef Aperio een rol, uw eigen vaardigheden, uw documenten en uw databases. Het wordt een assistent voor uw vakgebied, op uw eigen machine.",
+    "feat_expert_desc": "Geef Aperio een rol, uw eigen vaardigheden, uw documenten en uw databases. Het wordt een assistent voor uw vakgebied, op uw eigen machine. Met één instelling kiest u welk identiteitsbestand het bij het opstarten leest.",
     "arch_eyebrow": "Architectuur",
     "arch_h2": "Eenvoudige stack. Serieuze kracht.",
     "arch_lead": "Eén database. Eén MCP-server. Zes AI-providers. Uw brein is gewoon een tabel met vectoren — standaard SQLite, Postgres als u dat liever hebt.",
