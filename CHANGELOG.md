@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Fixed
+- Windows: Aperio now really stops the llama.cpp engine and its models. Before, the engine stayed in memory after Aperio closed or changed the model
+
 
 ## [0.87.0] — 2026-12-31
 
