@@ -17,6 +17,22 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - the cost of a round-table uses the price of the model that gave each answer, and the tooltip names all paid models (#723)
 
 
+
+## [0.84.2] — 2026-12-30
+
+### Fixed
+- never empty a chat file before the new text is saved
+- keep old messages when their save fails (#723)
+- allow a new try after a failed confirmation (#723)
+- keep all settings when a skill is saved (#723)
+- clean up approvals that a crash left open (#723)
+- save failed approved actions as failed and allow issues without labels (#723)
+- stop keeping the MCP log text after the start (#723)
+- count model warnings for each chat and model alone (#723)
+- keep picked skills and skill cards in their own chat (#723)
+
+---
+
 ## [0.84.1] — 2026-12-30
 
 ### Fixed
