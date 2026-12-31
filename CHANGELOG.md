@@ -10,11 +10,24 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
-- at the start, Aperio tells you when your own llama.cpp engine is older than the one Aperio tested, and how to update it
 - the System panel shows the CPU and memory of the local model (macOS and Linux). The old CPU card now says that it covers only the Aperio server
 
 ### Changed
 - **Postgres users must move their data:** Aperio now uses Postgres 17, and it cannot open the data of Postgres 16. The steps and the way back are in `docs/advanced-guide.md` (Docker) and `k8s/k3s-instructions.md` (k3s). To stay on 16 with Docker, set `POSTGRES_TAG=pg16` in `.env`. New installs and SQLite are not affected
+
+
+## [0.88.0] — 2026-12-31
+
+### Added
+- tell the user when their own engine is too old
+- update the bundled engine to 1.2.0 (b13368)
+- stop the llama.cpp engine and its models
+- use one archive name for the engine download and its test
+
+---
+
+### Added
+- at the start, Aperio tells you when your own llama.cpp engine is older than the one Aperio tested, and how to update it
 
 ### Fixed
 - Windows: Aperio now really stops the llama.cpp engine and its models. Before, the engine stayed in memory after Aperio closed or changed the model
