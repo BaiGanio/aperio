@@ -1,26 +1,26 @@
 {
-  "release": "b9938",
-  "build": "b9938",
+  "release": "1.2.0",
+  "build": "b13368",
   "packages": {
     "darwin-arm64": {
       "file": "bin-macos-arm64.tar.gz",
-      "bytes": 10720002,
-      "sha": "9290822c15c1275ff6edaba0801e0c9db1aceec6919792efcadda260c79a04a3"
+      "bytes": 17629551,
+      "sha": "615d610946ca893197d29d6fe4fced29db4a65aafc06c6883617902cdf8b066c"
     },
     "linux-arm64": {
       "file": "bin-ubuntu-arm64.tar.gz",
-      "bytes": 12748926,
-      "sha": "69db3ad52797ee959dcfe0069504220ab4b34360a20cd66141405e417326ffb9"
+      "bytes": 19904357,
+      "sha": "d8d87879ea308f4f3e6bfcd2ed2b913e39da20d1da890958607be6aa51494580"
     },
     "linux-x64": {
       "file": "bin-ubuntu-vulkan-x64.tar.gz",
-      "bytes": 31154462,
-      "sha": "a79ff739931ca3da1401250892a5e0a492bfc81743b925a7afd05ba4cc538cd9"
+      "bytes": 29003767,
+      "sha": "cf3808175fe69d93f2b5283a9585638603cb61a7b4e6bb7e03fc2f8994ebddd5"
     },
     "win32-x64": {
       "file": "bin-win-vulkan-x64.zip",
-      "bytes": 32895077,
-      "sha": "9afc70c01aed1e6847de572bd00bcb2783cfd8100d22c1a7310d5c1ad0961b35"
+      "bytes": 30696248,
+      "sha": "77549767d85ad0fa04d8c5823394baad7b24ee032e2f444b065c65d51e125a07"
     }
   }
 }
