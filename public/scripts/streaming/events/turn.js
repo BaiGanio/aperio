@@ -316,7 +316,7 @@ onStreamEvent("stream_end", (msg) => {
       updateContextBar(msg.usage.input_tokens ?? 0, maxCtx, msg.usage.output_tokens ?? 0, true, {
         read:  msg.usage.cache_read_input_tokens ?? 0,
         write: msg.usage.cache_creation_input_tokens ?? 0,
-      });
+      }, msg.cost);
     }
   }
 });

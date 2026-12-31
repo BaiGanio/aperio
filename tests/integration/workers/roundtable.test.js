@@ -437,3 +437,28 @@ describe("runRoundTable — Stop (F-R4-A17-4)", () => {
     assert.equal(result.manifesto, undefined);
   });
 });
+
+describe("runRoundTable — each answer carries its own price (F-R4-A19-7)", () => {
+  test("the price tag names the model that answered, and only the end of an answer has one", async () => {
+    const events = [];
+    const agent = (name, model) => ({
+      provider: { name, model },
+      runAgentLoop: async (_messages, emitter) => {
+        emitter.send({ type: "token", text: "Tabs." });
+        emitter.send({ type: "stream_end", text: "Tabs.", usage: { input_tokens: 10, output_tokens: 1 } });
+        return "Tabs.";
+      },
+    });
+    await runRoundTable({
+      primary: agent("llamacpp", "local-model"), verifier: agent("codex", "sub-model"),
+      userText: "Tabs or spaces?", maxRounds: 1, ws: { send: (raw) => events.push(JSON.parse(raw)) },
+      costOf: ({ provider }) => ({ model: provider.model }),
+    });
+    const ends = events.filter(e => e.type === "stream_end");
+    assert.deepEqual(ends.slice(0, 2).map(e => [e.agent_id, e.cost]), [
+      ["primary", { model: "local-model" }],
+      ["verifier", { model: "sub-model" }],
+    ]);
+    assert.ok(events.filter(e => e.type !== "stream_end").every(e => !("cost" in e)));
+  });
+});

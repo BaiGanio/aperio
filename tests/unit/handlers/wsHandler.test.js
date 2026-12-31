@@ -531,6 +531,30 @@ describe("message type: chat", () => {
     assert.deepEqual(seen, [["chat", ["pdf", "debugging"]], ["round-table", ["debugging"]], ["chat", []]]);
   });
 
+  test("each round-table answer carries the price of its own model (F-R4-A19-7)", async (t) => {
+    const ws = makeWs(t);
+    const speaker = (name, model) => ({
+      provider: { name, model },
+      runAgentLoop: async (_messages, emitter) => {
+        emitter.send({ type: "stream_end", text: "AGREED: Tabs.", usage: { input_tokens: 1, output_tokens: 1 } });
+        return "AGREED: Tabs.";
+      },
+    });
+    makeWsHandler({
+      agent: makeAgent(),
+      roundtable: { roundtableAvailable: true, getAgents: async () => ({ primaryRoundtable: speaker("deepseek", "paid-model"), verifier: speaker("codex", "sub-model") }) },
+      store: { listAll: async () => [] },
+      varRoot: TEST_DIR,
+    })(ws);
+
+    await ws.emit({ type: "chat", text: "Tabs or spaces?", roundtable: true, turnId: "turn-a" });
+
+    assert.deepEqual(sentOf(ws, "stream_end").filter(e => e.agent_id).slice(0, 2).map(e => e.cost), [
+      { model: "paid-model", costRates: null, local: false, subscription: false },
+      { model: "sub-model", costRates: null, local: false, subscription: true },
+    ]);
+  });
+
   test("closing the socket during an active generating turn does not throw and suppresses the late rejection", async (t) => {
     const ws = makeWs(t);
     const loggedErrors = [];

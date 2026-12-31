@@ -245,16 +245,19 @@ function setCostProvider(name, model, costRates, local, subscription) {
   if (subscription !== undefined) _currentIsSubscription = Boolean(subscription);
 }
 
-function showSessionCost(used, outputTok, cache) {
+const _pricedModels = new Set();
+
+function showSessionCost(used, outputTok, cache, turnCost) {
   const costEl = document.getElementById("costText");
   if (!costEl) return;
-  const isLocal = _currentIsLocal;
-  const isSubscription = _currentIsSubscription;
+  const { model, costRates, local: isLocal, subscription: isSubscription } = turnCost ?? {
+    model: _currentModel, costRates: _currentCostRates, local: _currentIsLocal, subscription: _currentIsSubscription,
+  };
   const billed = !isLocal && !isSubscription;
-  if (!billed) costEl.style.display = "none";
+  if (!billed && !turnCost) costEl.style.display = "none";
   if (!billed || !(used > 0)) return;
   costEl.style.display = "inline";
-  if (!_currentCostRates) {
+  if (!costRates) {
     costEl.textContent = "—";
     costEl.title = t("ctx_cost_unavailable");
     return;
@@ -262,13 +265,14 @@ function showSessionCost(used, outputTok, cache) {
   const cacheRead = Math.max(0, cache?.read ?? 0);
   const cacheWrite = Math.max(0, cache?.write ?? 0);
   const uncached = Math.max(0, used - cacheRead - cacheWrite);
-  const rate = (published) => (typeof published === "number" ? published : _currentCostRates.in);
-  _sessionCost += ((uncached / 1_000_000) * _currentCostRates.in)
-    + ((cacheRead / 1_000_000) * rate(_currentCostRates.cacheRead))
-    + ((cacheWrite / 1_000_000) * rate(_currentCostRates.cacheWrite))
-    + ((outputTok / 1_000_000) * _currentCostRates.out);
+  const rate = (published) => (typeof published === "number" ? published : costRates.in);
+  _sessionCost += ((uncached / 1_000_000) * costRates.in)
+    + ((cacheRead / 1_000_000) * rate(costRates.cacheRead))
+    + ((cacheWrite / 1_000_000) * rate(costRates.cacheWrite))
+    + ((outputTok / 1_000_000) * costRates.out);
+  _pricedModels.add(model || "unknown");
   costEl.textContent = `~$${_sessionCost.toFixed(4)}`;
-  costEl.title = t("ctx_cost_tip", { cost: _sessionCost.toFixed(4), model: _currentModel || "unknown" });
+  costEl.title = t("ctx_cost_tip", { cost: _sessionCost.toFixed(4), model: [..._pricedModels].join(", ") });
 }
 
 function setContextLevel(used, max) {
@@ -294,8 +298,8 @@ function setContextLevel(used, max) {
   return roundedPct;
 }
 
-function updateContextBar(used, max, outputTok = 0, trackCost = true, cache = null) {
-  if (trackCost) showSessionCost(used, outputTok, cache);
+function updateContextBar(used, max, outputTok = 0, trackCost = true, cache = null, turnCost = null) {
+  if (trackCost) showSessionCost(used, outputTok, cache, turnCost);
   return setContextLevel(Math.max(_ctxHWM, used) + outputTok, max);
 }
 function resetContextBar(max = 0) {

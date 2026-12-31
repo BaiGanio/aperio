@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - when Gemini stops an answer, for example for safety, the chat shows the reason and not a general error (#723)
 - a negative `IDLE_TIMEOUT_SECONDS` uses the default of 180 seconds, and a very large one uses the longest possible timer (about 24 days). Before, both could stop the server at once (#723)
 - with `APERIO_SESSION_KEY` set, the chat list and chat saves are faster: the key is made once and not again for each file (#723)
+- the cost of a round-table uses the price of the model that gave each answer, and the tooltip names all paid models (#723)
 
 
 ## [0.84.1] — 2026-12-30

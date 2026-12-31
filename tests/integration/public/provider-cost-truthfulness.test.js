@@ -399,3 +399,41 @@ test("A5 wiring: a real stream_end message carries the counts from the provider 
 
   assert.equal(doc.getElementById("costText").textContent, "~$0.1380");
 });
+
+const PAID_MAIN = { in: 1, out: 1 };
+const turnEnd = (cost) => ({ type: "stream_end", text: "", usage: { input_tokens: 1_000_000, output_tokens: 0 }, ...(cost ? { cost } : {}) });
+const costOf = (model, costRates, local = false) => ({ model, costRates, local, subscription: false });
+
+function roundTableApp(rates, local) {
+  const app = loadApp();
+  stubPageGlobals(app.context);
+  app.context.t = (key, params) => params ? `${key} ${params.model}` : key;
+  app.context.setCostProvider("main", "main-model", rates, local, false);
+  return { ...app, chip: app.doc.getElementById("costText") };
+}
+
+test("F-R4-A19-7: each round-table answer is priced with its own model", () => {
+  const { context, chip } = roundTableApp(PAID_MAIN, false);
+  context.handleMessage(turnEnd(costOf("main-model", PAID_MAIN)));
+  context.handleMessage(turnEnd(costOf("other-model", { in: 5, out: 25 })));
+  assert.equal(chip.textContent, "~$6.0000");
+  assert.equal(chip.title, "ctx_cost_tip main-model, other-model");
+  context.handleMessage(turnEnd());
+  assert.equal(chip.textContent, "~$7.0000", "a normal answer uses the main model again");
+});
+
+test("F-R4-A19-7: a local round-table answer costs nothing and leaves the total on the screen", () => {
+  const { context, chip } = roundTableApp(PAID_MAIN, false);
+  context.handleMessage(turnEnd(costOf("main-model", PAID_MAIN)));
+  context.handleMessage(turnEnd(costOf("local-model", null, true)));
+  assert.equal(chip.textContent, "~$1.0000");
+  assert.equal(chip.style.display, "inline");
+});
+
+test("F-R4-A19-7: a paid round-table answer shows its cost when the main model is local", () => {
+  const { context, chip } = roundTableApp(null, true);
+  context.handleMessage(turnEnd(costOf("main-model", null, true)));
+  context.handleMessage(turnEnd(costOf("other-model", { in: 5, out: 25 })));
+  assert.equal(chip.textContent, "~$5.0000");
+  assert.equal(chip.style.display, "inline");
+});
