@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { updateBundledEngine } from "../../bootstrap.js";
-import { ENGINE_BUILD, enginePackage, installEngine, needsEngineUpdate } from "../../lib/helpers/llamacpp/engineInstall.js";
+import { ENGINE_BUILD, enginePackage, installEngine, needsEngineUpdate, oldEngineNotice } from "../../lib/helpers/llamacpp/engineInstall.js";
 
 const root = mkdtempSync(join(tmpdir(), "aperio-engine-"));
 
@@ -105,6 +105,28 @@ describe("updateBundledEngine", () => {
     writeFileSync(join(vendorDir, name), "engine");
     writeFileSync(join(vendorDir, ".aperio-engine.json"), JSON.stringify({ build: ENGINE_BUILD, files: [] }));
     assert.equal(await updateBundledEngine({ vendorDir, install: async () => { throw new Error("must not download"); } }), false);
+  });
+});
+
+describe("oldEngineNotice", () => {
+  const BREW = "/opt/homebrew/Cellar/llama.cpp/1.1.0/bin/llama-server";
+  const notice = (engine, version) => oldEngineNotice(() => version, { find: () => engine, vendorDir });
+
+  test("names brew only for an engine from Homebrew", () => {
+    assert.match(notice(BREW, "version: 1.1.0 (build 12000, commit abc)"), /build 12000.*brew upgrade llama\.cpp/);
+    for (const engine of ["/usr/bin/llama-server", "C:\\Tools\\llama\\llama-server.exe"]) {
+      const text = notice(engine, "version: 9 (abc)");
+      assert.match(text, /Update it the same way you installed it/);
+      assert.doesNotMatch(text, /brew/);
+    }
+  });
+
+  test("is silent for a current engine, an unknown version, no engine, and the bundled engine", () => {
+    assert.equal(notice(BREW, `version: 9.9.9 (build ${ENGINE_BUILD.slice(1)}, commit abc)`), null);
+    assert.equal(notice(BREW, "version: 9.9.9 (build 99999999, commit abc)"), null);
+    assert.equal(notice(BREW, "something else"), null);
+    assert.equal(notice(null, "version: 1 (abc)"), null);
+    assert.equal(notice(binary, "version: 1 (abc)"), null);
   });
 });
 

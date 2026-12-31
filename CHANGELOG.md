@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- at the start, Aperio tells you when your own llama.cpp engine is older than the one Aperio tested, and how to update it
+
 ### Fixed
 - Windows: Aperio now really stops the llama.cpp engine and its models. Before, the engine stayed in memory after Aperio closed or changed the model
 

@@ -13,7 +13,7 @@ import {
   llamaCppBinaryName,
   resolveLlamaCppVendorDir,
 } from './lib/helpers/llamacppBinary.js';
-import { ENGINE_BUILD, engineArchiveName, enginePackage, installEngine, needsEngineUpdate } from './lib/helpers/llamacpp/engineInstall.js';
+import { ENGINE_BUILD, engineArchiveName, enginePackage, installEngine, needsEngineUpdate, oldEngineNotice } from './lib/helpers/llamacpp/engineInstall.js';
 import { defaultLocalModel } from './lib/providers/index.js';
 import { varDir } from './lib/helpers/runtimeRoot.js';
 
@@ -141,6 +141,12 @@ export const updateBundledEngine = async ({ vendorDir = resolveLlamaCppVendorDir
     logger(`Could not update the bundled llama.cpp engine, the old one stays in use: ${err.message}`, 'warn');
     return false;
   }
+};
+
+export const reportOldEngine = (notice = () => oldEngineNotice(engineVersion)) => {
+  const text = notice();
+  if (text) logger(text, 'warn');
+  return text;
 };
 
 const checkLlamaCpp = async () => {

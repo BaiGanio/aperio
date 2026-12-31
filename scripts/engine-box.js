@@ -1,23 +1,8 @@
 import { realpathSync } from "node:fs";
 import os from "node:os";
-import { delimiter, dirname, isAbsolute, join } from "node:path";
-import { resolveLlamaCppCommand } from "../lib/helpers/llamacppBinary.js";
+import { dirname } from "node:path";
+import { findProgram, realPathOrNull, resolveLlamaCppCommand } from "../lib/helpers/llamacppBinary.js";
 import { resolveModelCacheDir } from "../lib/helpers/modelCache.js";
-
-function realPathOrNull(file, realpath) {
-  try { return realpath(file); } catch { return null; }
-}
-
-function findProgram(command, { env, realpath }) {
-  const candidates = isAbsolute(command)
-    ? [command]
-    : String(env.PATH ?? "").split(delimiter).filter(Boolean).map((dir) => join(dir, command));
-  for (const candidate of candidates) {
-    const real = realPathOrNull(candidate, realpath);
-    if (real) return real;
-  }
-  return null;
-}
 
 export function engineBox({
   env = process.env, home = os.homedir(), realpath = realpathSync, command = resolveLlamaCppCommand({ env }),
