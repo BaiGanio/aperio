@@ -9,6 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.85.1] — 2026-12-31
+
+### Fixed
+- match the chat memory estimate with the engine and size on-disk tables in the catalog (#660)
+- count only the real chat memory of Gemma 4 and read model headers faster (#660)
+
+---
+
 ### Fixed
 - the memory estimate for the chat context now matches the engine: under 0.1 % apart for the 15 models we compared. Before, Gemma 4 E2B and E4B counted about 10 times too much, and models with recurrent layers too little. The main model and the vision model can now stay loaded together when both fit (#660)
 - Aperio reads the header of a local model file once and about 20 times faster, so the start and a model switch are quicker (#660)
