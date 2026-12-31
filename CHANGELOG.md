@@ -9,6 +9,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.84.3] — 2026-12-31
+
+### Fixed
+- use the price of the model that gave each answer (#723) signed by claude-opus-5-6
+- make the chat encryption key only once (#723) signed by claude-opus-5-6
+- handle refused and blocked answers and limit the idle timer (#723) signed by claude-opus-5-6
+
+---
+
 ### Fixed
 - when Claude refuses in the middle of a tool call, the open call is not saved, so the next message in the chat works (#723)
 - when Gemini stops an answer, for example for safety, the chat shows the reason and not a general error (#723)
