@@ -25,8 +25,8 @@ Only the versions below actively receive security patches:
 
 | Version | Supported | Notes |
 |---------|-----------|-------|
-| 0.81.x   | ✅ Yes    | Current stable — fully supported |
-| ≤ 0.80.x | ❌ No     | No security patches. Upgrade to the latest release. |
+| 1.0.x   | ✅ Yes    | Current stable — fully supported |
+| < 1.0   | ❌ No     | No security patches. Upgrade to the latest release. |
 
 > **Recommendation:** Always use the latest release for the most recent features and security fixes.
 
