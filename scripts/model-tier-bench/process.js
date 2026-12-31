@@ -4,6 +4,7 @@ import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, statSync
 import { dirname, join } from "node:path";
 import os from "node:os";
 import { GIB } from "./constants.js";
+import { parseProcessRows, processTreePids } from "../../lib/helpers/engineUsage.js";
 
 export function copyRuntimeLog(source, target) {
   try {
@@ -40,21 +41,18 @@ function rssBytes(pid) {
   } catch { return 0; }
 }
 
+function listProcesses() {
+  return parseProcessRows(execFileSync("ps", ["-axo", "pid=,ppid=,rss=,time=,comm="], {
+    encoding: "utf8", env: { ...process.env, LC_ALL: "C" },
+  }));
+}
+
 function processTreeRssBytes(rootPid) {
   if (!rootPid) return 0;
   try {
-    const rows = execFileSync("ps", ["-axo", "pid=,ppid=,rss="], { encoding: "utf8" })
-      .trim().split("\n").map(line => line.trim().split(/\s+/).map(Number))
-      .filter(([pid, ppid, rss]) => Number.isFinite(pid) && Number.isFinite(ppid) && Number.isFinite(rss));
-    const owned = new Set([Number(rootPid)]);
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (const [pid, ppid] of rows) {
-        if (owned.has(ppid) && !owned.has(pid)) { owned.add(pid); changed = true; }
-      }
-    }
-    return rows.filter(([pid]) => owned.has(pid)).reduce((sum, row) => sum + row[2] * 1024, 0);
+    const rows = listProcesses();
+    const owned = processTreePids(rootPid, rows);
+    return rows.filter(({ pid }) => owned.has(pid)).reduce((sum, { rssKb }) => sum + rssKb * 1024, 0);
   } catch { return 0; }
 }
 
@@ -201,23 +199,8 @@ async function stopChild(child, timeoutMs = 15_000) {
 
 async function stopOwnedPid(pid) {
   if (!pid || pid <= 0) return;
-  const descendants = new Set([pid]);
-  try {
-    const rows = execFileSync("ps", ["-axo", "pid=,ppid="], { encoding: "utf8" })
-      .trim().split("\n")
-      .map(line => line.trim().split(/\s+/).map(Number))
-      .filter(([childPid, parentPid]) => Number.isFinite(childPid) && Number.isFinite(parentPid));
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (const [childPid, parentPid] of rows) {
-        if (descendants.has(parentPid) && !descendants.has(childPid)) {
-          descendants.add(childPid);
-          changed = true;
-        }
-      }
-    }
-  } catch { /* fall back to the process-group sweep below */ }
+  let descendants = new Set([pid]);
+  try { descendants = processTreePids(pid, listProcesses()); } catch {}
 
   try { process.kill(-pid, "SIGTERM"); } catch { /* group may not be available */ }
   for (const childPid of [...descendants].reverse()) {

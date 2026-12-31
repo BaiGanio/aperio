@@ -7,6 +7,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
 import { createMetricsSampler } from "../../../lib/helpers/metricsSampler.js";
+import { parseProcessRows } from "../../../lib/helpers/engineUsage.js";
 
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -116,5 +117,79 @@ describe("createMetricsSampler", () => {
     const sampler = createMetricsSampler({ store });
     await Promise.all([sampler.sample(), sampler.sample(), sampler.sample()]);
     assert.equal(calls, 1);
+  });
+});
+
+describe("local engine usage", () => {
+  const ROUTER = "  100     1   6144   0:01.00 /opt/homebrew/bin/llama-server";
+  const model = (time, rss = 2097152) => `  101   100 ${rss}   ${time} /opt/homebrew/bin/llama-server`;
+  const OTHER = "  200     1 999999  50:00.00 /usr/bin/other tool";
+
+  function engineSampler(listings, { pid = 100, platform = "linux" } = {}) {
+    const calls = [];
+    const execImpl = async (command, options) => {
+      if (!command.includes("ps -axo")) return { stdout: "" };
+      calls.push(options);
+      const next = listings.shift();
+      if (next instanceof Error) throw next;
+      return { stdout: next.join("\n") };
+    };
+    const sampler = createMetricsSampler({ execImpl, platform, getEnginePid: () => pid });
+    return { sampler, calls };
+  }
+
+  test("adds the engine and its children together", async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+    const { sampler, calls } = engineSampler([
+      [ROUTER, model("1:00.00"), OTHER],
+      [ROUTER, model("1:12.60"), OTHER],
+    ]);
+    assert.deepEqual((await sampler.sample()).engine, { cpu: null, rss: 2054 });
+    t.mock.timers.setTime(1_002_000);
+    assert.deepEqual((await sampler.sample()).engine, { cpu: 630, rss: 2054 });
+    assert.equal(calls.length, 2, "one process listing for each sample");
+    assert.ok(calls.every(({ timeout }) => timeout > 0));
+  });
+
+  test("reports no engine and lists no processes without an engine PID", async () => {
+    const { sampler, calls } = engineSampler([], { pid: null });
+    assert.equal((await sampler.sample()).engine, null);
+    assert.equal(calls.length, 0);
+  });
+
+  test("lists no processes on Windows", async () => {
+    const { sampler, calls } = engineSampler([], { platform: "win32" });
+    assert.equal((await sampler.sample()).engine, null);
+    assert.equal(calls.length, 0);
+  });
+
+  test("clears the engine when it ends between two samples", async () => {
+    const { sampler } = engineSampler([[ROUTER, model("1:00.00")], [OTHER]]);
+    assert.ok((await sampler.sample()).engine);
+    assert.equal((await sampler.sample()).engine, null);
+  });
+
+  test("keeps the other metrics when the process listing fails", async () => {
+    const { sampler } = engineSampler([new Error("timed out")]);
+    const metrics = await sampler.sample();
+    assert.equal(metrics.engine, null);
+    assert.equal(typeof metrics.rss, "number");
+  });
+
+  test("ignores a stale PID that now belongs to another program", async () => {
+    const { sampler } = engineSampler([[ROUTER, OTHER]], { pid: 200 });
+    assert.equal((await sampler.sample()).engine, null);
+  });
+});
+
+describe("parseProcessRows", () => {
+  test("reads macOS and Linux CPU times", () => {
+    const seconds = parseProcessRows([
+      "1 0 10 81:41.63 /sbin/launchd",
+      "2 1 10 01:02:03 llama-server",
+      "3 1 10 2-01:02:03 llama-server",
+      "not a process row",
+    ].join("\n")).map(({ cpuSeconds }) => Math.round(cpuSeconds * 100) / 100);
+    assert.deepEqual(seconds, [4901.63, 3723, 176523]);
   });
 });
