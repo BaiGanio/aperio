@@ -13,7 +13,7 @@ import {
   llamaCppBinaryName,
   resolveLlamaCppVendorDir,
 } from './lib/helpers/llamacppBinary.js';
-import { ENGINE_BUILD, enginePackage, installEngine, needsEngineUpdate } from './lib/helpers/llamacpp/engineInstall.js';
+import { ENGINE_BUILD, engineArchiveName, enginePackage, installEngine, needsEngineUpdate } from './lib/helpers/llamacpp/engineInstall.js';
 import { defaultLocalModel } from './lib/providers/index.js';
 import { varDir } from './lib/helpers/runtimeRoot.js';
 
@@ -121,9 +121,7 @@ const engineVersion = (binary) => {
   return `${stdout ?? ''}${stderr ?? ''}`;
 };
 
-const engineArchive = () => varDir(process.platform === 'win32' ? 'llamacpp-engine.zip' : 'llamacpp-engine.tgz');
-
-const downloadEngine = (vendorDir) => installEngine({ vendorDir, archive: engineArchive(), run: runSilently });
+const downloadEngine = (vendorDir) => installEngine({ vendorDir, archive: varDir(engineArchiveName()), run: runSilently });
 
 const installLlamaCpp = async () => {
   setStep('engine', 'running', `Downloading the llama.cpp engine (${enginePackage().size}, one time)…`);

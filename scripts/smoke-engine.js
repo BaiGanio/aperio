@@ -23,7 +23,7 @@ Object.assign(process.env, {
   LLAMACPP_SERVE_CTX: String(CTX),
 });
 
-const { ENGINE_BUILD, installEngine } = await import("../lib/helpers/llamacpp/engineInstall.js");
+const { ENGINE_BUILD, engineArchiveName, installEngine } = await import("../lib/helpers/llamacpp/engineInstall.js");
 const { ensureLlamaCpp, stopLlamaCpp } = await import("../lib/helpers/startLlamaCpp.js");
 const { measuredFootprintGB } = await import("../lib/helpers/llamacpp/footprints.js");
 const { LLAMACPP_MAIN_ALIAS } = await import("../lib/helpers/llamacppAliases.js");
@@ -52,7 +52,7 @@ process.on("exit", code => say(`exit code ${code}`));
 say(`trying ${ENGINE_BUILD} in ${root}`);
 let failure = null;
 try {
-  await installEngine({ vendorDir, archive: join(root, "engine.download"), run: promisify(execFile) });
+  await installEngine({ vendorDir, archive: join(root, engineArchiveName()), run: promisify(execFile) });
   check(true, `installed ${ENGINE_BUILD} on ${process.platform} ${process.arch}`);
   check(await ensureLlamaCpp() !== false, "the engine starts with Aperio's settings");
   check(await chat(), "the model answers");
