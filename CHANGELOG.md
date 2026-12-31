@@ -9,6 +9,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Changed
+- Aperio asks the llama.cpp engine how much memory a model needs, and no longer only guesses. This works for every model that the engine can run, and counts the work space, the picture file and the draft model too. The engine is asked once for each model and setting, before the model loads, and the answer is saved. If the engine cannot answer, Aperio uses its own estimate
+
 ### Fixed
 - the memory estimate for the chat context now matches the engine: under 0.1 % apart for the 15 models we compared. Before, Gemma 4 E2B and E4B counted about 10 times too much, and models with recurrent layers too little. The main model and the vision model can now stay loaded together when both fit (#660)
 - Aperio reads the header of a local model file once and about 20 times faster, so the start and a model switch are quicker (#660)

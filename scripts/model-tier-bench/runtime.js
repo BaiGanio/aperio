@@ -1,17 +1,8 @@
 import { once } from "node:events";
-import net from "node:net";
 import { WebSocket } from "ws";
 import { evaluateBenchmarkCase } from "../../lib/helpers/modelTierBench.js";
 
-export async function freePort() {
-  const server = net.createServer();
-  server.unref();
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const port = server.address().port;
-  await new Promise(resolveClose => server.close(resolveClose));
-  return port;
-}
+export { freePort } from "../../lib/helpers/freePort.js";
 
 export async function api(baseURL, path, options = {}) {
   const response = await fetch(`${baseURL}${path}`, {
