@@ -48,7 +48,28 @@ function fmtLoadBar(load, cores) {
   </div>`;
 }
 
-// ── Render ──────────────────────────────────────────────────────
+function renderEngineSection({ engine, cores }) {
+  if (!engine) return "";
+  const measured = engine.cpu !== null;
+  const pct = measured ? Math.min(100, Math.round(engine.cpu / cores)) : 0;
+  const busyCores = Math.min(cores, engine.cpu / 100).toFixed(1).replace(/\.0$/, "");
+  return `
+        <div class="system-section-title">Local model</div>
+        <div class="system-cards">
+          <div class="system-card">
+            <div class="system-card-value">${measured ? `${pct}%` : "…"}</div>
+            <div class="system-card-label">CPU</div>
+            ${fmtLoadBar(pct, 100)}
+            <div class="system-card-desc">${measured ? `${busyCores} of ${cores} CPU cores are busy with the model.` : "Measuring…"}</div>
+          </div>
+          <div class="system-card">
+            <div class="system-card-value">${fmtMemSystem(engine.rss)}</div>
+            <div class="system-card-label">Memory</div>
+            <div class="system-card-desc">RAM that the model and its engine use now. Memory on a separate graphics card is not counted.</div>
+          </div>
+        </div>`;
+}
+
 function refreshSystemPanel() {
   const body = document.getElementById("system-metrics-body");
 
@@ -61,8 +82,8 @@ function refreshSystemPanel() {
       const memColor  = memPct >= 80 ? '#e05555' : memPct >= 60 ? '#f0a040' : 'var(--accent)';
       const loadColor = loadPct >= 80 ? '#e05555' : loadPct >= 60 ? '#f0a040' : 'var(--accent)';
 
-      body.innerHTML = `
-        <div class="system-section-title">Process</div>
+      body.innerHTML = `${renderEngineSection(m)}
+        <div class="system-section-title">Aperio server</div>
         <div class="system-cards">
           <div class="system-card">
             <div class="system-card-value">${fmtMemSystem(m.rss)}</div>
@@ -77,7 +98,7 @@ function refreshSystemPanel() {
           <div class="system-card">
             <div class="system-card-value">${m.cpu}%</div>
             <div class="system-card-label">CPU</div>
-            <div class="system-card-desc">Process CPU usage — how hard this server is working.</div>
+            <div class="system-card-desc">Only the Aperio server. The local model is not counted here.</div>
           </div>
           <div class="system-card">
             <div class="system-card-value">${m.memories_total}</div>
