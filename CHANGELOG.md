@@ -12,6 +12,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 - choose the identity file with `APERIO_IDENTITY_FILE` (default `whoami.md`). The file must be a `.md` file inside `id/` or `var/id/`. If it is missing, Aperio uses `whoami.md` and writes a warning to the log. The startup banner, the identity window and the terminal show the name of the file in use (#689)
 
+### Fixed
+- the memory estimate for Gemma 4 E2B and E4B no longer counts about 10 times too much for the chat context. The main model and the vision model can now stay loaded together when both fit (#660)
+- Aperio reads the header of a local model file about 10 times faster, so the start and a model switch are quicker (#660)
+
 
 ## [0.84.3] — 2026-12-31
 

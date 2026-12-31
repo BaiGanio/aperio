@@ -2,6 +2,8 @@ import "#require-box";
 import { afterEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from "fs";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { join } from "path";
 import { tmpdir } from "os";
 import { factsFromGgufFamily, findCachedGguf, inspectCachedModel, readGgufHeader, readGgufMetadata } from "../../../lib/helpers/ggufModelFacts.js";
@@ -89,6 +91,72 @@ describe("GGUF per-layer KV heads", () => {
     const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
     const path = join(root, "model.gguf"); perLayerFixture(path, [], 512);
     assert.equal(factsFromGgufFamily(path), null);
+  });
+});
+
+describe("GGUF KV size of sliding-window models (#660)", () => {
+  function slidingFixture(heads, { shared, pattern }) {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const path = join(root, "model.gguf");
+    writeGguf(path, [
+      kv("general.architecture", 8, "gemma4"),
+      kv("gemma4.block_count", 4, pattern.length),
+      kv("gemma4.embedding_length", 4, 2560),
+      kv("gemma4.attention.head_count", 4, 8),
+      Array.isArray(heads) ? kvArray("gemma4.attention.head_count_kv", heads) : kv("gemma4.attention.head_count_kv", 4, heads),
+      kv("gemma4.attention.key_length", 4, 512),
+      kv("gemma4.attention.value_length", 4, 512),
+      kv("gemma4.attention.key_length_swa", 4, 256),
+      kv("gemma4.attention.value_length_swa", 4, 256),
+      kv("gemma4.attention.sliding_window", 4, 512),
+      kv("gemma4.attention.shared_kv_layers", 4, shared),
+      kvArray("gemma4.attention.sliding_window_pattern", pattern),
+    ]);
+    return factsFromGgufFamily(path);
+  }
+  const everySixthIsGlobal = (layers) => Array.from({ length: layers }, (_, i) => (i % 6 === 5 ? 0 : 1));
+
+  test("gemma-4-E4B: only the global layers that own a cache grow with the context", () => {
+    const facts = slidingFixture(2, { shared: 18, pattern: everySixthIsGlobal(42) });
+    assert.equal(facts.kvBytesPerToken, 4 * 2 * 1024 * 2);
+    assert.equal(facts.kvFixedGB, 20 * 2 * 512 * 512 * 2 / GIB);
+  });
+
+  test("per-layer heads: the sliding layers use their own smaller key and value size", () => {
+    const pattern = everySixthIsGlobal(12);
+    const facts = slidingFixture(pattern.map(sliding => (sliding ? 8 : 1)), { shared: 0, pattern });
+    assert.equal(facts.kvBytesPerToken, 2 * 1 * 1024 * 2);
+    assert.equal(facts.kvFixedGB, 10 * 8 * 512 * 512 * 2 / GIB);
+  });
+
+  test("a model with more than 64 layers is read too", () => {
+    const facts = slidingFixture(2, { shared: 0, pattern: everySixthIsGlobal(72) });
+    assert.equal(facts.kvBytesPerToken, 12 * 2 * 1024 * 2);
+  });
+});
+
+describe("GGUF header reading (#660)", () => {
+  test("a header with many tokens needs only a few disk reads", (t) => {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const path = join(root, "model.gguf");
+    const tokens = Array.from({ length: 20_000 }, (_, i) => str(`token-${i}`));
+    const vocabulary = Buffer.concat([str("tokenizer.ggml.tokens"), u32(9), u32(8), u64(tokens.length), ...tokens]);
+    writeGguf(path, [vocabulary, kv("general.architecture", 8, "llama"), kv("llama.block_count", 4, 7)]);
+    const read = t.mock.method(fs, "readSync");
+    syncBuiltinESMExports();
+    t.after(() => { read.mock.restore(); syncBuiltinESMExports(); });
+    assert.equal(readGgufMetadata(path)["llama.block_count"], 7);
+    assert.ok(read.mock.callCount() <= 5, `${read.mock.callCount()} reads`);
+  });
+
+  test("a value longer than one read block is complete, and a cut file is refused", () => {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const path = join(root, "model.gguf");
+    const template = "x".repeat(3 * 1024 ** 2) + "end";
+    writeGguf(path, [kv("tokenizer.chat_template", 8, template), kv("general.architecture", 8, "llama")]);
+    assert.equal(readGgufMetadata(path)["tokenizer.chat_template"], template);
+    truncateSync(path, 2 * 1024 ** 2);
+    assert.throws(() => readGgufMetadata(path), /truncated GGUF header/);
   });
 });
 
