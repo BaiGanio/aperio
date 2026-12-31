@@ -1,7 +1,6 @@
 // bootstrap.js
-import { spawn, execSync, exec } from 'child_process';
-import { createHash } from 'crypto';
-import { chmodSync, createWriteStream, existsSync, writeFileSync, readFileSync, mkdirSync, rmSync } from 'fs';
+import { spawn, spawnSync, execSync, exec } from 'child_process';
+import { createWriteStream, existsSync, writeFileSync, readFileSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
 import { EventEmitter } from 'events';
 import net from 'net';
@@ -14,6 +13,7 @@ import {
   llamaCppBinaryName,
   resolveLlamaCppVendorDir,
 } from './lib/helpers/llamacppBinary.js';
+import { ENGINE_BUILD, enginePackage, installEngine, needsEngineUpdate } from './lib/helpers/llamacpp/engineInstall.js';
 import { defaultLocalModel } from './lib/providers/index.js';
 import { varDir } from './lib/helpers/runtimeRoot.js';
 
@@ -116,78 +116,43 @@ const runSilently = (command, args = [], options = {}) =>
     proc.on('error', reject);
   });
 
-// ── Vendored llama.cpp (macOS + Windows + Linux) ───────────────────────────
-// No headless, no-admin installer fits every platform, so we vendor the
-// official prebuilt `llama-server` release asset. Pinned to a single build
-// (b9938) + sha256 verified against GitHub's reported digest (see
-// llamacpp.md Phase 0 spike report); bump deliberately. Windows and Linux x64
-// ship the Vulkan build. Linux ARM64 uses the CPU build because Docker Desktop
-// on Apple Silicon is an ARM64 guest and a slim container has no Vulkan runtime.
-// macOS ships arm64/Metal only (Intel Mac out of scope, matching the plan's
-// binary matrix).
-// Wired into runBootstrap() via the 'engine' step (see the `engine` param).
-const LLAMACPP_VER            = 'b9938';
-const LLAMACPP_BASE           = `https://github.com/ggml-org/llama.cpp/releases/download/${LLAMACPP_VER}`;
-const LLAMACPP_MAC_URL        = `${LLAMACPP_BASE}/llama-${LLAMACPP_VER}-bin-macos-arm64.tar.gz`;
-const LLAMACPP_SHA_MAC        = '9290822c15c1275ff6edaba0801e0c9db1aceec6919792efcadda260c79a04a3';
-const LLAMACPP_WIN_URL        = `${LLAMACPP_BASE}/llama-${LLAMACPP_VER}-bin-win-vulkan-x64.zip`;
-const LLAMACPP_SHA_WIN        = '9afc70c01aed1e6847de572bd00bcb2783cfd8100d22c1a7310d5c1ad0961b35';
-const LLAMACPP_LINUX_ARM64    = `${LLAMACPP_BASE}/llama-${LLAMACPP_VER}-bin-ubuntu-arm64.tar.gz`;
-const LLAMACPP_LINUX_X64      = `${LLAMACPP_BASE}/llama-${LLAMACPP_VER}-bin-ubuntu-vulkan-x64.tar.gz`;
-const LLAMACPP_URL_LINUX      = process.arch === 'arm64' ? LLAMACPP_LINUX_ARM64 : LLAMACPP_LINUX_X64;
-const LLAMACPP_SHA_LINUX      = process.arch === 'arm64'
-  ? '69db3ad52797ee959dcfe0069504220ab4b34360a20cd66141405e417326ffb9'
-  : 'a79ff739931ca3da1401250892a5e0a492bfc81743b925a7afd05ba4cc538cd9';
-const LLAMACPP_TARBALLS = {
-  darwin: { url: LLAMACPP_MAC_URL, sha: LLAMACPP_SHA_MAC, size: '~50 MB', file: 'llamacpp-macos.tgz' },
-  linux: { url: LLAMACPP_URL_LINUX, sha: LLAMACPP_SHA_LINUX, size: '~80 MB', file: 'llamacpp-linux.tgz' },
+const engineVersion = (binary) => {
+  const { stdout, stderr } = spawnSync(binary, ['--version'], { encoding: 'utf8', timeout: 10_000 });
+  return `${stdout ?? ''}${stderr ?? ''}`;
 };
 
-const assertChecksum = (path, expected) => {
-  const got = createHash('sha256').update(readFileSync(path)).digest('hex');
-  if (got !== expected) throw new Error('llama.cpp checksum mismatch — refusing to install');
-};
+const engineArchive = () => varDir(process.platform === 'win32' ? 'llamacpp-engine.zip' : 'llamacpp-engine.tgz');
 
-export const installTarball = async ({ url, sha, archive, vendorDir }, run = runSilently) => {
-  mkdirSync(vendorDir, { recursive: true });
-  await run('curl', ['-fL', url, '-o', archive]);
-  assertChecksum(archive, sha);
-  await run('tar', ['-xzf', archive, '-C', vendorDir, '--strip-components=1']);
-  rmSync(archive, { force: true });
-  chmodSync(resolve(vendorDir, 'llama-server'), 0o755);
-};
-
-const installZip = async ({ url, sha, archive, vendorDir }) => {
-  mkdirSync(vendorDir, { recursive: true });
-  const env = { ...process.env, APERIO_ZIP_URL: url, APERIO_ZIP: archive, APERIO_ZIP_DEST: vendorDir };
-  const ps = (command) => runSilently('powershell', ['-NoProfile', '-NonInteractive', '-Command', command], { env });
-  await ps('Invoke-WebRequest -Uri $env:APERIO_ZIP_URL -OutFile $env:APERIO_ZIP');
-  assertChecksum(archive, sha);
-  await ps('Expand-Archive -LiteralPath $env:APERIO_ZIP -DestinationPath $env:APERIO_ZIP_DEST -Force');
-  rmSync(archive, { force: true });
-};
+const downloadEngine = (vendorDir) => installEngine({ vendorDir, archive: engineArchive(), run: runSilently });
 
 const installLlamaCpp = async () => {
-  const vendorDir = resolveLlamaCppVendorDir();
-  if (process.platform === 'win32') {
-    setStep('engine', 'running', 'Downloading the llama.cpp engine (one time)…');
-    await installZip({ url: LLAMACPP_WIN_URL, sha: LLAMACPP_SHA_WIN, archive: varDir('llamacpp-windows.zip'), vendorDir });
-  } else {
-    const { url, sha, size, file } = LLAMACPP_TARBALLS[process.platform] ?? LLAMACPP_TARBALLS.linux;
-    setStep('engine', 'running', `Downloading the llama.cpp engine (${size}, one time)…`);
-    await installTarball({ url, sha, archive: varDir(file), vendorDir });
-  }
+  setStep('engine', 'running', `Downloading the llama.cpp engine (${enginePackage().size}, one time)…`);
+  await downloadEngine(resolveLlamaCppVendorDir());
   ensureLlamaCppVendorOnPath();
-  setStep('engine', 'done', `Bundled llama.cpp engine installed (official ggml-org release ${LLAMACPP_VER})`);
+  setStep('engine', 'done', `Bundled llama.cpp engine installed (official ggml-org release ${ENGINE_BUILD})`);
+};
+
+export const updateBundledEngine = async ({ vendorDir = resolveLlamaCppVendorDir(), readVersion = engineVersion, install = downloadEngine } = {}) => {
+  try {
+    if (!needsEngineUpdate(vendorDir, readVersion)) return false;
+    logger(`Updating the bundled llama.cpp engine to ${ENGINE_BUILD} (${enginePackage().size})…`);
+    await install(vendorDir);
+    logger(`Bundled llama.cpp engine updated to ${ENGINE_BUILD}`);
+    return true;
+  } catch (err) {
+    logger(`Could not update the bundled llama.cpp engine, the old one stays in use: ${err.message}`, 'warn');
+    return false;
+  }
 };
 
 const checkLlamaCpp = async () => {
   setStep('engine', 'running', 'Checking llama.cpp…');
   try {
+    await updateBundledEngine();
     const usingBundledEngine = ensureLlamaCppVendorOnPath();
     if (isInstalled(llamaCppBinaryName())) {
       setStep('engine', 'skipped', usingBundledEngine
-        ? `Bundled llama.cpp engine ready (official ggml-org release ${LLAMACPP_VER})`
+        ? 'Bundled llama.cpp engine ready'
         : 'llama.cpp engine already available on PATH');
       return;
     }

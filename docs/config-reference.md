@@ -362,9 +362,9 @@ Override where llama-server caches downloaded GGUF weights. Leave unset to use t
 
 #### `LLAMACPP_CHECK_UPDATES`
 
-select · tier 1 (Settings UI, restart to apply) · default: `off` · options: `off | on` · advanced
+select · tier 1 (Settings UI, restart to apply) · default: `on` · options: `on | off` · advanced
 
-off (default): when every model in the router preset is already cached, llama-server starts with --offline, so it never re-checks Hugging Face on load — an upstream re-upload of the same repo can't trigger a surprise multi-GB re-download mid-conversation. on: revalidate against Hugging Face on every model load and pull upstream updates. Models not yet cached are always downloaded regardless of this setting.
+on (default): each time a model loads, llama-server asks Hugging Face for a newer file of the same model and downloads it (this can be several GB). With no internet it uses the file on this machine. off: when every model is already downloaded, llama-server starts with --offline and never looks for newer files. A model that is not downloaded yet is always downloaded.
 
 #### `LLAMACPP_THREADS`
 

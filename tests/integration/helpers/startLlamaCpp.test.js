@@ -1467,38 +1467,38 @@ describe("shouldStartOffline", () => {
     const cache = fakeCache();
     fakeCachedRepo(cache, "org/Main-GGUF", "Main-Q4_K_M.gguf");
     fakeCachedRepo(cache, "org/Vlm-GGUF", "Vlm-Q4_K_M.gguf");
-    assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, {}), true);
+    assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, { LLAMACPP_CHECK_UPDATES: "off" }), true);
   });
 
   test("stays online when any preset model is missing from cache — its first-load download must still work", () => {
     const cache = fakeCache();
     fakeCachedRepo(cache, "org/Main-GGUF", "Main-Q4_K_M.gguf");
-    assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, {}), false);
+    assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, { LLAMACPP_CHECK_UPDATES: "off" }), false);
   });
 
   test("stays online when the requested quant tag does not appear in the cached filename (llama.cpp's offline resolver would fail the load)", () => {
     const cache = fakeCache();
     fakeCachedRepo(cache, "org/Main-GGUF", "Main-Q8_0.gguf");
     fakeCachedRepo(cache, "org/Vlm-GGUF", "Vlm-Q4_K_M.gguf");
-    assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, {}), false);
+    assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, { LLAMACPP_CHECK_UPDATES: "off" }), false);
   });
 
   test("quant tag matches case-insensitively with a [.-] terminator, mirroring llama.cpp's find_best_model", () => {
     const cache = fakeCache();
     fakeCachedRepo(cache, "org/Main-GGUF", "main-q4_k_m-00001-of-00002.gguf");
     fakeCachedRepo(cache, "org/Vlm-GGUF", "Vlm-Q4_K_M.gguf");
-    assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, {}), true);
+    assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, { LLAMACPP_CHECK_UPDATES: "off" }), true);
   });
 
-  test("LLAMACPP_CHECK_UPDATES=on forces online revalidation even with a fully cached preset", () => {
+  test("looks for newer model files by default, and with LLAMACPP_CHECK_UPDATES=on", () => {
     const cache = fakeCache();
     fakeCachedRepo(cache, "org/Main-GGUF", "Main-Q4_K_M.gguf");
     fakeCachedRepo(cache, "org/Vlm-GGUF", "Vlm-Q4_K_M.gguf");
-    assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, { LLAMACPP_CHECK_UPDATES: "on" }), false);
+    for (const env of [{}, { LLAMACPP_CHECK_UPDATES: "" }, { LLAMACPP_CHECK_UPDATES: "on" }]) assert.equal(shouldStartOffline(PRESET_TWO_MODELS, cache, env), false);
   });
 
   test("a preset with no hf-repo entries never goes offline", () => {
-    assert.equal(shouldStartOffline("[*]\njinja = true\n", fakeCache(), {}), false);
+    assert.equal(shouldStartOffline("[*]\njinja = true\n", fakeCache(), { LLAMACPP_CHECK_UPDATES: "off" }), false);
   });
 
   test("ensureLlamaCpp passes --offline to llama-server when the whole preset is cached, and omits it when it is not", async () => {
@@ -1507,6 +1507,7 @@ describe("shouldStartOffline", () => {
       const cache = fakeCache();
       process.env.LLAMA_CACHE = cache;
       process.env.LLAMACPP_MODEL = "org/Main-GGUF:Q4_K_M";
+      process.env.LLAMACPP_CHECK_UPDATES = "off";
       delete process.env.LLAMACPP_VLM_MODEL; // deleted config — must have no effect
       fakeCachedRepo(cache, "org/Main-GGUF", "Main-Q4_K_M.gguf");
       // The bridge is always DEFAULT_LOCAL_MODEL now — cache IT, not a

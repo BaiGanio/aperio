@@ -9,6 +9,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+- the bundled llama.cpp engine no longer stays behind: a GitHub job looks for each new stable release, tries it on macOS, Windows and Linux with a small model, and puts it into Aperio
+- Aperio updates the engine that it installed itself: at the start, one time for each new version. It checks the download and starts the new engine once before it replaces the old one. If something fails, the old engine stays in use. An engine that you installed yourself is not changed
+
+### Changed
+- `LLAMACPP_CHECK_UPDATES` is `on` by default: a newer file of the same model is downloaded when the model loads. Set it to `off` to stay on the files that you have
+
 ### Changed
 - Aperio asks the llama.cpp engine how much memory a model needs, and no longer only guesses. This works for every model that the engine can run, and counts the work space, the picture file and the draft model too. The engine is asked once for each model and setting, before the model loads, and the answer is saved. If the engine cannot answer, Aperio uses its own estimate
 
