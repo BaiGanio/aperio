@@ -19,6 +19,7 @@
    - [Set up the webhook](#61-set-up-the-webhook)
 7. [Manual Deploy (no webhook)](#7-manual-deploy-no-webhook)
 8. [Troubleshooting](#8-troubleshooting)
+9. [Move from Postgres 16 to 17](#9-move-from-postgres-16-to-17)
 
 ---
 
@@ -96,7 +97,7 @@ All Kubernetes manifests live in this repo under `k8s/`. On the Pi they are in
 | `mode-cloud.yaml`, `mode-local.yaml` | The `aperio-mode` ConfigMap: which AI model runs. `deploy.sh` applies one of them (see §6.4) | — |
 | `seed-identity.sh` | Runs before Aperio starts: short identity in local mode, full identity in cloud mode | — |
 | `open-webui.yaml` | Optional local-model chat test: **Open WebUI** + **Ollama** in their own `openwebui` namespace, own PVCs, host `openwebui.local`. Not applied by `deploy.sh` | via Traefik: **80** |
-| `postgres.yaml` | **StatefulSet** (pgvector/pg16, 5Gi PVC) + **headless Service** | container: 5432, svc: **5432** |
+| `postgres.yaml` | **StatefulSet** (pgvector/pg17, 5Gi PVC) + **headless Service** | container: 5432, svc: **5432** |
 | `postgres-nodeport.yaml` | **NodePort** (optional, for external DB access) | host: **30808** → container: **5432** |
 | `aperio.yaml` | **Deployment** (1 replica, 1Gi request / 5.5Gi limit, 4-core CPU cap — llama-server runs inside the pod) + **ClusterIP Service** + 10Gi PVC | container: **31337**, svc: **31337** |
 | `ingress.yaml` | **Traefik IngressRoute** (k3s-native) | host: **80** → svc: **31337** |
@@ -482,6 +483,45 @@ sudo kubectl -n aperio apply -f ~/aperio-deploy/k8s/postgres-nodeport.yaml
 ```
 
 Check the node's firewall — port 30808 must be open.
+
+---
+
+## 9. Move from Postgres 16 to 17
+
+Postgres 17 cannot open the data of Postgres 16. Do this once on a Pi that ran 16.
+`deploy.sh` stops until it is done. Both versions use the same 5Gi volume: 16 in the folder
+`pgdata`, 17 in the new folder `pgdata17`. Check that the volume has room for both.
+
+```bash
+cd ~/aperio-deploy && git pull
+k() { sudo kubectl -n aperio "$@"; }
+k exec postgres-0 -- du -sh /var/lib/postgresql/data/pgdata
+k scale deploy/aperio --replicas=0
+k wait --for=delete pod -l app=aperio --timeout=120s
+k exec postgres-0 -- pg_dump -U aperio -d aperio -Fc > ~/aperio-pg16.dump
+k exec -i postgres-0 -- psql -U aperio -d aperio -At < scripts/postgres-row-counts.sql > ~/rows-16.txt
+
+k apply -f k8s/postgres.yaml
+k rollout status statefulset/postgres --timeout=300s
+k exec -i postgres-0 -- pg_restore -U aperio -d aperio --single-transaction --exit-on-error < ~/aperio-pg16.dump
+k exec postgres-0 -- psql -U aperio -d aperio -c ANALYZE
+k exec -i postgres-0 -- psql -U aperio -d aperio -At < scripts/postgres-row-counts.sql > ~/rows-17.txt
+diff ~/rows-16.txt ~/rows-17.txt && echo "Same row counts"
+```
+
+If you see `Same row counts`, start Aperio with `sudo ./k8s/deploy.sh` and search for a memory.
+
+**The way back.** The folder `pgdata` is not changed. Memories saved after the move are only in 17.
+
+```bash
+k patch statefulset postgres -p '{"spec":{"template":{"spec":{"containers":[{"name":"postgres","image":"pgvector/pgvector:pg16","env":[{"name":"PGDATA","value":"/var/lib/postgresql/data/pgdata"}]}]}}}}'
+k delete pod postgres-0
+k rollout status statefulset/postgres --timeout=300s
+k scale deploy/aperio --replicas=1
+```
+
+Do not run `deploy.sh` after that: it goes to 17 again.
+Keep `pgdata` and `~/aperio-pg16.dump` until you are sure. The dump holds all your memories, so keep it private.
 
 ---
 

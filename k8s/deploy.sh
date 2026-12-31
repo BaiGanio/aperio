@@ -64,7 +64,17 @@ ensure_login_secret() {
   "$KUBECTL" -n "$ns" label secret "$name" app.kubernetes.io/part-of=aperio
 }
 
+require_moved_postgres() {
+  local data=/var/lib/postgresql/data
+  if "$KUBECTL" -n aperio exec postgres-0 -- sh -c "[ -f $data/pgdata/PG_VERSION ] && [ ! -f $data/pgdata17/PG_VERSION ]" 2>/dev/null; then
+    echo "✗ The data is still in Postgres 16. Aperio now uses Postgres 17." >&2
+    echo "  Nothing was changed. Move the data first: k8s/k3s-instructions.md, section 9." >&2
+    exit 1
+  fi
+}
+
 # Order matters: namespace first, then secrets, then infrastructure, then app.
+require_moved_postgres
 apply namespace.yaml
 ensure_secrets
 ensure_login_secret

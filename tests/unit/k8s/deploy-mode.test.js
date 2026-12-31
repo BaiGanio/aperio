@@ -15,6 +15,7 @@ echo "$*" >> "$FAKE_LOG"
 case "$*" in
   *"get configmap aperio-mode"*) printf '%s' "$FAKE_SAVED_MODE" ;;
   *"jsonpath={.data.postgres-password}"*) printf 'c2FmZQ==' ;;
+  *"exec postgres-0"*) exit "$FAKE_POSTGRES_16" ;;
   *"aperio.yaml") echo "deployment.apps/aperio $FAKE_DEPLOYMENT" ;;
 esac
 `;
@@ -25,7 +26,7 @@ function scratch(t) {
   return dir;
 }
 
-function deploy(t, { args = [], savedMode = "", deployment = "configured" } = {}) {
+function deploy(t, { args = [], savedMode = "", deployment = "configured", postgres16 = false } = {}) {
   const dir = scratch(t);
   const kubectl = join(dir, "kubectl");
   const log = join(dir, "log");
@@ -33,7 +34,7 @@ function deploy(t, { args = [], savedMode = "", deployment = "configured" } = {}
   chmodSync(kubectl, 0o755);
   const run = spawnSync("bash", [join(k8s, "deploy.sh"), ...args], {
     encoding: "utf8",
-    env: { ...process.env, KUBECTL: kubectl, FAKE_LOG: log, FAKE_SAVED_MODE: savedMode, FAKE_DEPLOYMENT: deployment },
+    env: { ...process.env, KUBECTL: kubectl, FAKE_LOG: log, FAKE_SAVED_MODE: savedMode, FAKE_DEPLOYMENT: deployment, FAKE_POSTGRES_16: postgres16 ? "0" : "1" },
   });
   return { status: run.status, stderr: run.stderr, calls: existsSync(log) ? readFileSync(log, "utf8") : "" };
 }
@@ -85,6 +86,13 @@ test("deploy.sh refuses an unknown mode before it changes anything", { skip }, (
   const { status, calls } = deploy(t, { args: ["lokal"] });
   assert.equal(status, 1);
   assert.equal(calls, "");
+});
+
+test("deploy.sh changes nothing while the data is still in Postgres 16", { skip }, (t) => {
+  const { status, stderr, calls } = deploy(t, { postgres16: true });
+  assert.equal(status, 1);
+  assert.match(stderr, /Move the data first/);
+  assert.doesNotMatch(calls, /apply/);
 });
 
 test("deploy.sh restarts Aperio only when the Deployment file did not change", { skip }, (t) => {

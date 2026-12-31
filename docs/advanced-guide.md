@@ -72,7 +72,52 @@ The server must allow the extensions `vector` and `pgcrypto`.
 If Aperio cannot reach Postgres, it writes an error to the log and starts with SQLite.
 So if your memories seem to be gone, read the log first.
 
-Memories do not move between the two databases by themselves. Use [export and import](#export-and-import).
+### Move from Postgres 16 to 17
+
+Aperio used Postgres 16 before. Postgres 17 cannot open the old data, so you must move it once.
+A new install does not need this.
+
+Not ready? Put `POSTGRES_TAG=pg16` into `.env`. Then Aperio stays on 16.
+
+1. Stop Aperio. In the repository root, in a terminal:
+
+```bash
+pgbox() { docker compose -f docker/docker-compose.yml --env-file .env "$@"; }
+POSTGRES_TAG=pg16 pgbox up -d --wait postgres
+pgbox exec -T postgres pg_dump -U aperio -d aperio -Fc > aperio-pg16.dump
+pgbox exec -T postgres psql -U aperio -d aperio -At < scripts/postgres-row-counts.sql > rows-16.txt
+pgbox down
+```
+
+   For `docker/docker-compose.prod.yml`, use that file name in the first line.
+   Never use `down -v`: it deletes the data.
+
+2. Add this line to `.env`. It gives Postgres 17 a new, empty volume:
+
+```env
+POSTGRES_VOLUME=aperio_data_pg17
+```
+
+3. Start 17, put the data in, and compare the row counts:
+
+```bash
+pgbox up -d --wait postgres
+pgbox exec -T postgres pg_restore -U aperio -d aperio --single-transaction --exit-on-error < aperio-pg16.dump
+pgbox exec -T postgres psql -U aperio -d aperio -c ANALYZE
+pgbox exec -T postgres psql -U aperio -d aperio -At < scripts/postgres-row-counts.sql > rows-17.txt
+diff rows-16.txt rows-17.txt && echo "Same row counts"
+```
+
+4. If you see `Same row counts`, start Aperio and search for a memory.
+
+**The way back:** the old volume `aperio_data` is not changed. Run `pgbox down`, remove
+`POSTGRES_VOLUME` from `.env`, add `POSTGRES_TAG=pg16`, and start again. Memories saved after the
+move are only in 17. Keep the old volume and `aperio-pg16.dump` until you are sure.
+The dump file holds all your memories, so keep it private.
+
+On k3s, use the steps in `k8s/k3s-instructions.md`, section 9.
+
+Memories do not move between SQLite and Postgres by themselves. Use [export and import](#export-and-import).
 
 ## Cloud models
 

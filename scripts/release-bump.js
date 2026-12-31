@@ -26,48 +26,42 @@
 //   bot's own `chore: release vX [skip ci]` commit, and counting it would let a
 //   release trigger the next one
 //
-// A `!` breaking-change marker (`feat!:`) is read as its base type. Major
-// bumps are not automated; cut those by hand.
+// A `!` breaking-change marker on any type (`feat!:`, `chore(db)!:`) → major.
 
 import { readFileSync, appendFileSync, writeFileSync } from "node:fs";
 import { isMainModule } from "../lib/helpers/mainModule.js";
 
-const SUBJECT_RE = /^(feat|fix)(?:\(([^)]*)\))?!?:\s*(.*)$/;
+const SUBJECT_RE = /^([a-z]+)(?:\(([^)]*)\))?(!)?:\s*(.*)$/;
 
-/**
- * @param {string[]} subjects one commit subject line each
- * @returns {{bump: "minor"|"patch"|"skip", withLaunchers: boolean,
- *            headline: string, counted: {type: string, scope: string,
- *            desc: string, subject: string}[]}}
- */
 export function computeBump(subjects) {
-  const counted = [];
+  const counted = subjects
+    .map((raw) => String(raw).trim())
+    .filter((subject) => subject && !subject.includes("[skip ci]"))
+    .flatMap((subject) => {
+      const m = SUBJECT_RE.exec(subject);
+      if (!m) return [];
+      const [, type, scope = "", mark, desc] = m;
+      const breaking = mark === "!";
+      return breaking || type === "feat" || type === "fix"
+        ? [{ type, scope, desc, breaking, subject }]
+        : [];
+    });
 
-  for (const raw of subjects) {
-    const subject = String(raw).trim();
-    if (!subject) continue;
-    // The bot's own release commit, and anything else the author marked as
-    // non-CI, must not drive the next bump.
-    if (subject.includes("[skip ci]")) continue;
-
-    const m = SUBJECT_RE.exec(subject);
-    if (!m) continue;
-
-    counted.push({ type: m[1], scope: m[2] ?? "", desc: m[3], subject });
-  }
-
+  const breaks = counted.filter((c) => c.breaking);
   const feats = counted.filter((c) => c.type === "feat");
   const fixes = counted.filter((c) => c.type === "fix");
+  const [bump, winners] =
+    breaks.length ? ["major", breaks] :
+    feats.length ? ["minor", feats] :
+    fixes.length ? ["patch", fixes] :
+    ["skip", []];
 
-  // A single feat outranks any number of fixes.
-  const bump = feats.length ? "minor" : fixes.length ? "patch" : "skip";
-  const withLaunchers = counted.some((c) => c.scope === "launchers");
-
-  // Newest commit of the winning type — `git log` hands us newest first.
-  const winners = bump === "minor" ? feats : bump === "patch" ? fixes : [];
-  const headline = winners.length ? winners[0].desc : "";
-
-  return { bump, withLaunchers, headline, counted };
+  return {
+    bump,
+    withLaunchers: counted.some((c) => c.scope === "launchers"),
+    headline: winners[0]?.desc ?? "",
+    counted,
+  };
 }
 
 // --- CLI -------------------------------------------------------------------
@@ -113,7 +107,7 @@ function main() {
   if (notesFile) {
     // Every counted commit, newest first, so a multi-commit release does not
     // lose the entries the head commit happens not to mention.
-    const bullets = counted.map((c) => `- ${c.desc}`).join("\n");
+    const bullets = counted.map((c) => `- ${c.breaking ? "**BREAKING:** " : ""}${c.desc}`).join("\n");
     writeFileSync(notesFile, bullets ? `${bullets}\n` : "");
   }
 }

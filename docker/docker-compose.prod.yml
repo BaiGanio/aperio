@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:${POSTGRES_TAG:-pg17}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-aperio}
@@ -63,6 +63,6 @@ services:
 
 volumes:
   aperio_data:
-    name: aperio_data
+    name: ${POSTGRES_VOLUME:-aperio_data}
   aperio_var:
     name: aperio_var

@@ -21,7 +21,7 @@
 //   docker run -d --rm --name aperio_contract_pg \
 //     -e POSTGRES_DB=aperio_test -e POSTGRES_USER=aperio \
 //     -e POSTGRES_PASSWORD=<something-not-aperio_secret> \
-//     -p 55432:5432 pgvector/pgvector:pg16
+//     -p 55432:5432 pgvector/pgvector:pg17
 //   export APERIO_E2E_POSTGRES_URL=postgres://aperio:<password>@localhost:55432/aperio_test
 //   # ... run the tests ...
 //   docker rm -f aperio_contract_pg

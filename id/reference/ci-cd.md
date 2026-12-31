@@ -10,7 +10,7 @@ GitHub Actions workflows in `.github/workflows/`:
   `disabled_manually` on GitHub from 2026-07-05 and **re-enabled 2026-10-22** (Aperio
   Reset S1.3): it is the proof-of-quality gate the plan keeps.
 - `ci.codecov.yml` — test coverage upload + unit, integration, and E2E dashboard
-  data. `coverage-tests` and `e2e-dashboard` jobs run a `pgvector/pgvector:pg16`
+  data. `coverage-tests` and `e2e-dashboard` jobs run a `pgvector/pgvector:pg17`
   service container (`APERIO_E2E_POSTGRES_URL`) so the SQLite/Postgres store
   contract suite (`tests/integration/db/contract/`) exercises its Postgres
   backend on every run.
@@ -210,7 +210,7 @@ git log --no-merges --pretty=%s "$LAST_TAG..HEAD" | node scripts/release-bump.js
 `with_launchers` and `headline` to `$GITHUB_OUTPUT`, and `--notes-file` writes a
 markdown bullet per counted commit — which is what the CHANGELOG entry lists, so
 a multi-commit release no longer loses everything the head commit did not
-mention. Any `feat:` makes it `minor`, otherwise any `fix:` makes it `patch`,
+mention. Any `!` marker makes it `major`, otherwise any `feat:` makes it `minor`, otherwise any `fix:` makes it `patch`,
 otherwise `skip`; a scope of exactly `launchers` also sets `with_launchers`.
 
 Three details are load-bearing:
@@ -227,9 +227,9 @@ Three details are load-bearing:
   it tags without `-f`. The previous `git tag -f` + `git push --force` would have
   silently repointed a published release's source snapshot.
 
-Majors are **not** automated: `release-bump.js` reads a `!` breaking marker
-(`feat!:`) as its base type, so a breaking change ships as a minor unless you cut
-the major by hand.
+Majors are automated: a `!` breaking marker on any type (`feat!:`, `chore(db)!:`)
+makes the next release a major, and its changelog line starts with `**BREAKING:**`.
+Use `!` only when users must do something themselves after the update.
 
 ### Packaging an existing tag
 

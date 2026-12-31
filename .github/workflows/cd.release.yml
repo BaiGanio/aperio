@@ -235,7 +235,11 @@ jobs:
           CL_NOTES=$(cat "$RUNNER_TEMP/release-notes.md")
           export CL_NOTES
           CL_DATE=$(date -u +%Y-%m-%d)
-          CL_SECTION=$([ "$BUMP" = "minor" ] && echo "### Added" || echo "### Fixed")
+          case "$BUMP" in
+            major) CL_SECTION="### Changed" ;;
+            minor) CL_SECTION="### Added" ;;
+            *)     CL_SECTION="### Fixed" ;;
+          esac
           export CL_DATE CL_SECTION
 
           python3 - <<'PYEOF'

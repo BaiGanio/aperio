@@ -1,7 +1,7 @@
 ---
 # PostgreSQL (pgvector) — Aperio's database.
 #
-# Uses pgvector/pgvector:pg16 for vector-embedding support. The container
+# Uses pgvector/pgvector:pg17 for vector-embedding support. The container
 # listens on the standard port 5432 and clients connect on 5432.
 #
 # The Service below is headless (clusterIP: None): its DNS name resolves
@@ -53,8 +53,8 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: postgres
-          # pgvector-enabled Postgres 16 — ARM64 compatible (runs on Pi 5)
-          image: pgvector/pgvector:pg16
+          # pgvector-enabled Postgres 17 — ARM64 compatible (runs on Pi 5)
+          image: pgvector/pgvector:pg17
           ports:
             - containerPort: 5432
               name: postgres
@@ -70,7 +70,7 @@ spec:
               value: "aperio"
             # Keep data in a subdirectory so the volume root stays clean
             - name: PGDATA
-              value: "/var/lib/postgresql/data/pgdata"
+              value: "/var/lib/postgresql/data/pgdata17"
           resources:
             requests:
               memory: "256Mi"

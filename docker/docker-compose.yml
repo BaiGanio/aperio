@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: pgvector/pgvector:pg16    # pgvector-enabled Postgres 16
+    image: pgvector/pgvector:${POSTGRES_TAG:-pg17}
     container_name: aperio_db
     restart: unless-stopped
     environment:
@@ -24,4 +24,4 @@ services:
 
 volumes:
   aperio_data:
-    name: aperio_data
+    name: ${POSTGRES_VOLUME:-aperio_data}

@@ -135,11 +135,24 @@ describe("release-bump: scopes", () => {
     assert.equal(computeBump(["feat(launchers-ui): a"]).withLaunchers, false);
   });
 
-  test("a breaking marker is read as its base type", () => {
-    // The old inline `case` matched neither `feat!:` nor `fix!:` and skipped
-    // them outright. Major bumps stay manual, but the change must not vanish.
-    assert.equal(computeBump(["feat!: a"]).bump, "minor");
-    assert.equal(computeBump(["fix!: a"]).bump, "patch");
+  test("a breaking marker on any type is a major", () => {
+    for (const subject of ["feat!: a", "fix!: a", "feat(db)!: a", "chore(db)!: a"]) {
+      assert.equal(computeBump([subject]).bump, "major", subject);
+    }
+  });
+
+  test("a breaking change anywhere in the range wins and gives the headline", () => {
+    const got = computeBump(["feat: newer", "feat(db)!: move the data", "fix: older"]);
+    assert.equal(got.bump, "major");
+    assert.equal(got.headline, "move the data");
+  });
+
+  test("a skip-ci breaking change makes no release", () => {
+    assert.equal(computeBump(["feat!: a [skip ci]"]).bump, "skip");
+  });
+
+  test("an exclamation mark in the text is not a breaking marker", () => {
+    assert.equal(computeBump(["fix: it works!: really"]).bump, "patch");
   });
 });
 
@@ -174,6 +187,13 @@ describe("release-bump: release notes file", () => {
     );
     assert.equal(res.status, 0, res.stderr);
     assert.equal(readFileSync(notes, "utf8"), "- second thing\n- first thing\n");
+  });
+
+  test("--notes-file marks a breaking change", () => {
+    const notes = join(mkdtempSync(join(tmpdir(), "aperio-bump-")), "notes.md");
+    const res = runCli(["feat(db)!: move the data", "fix: a"], ["--notes-file", notes]);
+    assert.equal(res.status, 0, res.stderr);
+    assert.equal(readFileSync(notes, "utf8"), "- **BREAKING:** move the data\n- a\n");
   });
 
   test("a skip range writes an empty notes file", () => {

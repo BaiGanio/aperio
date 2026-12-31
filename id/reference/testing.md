@@ -319,7 +319,7 @@ throwaway container instead:
 docker run -d --rm --name aperio_contract_pg \
   -e POSTGRES_DB=aperio_test -e POSTGRES_USER=aperio \
   -e POSTGRES_PASSWORD=<not-aperio_secret> \
-  -p 55432:5432 pgvector/pgvector:pg16
+  -p 55432:5432 pgvector/pgvector:pg17
 export APERIO_E2E_POSTGRES_URL=postgres://aperio:<password>@localhost:55432/aperio_test
 node --test --test-concurrency=1 tests/integration/db/contract/
 docker rm -f aperio_contract_pg

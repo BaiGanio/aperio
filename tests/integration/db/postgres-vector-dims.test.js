@@ -15,7 +15,7 @@
 //
 // Runs only when APERIO_E2E_POSTGRES_URL is set — the same opt-in knob
 // tests/integration/db/contract/backends.js uses, and which CI's
-// pgvector/pgvector:pg16 service job sets. Unlike the contract suite, this
+// pgvector/pgvector:pg17 service job sets. Unlike the contract suite, this
 // file creates its OWN throwaway database on that server and drops it after:
 // resizeVectorStorage() is destructive schema-wide DDL, and the contract
 // suite's shared database is written concurrently by parallel test workers
