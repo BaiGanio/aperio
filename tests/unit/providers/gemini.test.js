@@ -1072,3 +1072,45 @@ describe("runGeminiLoop — reports the real input count", () => {
     assert.deepEqual(observeInputTokens.mock.calls.map(c => c.arguments[0]), [42]);
   });
 });
+
+describe("runGeminiLoop — stopped by Gemini (F-R4-A06-9)", () => {
+  const sdkThrows = () => { throw new Error("Candidate was blocked"); };
+
+  async function runStopped(chunks, functionCalls, opts = {}) {
+    const ctx = baseCtx();
+    ctx.provider.client = makeClient({
+      generateContentStream: async () => ({ stream: makeStream(chunks), response: { usageMetadata: {}, functionCalls } }),
+    });
+    const messages = [{ role: "user", content: "Hi" }];
+    const emitter = { send: mock.fn() };
+    const reply = await runGeminiLoop(messages, emitter, opts, undefined, undefined, ctx);
+    return { ctx, messages, reply, events: emitter.send.mock.calls.map(c => c.arguments[0]) };
+  }
+
+  const cases = [
+    ["SAFETY", [textChunk("Half"), { candidates: [{ finishReason: "SAFETY" }] }], sdkThrows, {}],
+    ["SAFETY", [textChunk("Half"), { candidates: [{ finishReason: "SAFETY" }] }], sdkThrows, { noTools: true }],
+    ["PROHIBITED_CONTENT", [{ candidates: [{ finishReason: "PROHIBITED_CONTENT" }] }], () => [], {}],
+    ["BLOCKLIST", [{ promptFeedback: { blockReason: "BLOCKLIST" } }], sdkThrows, {}],
+  ];
+  for (const [reason, chunks, functionCalls, opts] of cases) {
+    test(`${reason} ${JSON.stringify(opts)} ${chunks.length} chunk(s): the reason is shown and nothing is saved`, async () => {
+      const { ctx, messages, reply, events } = await runStopped(chunks, functionCalls, opts);
+      const end = events.at(-1);
+      assert.ok(reply.includes(reason));
+      assert.equal(end.type, "stream_end");
+      assert.equal(end.failed, true);
+      assert.ok(end.text.includes(reason));
+      assert.equal(end.text.includes("Half"), chunks.length > 1);
+      assert.ok(events.some(e => e.type === "token" && e.text.includes(reason)));
+      assert.equal(ctx.callTool.mock.callCount(), 0);
+      assert.equal(messages.length, 1);
+    });
+  }
+
+  test("another SDK error from functionCalls() ends the stream with that error", async () => {
+    const { reply, events } = await runStopped([textChunk("")], () => { throw new Error("Function call not available"); });
+    assert.equal(reply, "Function call not available");
+    assert.equal(events.at(-1).failed, true);
+  });
+});

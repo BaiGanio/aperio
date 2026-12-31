@@ -2,7 +2,7 @@
 import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { createWatchdog, idleShutdownEnabled } from "../../../lib/helpers/shutdownGuard.js";
+import { createWatchdog, idleShutdownEnabled, idleTimeoutMs } from "../../../lib/helpers/shutdownGuard.js";
 
 // Helpers ─────────────────────────────────────────────────────────────────────
 
@@ -567,5 +567,24 @@ describe("idleShutdownEnabled — the mode in Settings is the mode in use (F-R4-
     t.after(() => { if (saved === undefined) delete process.env.IDLE_SHUTDOWN; else process.env.IDLE_SHUTDOWN = saved; });
     if (mode === undefined) delete process.env.IDLE_SHUTDOWN; else process.env.IDLE_SHUTDOWN = mode;
     assert.equal(idleShutdownEnabled({ local }), expected);
+  });
+});
+
+describe("idleTimeoutMs — always a safe timer value (F-R4-A19-4)", () => {
+  const cases = [
+    [undefined, 180_000],
+    ["", 180_000],
+    ["abc", 180_000],
+    ["0", 180_000],
+    ["-5", 180_000],
+    ["60", 60_000],
+    ["99999999", 2 ** 31 - 1],
+    ["Infinity", 2 ** 31 - 1],
+  ];
+  for (const [value, expected] of cases) test(`${value ?? "not set"}: ${expected} ms`, (t) => {
+    const saved = process.env.IDLE_TIMEOUT_SECONDS;
+    t.after(() => { if (saved === undefined) delete process.env.IDLE_TIMEOUT_SECONDS; else process.env.IDLE_TIMEOUT_SECONDS = saved; });
+    if (value === undefined) delete process.env.IDLE_TIMEOUT_SECONDS; else process.env.IDLE_TIMEOUT_SECONDS = value;
+    assert.equal(idleTimeoutMs(), expected);
   });
 });

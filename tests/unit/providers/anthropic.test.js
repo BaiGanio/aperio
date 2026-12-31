@@ -982,3 +982,28 @@ describe("runAnthropicLoop — internal calls with noTools (F-R4-A18-1)", () => 
     assert.deepEqual(messages.at(-1), { role: "assistant", content: [{ type: "text", text: "Let me check" }] });
   });
 });
+
+describe("runAnthropicLoop — refusal after a tool call (F-R4-A06-8)", () => {
+  async function* refusedStream(withText) {
+    yield { type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } };
+    if (withText) {
+      yield { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } };
+      yield { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Let me check" } };
+      yield { type: "content_block_stop", index: 0 };
+    }
+    yield { type: "content_block_start", index: 1, content_block: { type: "tool_use", id: "tu-1", name: "get_time", input: {} } };
+    yield { type: "content_block_stop", index: 1 };
+    yield { type: "message_delta", delta: { stop_reason: "refusal" }, usage: { output_tokens: 5 } };
+  }
+
+  for (const [withText, saved] of [[true, "Let me check"], [false, EMPTY_RESPONSE_FALLBACK]]) {
+    test(`the open tool call is not saved and does not run (${withText ? "with" : "without"} text)`, async () => {
+      const ctx = baseCtx({ provider: testProvider(() => refusedStream(withText)) });
+      const messages = [{ role: "user", content: "Hello" }];
+      await runAnthropicLoop(messages, { send: mock.fn() }, {}, undefined, undefined, ctx);
+
+      assert.equal(ctx.callTool.mock.callCount(), 0);
+      assert.deepEqual(messages.at(-1), { role: "assistant", content: [{ type: "text", text: saved }] });
+    });
+  }
+});

@@ -9,6 +9,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Fixed
+- when Claude refuses in the middle of a tool call, the open call is not saved, so the next message in the chat works (#723)
+- when Gemini stops an answer, for example for safety, the chat shows the reason and not a general error (#723)
+- a negative `IDLE_TIMEOUT_SECONDS` uses the default of 180 seconds, and a very large one uses the longest possible timer (about 24 days). Before, both could stop the server at once (#723)
+
 
 ## [0.84.1] — 2026-12-30
 
