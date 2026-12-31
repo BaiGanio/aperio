@@ -9,6 +9,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.85.0] — 2026-12-31
+
+### Added
+- choose the identity file with APERIO_IDENTITY_FILE (#689) signed by claude-opus-5-6
+
+---
+
 ### Added
 - choose the identity file with `APERIO_IDENTITY_FILE` (default `whoami.md`). The file must be a `.md` file inside `id/` or `var/id/`. If it is missing, Aperio uses `whoami.md` and writes a warning to the log. The startup banner, the identity window and the terminal show the name of the file in use (#689)
 
