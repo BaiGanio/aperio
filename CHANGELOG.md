@@ -16,6 +16,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 - `LLAMACPP_CHECK_UPDATES` is `on` by default: a newer file of the same model is downloaded when the model loads. Set it to `off` to stay on the files that you have
 
+
+## [0.86.0] — 2026-12-31
+
+### Added
+- ask the engine how much memory a model needs
+
+---
+
 ### Changed
 - Aperio asks the llama.cpp engine how much memory a model needs, and no longer only guesses. This works for every model that the engine can run, and counts the work space, the picture file and the draft model too. The engine is asked once for each model and setting, before the model loads, and the answer is saved. If the engine cannot answer, Aperio uses its own estimate
 
