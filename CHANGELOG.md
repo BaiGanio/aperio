@@ -9,6 +9,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.88.0] — 2026-12-31
+
+### Added
+- tell the user when their own engine is too old
+- update the bundled engine to 1.2.0 (b13368)
+- stop the llama.cpp engine and its models
+- use one archive name for the engine download and its test
+
+---
+
 ### Added
 - at the start, Aperio tells you when your own llama.cpp engine is older than the one Aperio tested, and how to update it
 
