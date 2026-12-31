@@ -25,7 +25,11 @@ for (const backend of await contractBackends()) {
         architecture: "moe",
         activeParams: 3,
         mmproj: null,
+        diskBackedGB: 0,
+        kvFixedGB: 0.12,
       });
+      const kv = Object.fromEntries(rows.map(row => [row.alias, row.kvBytesPerToken]));
+      assert.deepEqual([kv["gemma4:e2b-qat"], kv["gemma4:e4b-qat"], kv["gemma4:26b-a4b"]], [6144, 16384, 20480]);
     });
   });
 }

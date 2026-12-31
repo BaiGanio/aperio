@@ -47,6 +47,14 @@ describe("database-backed model facts snapshot", () => {
       getModelFactsCatalog()["test:7b"]);
   });
 
+  test("the size of an on-disk table is kept, so a model is sized right before its download (#660)", () => {
+    const [withTable, without] = [{ ...rows[0], diskBackedGB: 10.7, kvFixedGB: 0.49 }, { ...rows[0], alias: "plain:7b", diskBackedGB: 0 }];
+    const catalog = installModelFacts([withTable, without]);
+    assert.equal(catalog["test:7b"].diskBackedGB, 10.7);
+    assert.equal(catalog["test:7b"].kvFixedGB, 0.49);
+    assert.equal("diskBackedGB" in catalog["plain:7b"], false);
+  });
+
   test("DB-configured JSON overrides win before catalog facts", () => {
     installModelFacts(rows);
     const override = { sizeGB: 1, maxContext: 2048, kvBytesPerToken: 128 };

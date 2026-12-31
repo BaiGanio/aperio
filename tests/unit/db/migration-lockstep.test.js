@@ -398,3 +398,10 @@ describe("014_extraction_templates parity", () => {
     assert.match(lite, /CREATE INDEX idx_extraction_log_template ON extraction_log \(template_id\)/i);
   });
 });
+
+describe("015_model_facts_disk_backed parity (#660)", () => {
+  test("both backends add the same column and set the same sizes", () => {
+    const [pg, lite] = [pgDir, liteDir].map(dir => squash(stripComments(readFileSync(path.join(dir, "015_model_facts_disk_backed.sql"), "utf8"))));
+    assert.equal(pg.replaceAll("DOUBLE PRECISION", "REAL"), lite);
+  });
+});

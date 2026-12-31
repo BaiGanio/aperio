@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { QUALIFICATION_SUITE_VERSION } from "../../lib/helpers/modelTierQualification.js";
-import { TIER_POLICY } from "./constants.js";
+import { TIER_POLICY, TIER_SIZING_RULE } from "./constants.js";
 import { atomicJson, readJson } from "./io.js";
 
 export function resolveBenchmarkArtifactDir(root, tier, modelId, id) {
@@ -55,6 +55,7 @@ export function buildCampaignPlan({
     fixtureMemoryCount: fixtureMemoryCount ?? null,
     fixtureTag: fixtureTag ?? null,
     tierPolicy: TIER_POLICY,
+    sizingRule: TIER_SIZING_RULE,
   };
   return {
     contractVersion: 1,

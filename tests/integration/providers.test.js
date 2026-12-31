@@ -131,7 +131,7 @@ describe("machineCapacityPct", () => {
     const small = machineCapacityPct("qwen3.5:9b", { LLAMACPP_SERVE_CTX: "131072" });
     const large = machineCapacityPct("qwen3.6:35b-a3b-mtp", { LLAMACPP_SERVE_CTX: "131072" });
     assert.equal(small, 32);
-    assert.equal(large, 78);
+    assert.equal(large, 79);
   });
 });
 

@@ -581,7 +581,7 @@ export class PostgresStore extends PostgresStoreBase {
   async getModelFacts() {
     const { rows } = await this.pool.query(`
       SELECT alias, hf, size_gb, max_context, kv_bytes_per_token,
-             architecture, active_params, mmproj
+             architecture, active_params, mmproj, disk_backed_gb, kv_fixed_gb
         FROM model_facts
        ORDER BY alias
     `);
@@ -594,6 +594,8 @@ export class PostgresStore extends PostgresStoreBase {
       architecture: row.architecture,
       activeParams: row.active_params == null ? null : Number(row.active_params),
       mmproj: row.mmproj,
+      diskBackedGB: Number(row.disk_backed_gb),
+      kvFixedGB: Number(row.kv_fixed_gb),
     }));
   }
 

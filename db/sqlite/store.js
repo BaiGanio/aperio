@@ -504,7 +504,9 @@ export class SqliteStore extends SqliteStoreBase {
              kv_bytes_per_token AS kvBytesPerToken,
              architecture,
              active_params AS activeParams,
-             mmproj
+             mmproj,
+             disk_backed_gb AS diskBackedGB,
+             kv_fixed_gb AS kvFixedGB
         FROM model_facts
        ORDER BY alias
     `).all();

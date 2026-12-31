@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { join } from "path";
 import { tmpdir } from "os";
-import { factsFromGgufFamily, findCachedGguf, inspectCachedModel, readGgufHeader, readGgufMetadata } from "../../../lib/helpers/ggufModelFacts.js";
+import { cachedWeightFamilies, chatTemplateCapabilities, factsFromGgufFamily, findCachedGguf, inspectCachedModel, readGgufHeader, readGgufMetadata } from "../../../lib/helpers/ggufModelFacts.js";
 import { listCachedModelRepos } from "../../../lib/helpers/modelCache.js";
 import { buildModelsPreset } from "../../../lib/helpers/startLlamaCpp.js";
 import { shouldStartOffline } from "../../../lib/helpers/llamacpp/models.js";
@@ -76,7 +76,7 @@ describe("GGUF per-layer KV heads", () => {
     const path = join(root, "model.gguf"); perLayerFixture(path, [4, 4, 4, 1], 512);
     const facts = factsFromGgufFamily(path);
     assert.equal(facts.kvBytesPerToken, 1 * 128 * 2);
-    assert.equal(facts.kvFixedGB, 12 * 512 * 128 * 2 / GIB);
+    assert.equal(facts.kvFixedGB, 12 * (2 * 512 + 512) * 128 * 2 / GIB);
   });
 
   test("sums every layer per token when there is no sliding window", () => {
@@ -119,19 +119,77 @@ describe("GGUF KV size of sliding-window models (#660)", () => {
   test("gemma-4-E4B: only the global layers that own a cache grow with the context", () => {
     const facts = slidingFixture(2, { shared: 18, pattern: everySixthIsGlobal(42) });
     assert.equal(facts.kvBytesPerToken, 4 * 2 * 1024 * 2);
-    assert.equal(facts.kvFixedGB, 20 * 2 * 512 * 512 * 2 / GIB);
+    assert.equal(facts.kvFixedGB * 1024, 60, "the engine reports 60 MiB for 2 slots");
+    assert.equal(facts.kvBytesPerToken * 128_000 / 1024 ** 2, 2000, "the engine reports 2000 MiB for 128000 tokens");
   });
 
   test("per-layer heads: the sliding layers use their own smaller key and value size", () => {
     const pattern = everySixthIsGlobal(12);
     const facts = slidingFixture(pattern.map(sliding => (sliding ? 8 : 1)), { shared: 0, pattern });
     assert.equal(facts.kvBytesPerToken, 2 * 1 * 1024 * 2);
-    assert.equal(facts.kvFixedGB, 10 * 8 * 512 * 512 * 2 / GIB);
+    assert.equal(facts.kvFixedGB, 10 * 8 * (2 * 512 + 512) * 512 * 2 / GIB);
   });
 
   test("a model with more than 64 layers is read too", () => {
     const facts = slidingFixture(2, { shared: 0, pattern: everySixthIsGlobal(72) });
     assert.equal(facts.kvBytesPerToken, 12 * 2 * 1024 * 2);
+  });
+});
+
+describe("GGUF KV size of models with an attention index (#660)", () => {
+  test("Qwen4: the index cache of each full layer is counted", () => {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const path = join(root, "model.gguf");
+    writeGguf(path, [
+      kv("general.architecture", 8, "qwen4exp"), kv("qwen4exp.block_count", 4, 41), kv("qwen4exp.embedding_length", 4, 2048),
+      kv("qwen4exp.attention.head_count", 4, 16), kv("qwen4exp.attention.head_count_kv", 4, 2),
+      kv("qwen4exp.attention.key_length", 4, 256), kv("qwen4exp.attention.value_length", 4, 256),
+      kv("qwen4exp.attention.indexer.key_length", 4, 128), kv("qwen4exp.full_attention_interval", 4, 4),
+    ]);
+    assert.equal(factsFromGgufFamily(path).kvBytesPerToken, 11 * 2 * (256 + 256 + 128) * 2);
+  });
+
+  test("Qwen3.5: the running state of the recurrent layers is counted for each slot", () => {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const path = join(root, "model.gguf");
+    const hybrid = (blocks, extra) => writeGguf(path, [
+      kv("general.architecture", 8, "qwen35"), kv("qwen35.block_count", 4, blocks), kv("qwen35.embedding_length", 4, 2560),
+      kv("qwen35.attention.head_count", 4, 16), kv("qwen35.attention.head_count_kv", 4, 4),
+      kv("qwen35.attention.key_length", 4, 256), kv("qwen35.attention.value_length", 4, 256),
+      kv("qwen35.full_attention_interval", 4, 4), kv("qwen35.ssm.conv_kernel", 4, 4),
+      kv("qwen35.ssm.state_size", 4, 128), kv("qwen35.ssm.inner_size", 4, 4096), ...extra,
+    ]);
+    hybrid(32, []);
+    assert.equal(factsFromGgufFamily(path).kvFixedGB * 1024, 100.5, "the engine reports 100.50 MiB for 2 slots");
+    hybrid(33, [kv("qwen35.nextn_predict_layers", 4, 1)]);
+    assert.equal(factsFromGgufFamily(path).kvFixedGB * 1024, 106.5, "with a draft layer the engine keeps 4 more rows to undo a guess");
+  });
+
+  test("recurrent layers are found in every way a header can name them", () => {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const path = join(root, "model.gguf");
+    const stateMiB = (heads, extra = []) => {
+      writeGguf(path, [
+        kv("general.architecture", 8, "hybrid"), kv("hybrid.block_count", 4, 4), kv("hybrid.embedding_length", 4, 256), kv("hybrid.attention.head_count", 4, 4),
+        Array.isArray(heads) ? kvArray("hybrid.attention.head_count_kv", heads) : kv("hybrid.attention.head_count_kv", 4, heads),
+        kv("hybrid.ssm.state_size", 4, 256), kv("hybrid.ssm.inner_size", 4, 1024), ...extra,
+      ]);
+      return factsFromGgufFamily(path).kvFixedGB * 1024;
+    };
+    const perLayerMiB = 2 * 1024 * 256 * 4 / 1024 ** 2;
+    assert.equal(stateMiB([0, 0, 0, 4]), 3 * perLayerMiB, "layers without attention heads");
+    assert.equal(stateMiB(4, [kvArray("hybrid.attention.recurrent_layers", [1, 1, 0, 0])]), 2 * perLayerMiB, "an explicit list");
+    assert.equal(stateMiB(4, [kv("hybrid.full_attention_interval", 4, 2)]), 2 * perLayerMiB, "an interval");
+  });
+
+  test("a table file in engram/ is not a chat model", () => {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const snap = snapshotDir(root, "Engram-GGUF");
+    mkdirSync(join(snap, "engram"));
+    fixture(join(snap, "Model-Q4_K_M.gguf"));
+    writeFileSync(join(snap, "engram", "table-Q4_K_M.gguf"), Buffer.alloc(1024 ** 2));
+    assert.equal(findCachedGguf("org/Engram-GGUF:Q4_K_M", root), join(snap, "Model-Q4_K_M.gguf"));
+    assert.equal(cachedWeightFamilies(snap).length, 1);
   });
 });
 
@@ -147,6 +205,18 @@ describe("GGUF header reading (#660)", () => {
     t.after(() => { read.mock.restore(); syncBuiltinESMExports(); });
     assert.equal(readGgufMetadata(path)["llama.block_count"], 7);
     assert.ok(read.mock.callCount() <= 5, `${read.mock.callCount()} reads`);
+  });
+
+  test("the facts, the chat template and the metadata come from one read of the file", (t) => {
+    const root = mkdtempSync(join(tmpdir(), "aperio-gguf-")); roots.push(root);
+    const path = join(root, "model.gguf"); fixture(path);
+    const open = t.mock.method(fs, "openSync");
+    syncBuiltinESMExports();
+    t.after(() => { open.mock.restore(); syncBuiltinESMExports(); });
+    factsFromGgufFamily(path); chatTemplateCapabilities(path); readGgufMetadata(path);
+    assert.equal(open.mock.callCount(), 1);
+    writeGguf(path, [kv("general.architecture", 8, "changed")]);
+    assert.equal(readGgufMetadata(path)["general.architecture"], "changed");
   });
 
   test("a value longer than one read block is complete, and a cut file is refused", () => {

@@ -362,6 +362,8 @@ describe("PostgresStore — model facts", () => {
       architecture: "moe",
       active_params: "3",
       mmproj: null,
+      disk_backed_gb: "10.7",
+      kv_fixed_gb: "0.49",
     }] });
     const store = new PostgresStore(new MockPool());
     assert.deepEqual(await store.getModelFacts(), [{
@@ -373,6 +375,8 @@ describe("PostgresStore — model facts", () => {
       architecture: "moe",
       activeParams: 3,
       mmproj: null,
+      diskBackedGB: 10.7,
+      kvFixedGB: 0.49,
     }]);
   });
 });

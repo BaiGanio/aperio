@@ -204,6 +204,17 @@ test("campaign summary writer keeps aggregate artifacts outside model result fol
   }
 });
 
+test("runs with an old sizing rule are not compared with new ones (#660)", () => {
+  const tierConfiguration = resolveTierConfiguration(16, 16, { sizeGB: 4, maxContext: 16384, kvBytesPerToken: 1024 });
+  const { sizingRule, ...oldConfiguration } = tierConfiguration;
+  assert.match(sizingRule, /#660/);
+  const summary = aggregateBenchmarkRuns([
+    aggregateRun({ tierConfiguration }),
+    aggregateRun({ model: { id: "model-old", hf: "org/model-old:Q4_K_M" }, tierConfiguration: oldConfiguration }),
+  ], { campaignId: "campaign-a", targetTierGB: 16 });
+  assert.equal(summary.counts.controlMismatches, 1);
+});
+
 test("campaign planner covers every validated catalog placement deterministically", () => {
   const models = [
     { id: "qwen", hf: "org/qwen:Q4_K_M", tiers: [16, 8], role: "challenger" },
@@ -230,6 +241,7 @@ test("campaign planner covers every validated catalog placement deterministicall
   assert.equal(plan.status, "planned");
   assert.equal(plan.execution, "not-started");
   assert.equal(plan.controls.tierPolicy, TIER_POLICY);
+  assert.match(plan.controls.sizingRule, /#660/);
 });
 
 test("campaign planner writes only private per-tier manifests", () => {

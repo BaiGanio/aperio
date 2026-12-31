@@ -13,8 +13,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - choose the identity file with `APERIO_IDENTITY_FILE` (default `whoami.md`). The file must be a `.md` file inside `id/` or `var/id/`. If it is missing, Aperio uses `whoami.md` and writes a warning to the log. The startup banner, the identity window and the terminal show the name of the file in use (#689)
 
 ### Fixed
-- the memory estimate for Gemma 4 E2B and E4B no longer counts about 10 times too much for the chat context. The main model and the vision model can now stay loaded together when both fit (#660)
-- Aperio reads the header of a local model file about 10 times faster, so the start and a model switch are quicker (#660)
+- the memory estimate for the chat context now matches the engine: under 0.1 % apart for the 15 models we compared. Before, Gemma 4 E2B and E4B counted about 10 times too much, and models with recurrent layers too little. The main model and the vision model can now stay loaded together when both fit (#660)
+- Aperio reads the header of a local model file once and about 20 times faster, so the start and a model switch are quicker (#660)
+- a lookup table in an `engram/` folder is no longer seen as a chat model (#660)
+- the model catalog knows the on-disk tables and the fixed chat memory, so a model is sized right before its download (#660)
+- the model tier benchmark records its sizing rule and does not compare runs with different rules (#660)
 
 
 ## [0.84.3] — 2026-12-31

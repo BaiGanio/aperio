@@ -3,7 +3,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { findCachedGguf, factsFromGgufFamily } from "../../lib/helpers/ggufModelFacts.js";
 import { residentFootprintGB } from "../../lib/providers/index.js";
 import { selectBenchmarkCases } from "../../lib/helpers/modelTierBench.js";
-import { GIB, PREFLIGHT_DISK_RESERVE_GB, TIER_POLICY, DEFAULT_PILOT_CASE_IDS } from "./constants.js";
+import { GIB, PREFLIGHT_DISK_RESERVE_GB, TIER_POLICY, TIER_SIZING_RULE, DEFAULT_PILOT_CASE_IDS } from "./constants.js";
 import { atomicJson } from "./io.js";
 
 export function selectPilotCases(cases, requestedIds = []) {
@@ -167,6 +167,7 @@ export function resolveTierConfiguration(targetTier, hostRamGB, facts = {}) {
     servedContext,
     evidenceMode: targetTier === hostTierGB ? "hardware-tier" : "simulated-tier",
     policy: TIER_POLICY,
+    sizingRule: TIER_SIZING_RULE,
   };
 }
 
