@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -28,9 +28,13 @@ const { ensureLlamaCpp, stopLlamaCpp } = await import("../lib/helpers/startLlama
 const { measuredFootprintGB } = await import("../lib/helpers/llamacpp/footprints.js");
 const { LLAMACPP_MAIN_ALIAS } = await import("../lib/helpers/llamacppAliases.js");
 
+function say(text) {
+  writeSync(1, `${text}\n`);
+}
+
 function check(ok, what) {
   if (!ok) throw new Error(`FAILED: ${what}`);
-  console.log(`ok: ${what}`);
+  say(`ok: ${what}`);
 }
 
 async function chat() {
@@ -44,16 +48,26 @@ async function chat() {
   return response.ok && body.usage?.completion_tokens > 0;
 }
 
+process.on("exit", code => say(`exit code ${code}`));
+say(`trying ${ENGINE_BUILD} in ${root}`);
+let failure = null;
 try {
   await installEngine({ vendorDir, archive: join(root, "engine.download"), run: promisify(execFile) });
-  console.log(`ok: installed ${ENGINE_BUILD} on ${process.platform} ${process.arch}`);
+  check(true, `installed ${ENGINE_BUILD} on ${process.platform} ${process.arch}`);
   check(await ensureLlamaCpp() !== false, "the engine starts with Aperio's settings");
   check(await chat(), "the model answers");
   check(await stopLlamaCpp(), "the engine stops");
   check(await ensureLlamaCpp() !== false, "the engine starts again");
   check(measuredFootprintGB(MODEL, CTX) > 0, "the engine tells how much memory the model needs");
-} finally {
-  await stopLlamaCpp();
-  rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+} catch (error) {
+  failure = error;
+  say(error.stack);
 }
-process.exit(0);
+await stopLlamaCpp();
+try {
+  rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+} catch (error) {
+  say(`could not delete ${root}: ${error.message}`);
+}
+if (!failure) say("all checks passed");
+process.exit(failure ? 1 : 0);

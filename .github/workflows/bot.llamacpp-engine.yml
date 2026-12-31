@@ -60,7 +60,11 @@ jobs:
         with:
           name: engine-release
           path: lib/helpers/llamacpp
-      - run: node scripts/smoke-engine.js
+      - shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/smoke-engine.js 2>&1 | tee smoke.log
+          grep -q "^all checks passed" smoke.log
 
   commit:
     name: Put it into Aperio
