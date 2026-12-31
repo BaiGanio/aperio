@@ -9,6 +9,16 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [1.0.0] — 2026-12-31
+
+### Changed
+- **BREAKING:** move from Postgres 16 to 17 (#716)
+- show the local model CPU and memory in the System panel (#702)
+- measure llama-server CPU and memory with its children (#702)
+
+---
+
 ### Added
 - the System panel shows the CPU and memory of the local model (macOS and Linux). The old CPU card now says that it covers only the Aperio server
 
