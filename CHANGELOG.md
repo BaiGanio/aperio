@@ -9,6 +9,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+## [0.87.0] — 2026-12-31
+
+### Added
+- keep the bundled engine and the model files up to date
+
+---
+
 ### Added
 - the bundled llama.cpp engine no longer stays behind: a GitHub job looks for each new stable release, tries it on macOS, Windows and Linux with a small model, and puts it into Aperio
 - Aperio updates the engine that it installed itself: at the start, one time for each new version. It checks the download and starts the new engine once before it replaces the old one. If something fails, the old engine stays in use. An engine that you installed yourself is not changed
