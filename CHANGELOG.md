@@ -11,6 +11,24 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 
 
+
+## [1.1.0] — 2027-01-01
+
+### Added
+- warn on the card when outside text may have asked for the change (#728)
+- no setting proposal in a turn that read outside text (#728)
+- offer a restart after a change that needs one (#728)
+- show setting changes on their own card, and always load the settings tools (#728)
+- explain and change "Show thinking" from the chat (#728)
+- save a setting change after the user approves it (#728)
+- let the chat propose a setting change (#728)
+- list the settings that the chat may change (#728)
+- make small models use the settings tool (#728)
+- keep the prompt visible after the greeting (#728)
+- let Aperio find its own settings and guide the user (#728)
+
+---
+
 ## [1.0.1] — 2027-01-01
 
 ### Fixed
