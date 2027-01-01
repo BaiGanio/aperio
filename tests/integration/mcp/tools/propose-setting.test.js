@@ -54,7 +54,7 @@ describe("T-B2 propose_setting", () => {
     const row = await store.getAgentInterrupt(confirmTokenIn(text));
     assert.equal(row.status, "pending");
     assert.deepEqual(row.canonical_arguments, {
-      setting: "AI_PROVIDER", label: "Ai Provider", old: null, value: "deepseek", from: null, to: "deepseek", needsRestart: false, cloud: "deepseek",
+      setting: "AI_PROVIDER", label: "Ai Provider", old: null, value: "deepseek", from: null, to: "deepseek", needsRestart: false, cloud: "deepseek", outside: null,
     });
     assert.deepEqual(row.allowed_decisions, ["approve", "reject"]);
     await unchanged();
@@ -159,6 +159,15 @@ describe("T-B2 propose_setting", () => {
       assert.deepEqual(change, row.canonical_arguments);
       for (const [name, wanted] of Object.entries(expected)) assert.equal(change[name], wanted, `${setting}.${name}`);
     }
+  });
+
+  test("a change after outside text keeps its warning in the saved request", async () => {
+    const text = await call({ setting: "language", value: "de", __outside: "notes.md" });
+    assert.match(text, /Check this: Aperio read notes\.md just before/);
+    assert.equal((await store.getAgentInterrupt(confirmTokenIn(text))).canonical_arguments.outside, "notes.md");
+    const asked = confirmTokenIn(await call({ setting: "language", value: "de" }));
+    assert.equal((await pending()).length, 1);
+    assert.equal((await store.getAgentInterrupt(asked)).canonical_arguments.outside, null);
   });
 
   test("No closes the request and saves nothing", async () => {

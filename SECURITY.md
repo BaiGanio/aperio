@@ -250,10 +250,11 @@ and not with the sharp edges filed off.
   graph, and auto recall. Secrets, login, allowed folders, sandbox, shell, network,
   privacy, encryption and every `.env`-only key are refused, and so is every new
   key until somebody adds it. `aperio_settings` says only "set" or "not set" for a
-  secret. In a turn that read a file, a web page, a document, an issue, a picture
-  or the output of a script, no change can be proposed, so such text cannot bring
-  up a card. **Limit:** with the Codex provider this last block does not work,
-  because Codex runs its own tool process; the click is still needed. No tool can
+  secret. When the turn read a file, a web page, a document, an issue, a picture
+  or the output of a script, and the user's own message does not name the setting,
+  the card warns that the change can come from that text and names the source.
+  **Limit:** with the Codex provider this warning does not show, because Codex runs
+  its own tool process; the click is still needed. No tool can
   restart Aperio. A script that the user lets reach `localhost` could ask the
   server for it, so do not allow that host for a script you do not know.
 

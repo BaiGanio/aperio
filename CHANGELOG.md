@@ -13,6 +13,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - the System panel shows the CPU and memory of the local model (macOS and Linux). The old CPU card now says that it covers only the Aperio server
 - Aperio knows its own settings: ask "Where do I put my API key?" and it names the exact place and says if the key is set. It never shows a key (#728)
 - change a setting from the chat: Aperio shows a card with the old and the new value, and nothing changes before you click. This works for the provider, the model, language, text size, voice, "Show thinking", "Model thinks", the code and document graph, and auto recall. When a change needs a restart, the chat shows a restart button (#728)
+- the card warns you when Aperio read a file, a page or other outside text just before, and your own message did not ask for the change (#728)
+- `npm run settings:bench` checks how well a local model works with the settings: 10 questions, 10 orders and 10 traps (#728)
 
 ### Changed
 - the two settings tools are always loaded, so small local models find them. This adds about 630 tokens to each chat (#728)

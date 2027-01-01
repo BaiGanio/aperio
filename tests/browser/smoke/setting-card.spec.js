@@ -60,6 +60,14 @@ test("the restart button waits for the user, and asks before it stops a running 
   await expect.poll(() => posts).toEqual(["POST"]);
 });
 
+test("a change after outside text shows a warning, and a normal one does not", async ({ page }) => {
+  const card = await show(page, { ...CHANGE, outside: "notes.md" });
+  await expect(card.locator(".is-warning")).toContainText("Aperio read notes.md just before. Did you ask for this change?");
+  await dispatch(page, { type: "interrupts", interrupts: [] });
+  await dispatch(page, { type: "action_confirm_pending", token: "set_cd34", tool: "propose_setting", change: { ...CHANGE, outside: null } });
+  await expect(card.locator(".is-warning")).toHaveCount(0);
+});
+
 test("Later closes the restart card", async ({ page }) => {
   await show(page);
   await dispatch(page, { type: "setting_applied", setting: "APERIO_DOCGRAPH", value: "on", screen: null, needsRestart: true });

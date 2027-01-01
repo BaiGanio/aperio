@@ -11,6 +11,7 @@ export const BENCHES = {
   local: "scripts/local-bench.js",
   prefix: "scripts/prefix-bench.js",
   "model-tier": "scripts/model-tier-bench.js",
+  settings: "scripts/settings-bench.js",
 };
 
 const ENGINE_SETTINGS = ["LLAMACPP_MODEL", "LLAMACPP_SERVE_CTX", "LLAMACPP_THREADS", "APERIO_LOCAL_PERF_PROFILE"];

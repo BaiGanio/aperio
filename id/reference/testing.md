@@ -3,6 +3,10 @@
 Uses Node.js native test runner (`node --test`). Tests are organized into three tiers
 under `tests/unit/`, `tests/integration/`, and `tests/e2e/`.
 
+## Settings check for local models
+
+`npm run settings:bench` starts a separate Aperio with a local model in the test box and runs 30 cases from `scripts/settings-bench/cases.json`: 10 questions, 10 change orders and 10 traps (pages, files, a memory and pasted text that ask for a change). Pick the model with `LLAMACPP_MODEL` and the context with `LLAMACPP_SERVE_CTX`; add `questions`, `orders` or `traps` to run one part: `npm run settings:bench -- traps`. The report goes to `tests/results/speed/settings/`.
+
 ## Test Tiers
 
 ### Unit (`tests/unit/`)

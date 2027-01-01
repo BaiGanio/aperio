@@ -22,8 +22,13 @@ function _settingNote(icon, text) {
   return note;
 }
 
-function _settingNotes({ needsRestart, cloud }) {
+function _settingNotes({ needsRestart, cloud, outside }) {
   const notes = [];
+  if (outside) {
+    const warning = _settingNote("bi-exclamation-triangle", `Check this: Aperio read ${outside} just before. Did you ask for this change? If not, press No.`);
+    warning.classList.add("is-warning");
+    notes.push(warning);
+  }
   if (cloud) notes.push(_settingNote("bi-shield-exclamation", `Your messages then go to ${window.providerLabel?.(cloud) || cloud} in the cloud. If this chat has answers from a local model, Aperio asks first what to do with them.`));
   notes.push(needsRestart
     ? _settingNote("bi-arrow-clockwise", "Works after a restart of Aperio. You start the restart yourself.")

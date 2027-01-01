@@ -18,6 +18,8 @@
 .setting-card-value strong { display: block; font-size: var(--fs-ui); font-weight: 600; overflow-wrap: anywhere; }
 .setting-card-label { display: block; font-size: var(--fs-micro); color: var(--text-muted); }
 .setting-card-note { display: flex; gap: 7px; font-size: var(--fs-chrome); color: var(--text-muted); }
+.setting-card-note span { min-width: 0; overflow-wrap: anywhere; }
+.setting-card-note.is-warning { padding: 8px 10px; border: 1px solid var(--warn-border); border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--warn-text); }
 .setting-card button {
   padding: 7px 14px;
   border: 1px solid var(--border);

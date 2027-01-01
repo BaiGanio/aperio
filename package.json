@@ -93,6 +93,7 @@
     "prompt-cache:bench": "node scripts/prompt-cache-bench.js",
     "prefix:bench": "node scripts/run-bench.js prefix",
     "model-tier:pilot": "node scripts/run-bench.js model-tier",
+    "settings:bench": "node scripts/run-bench.js settings",
     "model-tier:export": "node scripts/model-tier-export.js",
     "memory:baseline": "SQLITE_PATH=:memory: node scripts/memory-compact-baseline.js",
     "// 8  vm / install testing": "── exercise the installer end-to-end in disposable VMs/containers per OS ──",
