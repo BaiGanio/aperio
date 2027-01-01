@@ -158,6 +158,56 @@ describe("config-resolver", () => {
       assert.ok(!lines.join().includes("private-value"));
     });
 
+    test("a saved value for a protected name is never applied (F-R4-A02-3)", async (t) => {
+      const warnings = logged(t, "warn");
+      const names = ["NODE_OPTIONS", "APERIO_BENCHMARK_RUN", "LD_PRELOAD"];
+      const env = envFile(names.map((name) => `${name}=`).join("\n"));
+      for (const name of names) process.env[name] = "";
+      try {
+        const applied = await applyConfigToEnv(storeWith(Object.fromEntries(names.map((name) => [`config.${name}`, "evil"]))), { envPath: env.path });
+        assert.deepEqual(applied, []);
+        for (const name of names) {
+          assert.equal(process.env[name], "", name);
+          assert.ok(warnings().some((line) => line.includes(name)), name);
+        }
+        assert.ok(!warnings().join().includes("evil"));
+      } finally { env.done(); }
+    });
+
+    describe("old GitHub rows (F-R4-A02-4)", () => {
+      const rows = { "github.token": "old-token", "github.webhook_secret": "old-hook" };
+
+      test("move to the registry names once, and are applied", async () => {
+        delete process.env.GITHUB_TOKEN;
+        delete process.env.GITHUB_WEBHOOK_SECRET;
+        const store = deletingStore({ ...rows });
+        await applyConfigToEnv(store, { envPath: "/none" });
+        assert.equal(store.settings["config.GITHUB_TOKEN"], "old-token");
+        assert.equal(store.settings["config.GITHUB_WEBHOOK_SECRET"], "old-hook");
+        assert.equal("github.token" in store.settings, false);
+        assert.equal("github.webhook_secret" in store.settings, false);
+        assert.equal(process.env.GITHUB_TOKEN, "old-token");
+      });
+
+      test("a token that changes in the environment later wins", async () => {
+        process.env.GITHUB_TOKEN = "env-1";
+        const store = deletingStore({ ...rows });
+        await applyConfigToEnv(store, { envPath: "/none", reconcile: true });
+        assert.equal(process.env.GITHUB_TOKEN, "old-token");
+        process.env.GITHUB_TOKEN = "env-2";
+        await applyConfigToEnv(store, { envPath: "/none", reconcile: true });
+        assert.equal(process.env.GITHUB_TOKEN, "env-2");
+      });
+
+      test("a row that cannot be moved stays", async (t) => {
+        logged(t, "warn");
+        const store = deletingStore({ ...rows });
+        store.setSetting = async () => { throw new Error("read only"); };
+        await applyConfigToEnv(store, { envPath: "/none", reconcile: false });
+        assert.equal(store.settings["github.token"], "old-token");
+      });
+    });
+
     test("a retired key is deleted once, logged, and never applied", async (t) => {
       const infos = logged(t, "info");
       const store = deletingStore(Object.fromEntries(RETIRED_KEYS.map((key, i) => [configSettingKey(key), i ? "3" : ""])));

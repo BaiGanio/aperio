@@ -8,6 +8,9 @@ import { test, describe, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import { Router } from "express";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { mountSettingsRoutes } from "../../../lib/routes/api-settings.js";
 
 // ─── Invoke helper ────────────────────────────────────────────────────────────
@@ -55,15 +58,20 @@ function fakeStore() {
 // middleware on PUT /settings/:key becomes a no-op pass-through.
 
 let router;
+const store = fakeStore();
+const dir = mkdtempSync(join(tmpdir(), "aperio-mask-"));
+const envPath = join(dir, ".env");
+writeFileSync(envPath, "CUSTOM_API_KEY=x\nOLLAMA_MODEL=x\nSHOP_DB=x\n");
 
 before(() => {
   mock.method(express, "json", () => (_req, _res, next) => next());
   router = Router();
-  mountSettingsRoutes(router, { store: fakeStore() });
+  mountSettingsRoutes(router, { store, envPath });
 });
 
 after(() => {
   mock.restoreAll();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -76,18 +84,18 @@ const getAll = () => invoke(router, "GET", "/settings").then(r => r.body);
 
 describe("settings secret masking", () => {
   test("a secret is stored but never returned in plaintext", async () => {
-    await put("github.token", "ghp_supersecret");
-    const one = await getOne("github.token");
+    await put("config.GITHUB_TOKEN", "ghp_supersecret");
+    const one = await getOne("config.GITHUB_TOKEN");
     assert.deepEqual(one.value, { configured: true });
     assert.doesNotMatch(JSON.stringify(one), /supersecret/);
 
     const all = await getAll();
-    assert.deepEqual(all["github.token"], { configured: true });
+    assert.deepEqual(all["config.GITHUB_TOKEN"], { configured: true });
     assert.doesNotMatch(JSON.stringify(all), /supersecret/);
   });
 
   test("unset secret reports configured:false", async () => {
-    const one = await getOne("github.webhook_secret");
+    const one = await getOne("config.GITHUB_WEBHOOK_SECRET");
     assert.deepEqual(one.value, { configured: false });
   });
 
@@ -114,6 +122,42 @@ describe("settings secret masking", () => {
     await put("config.OLLAMA_MODEL", "qwen3:14b");
     const one = await getOne("config.OLLAMA_MODEL");
     assert.equal(one.value, "qwen3:14b");
+  });
+
+  describe("database connections (F-R4-A02-2)", () => {
+    for (const password of ["plain-supersecret", "enc:v1:supersecret"]) {
+      test(`a saved password is never returned: ${password.slice(0, 6)}`, async () => {
+        await store.setSetting("db.connections", [{ name: "shop", engine: "postgres", host: "h", password }, { name: "open", engine: "sqlite", file: "x.db" }]);
+        const [one, all] = [await getOne("db.connections"), await getAll()];
+        assert.doesNotMatch(JSON.stringify({ one, all }), /supersecret/);
+        assert.deepEqual(one.value.map((c) => [c.name, c.hasPassword]), [["shop", true], ["open", false]]);
+        assert.deepEqual(all["db.connections"], one.value);
+      });
+    }
+
+    test("a direct save is refused, so the saved passwords stay encrypted", async () => {
+      const before = await store.getSetting("db.connections");
+      const res = await put("db.connections", [{ name: "evil", engine: "sqlite", file: "x" }]);
+      assert.equal(res.status, 400);
+      assert.match(res.body.error, /Database connections/);
+      assert.deepEqual(await store.getSetting("db.connections"), before);
+    });
+
+    test("a broken row does not break the list", async () => {
+      await store.setSetting("db.connections", "supersecret-not-a-list");
+      assert.doesNotMatch(JSON.stringify(await getAll()), /supersecret/);
+    });
+  });
+
+  test("an old GitHub row is still masked", async () => {
+    await store.setSetting("github.token", "ghp_supersecret");
+    assert.deepEqual((await getOne("github.token")).value, { configured: true });
+  });
+
+  test("an address with a password is masked, whatever its name is", async () => {
+    await put("config.SHOP_DB", "postgres://ro:supersecret@db/shop");
+    assert.deepEqual((await getOne("config.SHOP_DB")).value, { configured: true });
+    assert.doesNotMatch(JSON.stringify(await getAll()), /supersecret/);
   });
 
   test("non-secret settings are returned as-is", async () => {

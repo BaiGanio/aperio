@@ -40,7 +40,7 @@ app.use(express.json({ limit: "64kb" }));
 // API routes
 const api = Router();
 mountConfigRoutes(api,   { store, envPath });
-mountSettingsRoutes(api, { store });
+mountSettingsRoutes(api, { store, envPath });
 app.use("/api", api);
 
 // SPA: serve a test Config Panel page

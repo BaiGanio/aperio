@@ -775,7 +775,7 @@ Named connections the db_* tools can query (SQLite/Postgres/MySQL/SQL Server + t
 
 #### `DB_CONNECTIONS`
 
-text · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
+secret · tier 1 (Settings UI, restart to apply) · default: *(unset)* · advanced
 
 Advanced/headless seed: a JSON array of database connections for the db_* tools. Normally you add these in Settings → Database connections (passwords are encrypted at rest there). Connections saved in the UI take precedence over names listed here. The built-in 'aperio' connection (your own store, read-only) always exists and is not listed here.
 
@@ -909,7 +909,7 @@ Change this!
 
 #### `DATABASE_URL`
 
-text · tier 0 (bootstrap — .env only) · default: `postgresql://aperio:aperio_secret@localhost:8008/aperio`
+secret · tier 0 (bootstrap — .env only) · default: `postgresql://aperio:aperio_secret@localhost:8008/aperio`
 
 ### Server
 

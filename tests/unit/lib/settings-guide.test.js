@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { CONFIG, UI_CATEGORIES } from "../../../lib/config.js";
-import { configSettingKey } from "../../../lib/config-resolver.js";
+import { LIVE_KEYS, configSettingKey } from "../../../lib/config-resolver.js";
 import { readSettingFields } from "../../../lib/config-fields.js";
 import { guideSettings } from "../../../lib/settings-guide/guide.js";
 import { findSettings, MAX_RESULTS } from "../../../lib/settings-guide/search.js";
@@ -178,7 +178,7 @@ describe("T-A5 the state has no secrets", () => {
       for (const key of name === ".env" ? SECRETS : tier1) {
         for (const terminal of [false, true]) {
           const text = ask(key, settings, terminal);
-          assert.match(text, name === "the database" ? /Now: saved, but not in use yet: it works only after a restart of Aperio\n/ : /Now: set\n/, key);
+          assert.match(text, name === "the database" && !(key in LIVE_KEYS) ? /Now: saved, but not in use yet: it works only after a restart of Aperio\n/ : /Now: set\n/, key);
           noLeak(text, key);
         }
       }

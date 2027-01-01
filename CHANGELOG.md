@@ -56,6 +56,9 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 - a shutdown stops only the llama-server that Aperio started or took over. Before, it could stop another program on port 8080 (#725)
 - terminal: `/restart --hard` keeps all saved Settings, and reads `.env` again. Before, a value that Aperio changed while it ran could delete the saved one (#725)
 - terminal: a failed start shows the reason. Before, it could end with no message (#725)
+- Settings never shows a database password: `DATABASE_URL`, `DB_CONNECTIONS` and the saved database connections are masked (#725)
+- Settings saves only the settings of Aperio and your own names from `.env`. Names of the system are refused (#725)
+- the GitHub token and the webhook secret follow the same rule as all settings: the newest change wins, and `APERIO_CONFIG_PRECEDENCE=env` locks them. Saved values are kept, and a new one works without a restart (#725)
 
 ## [1.2.4] — 2027-01-01
 

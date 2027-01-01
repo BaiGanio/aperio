@@ -52,6 +52,7 @@ function sign(body) {
 }
 
 let router, upserts;
+const settings = {};
 
 function post(body, { signature, event = "issues" } = {}) {
   const raw = typeof body === "string" ? body : JSON.stringify(body);
@@ -79,7 +80,7 @@ before(() => {
   upserts = [];
   const store = {
     async upsertIssue(row) { upserts.push(row); },
-    async getSetting() { return null; },
+    async getSetting(key) { return settings[key] ?? null; },
   };
   router = Router();
   mountGithubWebhookRoutes(router, { store });
@@ -106,6 +107,24 @@ describe("github webhook", () => {
     const res = await post({ ...ISSUE_EVENT, action: "closed", issue: { ...ISSUE_EVENT.issue, state: "closed" } });
     assert.equal(res.status, 204);
     assert.deepEqual(upserts.map((row) => [row.number, row.state]), [[7, "closed"]]);
+  });
+
+  describe("which secret counts (F-R4-A02-4)", () => {
+    const signWith = (secret) => "sha256=" + crypto.createHmac("sha256", secret).update(JSON.stringify(ISSUE_EVENT)).digest("hex");
+    const status = async (secret) => (await post(ISSUE_EVENT, { signature: signWith(secret) })).status;
+
+    test("the saved secret wins by default", async (t) => {
+      t.after(() => { delete settings["config.GITHUB_WEBHOOK_SECRET"]; });
+      settings["config.GITHUB_WEBHOOK_SECRET"] = "saved-secret";
+      assert.deepEqual([await status("saved-secret"), await status(SECRET)], [204, 401]);
+    });
+
+    test("with the lock, the secret of the environment wins", async (t) => {
+      t.after(() => { delete settings["config.GITHUB_WEBHOOK_SECRET"]; delete process.env.APERIO_CONFIG_PRECEDENCE; });
+      settings["config.GITHUB_WEBHOOK_SECRET"] = "saved-secret";
+      process.env.APERIO_CONFIG_PRECEDENCE = "env";
+      assert.deepEqual([await status(SECRET), await status("saved-secret")], [204, 401]);
+    });
   });
 
   test("bad signature → 401, no upsert", async () => {

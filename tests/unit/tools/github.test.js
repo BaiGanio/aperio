@@ -232,7 +232,7 @@ describe("create_github_issue", () => {
   test("missing title returns error", async () => {
     const res = await createGithubIssueHandler(
       { repo: "owner/repo" },
-      { store: fakeStore({ "github.token": "test-token" }) },
+      { store: fakeStore({ "config.GITHUB_TOKEN": "test-token" }) },
     );
     assert.match(res.content[0].text, /title.*required/);
   });
@@ -240,7 +240,7 @@ describe("create_github_issue", () => {
   test("no repo or project returns error", async () => {
     const res = await createGithubIssueHandler(
       { title: "Issue" },
-      { store: fakeStore({ "github.token": "test-token" }) },
+      { store: fakeStore({ "config.GITHUB_TOKEN": "test-token" }) },
     );
     assert.match(res.content[0].text, /Provide either.*project.*repo/);
   });
@@ -271,7 +271,7 @@ describe("create_github_issue", () => {
   test("phase 1: proposes and returns a confirmation token", async () => {
     const res = await createGithubIssueHandler(
       { repo: "owner/repo", title: "My Issue", body: "Body text", labels: ["bug"], assignees: ["user1"] },
-      { store: fakeStore({ "github.token": "test-token" }) },
+      { store: fakeStore({ "config.GITHUB_TOKEN": "test-token" }) },
     );
     const text = res.content[0].text;
     assert.match(text, /owner\/repo/);
@@ -292,7 +292,7 @@ describe("create_github_issue", () => {
         return jsonResponse({ number: 42, html_url: "https://github.com/owner/repo/issues/42" }, 201);
       },
     }), async () => {
-      const store = fakeStore({ "github.token": "test-token" });
+      const store = fakeStore({ "config.GITHUB_TOKEN": "test-token" });
       // Phase 1: propose
       const propose = await createGithubIssueHandler(
         { repo: "owner/repo", title: "My Issue", body: "Body text" },
@@ -319,7 +319,7 @@ describe("update_github_issue", () => {
   test("missing issue number returns error", async () => {
     const res = await updateGithubIssueHandler(
       { repo: "owner/repo" },
-      { store: fakeStore({ "github.token": "test-token" }) },
+      { store: fakeStore({ "config.GITHUB_TOKEN": "test-token" }) },
     );
     assert.match(res.content[0].text, /issue.*required/);
   });
@@ -327,7 +327,7 @@ describe("update_github_issue", () => {
   test("invalid state returns error", async () => {
     const res = await updateGithubIssueHandler(
       { repo: "owner/repo", issue: 1, state: "invalid" },
-      { store: fakeStore({ "github.token": "test-token" }) },
+      { store: fakeStore({ "config.GITHUB_TOKEN": "test-token" }) },
     );
     assert.match(res.content[0].text, /state.*'open'.*'closed'/);
   });
@@ -335,7 +335,7 @@ describe("update_github_issue", () => {
   test("no changes returns error", async () => {
     const res = await updateGithubIssueHandler(
       { repo: "owner/repo", issue: 1 },
-      { store: fakeStore({ "github.token": "test-token" }) },
+      { store: fakeStore({ "config.GITHUB_TOKEN": "test-token" }) },
     );
     assert.match(res.content[0].text, /Nothing to do/);
   });
@@ -343,7 +343,7 @@ describe("update_github_issue", () => {
   test("phase 1: proposes update with state change", async () => {
     const res = await updateGithubIssueHandler(
       { repo: "owner/repo", issue: 5, state: "closed" },
-      { store: fakeStore({ "github.token": "test-token" }) },
+      { store: fakeStore({ "config.GITHUB_TOKEN": "test-token" }) },
     );
     const text = res.content[0].text;
     assert.match(text, /owner\/repo/);
@@ -361,7 +361,7 @@ describe("update_github_issue", () => {
         return jsonResponse({ number: 5 });
       },
     }), async () => {
-      const store = fakeStore({ "github.token": "test-token" });
+      const store = fakeStore({ "config.GITHUB_TOKEN": "test-token" });
       const propose = await updateGithubIssueHandler(
         { repo: "owner/repo", issue: 5, state: "closed" },
         { store },
@@ -391,7 +391,7 @@ describe("update_github_issue", () => {
         return jsonResponse({ number: 5 });
       },
     }), async () => {
-      const store = fakeStore({ "github.token": "test-token" });
+      const store = fakeStore({ "config.GITHUB_TOKEN": "test-token" });
       const propose = await updateGithubIssueHandler(
         { repo: "owner/repo", issue: 5, state: "closed", comment: "A follow-up note." },
         { store },
@@ -558,7 +558,7 @@ describe("list_github_repos", () => {
 
   test("with token: lists the authenticated user's repos", () =>
     withMockFetch(reposResponse(REPOS), async () => {
-      const res = await listGithubReposHandler({}, { store: fakeStore({ "github.token": "test-token" }) });
+      const res = await listGithubReposHandler({}, { store: fakeStore({ "config.GITHUB_TOKEN": "test-token" }) });
       const text = res.content[0].text;
       assert.match(text, /octocat\/hello · public/);
       assert.match(text, /octocat\/secret · private/);
@@ -579,7 +579,7 @@ describe("list_github_repos", () => {
 
   test("returns error on non-200 API response", () =>
     withMockFetch(async () => ({ ok: false, status: 401, text: async () => "Bad credentials", json: async () => ({}) }), async () => {
-      const res = await listGithubReposHandler({}, { store: fakeStore({ "github.token": "bad-token" }) });
+      const res = await listGithubReposHandler({}, { store: fakeStore({ "config.GITHUB_TOKEN": "bad-token" }) });
       assert.match(res.content[0].text, /GitHub API error 401/);
     }));
 });

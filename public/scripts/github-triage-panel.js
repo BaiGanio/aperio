@@ -1,8 +1,8 @@
 // public/scripts/github-triage-panel.js
 // Settings → GitHub triage section. Reads/writes three server-side settings:
 //   • triage.repos          — array of "owner/repo" / project names (plain)
-//   • github.token          — secret, write-only (GET returns {configured})
-//   • github.webhook_secret — secret, write-only
+//   • config.GITHUB_TOKEN          — secret, write-only (GET returns {configured})
+//   • config.GITHUB_WEBHOOK_SECRET — secret, write-only
 // Secrets are never sent back to the browser: on load we only learn whether one
 // is set and show a "configured ✓" badge; leaving a secret field blank on save
 // keeps the existing value (so editing the repo list never wipes the token).
@@ -23,7 +23,7 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ value }),
     });
-    if (!r.ok) throw new Error(`PUT ${key} → ${r.status}`);
+    if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `PUT ${key} → ${r.status}`);
   }
 
   function badge(el, configured) {
@@ -45,8 +45,8 @@
   window.loadGithubTriageSettings = async function () {
     const [repos, token, secret] = await Promise.all([
       getSetting("triage.repos"),
-      getSetting("github.token"),
-      getSetting("github.webhook_secret"),
+      getSetting("config.GITHUB_TOKEN"),
+      getSetting("config.GITHUB_WEBHOOK_SECRET"),
     ]);
     const ta = $("triageReposInput");
     if (ta) ta.value = reposToText(repos);
@@ -74,9 +74,9 @@
       await putSetting("triage.repos", textToRepos($("triageReposInput")?.value || ""));
       // Only write a secret when the user actually typed one (blank = keep).
       const tok = $("githubTokenInput")?.value.trim();
-      if (tok) await putSetting("github.token", tok);
+      if (tok) await putSetting("config.GITHUB_TOKEN", tok);
       const sec = $("githubWebhookSecretInput")?.value.trim();
-      if (sec) await putSetting("github.webhook_secret", sec);
+      if (sec) await putSetting("config.GITHUB_WEBHOOK_SECRET", sec);
 
       setStatus("Saved", true);
       window.loadGithubTriageSettings();

@@ -14,6 +14,7 @@ import { safeFetch }     from "../../lib/helpers/ssrfGuard.js";
 import { logEgress }       from "../../lib/helpers/egressLog.js";
 import { createInterruptService } from "../../lib/security/interruptService.js";
 import { confirmToken } from "../../lib/security/confirmToken.js";
+import { liveConfigValue } from "../../lib/config-resolver.js";
 
 const execFileP = promisify(execFile);
 
@@ -31,17 +32,9 @@ function githubHeaders(token = process.env.GITHUB_TOKEN) {
   return headers;
 }
 
-// The token can come from the DB-backed settings store (set via the UI, no
-// restart needed) or fall back to the GITHUB_TOKEN env var. Settings win so a
-// user who configures it in the app doesn't also have to edit .env.
 async function resolveToken(ctx) {
-  const fromSettings = await ctx?.store?.getSetting?.("github.token");
-  const s = fromSettings != null ? String(fromSettings).trim() : "";
-  // Read the environment lazily. mcp/index.js loads .env in its module body,
-  // after static dependencies (including this module) have been evaluated, so
-  // capturing process.env.GITHUB_TOKEN at import time can permanently snapshot
-  // an undefined value in a freshly launched MCP process.
-  return s || process.env.GITHUB_TOKEN || null;
+  const token = ctx?.store?.getSetting ? await liveConfigValue(ctx.store, "GITHUB_TOKEN") : process.env.GITHUB_TOKEN;
+  return token || null;
 }
 
 function parseIssueUrl(url) {
@@ -723,7 +716,7 @@ export function register(server, ctx) {
       description:
         "List GitHub repositories — the read-only tool for 'what repos do I have' / 'list all my repos'. " +
         "With no `owner`, lists every repo the configured token can see (owned, collaborator, and org member " +
-        "repos) — requires GITHUB_TOKEN or the github.token setting. Pass `owner` (a user or org login) to " +
+        "repos) — requires GITHUB_TOKEN (Settings or .env). Pass `owner` (a user or org login) to " +
         "list that account's public repos instead, no token required. This is the repo-level counterpart to " +
         "list_github_issues (which lists issues within one already-known repo).",
       inputSchema: z.object({

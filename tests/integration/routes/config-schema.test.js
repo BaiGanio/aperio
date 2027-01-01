@@ -144,6 +144,24 @@ describe("GET /api/config/schema", () => {
     assert.doesNotMatch(JSON.stringify(schema), /supersecret|fromdb-secret/);
   });
 
+  test("passwords in database settings are not shown (F-R4-A02-2)", async () => {
+    process.env.DATABASE_URL = "postgres://aperio:supersecret@db/aperio";
+    process.env.DB_CONNECTIONS = '[{"name":"shop","password":"supersecret"}]';
+    setEnvFile("SHOP_DB=postgres://ro:supersecret@db/shop\n");
+    store.current = fakeStore();
+    const schema = await getSchema();
+    assert.doesNotMatch(JSON.stringify(schema), /supersecret/);
+    for (const key of ["DATABASE_URL", "DB_CONNECTIONS", "SHOP_DB"]) assert.equal(field(schema, key).configured, true, key);
+  });
+
+  test("a protected name from .env cannot be edited (F-R4-A02-3)", async () => {
+    store.current = fakeStore();
+    setEnvFile("NODE_OPTIONS=--trace-warnings\nMY_CUSTOM_VAR=hello\n");
+    const schema = await getSchema();
+    assert.equal(field(schema, "NODE_OPTIONS").editable, false);
+    assert.equal(field(schema, "MY_CUSTOM_VAR").editable, true);
+  });
+
   test("unset secret reports configured:false", async () => {
     delete process.env[SEC];
     store.current = fakeStore();

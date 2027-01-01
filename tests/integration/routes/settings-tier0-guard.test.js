@@ -10,6 +10,9 @@ import { test, describe, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import { Router } from "express";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { mountSettingsRoutes } from "../../../lib/routes/api-settings.js";
 import { configSettingKey } from "../../../lib/config-resolver.js";
 import { CONFIG } from "../../../lib/config.js";
@@ -49,16 +52,21 @@ function fakeStore() {
 }
 
 let router, store;
+const dir = mkdtempSync(join(tmpdir(), "aperio-guard-"));
+const envPath = join(dir, ".env");
+const PROTECTED = ["NODE_OPTIONS", "APERIO_BENCHMARK_RUN", "APERIO_PROC_ROLE", "LD_PRELOAD", "DYLD_INSERT_LIBRARIES", "PATH", "HOME", "GIT_SSH_COMMAND", "PYTHONPATH", "BASH_ENV"];
+writeFileSync(envPath, ["OLLAMA_MODEL=x", ...PROTECTED.map((key) => `${key}=x`)].join("\n"));
 
 before(() => {
   mock.method(express, "json", () => (_req, _res, next) => next());
   store = fakeStore();
   router = Router();
-  mountSettingsRoutes(router, { store });
+  mountSettingsRoutes(router, { store, envPath });
 });
 
 after(() => {
   mock.restoreAll();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 const put = (k, value) => invoke(router, "PUT", `/settings/${k}`, { body: { value }, params: { key: k } });
@@ -138,6 +146,19 @@ describe("PUT /api/settings/:key — Tier-0 guard (#530)", () => {
   test("built-in (non-registry) keys are unaffected", async () => {
     const res = await put("triage.repos", ["octocat/hello"]);
     assert.equal(res.status, 200);
+  });
+
+  test("a name that is not in the list and not in .env is refused (F-R4-A02-3)", async () => {
+    const res = await put("config.SOME_NEW_NAME", "x");
+    assert.equal(res.status, 400);
+    assert.equal(await store.getSetting("config.SOME_NEW_NAME"), null);
+  });
+
+  test("names of the system and of Aperio itself are refused, also when .env has them (F-R4-A02-3)", async () => {
+    for (const key of PROTECTED) {
+      assert.equal((await put(`config.${key}`, "x")).status, 400, key);
+      assert.equal(await store.getSetting(`config.${key}`), null, key);
+    }
   });
 
   test("unmanaged config.* keys with no registry entry are unaffected", async () => {
