@@ -19,6 +19,8 @@ aperio/
 │   ├── config.js          # Configuration registry (every knob in one place)
 │   ├── config-resolver.js # Resolve config from DB / env / defaults (per key, the newest change wins)
 │   ├── config-sync.js     # Sync hand-edited .env vars into the DB settings
+│   ├── config-fields.js   # One description and state per setting, for the Config page and the settings tool
+│   ├── settings-guide/    # Answers about settings: search, screen map (places.js), the list the chat may change
 │   ├── load-env.js        # Early env loading (before the full config stack)
 │   ├── terminal.js        # Terminal chat client entry point
 │   ├── terminal/          # Terminal UI (REPL, streaming, formatting)
@@ -43,7 +45,7 @@ aperio/
 │   └── db-connect/        # External DB connection management
 ├── mcp/
 │   ├── index.js           # MCP server entry point (stdio transport)
-│   └── tools/             # MCP tool registrations (memory, files, web, shell, office, wiki, codegraph, docgraph, github, data, database, image)
+│   └── tools/             # MCP tool registrations (memory, files, web, shell, office, wiki, codegraph, docgraph, github, data, database, image, settings)
 │       └── shell/         # OS sandbox (sandbox.js), child env, run_shell grammar, git init/clone, ask cards (sandboxAsk.js, netAsk.js)
 ├── db/
 │   ├── index.js           # Store factory (auto-detects SQLite vs Postgres)
@@ -77,6 +79,7 @@ aperio/
 │   ├── types.js           # Shared DB types
 │   ├── encrypt.js         # AES-256-GCM database encryption (keychain-backed)
 │   ├── memory-seed.js     # Seed data for memory system
+│   ├── seed-corrections.js # Corrects old seed texts in existing databases, never a note the user edited
 │   └── wiki-seed.js       # Seed data for wiki system
 ├── skills/                # Agent skill definitions (~30+ skills)
 ├── public/                # Web UI (SPA: index.html, setup.html, CSS, JS, i18n)
@@ -227,6 +230,9 @@ load-bearing — changing one side without the other breaks things in non-obviou
 | `db/index.js` → `lib/providers/model-facts.js` | Store initialization runs migrations and hydrates the process-local model-facts snapshot before synchronous llama.cpp sizing consumers execute. |
 | `lib/config.js` → `scripts/gen-env-example.js` | The config registry is the single source of truth; `gen-env-example.js` walks it to regenerate both the slim `.env.example` (only `envTemplate` keys) and the full `docs/config-reference.md`. Adding a config key without running the generator breaks CI (`gen:env:check` gates both files). |
 | `public/scripts/settings-overlay.js` → `paths-panel.js`, `db-connections-panel.js`, `github-triage-panel.js` | The Settings overlay owns the configuration navigation while the specialized modules retain their existing path, connection CRUD, secret masking, and triage behavior. Their DOM is mounted as overlay category views; do not duplicate those controls in the Settings drawer. |
+| `lib/settings-guide/places.js` ↔ `public/index.html`, `public/scripts/settings-overlay.js` | The settings tool tells the user where to click. The names must match the page; `tests/unit/lib/settings-guide.test.js` fails when a name changes. |
+| `lib/handlers/settings/proposals.js` ↔ `lib/helpers/saveSetting.js` ↔ `lib/routes/api-settings.js` | A change approved in the chat and a change on the Config page use the same save checks. |
+| `lib/config-resolver.js` → `lib/agent/mcp-connect.js`, `lib/agent/providers/codex.js` | `envForToolProcess()` tells a child process which values came from Settings. Without it the child takes them for locked environment values. |
 | `lib/agent/index.js` ↔ `lib/workers/skills.js` | The skill list in the system prompt and `load_skill` read the skill index. Skill behavior changes propagate to every conversation. |
 | `lib/agent/index.js` ↔ `lib/agent/loaded-tools.js` / `tool-search-runtime.js` | Each conversation's loaded tools, in load order, decide the tool list of every turn. On llama.cpp the core tools at the top must stay the same; loaded tools go into the chat through `lib/agent/providers/llamacpp-tool-layout.js`. |
 | `lib/helpers/llamacpp/lateToolsTemplate.js` ↔ `lib/agent/providers/llamacpp-tool-layout.js` | The patched chat template reads the `aperio_tools` template kwarg that the layout builds (`base` tools, `late` tools with a message index). Change the kwarg shape in both or neither. |

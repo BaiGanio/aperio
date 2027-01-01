@@ -11,9 +11,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 - the System panel shows the CPU and memory of the local model (macOS and Linux). The old CPU card now says that it covers only the Aperio server
+- Aperio knows its own settings: ask "Where do I put my API key?" and it names the exact place and says if the key is set. It never shows a key (#728)
+- change a setting from the chat: Aperio shows a card with the old and the new value, and nothing changes before you click. This works for the provider, the model, language, text size, voice, "Show thinking", "Model thinks", the code and document graph, and auto recall. When a change needs a restart, the chat shows a restart button (#728)
 
 ### Changed
+- the two settings tools are always loaded, so small local models find them. This adds about 630 tokens to each chat (#728)
+- the built-in notes now say that API keys go on the Config page. An existing note changes only if you did not edit it (#728)
 - **Postgres users must move their data:** Aperio now uses Postgres 17, and it cannot open the data of Postgres 16. The steps and the way back are in `docs/advanced-guide.md` (Docker) and `k8s/k3s-instructions.md` (k3s). To stay on 16 with Docker, set `POSTGRES_TAG=pg16` in `.env`. New installs and SQLite are not affected
+
+### Fixed
+- the terminal chat no longer looks stuck after the start: the word "working" was drawn over the prompt (#728)
+- `/restart --hard` in the terminal no longer hands over saved settings as environment values, which could delete them (#728)
 
 
 ## [0.88.0] — 2026-12-31

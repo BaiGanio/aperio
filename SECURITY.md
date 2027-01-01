@@ -241,6 +241,22 @@ and not with the sharp edges filed off.
   everything else. If you need a user folder the model can read but not write,
   Aperio cannot express that — do not add it.
 
+- **The chat can change a few settings, and only after a click.** The tool
+  `propose_setting` only makes a request. The user sees the old and the new value
+  on a card, and the server saves the change after the click. A tool call cannot
+  approve its own request (`mcp/tool-approvals.js`). The list of settings is short
+  and fixed (`lib/settings-guide/chat-changes.js`): the provider, the models,
+  language, text size, voice, the two thinking switches, the code and document
+  graph, and auto recall. Secrets, login, allowed folders, sandbox, shell, network,
+  privacy, encryption and every `.env`-only key are refused, and so is every new
+  key until somebody adds it. `aperio_settings` says only "set" or "not set" for a
+  secret. In a turn that read a file, a web page, a document, an issue, a picture
+  or the output of a script, no change can be proposed, so such text cannot bring
+  up a card. **Limit:** with the Codex provider this last block does not work,
+  because Codex runs its own tool process; the click is still needed. No tool can
+  restart Aperio. A script that the user lets reach `localhost` could ask the
+  server for it, so do not allow that host for a script you do not know.
+
 - **Aperio's own folder is always readable and never writable by the model,
   except `var/scratch`.** `lib/routes/paths.js` keeps a hard floor —
   `BASE_DIR` (`process.cwd()`) and `BASE_DIR/var/scratch` — and merges it

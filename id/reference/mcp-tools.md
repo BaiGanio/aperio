@@ -22,6 +22,7 @@ All tools registered in `mcp/index.js`. Each tool file in `mcp/tools/` exports a
 | Data | `export_data`, `import_data` | `data.js` |
 | Database | `db_query`, `db_execute`, `db_schema`, `db_connections` (external DB connections) | `database.js` |
 | Extraction | `extraction_template_list`, `extraction_template_get`, `extraction_template_match`, `extraction_template_propose`, `extraction_template_delete`, `extraction_apply`, `extraction_log_check`, `extraction_log_record` | `extraction.js` |
+| Settings | `aperio_settings` (look only), `propose_setting` (one change from a short list, the user approves it on a card) | `settings.js` (logic: `lib/settings-guide/`, `lib/handlers/settings/proposals.js`) |
 
 ### Code graph intelligence contract (`code_neighbors` / `code_path` / `code_insights`)
 
@@ -108,9 +109,10 @@ MCP tool belongs to a group, so `tool_search` can find it.
 
 ## How the web agent offers tools
 
-- **Core tools, on every turn:** the `memory`, `self` and `data` groups, `read_file`, `grep_files`, `write_file`, `edit_file`, `run_shell` (when `APERIO_ENABLE_SHELL` is `on`, or `auto` with a working OS sandbox), `tool_search` and `load_skill`.
+- **Core tools, on every turn:** `recall`, `remember`, `propose_memory`, `update_memory`, `forget`, `self_recall`, `self_remember`, `aperio_settings`, `propose_setting`, `read_file`, `grep_files`, `write_file`, `edit_file`, `run_shell` (when `APERIO_ENABLE_SHELL` is `on`, or `auto` with a working OS sandbox), `tool_search` and `load_skill`. The two lists are `BASELINE_TOOLS` and `CORE_TOOL_PROFILES` in `lib/agent/tool-profiles.js`. On a very small window the settings tools go first. They are always loaded because small models did not search for them: with `gemma-4-E4B`, 4 of 8 change requests worked through `tool_search` and 8 of 8 with the tools loaded (#728, one run each).
 - **Every other tool is deferred.** The system prompt lists it by name under its group. The model calls `tool_search` with a tool name, a group name or keywords; the matching tools load at once and stay for the rest of the conversation.
 - **Order:** core tools first, then each loaded tool at the end. A tool that was already sent is never pushed out; on a small llama.cpp window a new tool that does not fit is left out, and `tool_search` says so.
+- **Settings after outside text:** `propose_setting` is refused in a turn that read a file, a page, a document, an issue, a picture or script output (`lib/agent/tool-safety-middleware.js`).
 - **Gate:** a call to a tool that was not offered in the turn is refused before it runs (`lib/agent/tool-gate.js`).
 - **Rules that still apply after a load:** the agent `toolAllowlist`, self-memory tools only on local providers, the vision rules, and the destructive-tool confirm step.
 - **llama.cpp prompt cache:** the start of the prompt stays the same for the whole session. Only the core tools sit at the top, in a fixed order. A tool loaded later is shown inside the chat, before the user message of the turn it was loaded in. A tool that `tool_search` loaded mid-turn needs no note: on local models `tool_search` returns each loaded tool's full description and parameter schema, so the model can call it in the same turn. The note comes back only if that tool result is trimmed away. This needs the chat template Aperio patches at start-up (Qwen4, Qwen3.5, Gemma 4); other models keep the old order.

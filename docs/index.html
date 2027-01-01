@@ -198,7 +198,7 @@
 <!-- ── Stats ───────────────────────────────────────────────────── -->
 <div class="stats-bar z1">
   <div class="stats-inner">
-    <div class="stat reveal"><div class="stat-num">75</div><div class="stat-lbl" data-i18n="stat_mcp_tools">MCP Tools</div></div>
+    <div class="stat reveal"><div class="stat-num">77</div><div class="stat-lbl" data-i18n="stat_mcp_tools">MCP Tools</div></div>
     <div class="stat reveal" style="transition-delay:.08s"><div class="stat-num">9</div><div class="stat-lbl" data-i18n="stat_memory_types">Memory Types</div></div>
     <div class="stat reveal" style="transition-delay:.16s"><div class="stat-num">0</div><div class="stat-lbl" data-i18n="stat_api_keys">API Keys Required</div></div>
     <div class="stat reveal" style="transition-delay:.24s"><div class="stat-num">$0</div><div class="stat-lbl" data-i18n="stat_vendor_lock">Vendor Lock-in</div></div>
@@ -307,7 +307,7 @@
           <div class="arch-connector">↕ WebSocket</div>
           <div class="arch-row"><span class="arch-icon">⚡</span><div><div class="arch-name" data-i18n="arch_server">Express Server</div><div class="arch-sub" data-i18n="arch_server_sub">server.js · agent loop</div></div></div>
           <div class="arch-connector">↕ stdio</div>
-          <div class="arch-row"><span class="arch-icon">🔧</span><div><div class="arch-name" data-i18n="arch_mcp">MCP Server</div><div class="arch-sub" data-i18n="arch_mcp_sub">mcp/index.js · 75 tools · 15 categories</div></div></div>
+          <div class="arch-row"><span class="arch-icon">🔧</span><div><div class="arch-name" data-i18n="arch_mcp">MCP Server</div><div class="arch-sub" data-i18n="arch_mcp_sub">mcp/index.js · 77 tools · 16 categories</div></div></div>
           <div class="arch-connector">↕</div>
           <div class="arch-row"><span class="arch-icon">🐘</span><div><div class="arch-name">SQLite (default) · Postgres 17 + pgvector</div><div class="arch-sub" data-i18n="arch_postgres_sub">sqlite-vec · pgvector + HNSW index</div></div></div>
           <div class="arch-connector">↕</div>
@@ -337,7 +337,7 @@
 <section class="section" id="tools">
   <div class="section-inner wide">
     <div class="eyebrow reveal" data-i18n="tools_eyebrow">MCP Tools</div>
-    <h2 class="section-heading reveal" data-i18n="tools_h2">75 tools. One protocol.</h2>
+    <h2 class="section-heading reveal" data-i18n="tools_h2">77 tools. One protocol.</h2>
     <p class="lead-text reveal" data-i18n="tools_lead">Each one is available to any MCP-compatible agent (Claude, Cursor, Windsurf).</p>
 
     <div class="tool-cat-label reveal"><i class="bi bi-database-fill-check"></i><span data-i18n="tools_cat_memory">Memory</span><span class="cat-count" data-i18n="tools_count_7">7 tools</span></div>
@@ -1301,6 +1301,48 @@
           <div class="flip-face flip-back">
             <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> office_convert</div>
             <p class="flip-prompt" data-i18n="tool_office_convert_prompt">Turn the signed offer into a PDF and put it in the same folder.</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-cat-label reveal"><i class="bi bi-sliders"></i><span data-i18n="tools_cat_settings">Settings</span><span class="cat-count" data-i18n="tools_count_2">2 tools</span></div>
+    <div class="tools-grid">
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-search tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">aperio_settings</div>
+                <div class="tool-desc" data-i18n="tool_aperio_settings_desc">Finds a setting and says if it is set. Your keys stay hidden</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> aperio_settings</div>
+            <p class="flip-prompt" data-i18n="tool_aperio_settings_prompt">Where do I put my API key?</p>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card flip-chip reveal" role="button" tabindex="0" aria-pressed="false">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="chip-row">
+              <i class="bi bi-toggles tool-icon"></i>
+              <div class="chip-body">
+                <div class="tool-name">propose_setting</div>
+                <div class="tool-desc" data-i18n="tool_propose_setting_desc">Proposes a change. You see the old and the new value, and you decide</div>
+              </div>
+            </div>
+            <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-prompt-label"><i class="bi bi-chat-square-quote"></i> propose_setting</div>
+            <p class="flip-prompt" data-i18n="tool_propose_setting_prompt">Make the text bigger, 120%.</p>
             <i class="bi bi-arrow-repeat flip-corner" aria-hidden="true"></i>
           </div>
         </div>
