@@ -16,6 +16,7 @@ export const STREAMING_SCRIPTS = [
   "public/scripts/streaming/thinking-control.js",
   "public/scripts/streaming/tool-cards.js",
   "public/scripts/streaming/interrupts.js",
+  "public/scripts/streaming/setting-card.js",
   "public/scripts/streaming/events/lifecycle.js",
   "public/scripts/streaming/events/turn.js",
   "public/scripts/streaming/events/context.js",

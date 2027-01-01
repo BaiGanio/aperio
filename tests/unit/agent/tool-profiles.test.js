@@ -7,6 +7,14 @@ import { CONFIRMABLE_TOOLS } from "../../../lib/helpers/confirmableTools.js";
 import { applyConfigToEnv, configSettingKey } from "../../../lib/config-resolver.js";
 
 describe("tool-profiles — confirm tool lists are the same object", () => {
+  test("the settings tools are always loaded, and they go first when a very small window is full", () => {
+    const always = alwaysOnToolNames();
+    for (const name of TOOL_PROFILES.settings) assert.ok(always.has(name), name);
+    const kept = capToolsForWindow(always, 8192);
+    for (const name of ["recall", "remember", "read_file", "tool_search"]) assert.ok(kept.has(name), name);
+    for (const name of TOOL_PROFILES.settings) assert.equal(kept.has(name), false, name);
+  });
+
   test("CONFIRM_TOOLS === CONFIRMABLE_TOOLS", () => {
     assert.equal(CONFIRM_TOOLS, CONFIRMABLE_TOOLS,
       "CONFIRM_TOOLS (emit side) and CONFIRMABLE_TOOLS (accept side) must be the same Set; " +

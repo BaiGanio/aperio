@@ -16,6 +16,7 @@ onStreamEvent("delete_confirm_pending", (msg) => {
 
 onStreamEvent("action_confirm_pending", (msg) => {
   if (msg.sandbox) _renderSandboxAsk(msg);
+  else if (msg.change) _renderSettingCard(msg.token, msg.change);
   else _renderActionConfirmButton(msg.token, msg.label, msg.summary, msg.tool);
 });
 

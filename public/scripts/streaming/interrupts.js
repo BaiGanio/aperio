@@ -58,6 +58,10 @@ function _renderPendingInterrupts(interrupts) {
     if (!pendingIds.has(el.dataset.interruptId)) el.remove();
   });
   for (const interrupt of interrupts) {
+    if (interrupt?.id && interrupt.tool === "propose_setting") {
+      _renderSettingCard(interrupt.id, interrupt.arguments);
+      continue;
+    }
     if (!interrupt?.id || document.querySelector(`.action-confirm-wrap[data-interrupt-id="${CSS.escape(interrupt.id)}"]`)) continue;
     _renderActionConfirmButton(interrupt.id, _interruptLabel(interrupt), _interruptSummary(interrupt), interrupt.tool, { interrupt, restored: true });
   }

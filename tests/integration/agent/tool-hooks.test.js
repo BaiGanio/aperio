@@ -1133,6 +1133,20 @@ describe("callToolHooked() — WRITE-01 taint→confirm wiring", () => {
   });
 });
 
+test("a setting proposal reaches the card with its values, and the model gets no token", async () => {
+  const change = { setting: "voice", label: "Voice responses", old: "off", value: "on", from: "off", to: "on" };
+  const events = [];
+  const hooks = createToolHooks({
+    callTool: async () => `📋 Proposed.\n\nAction: Change Voice responses to on\nChange: ${JSON.stringify(change)}\nToken: set_ab12`,
+    summarizeArgs: () => "", summarizeResult: () => ({ ok: true, summary: "" }), getActiveScratchDir: () => null, resolveScratchPath: (p) => p,
+    validateWrittenFile: async () => ({ ok: true }), logger: silentLogger, WRITE_TOOLS: new Set(), CONFIRM_TOOLS: new Set(["propose_setting"]),
+    existsSync: () => true, statSync: () => ({ size: 1, isFile: () => true }), readdirSync: () => [], basename, join,
+  })({ send: (event) => events.push(event) }, Date.now());
+  const result = await hooks.callToolHooked("propose_setting", { setting: "voice", value: "on" });
+  assert.deepEqual(events.find(({ type }) => type === "action_confirm_pending").change, change);
+  assert.doesNotMatch(result, /set_ab12/);
+});
+
 describe("callToolHooked() — workflow and search-scope heuristics", () => {
   function makeHeuristicHooks(resultFor = () => "ok") {
     const seenArgs = [];

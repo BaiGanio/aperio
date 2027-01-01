@@ -51,6 +51,12 @@ const INTERRUPT_ROW = {
 // looksLikeRef — the parse rule that keeps /respond from losing its first word
 // ═══════════════════════════════════════════════════════════════════════════════
 
+test("No on a setting change closes the saved request", () => {
+  const plan = (tool) => ({ entry: { kind: "confirm", token: "set_ab12", tool }, decision: "reject" });
+  assert.deepEqual(buildDecisionMessage(plan("propose_setting")), { type: "interrupt_decision", id: "set_ab12", decision: "reject" });
+  assert.equal(buildDecisionMessage(plan("write_file")), null);
+});
+
 describe("looksLikeRef", () => {
   test("a bare index is a reference", () => {
     assert.equal(looksLikeRef("1"), true);

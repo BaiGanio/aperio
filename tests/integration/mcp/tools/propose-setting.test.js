@@ -15,7 +15,7 @@ const { CONFIG } = await import("../../../../lib/config.js");
 const { SqliteStore } = await import("../../../../db/sqlite.js");
 const { startServer } = await import("../../../../mcp/index.js");
 const { decideAndMaybeExecute } = await import("../../../../lib/routes/api-interrupts.js");
-const { confirmTokenIn } = await import("../../../../lib/security/confirmToken.js");
+const { changeIn, confirmTokenIn } = await import("../../../../lib/security/confirmToken.js");
 const { TERMINAL_CALL } = await import("../../../../lib/helpers/terminalCall.js");
 
 describe("T-B2 propose_setting", () => {
@@ -53,7 +53,9 @@ describe("T-B2 propose_setting", () => {
     const text = await call({ setting: "AI_PROVIDER", value: "DeepSeek" });
     const row = await store.getAgentInterrupt(confirmTokenIn(text));
     assert.equal(row.status, "pending");
-    assert.deepEqual(row.canonical_arguments, { setting: "AI_PROVIDER", label: "Ai Provider", old: null, value: "deepseek" });
+    assert.deepEqual(row.canonical_arguments, {
+      setting: "AI_PROVIDER", label: "Ai Provider", old: null, value: "deepseek", from: null, to: "deepseek", needsRestart: false, cloud: "deepseek",
+    });
     assert.deepEqual(row.allowed_decisions, ["approve", "reject"]);
     await unchanged();
   });
@@ -148,6 +150,21 @@ describe("T-B2 propose_setting", () => {
   };
   const statusOf = async (id) => (await store.getAgentInterrupt(id)).status;
 
+  test("T-B3 the card gets exactly the saved request, and its note is true", async () => {
+    process.env.DEEPSEEK_API_KEY = "fake";
+    for (const [setting, value, expected] of [
+      ["text-size", "120%", { from: "100%", to: "120%", needsRestart: false, cloud: null }],
+      ["APERIO_DOCGRAPH", "on", { from: "off", to: "on", needsRestart: true, cloud: null }],
+      ["AI_PROVIDER", "deepseek", { from: null, to: "deepseek", needsRestart: false, cloud: "deepseek" }],
+    ]) {
+      const text = await call({ setting, value });
+      const change = changeIn(text);
+      const row = await store.getAgentInterrupt(confirmTokenIn(text));
+      assert.deepEqual(change, row.canonical_arguments);
+      for (const [name, wanted] of Object.entries(expected)) assert.equal(change[name], wanted, `${setting}.${name}`);
+    }
+  });
+
   test("No closes the request and saves nothing", async () => {
     const id = await propose("voice", "on");
     await decide(id, "reject");
@@ -163,7 +180,7 @@ describe("T-B2 propose_setting", () => {
     test("Yes saves the value that the card showed", async () => {
       const id = await propose("text-size", "120%");
       const { result, applied } = await decide(id);
-      assert.match(result, /Text size is now 1\.2/);
+      assert.match(result, /Text size is now 120%/);
       assert.deepEqual(applied, { setting: "text-size", value: "1.2", screen: { key: "aperio-font-scale", value: "1.2" } });
       assert.equal(await store.getSetting("aperio-font-scale"), "1.2");
       assert.equal(await statusOf(id), "executed");
@@ -198,7 +215,7 @@ describe("T-B2 propose_setting", () => {
       const id = await propose("text-size", "1.2");
       await store.setSetting("aperio-font-scale", "0.9");
       const { result, applied } = await decide(id);
-      assert.match(result, /changed in the meantime: it is now 0\.9/);
+      assert.match(result, /changed in the meantime: it is now 90%/);
       assert.equal(applied, undefined);
       assert.equal(await store.getSetting("aperio-font-scale"), "0.9");
       assert.equal(await statusOf(id), "failed");

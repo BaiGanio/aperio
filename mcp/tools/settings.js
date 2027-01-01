@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { guideSettings } from "../../lib/settings-guide/guide.js";
-import { PROPOSE_TOOL, proposeSettingHandler } from "../../lib/handlers/settings/proposals.js";
+import { proposeSettingHandler } from "../../lib/handlers/settings/proposals.js";
+import { PROPOSE_TOOL } from "../../lib/helpers/confirmableTools.js";
 import { servesTerminal } from "../call-context.js";
 
 export async function settingsHandler(ctx, { query }) {
