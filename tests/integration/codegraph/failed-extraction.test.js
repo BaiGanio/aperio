@@ -62,6 +62,28 @@ for (const backend of await contractBackends()) {
         assert.equal((await indexAll(works("unused"))).changed, 0, "a good file is not read again");
       });
 
+      test("a file that the database refuses does not stop the other files", async () => {
+        const parsedOk = g.parsed("neighbour");
+        const broken = graph === "codegraph"
+          ? { symbols: [{ ...g.parsed("x").symbols[0], kind: null }], edges: [] }
+          : { ...g.parsed("x"), sections: [{ ...g.parsed("x").sections[0], ord: null }] };
+        const withNul = graph === "codegraph"
+          ? { symbols: [{ ...g.parsed("nul").symbols[0], signature: "a\0b", doc: "c\0d" }], edges: [{ srcLocalId: undefined, kind: "calls", dst_unresolved: "e\0f" }] }
+          : g.parsed("nul\0text");
+        const files = { bad: broken, nul: withNul, good: parsedOk };
+        const ending = g.file.split(".")[1];
+        const items = Object.entries(files).map(([name, parsed]) => {
+          writeFileSync(join(root, `${name}.${ending}`), name);
+          const item = g.item(root, async () => parsed);
+          return { ...item, abs: join(root, `${name}.${ending}`), rel: `${name}.${ending}` };
+        });
+        const counts = await mod.indexRepoFiles(store, root, (async function* () { yield* items; })(), { generateEmbedding: async () => null });
+        assert.equal(counts.skipped, 1);
+        assert.equal(counts.changed, 2);
+        const args = { path: `good.${ending}`, repo: root, folder: root };
+        assert.match(JSON.stringify(await mod.outline(store, args)), /neighbour/);
+      });
+
       test("after a change of one file", async () => {
         writeFileSync(join(root, g.file), "three");
         await assert.rejects(g.indexOne(mod, store, root, fails), /extraction failed/);

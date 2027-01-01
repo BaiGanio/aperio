@@ -411,6 +411,18 @@ describe("DELETE /codegraph/repos", () => {
     assert.strictEqual(body.deleted, true);
   });
 
+  test("ends a running first index before it stops the watcher", async () => {
+    const calls = [];
+    const router = Router();
+    mountCodegraphRoutes(router, {
+      store: makeStore(true),
+      watcherRegistry: { register: async () => {}, stop: async () => { calls.push("stop"); return true; } },
+      folderIndexer: { cancel: async (kind, root) => { calls.push(`cancel ${kind} ${root}`); }, syncAccess: async () => {} },
+    });
+    await invoke(router, "DELETE", "/codegraph/repos", { body: { path: "/some/repo" } });
+    assert.deepEqual(calls, ["cancel codegraph /some/repo", "stop"]);
+  });
+
   test("stops the live watcher for the folder before dropping its rows", async () => {
     const store = makeStore(true);
     const router = Router();

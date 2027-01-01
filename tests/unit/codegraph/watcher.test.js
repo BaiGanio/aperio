@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 import path from "node:path";
 
-import { openChokidarWatcher, startWatcher, isIndexable, hasSkippedSegment } from "../../../lib/codegraph/watcher.js";
+import { cancelStart, openChokidarWatcher, startWatcher, isIndexable, hasSkippedSegment } from "../../../lib/codegraph/watcher.js";
 import { walk, pickExtractor } from "../../../lib/codegraph/indexer.js";
 import { SUPPORTED_EXTS as GENERIC_EXTS } from "../../../lib/codegraph/languages.js";
 
@@ -109,6 +109,23 @@ describe("codegraph watcher startup", () => {
       openChokidarWatcher: async () => { opened = true; return deps.openChokidarWatcher(); },
     }), /not in the allowed-folders list/);
     assert.equal(opened, false);
+  });
+
+  test("cancelStart ends the first index and waits for its end", async () => {
+    const { deps } = watcherDeps({ knownRoot: false });
+    let ended = false;
+    const starting = startWatcher({}, "/repo", undefined, {
+      ...deps,
+      indexRepo: (_store, _root, { signal }) => new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => setImmediate(() => { ended = true; reject(signal.reason); }));
+      }),
+    });
+    const refused = assert.rejects(starting, /stopped/);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(await cancelStart("/repo"), true);
+    assert.equal(ended, true);
+    await refused;
+    assert.equal(await cancelStart("/repo"), false, "nothing runs any more");
   });
 
   test("a live watcher stops indexing as soon as its folder is not allowed", async (t) => {

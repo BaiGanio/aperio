@@ -12,3 +12,15 @@ export async function withPgTransaction(store, work) {
     client.release();
   }
 }
+
+export async function inSavepoint(client, work) {
+  await client.query('SAVEPOINT item');
+  try {
+    const result = await work();
+    await client.query('RELEASE SAVEPOINT item');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK TO SAVEPOINT item');
+    throw err;
+  }
+}
