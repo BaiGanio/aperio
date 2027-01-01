@@ -11,9 +11,10 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ## Unreleased
 
+## [1.2.0] — 2027-01-01
+
 ### Added
 - `npm run local:bench -- compare` shows in one table how much memory and time each local model needs at 128K, 256K, 512K and 1M context on your machine (#731)
-
 
 ## [1.1.0] — 2027-01-01
 
