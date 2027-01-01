@@ -938,9 +938,9 @@ How often the browser pings to say a tab is still open. Keep it well under IDLE_
 
 #### `SESSION_RETENTION_DAYS`
 
-number · tier 1 (Settings UI, restart to apply) · default: `14`
+number · tier 1 (Settings UI, restart to apply) · default: `90`
 
-Days of chat history to keep.
+Days to keep chats, with their files and saved tool results. Older chats are deleted. Pinned chats stay.
 
 #### `APERIO_IDENTITY_FILE`
 

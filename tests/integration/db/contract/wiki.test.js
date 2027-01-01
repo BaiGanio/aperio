@@ -53,6 +53,46 @@ for (const backend of await contractBackends()) {
       for (const id of [live.id, next.id]) await store.delete(id);
     });
 
+    test("search applies the status and tag filters in every mode, before the limit", async () => {
+      const word = contractId("filterword").replaceAll("-", "");
+      const near = new Array(1024).fill(0); near[930] = 1;
+      const embed = async () => near;
+      const { wikiWriteHandler } = await import("../../../../lib/handlers/wiki/wikiHandlers.js");
+      const prefix = contractId("wiki-filter");
+      const write = (name, tags, body = word) => wikiWriteHandler({ store, generateEmbedding: embed }, { slug: `${prefix}-${name}`, title: name, body_md: body, tags });
+      for (let i = 0; i < 65; i++) await write(`noise${i}`, ["noise"], `${word} ${word} ${word}`);
+      await write("red", ["red", "x"]);
+      await write("blue", ["blue"]);
+      await write("old", ["red"]);
+      const setStatus = (name, status) => (store.pool
+        ? store.pool.query("UPDATE wiki_articles SET status = $1 WHERE slug = $2", [status, `${prefix}-${name}`])
+        : store.db.prepare("UPDATE wiki_articles SET status = ? WHERE slug = ?").run(status, `${prefix}-${name}`));
+      await setStatus("old", "archived");
+      await setStatus("blue", "stale");
+      const find = async (args) => (await searchArticles(store, embed, { query: word, limit: 25, ...args }))
+        .filter((row) => row.slug.startsWith(prefix)).map((row) => row.slug.slice(prefix.length + 1)).sort();
+      for (const mode of ["auto", "fulltext", "semantic"]) {
+        assert.deepEqual(await find({ mode, tags: ["red", "blue"] }), ["blue", "red"], mode);
+        assert.deepEqual(await find({ mode, tags: ["red"] }), ["red"], `${mode}: archived is hidden`);
+        assert.deepEqual(await find({ mode, status: "archived" }), ["old"], mode);
+        assert.deepEqual(await find({ mode, status: "stale" }), ["blue"], mode);
+        assert.deepEqual(await find({ mode, tags: ["nothing"] }), [], mode);
+      }
+      assert.deepEqual(await searchArticles(store, async () => null, { query: "???" }), []);
+    });
+
+    test("a write for an old revision is refused and changes nothing", async () => {
+      const { wikiWriteHandler } = await import("../../../../lib/handlers/wiki/wikiHandlers.js");
+      const slug = contractId("wiki-revision");
+      const write = async (body_md, expected_revision) => (await wikiWriteHandler({ store, generateEmbedding }, { slug, title: "R", body_md, expected_revision })).content[0].text;
+      await write("one");
+      await write("two");
+      assert.match(await write("from an old reader", 1), /❌.*changed/);
+      const article = await getArticle(store, slug);
+      assert.deepEqual([article.body_md, article.revision], ["two", 2]);
+      assert.match(await write("three", 2), /✅/);
+    });
+
     test("an edit of a memory marks its articles as stale and links them to the new version", async () => {
       const { wikiWriteHandler } = await import("../../../../lib/handlers/wiki/wikiHandlers.js");
       const memory = await store.insert({ type: "fact", title: contractId("wiki-edit"), content: "a" }, randomEmbedding());

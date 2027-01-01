@@ -1313,6 +1313,16 @@ describe("pruneOldSessions()", () => {
     else delete process.env.SESSION_RETENTION_DAYS;
   });
 
+  test("Settings shows the number of days that is really used", async () => {
+    const { configDefault } = await import("../../../lib/config.js");
+    const { sessionRetentionMs } = await import("../../../lib/helpers/sessionRetention.js");
+    const origEnv = process.env.SESSION_RETENTION_DAYS;
+    delete process.env.SESSION_RETENTION_DAYS;
+    assert.equal(configDefault("SESSION_RETENTION_DAYS"), "90");
+    assert.equal(sessionRetentionMs(), 90 * 24 * 60 * 60 * 1000);
+    if (origEnv !== undefined) process.env.SESSION_RETENTION_DAYS = origEnv;
+  });
+
   test("uses 90 day default retention", () => {
     const origEnv = process.env.SESSION_RETENTION_DAYS;
     delete process.env.SESSION_RETENTION_DAYS;
@@ -1358,11 +1368,8 @@ describe("pruneOldSessions()", () => {
     else delete process.env.SESSION_RETENTION_DAYS;
   });
 
-  test("clamps negative retention values to 1 day", () => {
+  test("a wrong number of days uses the default, so no chat is deleted early", () => {
     const origEnv = process.env.SESSION_RETENTION_DAYS;
-    // Setting SESSION_RETENTION_DAYS = "-5" would be Number("-5") → -5,
-    // and -5 || 90 → -5 (truthy), then Math.max(1, -5) → 1.
-    // So with 1 day retention and a 2-day-old session, it should be pruned.
     process.env.SESSION_RETENTION_DAYS = "-5";
 
     // Clear default sessions so they don't interfere with the count
@@ -1372,7 +1379,7 @@ describe("pruneOldSessions()", () => {
     seedSession({ id: "neg-ret", startedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), pinned: false });
 
     const removed = sessions.pruneOldSessions();
-    assert.equal(removed, 1);
+    assert.equal(removed, 0);
 
     if (origEnv !== undefined) process.env.SESSION_RETENTION_DAYS = origEnv;
     else delete process.env.SESSION_RETENTION_DAYS;

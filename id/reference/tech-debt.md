@@ -16,12 +16,9 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2026-08-04 `splitStatements()` (`lib/db-connect/classify.js`) uses one comment grammar for all SQL dialects. No reachable effect: drivers run with multi-statement off.
 
-- 2026-12-30 On SQLite, `wiki_search` ignores its `tags` and `status` filters; Postgres applies them (`search` in `db/sqlite/wiki.js`). `wiki_list` is correct on both.
-
 - 2026-12-30 The terminal (`lib/terminal/runtime.js`) still compares env values with the last boot. If the server gets values from Docker or k8s and the terminal uses the same database without them, the next server start can drop those saved Settings. MCP hosts and scripts no longer do this.
 
 - 2026-12-31 A Postgres database made before the migrations were renamed (it has `001_init.sql` in `schema_migrations`, July 2026 or older) cannot start: `001_core.sql` fails with "relation memories already exists" (`db/migrate.js`). Same on Postgres 16 and 17. The local `aperio_data` volume is one.
-- 2026-12-31 `SESSION_RETENTION_DAYS` has two defaults: Settings and `lib/config.js` say 14 days, `sessionRetentionMs()` (`lib/helpers/sessionRetention.js`) uses 90 when it is not set. A change to 14 deletes chats, so the developer must choose.
 
 - 2027-01-01 With `APERIO_DB_ENCRYPT` on, an MCP host that starts `mcp/index.js` without the server never saves the encrypted file: the process ends without `store.close()`. New data stays as plain text in the temp folder until the next start restores it. If the temp folder is emptied first, that data is lost (`mcp/index.js`). Found by reading.
 

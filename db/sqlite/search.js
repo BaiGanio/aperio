@@ -1,10 +1,10 @@
 import { ftsMatchQuery, nowIso, rowToMemory, rowToSelf, vecBuf } from './mappers.js';
 
-function tagsMatch(tags, params) {
+export function tagsMatch(tags, params, alias = 'm') {
   if (!tags?.length) return [];
   tags.forEach((t, i) => { params[`t${i}`] = t; });
   return [`EXISTS (
-      SELECT 1 FROM json_each(m.tags) je
+      SELECT 1 FROM json_each(${alias}.tags) je
        WHERE je.value IN (${tags.map((_, i) => `@t${i}`).join(', ')})
     )`];
 }

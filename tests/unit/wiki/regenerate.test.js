@@ -346,6 +346,7 @@ describe("regenerateArticle", () => {
       store: {
         wiki: {
           get: async () => ("article" in overrides ? overrides.article : defaultArticle),
+          upsert: overrides.upsert ?? (async () => ({ id: "a", revision: 2, inserted: false })),
         },
         recall: async () => ("memories" in overrides ? overrides.memories : [
           { id: memId, title: "Memory 1", content: "Some relevant content", updated_at: "2025-01-01" },
@@ -451,6 +452,34 @@ describe("regenerateArticle", () => {
     assert.strictEqual(result.ok, true, `expected success, got: ${JSON.stringify(result)}`);
     assert.ok(typeof result.citations === "number", "has citation count");
     assert.ok(typeof result.ms === "number", "has duration ms");
+  });
+
+  describe("something changes while the model writes", () => {
+    const memId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    beforeEach(() => {
+      process.env.WIKI_REFRESH_PROVIDER = "deepseek:deepseek-chat";
+      process.env.DEEPSEEK_API_KEY = "test-key";
+      mockFetch(async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: `New [[mem:${memId}]]` } }] }) }));
+    });
+    const article = { slug: "test-art", title: "T", body_md: "Old", tags: [], source_memory_ids: [], revision: 7 };
+
+    test("the write asks for the revision that was read, and a refused write is not ok", async () => {
+      let asked;
+      const upsert = async ({ expected_revision }) => { asked = expected_revision; throw new Error("the article changed"); };
+      const result = await regenerateArticle(defaultCtx({ article, upsert }), "test-art");
+      assert.equal(asked, 7);
+      assert.equal(result.ok, false);
+      assert.match(result.reason, /changed/);
+    });
+
+    test("nothing is written when a cited memory is gone", async () => {
+      let written = false;
+      const upsert = async () => { written = true; return { id: "a", revision: 8, inserted: false }; };
+      const result = await regenerateArticle(defaultCtx({ article, upsert, cache: [] }), "test-art");
+      assert.equal(result.ok, false);
+      assert.match(result.reason, /memory changed/);
+      assert.equal(written, false);
+    });
   });
 
   // ─── llamacpp model not served ────────────────────────────────────────

@@ -137,6 +137,8 @@ export const AGENT_RUN_COLUMNS = [
 
 export const storeBackend = (store) => (store?.pool ? "postgres" : "sqlite");
 
+export const wikiChanged = (slug) => new Error(`the article "${slug}" changed in the meantime, so nothing was saved`);
+
 export function wikiTierClause(articleAlias, maxTier = 3) {
   if (!Number.isInteger(maxTier)) throw new TypeError('maxTier must be a whole number');
   if (maxTier >= 3) return '1 = 1';
