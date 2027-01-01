@@ -25,6 +25,30 @@ for (const backend of await contractBackends()) {
       await store.deleteSelf(row.id);
     });
 
+    test("the retry queue writes the vector of the newest text", async (t) => {
+      t.mock.timers.enable({ apis: ["setInterval"] });
+      const { createEmbeddingQueue } = await import("../../../../lib/helpers/embedding-queue.js");
+      const vectors = { first: sparseUnit([[920, 1]]), second: sparseUnit([[921, 1]]) };
+      const title = contractId("self-queue");
+      const row = await store.insertSelf({ title, content: "first" });
+      let written;
+      const done = new Promise((resolve) => { written = resolve; });
+      const queue = createEmbeddingQueue({
+        store, storeName: "self_memories",
+        generateEmbedding: async (text) => vectors[text.endsWith("first") ? "first" : "second"],
+        setEmbedding: async (id, vector) => { await store.setSelfEmbedding(id, vector); written(); },
+      });
+      queue.enqueue(row.id, `${title}. first`);
+      await store.updateSelf(row.id, { content: "second" }, vectors.second);
+      t.mock.timers.tick(60_000);
+      await done;
+      const [hit] = await store.recallSelf({ queryEmbedding: vectors.second, mode: "semantic", limit: 1 });
+      assert.equal(hit.id, row.id);
+      assert.ok(Math.abs(hit.similarity - 1) < 1e-4);
+      queue.shutdown();
+      await store.deleteSelf(row.id);
+    });
+
     test("insertSelf -> getSelfById roundtrips core fields", async () => {
       const title = contractId("self-insert");
       const row = await store.insertSelf({ title, content: "note to self", importance: 4 }, randomEmbedding());

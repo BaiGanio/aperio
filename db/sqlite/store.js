@@ -29,7 +29,7 @@ import { closeSharedCopy } from './sharedCopy.js';
 import { DB_TABLES, isAllowedTable } from '../tables.js';
 import { SqliteWiki, SELF_WIKI_TABLES } from './wiki.js';
 import { recallMemories, recallSelfMemories } from './search.js';
-import { assertJsonPersistable, deleteInTagBatches, mergeDuplicateText, mergeMemoryUpdate } from '../storeShared.js';
+import { assertJsonPersistable, deleteInTagBatches, mergeDuplicateText, mergeMemoryUpdate, sameText } from '../storeShared.js';
 import {
   nowIso,
   parseJsonColumn,
@@ -53,8 +53,8 @@ import { withAgentInterrupts } from './agentInterrupts.js';
 import { withIssueTriage } from './issueTriage.js';
 
 const INSERT_MEMORY_SQL = `
-  INSERT INTO memories (id, type, title, content, tags, importance, tier, expires_at, source, lang, confidence)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  INSERT INTO memories (id, type, title, content, tags, importance, tier, expires_at, source, lang, confidence, pinned)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `;
 
 function memoryRowValues(id, input, defaultSource) {
@@ -67,6 +67,7 @@ function memoryRowValues(id, input, defaultSource) {
     input.source ?? defaultSource,
     input.lang ?? 'english',
     input.confidence ?? 1.0,
+    input.pinned ? 1 : 0,
   ];
 }
 
@@ -139,17 +140,25 @@ export class SqliteStore extends SqliteStoreBase {
     return { total: Number(row.total), embedded: Number(row.embedded ?? 0), current: Number(current) };
   }
 
-  _writeMemoryRow(id, input, defaultSource, embedding) {
+  _writeVector(rowid, vector) {
+    this.db.prepare(`DELETE FROM vec_memories WHERE rowid = ?`).run(BigInt(rowid));
+    this.db.prepare(`INSERT INTO vec_memories (rowid, embedding) VALUES (?, ?)`).run(BigInt(rowid), vector);
+  }
+
+  _readVector(id) {
+    return this.db.prepare(`
+      SELECT embedding FROM vec_memories WHERE rowid = (SELECT rowid FROM memories WHERE id = ?)
+    `).get(id)?.embedding ?? null;
+  }
+
+  _writeMemoryRow(id, input, defaultSource, vector) {
     const info = this.db.prepare(INSERT_MEMORY_SQL).run(...memoryRowValues(id, input, defaultSource));
-    if (embedding) {
-      this.db.prepare(`INSERT INTO vec_memories (rowid, embedding) VALUES (?, ?)`)
-        .run(BigInt(info.lastInsertRowid), vecBuf(embedding));
-    }
+    if (vector) this._writeVector(info.lastInsertRowid, vector);
   }
 
   _insertRowSync(input, embedding) {
     const id = randomUUID();
-    this._writeMemoryRow(id, input, 'manual', embedding);
+    this._writeMemoryRow(id, input, 'manual', embedding && vecBuf(embedding));
     return id;
   }
 
@@ -309,7 +318,8 @@ export class SqliteStore extends SqliteStoreBase {
     const newId = randomUUID();
     const tx = this.db.transaction(() => {
       this.db.prepare(`UPDATE memories SET valid_until = ? WHERE id = ?`).run(nowIso(), id);
-      this._writeMemoryRow(newId, merged, 'manual', embedding);
+      const kept = sameText(merged, existing) ? this._readVector(id) : null;
+      this._writeMemoryRow(newId, merged, 'manual', embedding ? vecBuf(embedding) : kept);
       this.db.prepare(`
         UPDATE wiki_articles SET status = 'stale'
          WHERE status = 'fresh'
@@ -325,9 +335,7 @@ export class SqliteStore extends SqliteStoreBase {
   async setEmbedding(id, embedding) {
     const row = this.db.prepare(`SELECT rowid FROM memories WHERE id = ?`).get(id);
     if (!row) return;
-    this.db.prepare(`DELETE FROM vec_memories WHERE rowid = ?`).run(BigInt(row.rowid));
-    this.db.prepare(`INSERT INTO vec_memories (rowid, embedding) VALUES (?, ?)`)
-      .run(BigInt(row.rowid), vecBuf(embedding));
+    this._writeVector(row.rowid, vecBuf(embedding));
   }
 
   async hasEmbedding(id) {

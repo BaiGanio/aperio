@@ -93,7 +93,7 @@ describe("enqueue()", () => {
     queue.shutdown();
   });
 
-  test("deduplicates by id", (t) => {
+  test("keeps one entry per id", (t) => {
     // Mock both setInterval (for the flush timer) and Date (for retry backoff
     // timing — flush() uses Date.now() to check nextRetryAt).
     t.mock.timers.enable({ apis: ["setInterval", "Date"] });
@@ -103,7 +103,7 @@ describe("enqueue()", () => {
     });
 
     queue.enqueue("id-1", "first text");
-    queue.enqueue("id-1", "second text");  // same id, different text — ignored
+    queue.enqueue("id-1", "second text");
     assert.equal(queue.size(), 1);
 
     queue.shutdown();
@@ -580,5 +580,65 @@ describe("createEmbeddingQueue — private rows and the cloud embedder", () => {
     assert.equal(queue.size(), 0);
     queue.enqueue("normal", "text", 1);
     assert.equal(queue.size(), 1);
+  });
+});
+
+describe("a text that changes while it waits", () => {
+  const vectorOf = (text) => [text];
+  function setup(t, rows, { onEmbed } = {}) {
+    t.mock.timers.enable({ apis: ["setInterval", "Date"] });
+    const written = {};
+    const embedded = [];
+    const queue = createEmbeddingQueue({
+      store: { getById: async (id) => rows[id] ?? null, setEmbedding: async (id, vector) => { written[id] = vector; } },
+      generateEmbedding: async (text) => { embedded.push(text); await onEmbed?.(text); return vectorOf(text); },
+    });
+    const flush = async () => { t.mock.timers.tick(60_000); await flushAll(queue); };
+    return { queue, written, embedded, flush };
+  }
+
+  test("the vector is made from the text that is saved now", async (t) => {
+    const rows = { a: { title: "T", content: "old" } };
+    const { queue, written, flush } = setup(t, rows);
+    queue.enqueue("a", "T. old");
+    rows.a = { title: "T", content: "new" };
+    await flush();
+    assert.deepEqual(written, { a: ["T. new"] });
+    assert.equal(queue.size(), 0);
+    queue.shutdown();
+  });
+
+  test("an edit during the embedding call is not overwritten, and is tried again", async (t) => {
+    const rows = { a: { title: "T", content: "old" } };
+    const { queue, written, flush } = setup(t, rows, { onEmbed: () => { rows.a = { title: "T", content: "new" }; } });
+    queue.enqueue("a", "T. old");
+    await flush();
+    assert.deepEqual(written, {});
+    assert.equal(queue.size(), 1);
+    await flush();
+    assert.deepEqual(written, { a: ["T. new"] });
+    queue.shutdown();
+  });
+
+  test("a deleted or replaced memory leaves the queue without a call to the model", async (t) => {
+    const { queue, embedded, flush } = setup(t, { old: { title: "T", content: "x", valid_until: "2026-01-01" } });
+    queue.enqueue("gone", "T. x");
+    queue.enqueue("old", "T. x");
+    await flush();
+    assert.deepEqual(embedded, []);
+    assert.equal(queue.size(), 0);
+    queue.shutdown();
+  });
+
+  test("without a saved row, the last text wins", async (t) => {
+    t.mock.timers.enable({ apis: ["setInterval", "Date"] });
+    const generateEmbedding = successfulEmbedding();
+    const queue = createEmbeddingQueue({ store: makeStore(), generateEmbedding });
+    queue.enqueue("a", "first");
+    queue.enqueue("a", "second");
+    t.mock.timers.tick(60_000);
+    await flushAll(queue);
+    assert.deepEqual(generateEmbedding.mock.calls.map((c) => c.arguments[0]), ["second"]);
+    queue.shutdown();
   });
 });

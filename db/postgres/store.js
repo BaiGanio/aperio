@@ -15,7 +15,7 @@ import { SELF_MEMORY_SEED } from '../self-memory-seed.js';
 import { AGENT_JOB_SEED } from '../agent-job-seed.js';
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import logger from '../../lib/helpers/logger.js';
-import { assertJsonPersistable, deleteInTagBatches, mergeDuplicateText, mergeMemoryUpdate } from '../storeShared.js';
+import { assertJsonPersistable, deleteInTagBatches, mergeDuplicateText, mergeMemoryUpdate, sameText } from '../storeShared.js';
 import { isUuid, rowToMemory, rowToSelf, toIso, toVec } from './mappers.js';
 import { recallMemories, recallSelfMemories } from './search.js';
 import { withPgTransaction } from './transaction.js';
@@ -56,6 +56,21 @@ export function assertNonDefaultDbUrl(url, allow = configOn("APERIO_ALLOW_DEFAUL
       'Set a real password in .env, or APERIO_ALLOW_DEFAULT_DB_PASSWORD=1 to override (local dev only).'
     );
   }
+}
+
+async function moveWikiSources(client, from, to) {
+  await client.query(
+    `UPDATE wiki_articles SET status = 'stale'
+      WHERE status = 'fresh'
+        AND id IN (SELECT article_id FROM wiki_article_sources WHERE memory_id = $1)`,
+    [from]
+  );
+  await client.query(
+    `UPDATE wiki_article_sources SET memory_id = $1
+      WHERE memory_id = $2
+        AND article_id NOT IN (SELECT article_id FROM wiki_article_sources WHERE memory_id = $1)`,
+    [to, from]
+  );
 }
 
 export class PostgresStore extends PostgresStoreBase {
@@ -299,24 +314,26 @@ export class PostgresStore extends PostgresStoreBase {
       if (existing.valid_until) throw new Error(`Memory ${id} has been superseded`);
 
       const merged = mergeMemoryUpdate(input, existing);
+      const kept = sameText(merged, existing) ? lockRows[0].embedding : null;
 
       await client.query(
         `UPDATE memories SET valid_until = now() WHERE id = $1`, [id]
       );
       const { rows } = await client.query(
         `INSERT INTO memories
-           (type, title, content, tags, importance, tier, expires_at, source, embedding, lang, confidence, valid_from)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now())
+           (type, title, content, tags, importance, tier, expires_at, source, embedding, lang, confidence, pinned, valid_from)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, now())
          RETURNING *`,
         [
           merged.type, merged.title, merged.content,
           merged.tags, merged.importance,
           merged.tier ?? 1,
           merged.expires_at, merged.source,
-          embedding ? toVec(embedding) : null,
-          merged.lang, merged.confidence,
+          embedding ? toVec(embedding) : kept,
+          merged.lang, merged.confidence, merged.pinned ?? false,
         ]
       );
+      await moveWikiSources(client, id, rows[0].id);
       return rowToMemory(rows[0]);
     });
   }
@@ -435,18 +452,7 @@ export class PostgresStore extends PostgresStoreBase {
       if (merged.changed) {
         await client.query(`UPDATE memories SET content = $1 WHERE id = $2`, [merged.content, id_a]);
       }
-      await client.query(
-        `UPDATE wiki_articles SET status = 'stale'
-          WHERE status = 'fresh'
-            AND id IN (SELECT article_id FROM wiki_article_sources WHERE memory_id = $1)`,
-        [id_b]
-      );
-      await client.query(
-        `UPDATE wiki_article_sources SET memory_id = $1
-          WHERE memory_id = $2
-            AND article_id NOT IN (SELECT article_id FROM wiki_article_sources WHERE memory_id = $1)`,
-        [id_a, id_b]
-      );
+      await moveWikiSources(client, id_b, id_a);
       await client.query(`DELETE FROM memories WHERE id = $1`, [id_b]);
       return merged;
     });

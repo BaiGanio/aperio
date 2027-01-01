@@ -53,6 +53,21 @@ for (const backend of await contractBackends()) {
       for (const id of [live.id, next.id]) await store.delete(id);
     });
 
+    test("an edit of a memory marks its articles as stale and links them to the new version", async () => {
+      const { wikiWriteHandler } = await import("../../../../lib/handlers/wiki/wikiHandlers.js");
+      const memory = await store.insert({ type: "fact", title: contractId("wiki-edit"), content: "a" }, randomEmbedding());
+      const slug = contractId("wiki-edit");
+      await wikiWriteHandler({ store, generateEmbedding }, { slug, title: "Edited", body_md: "# body", source_memory_ids: [memory.id] });
+      assert.equal((await getArticle(store, slug)).status, "fresh");
+
+      const next = await store.update(memory.id, { content: "b" });
+
+      const article = await getArticle(store, slug);
+      assert.equal(article.status, "stale");
+      assert.deepEqual(article.sources.map((s) => s.id), [next.id]);
+      await store.delete(next.id);
+    });
+
     test("an article that uses a private memory is not sent to Voyage, on write or on backfill", async (t) => {
       useEmbedder(t, "voyage");
       const { wikiWriteHandler } = await import("../../../../lib/handlers/wiki/wikiHandlers.js");

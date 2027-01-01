@@ -30,8 +30,11 @@ export function mergeMemoryUpdate(input, existing) {
     source:     existing.source,
     lang:       existing.lang,
     confidence: input.confidence ?? existing.confidence,
+    pinned:     existing.pinned,
   };
 }
+
+export const sameText = (a, b) => a.title === b.title && a.content === b.content;
 
 export function mergeSelfUpdate(input, existing) {
   return {

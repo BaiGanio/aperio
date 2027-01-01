@@ -59,6 +59,26 @@ for (const backend of await contractBackends()) {
       for (const row of rows.slice(1)) await store.delete(row.id);
     });
 
+    test("an edit of only tags or importance keeps the vector and the pin", async () => {
+      const near = sparseUnit([[910, 1]]);
+      const first = await store.insert({ type: "fact", title: contractId("keep"), content: "same text" }, near);
+      await store.setPin(first.id, true);
+      const tagged = await store.update(first.id, { tags: ["new"] });
+      const edited = await store.update(tagged.id, { importance: 5, title: first.title, content: "same text" }, null);
+      assert.equal(await store.hasEmbedding(edited.id), true);
+      assert.equal(edited.pinned, true);
+      const [hit] = await store.recall({ queryEmbedding: near, mode: "semantic", limit: 1 });
+      assert.equal(hit.id, edited.id);
+      assert.ok(Math.abs(hit.similarity - 1) < 1e-4);
+
+      const rewritten = await store.update(edited.id, { content: "other text" });
+      assert.equal(await store.hasEmbedding(rewritten.id), false, "an old vector does not fit new text");
+      assert.equal(rewritten.pinned, true);
+      await store.setPin(rewritten.id, false);
+      assert.equal((await store.update(rewritten.id, { importance: 1 })).pinned, false);
+      for (const row of await store.recall({ query: first.title, mode: "fulltext", limit: 5 })) await store.delete(row.id);
+    });
+
     test("remembering the same fact twice keeps one row and returns the old id", async () => {
       const { rememberHandler } = await import("../../../../lib/handlers/memory/memoryHandlers.js");
       const title = contractId("dup");
