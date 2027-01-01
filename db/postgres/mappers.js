@@ -15,8 +15,10 @@ export const LOCALE_TO_PG_CONFIG = {
   bg: 'simple', cs: 'simple', pl: 'simple', sk: 'simple', sl: 'simple',
 };
 
+const PG_CONFIGS = new Set(Object.values(LOCALE_TO_PG_CONFIG));
+
 export function localeToPgConfig(locale) {
-  return LOCALE_TO_PG_CONFIG[locale] ?? 'english';
+  return PG_CONFIGS.has(locale) ? locale : LOCALE_TO_PG_CONFIG[locale] ?? 'english';
 }
 
 export function toVec(embedding) {

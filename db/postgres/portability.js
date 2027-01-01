@@ -9,6 +9,7 @@ import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import { emptyImportResult } from '../storeShared.js';
 import { withPgTransaction } from './transaction.js';
 import { savedTier } from '../../lib/privacy/tiers.js';
+import { localeToPgConfig } from './mappers.js';
 import { memoryImportProblem, wikiImportProblem, rejectRow, importDates, assertImportCounts } from '../importRules.js';
 
 const isoOrNull = (v) => (v == null ? null : new Date(v).toISOString());
@@ -123,7 +124,7 @@ export const withPortability = (Base) => class extends Base {
           ON CONFLICT (id) DO NOTHING
         `, [m.id, m.type, m.title, m.content, m.tags ?? [],
             m.importance ?? 3, savedTier(m.tier, m.tags), m.expires_at ?? null, m.source ?? 'import',
-            m.pinned ?? false, m.lang ?? 'english', m.confidence ?? 1.0,
+            m.pinned ?? false, localeToPgConfig(m.lang), m.confidence ?? 1.0,
             dates.valid_from, dates.created_at, dates.updated_at]);
         if (rowCount > 0) { result.imported.memories++; result.importedIds.push(m.id); } else result.skipped.memories++;
       }

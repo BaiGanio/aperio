@@ -10,6 +10,7 @@ import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import { nowIso } from './mappers.js';
 import { emptyImportResult } from '../storeShared.js';
 import { savedTier } from '../../lib/privacy/tiers.js';
+import { localeToPgConfig } from '../postgres/mappers.js';
 import { memoryImportProblem, wikiImportProblem, rejectRow, importDates, assertImportCounts } from '../importRules.js';
 
 export const withPortability = (Base) => class extends Base {
@@ -118,7 +119,7 @@ export const withPortability = (Base) => class extends Base {
         insertMem.run(
           m.id, m.type, m.title, m.content, JSON.stringify(m.tags ?? []),
           m.importance ?? 3, savedTier(m.tier, m.tags), m.expires_at ? new Date(m.expires_at).toISOString() : null, m.source ?? 'import',
-          m.pinned ? 1 : 0, m.lang ?? 'english', m.confidence ?? 1.0,
+          m.pinned ? 1 : 0, localeToPgConfig(m.lang), m.confidence ?? 1.0,
           dates.valid_from, dates.created_at, dates.updated_at,
         );
         result.imported.memories++;

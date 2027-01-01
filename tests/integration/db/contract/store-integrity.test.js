@@ -55,6 +55,42 @@ for (const backend of await contractBackends()) {
       await store.delete(approved.id);
     });
 
+    test("a proposed memory keeps the privacy tag and can be approved with a short language name", async () => {
+      const { proposeMemoryHandler } = await import("../../../../lib/handlers/memory/memoryHandlers.js");
+      const title = contractId("propose");
+      await proposeMemoryHandler({ store }, { title, content: "my private note", tags: ["Local-Only"], lang: "en" });
+      const pending = (await store.listPending()).find((row) => row.title === title);
+      assert.equal(Number(pending.tier), 2);
+      assert.equal(pending.lang, "english");
+      const approved = await store.approvePending(pending.id);
+      assert.equal(Number((await store.getById(approved.id)).tier), 2);
+      await store.delete(approved.id);
+    });
+
+    test("an old proposal with a raw language and tag is corrected when it is approved", async () => {
+      const pending = await store.insertPending({ title: contractId("old-proposal"), content: "x", tags: ["local-only"], lang: "en" });
+      const row = await store.getById((await store.approvePending(pending.id)).id);
+      assert.equal(Number(row.tier), 2);
+      assert.equal(row.lang, "english");
+      await store.delete(row.id);
+    });
+
+    test("adding the local-only tag in an edit makes the memory private", async () => {
+      const { updateMemoryHandler } = await import("../../../../lib/handlers/memory/memoryHandlers.js");
+      const memory = await store.insert({ type: "fact", title: contractId("edit-tag"), content: "x" });
+      const edit = async (id, fields) => {
+        const { content } = await updateMemoryHandler({ store, vectorEnabled: () => false }, { id, ...fields });
+        return store.getById(content[0].text.match(/new id: ([0-9a-f-]{36})/)[1]);
+      };
+      const open = await edit(memory.id, { tags: ["work"] });
+      assert.equal(Number(open.tier), 1);
+      const hidden = await edit(open.id, { tags: ["work", "local-only"] });
+      assert.equal(Number(hidden.tier), 2);
+      const still = await edit(hidden.id, { tags: [] });
+      assert.equal(Number(still.tier), 2, "removing the tag does not open a private memory");
+      await store.delete(still.id);
+    });
+
     test("approvePending with no vector saves the row and lists it for backfill", async () => {
       const pending = await store.insertPending({ type: "fact", title: contractId("approve-bare"), content: "from the inbox" });
       const approved = await store.approvePending(pending.id);
@@ -118,6 +154,15 @@ for (const backend of await contractBackends()) {
       const bad = await store.importAll({ memories: [row(randomUUID(), { tier: 7 })] });
       assert.equal(bad.rejected[0].field, "tier");
       for (const id of [sensitive, secret, legacy, plain]) await store.delete(id);
+    });
+
+    test("an import accepts short and full language names", async () => {
+      const row = (lang) => ({ id: randomUUID(), type: "fact", title: contractId("lang"), content: "x", lang });
+      const given = [row("en"), row("de"), row("german"), row("xx"), row(undefined)];
+      await store.importAll({ memories: given });
+      const langs = [];
+      for (const { id } of given) { langs.push((await store.getById(id)).lang); await store.delete(id); }
+      assert.deepEqual(langs, ["english", "german", "german", "english", "english"]);
     });
 
     test("import reports a row that breaks a rule instead of skipping it silently", async () => {

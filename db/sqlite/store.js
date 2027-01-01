@@ -24,6 +24,8 @@ import { randomUUID } from 'node:crypto';
 import { logError } from '../../lib/helpers/logger.js';
 import { recordRebuiltVectorStores } from '../../lib/helpers/vecMeta.js';
 import { cosineSimilarity } from '../../lib/helpers/vectorMath.js';
+import { savedTier } from '../../lib/privacy/tiers.js';
+import { localeToPgConfig } from '../postgres/mappers.js';
 import { openDatabase, seedDatabase } from './bootstrap.js';
 import { closeSharedCopy } from './sharedCopy.js';
 import { DB_TABLES, isAllowedTable } from '../tables.js';
@@ -239,7 +241,7 @@ export class SqliteStore extends SqliteStoreBase {
       const memId = this._insertRowSync({
         type: row.type, title: row.title, content: row.content,
         tags: JSON.parse(row.tags ?? '[]'), importance: row.importance,
-        tier: row.tier, source: row.source, lang: row.lang,
+        tier: savedTier(row.tier, JSON.parse(row.tags ?? '[]')), source: row.source, lang: localeToPgConfig(row.lang),
         confidence: row.confidence,
       }, embedding);
 

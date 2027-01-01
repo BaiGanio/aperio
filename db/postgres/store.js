@@ -16,7 +16,8 @@ import { AGENT_JOB_SEED } from '../agent-job-seed.js';
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import logger from '../../lib/helpers/logger.js';
 import { assertJsonPersistable, deleteInTagBatches, mergeDuplicateText, mergeMemoryUpdate, sameText } from '../storeShared.js';
-import { isUuid, rowToMemory, rowToSelf, toIso, toVec } from './mappers.js';
+import { savedTier } from '../../lib/privacy/tiers.js';
+import { isUuid, localeToPgConfig, rowToMemory, rowToSelf, toIso, toVec } from './mappers.js';
 import { recallMemories, recallSelfMemories } from './search.js';
 import { withPgTransaction } from './transaction.js';
 
@@ -282,8 +283,8 @@ export class PostgresStore extends PostgresStoreBase {
            (type, title, content, tags, importance, tier, expires_at, source, embedding, lang, confidence, valid_from)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now())
          RETURNING id, title`,
-        [row.type, row.title, row.content, row.tags, row.importance, row.tier,
-         null, row.source, embedding ? toVec(embedding) : null, row.lang, row.confidence]
+        [row.type, row.title, row.content, row.tags, row.importance, savedTier(row.tier, row.tags),
+         null, row.source, embedding ? toVec(embedding) : null, localeToPgConfig(row.lang), row.confidence]
       );
 
       const { rowCount } = await client.query(

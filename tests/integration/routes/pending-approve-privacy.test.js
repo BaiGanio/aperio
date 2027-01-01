@@ -21,6 +21,7 @@ test("approving a private inbox memory sends nothing to Voyage", async (t) => {
   const rows = [
     { id: "open", title: "Open", content: "x", tier: 1 },
     { id: "hidden", title: "Hidden", content: "y", tier: 3 },
+    { id: "tagged", title: "Tagged", content: "z", tier: 1, tags: ["local-only"] },
   ];
   const router = express.Router();
   mountMemoryRoutes(router, { store: { listPending: async () => rows, approvePending: async (id) => ({ id }) } });
