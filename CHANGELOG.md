@@ -11,6 +11,9 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ## Unreleased
 
+### Removed
+- the keyword field of the skill editor, the keyword skill matcher and the `autotune` skill. The model picks skills from their descriptions since 0.74.0. Your own skills with a `keywords` line still load (#662)
+
 ## [1.2.0] — 2027-01-01
 
 ### Added

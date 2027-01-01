@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Små bogstaver, tal og bindestreger. Kan ikke ændres efter oprettelse.",
   "skills_panel_field_desc": "Beskrivelse",
   "skills_panel_desc_ph": "Én linje: hvad denne færdighed bruges til",
-  "skills_panel_field_keywords": "Nøgleord",
-  "skills_panel_keywords_ph": "ord der skal udløse denne færdighed (adskilt med mellemrum)",
   "skills_panel_field_load": "Hvornår den skal indlæses",
   "skills_panel_load_on_demand": "Efter behov — kun når forespørgslen matcher",
   "skills_panel_load_always": "Altid til — indsættes i hver tur",

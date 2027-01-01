@@ -5,7 +5,6 @@ description: >
   Compact the current conversation into a handoff document a fresh agent can read to continue the work without re-deriving context. Use this only when the user asks for it: "handoff", "fresh agent", "transfer to another agent", or "summarize for next session". Aperio makes room in a full context window by itself, so a full window is no reason to run it. Pairs with `conversation-lifecycle` and `memory-protocol`.
 
 metadata:
-  keywords: "handoff, compact, compact conversation, compact context, rotate, rotate context, context window, fresh agent, summarize for next session, transfer to another agent, resume in a new session, dumb zone, shrink context"
   category: productivity
 ---
 

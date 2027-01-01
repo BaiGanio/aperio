@@ -12,10 +12,10 @@ const hub = fs.readFileSync(hubPath, "utf8");
 const links = [...hub.matchAll(/href="(\.\.\/evaluate\/[^\"]+\.html)"/g)].map((m) => m[1]);
 const sectionRows = [...hub.matchAll(/href:"(\.\.\/evaluate\/[^\"]+\.html)"/g)].map((m) => m[1]);
 
-test("capability exam hub has exactly the 14 scored evaluate suites", () => {
+test("capability exam hub has exactly the 13 scored evaluate suites", () => {
   assert.equal(fs.existsSync(hubPath), true);
   assert.equal(fs.readdirSync(examDir).some((name) => /^section-.*\.html$/.test(name)), false);
-  assert.equal(new Set(links).size, 14);
+  assert.equal(new Set(links).size, 13);
   assert.deepEqual([...new Set(links)].sort(), [...new Set(sectionRows)].sort());
   for (const href of new Set(links)) assert.equal(fs.existsSync(path.resolve(examDir, href)), true, href);
   assert.doesNotMatch(sectionRows.join("\n"), /roundtable/i);
@@ -23,8 +23,8 @@ test("capability exam hub has exactly the 14 scored evaluate suites", () => {
 
 test("capability exam declares the correct maximum and explicit bonus boundary", () => {
   const maxima = [...hub.matchAll(/max:(\d+), href/g)].map((m) => Number(m[1]));
-  assert.deepEqual(maxima, [10, 10, 10, 10, 10, 10, 10, 10, 11, 5, 11, 5, 7, 10]);
-  assert.equal(maxima.reduce((sum, max) => sum + max, 0), 129);
+  assert.deepEqual(maxima, [10, 10, 10, 10, 10, 10, 10, 10, 11, 5, 5, 7, 10]);
+  assert.equal(maxima.reduce((sum, max) => sum + max, 0), 118);
   assert.match(hub, /Roundtable[\s\S]*?bonus, unscored/);
   assert.match(hub, /aperio-exam/);
   for (const prerequisite of ["shell", "code graph", "qpdf", "LibreOffice"]) {

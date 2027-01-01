@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Male črke, številke in vezaji. Po ustvarjanju ni mogoče spremeniti.",
   "skills_panel_field_desc": "Opis",
   "skills_panel_desc_ph": "Ena vrstica: čemu je ta spretnost namenjena",
-  "skills_panel_field_keywords": "Ključne besede",
-  "skills_panel_keywords_ph": "besede, ki naj sprožijo to spretnost (ločene s presledkom)",
   "skills_panel_field_load": "Kdaj naložiti",
   "skills_panel_load_on_demand": "Po potrebi — samo kadar zahteva ustreza",
   "skills_panel_load_always": "Vedno vklopljeno — vključeno v vsaki potezi",

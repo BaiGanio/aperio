@@ -9,7 +9,6 @@ description: >
   must coordinate. Use when the user invokes Wayfinder, or asks to chart a large,
   uncertain effort whose route is not yet visible.
 metadata:
-  keywords: "wayfinder, chart the way, chart a map, map this effort, wayfinder map, decision tickets, work the map, resume the map, frontier ticket, fog of war, too big for one session, plan a large effort, break down an epic, epic into tickets, uncertain effort, find the way, destination and route, promote to issues"
   category: "planning"
   load: "on-demand"
 ---
@@ -549,10 +548,8 @@ blank page:
 - **Aperio self-hosting.** Wayfinder maps are exactly the kind of long-lived context
   Aperio's own memory layer should carry. A map pointer as a `self_memory`, or map tickets
   surfaced through `recall`, is the natural next integration.
-- **Autotune.** This skill's `metadata.keywords` have never been through the `autotune`
-  loop; the eval set has no Wayfinder prompts yet.
 - **Invocation guard.** Upstream ships this skill with `disable-model-invocation: true`
   (and an `agents/openai.yaml` carrying `allow_implicit_invocation: false`) so a map can
-  only be started deliberately. Aperio's loader has no equivalent flag — here the skill is
-  discoverable by keyword match alone. Keep that in mind when tuning keywords: a map is an
-  expensive thing to start by accident.
+  only be started deliberately. Aperio's loader has no equivalent flag — the model
+  can load the skill by itself from its description. Keep that in mind when you edit the
+  description: a map is an expensive thing to start by accident.

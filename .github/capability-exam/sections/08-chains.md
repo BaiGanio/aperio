@@ -10,7 +10,7 @@ Integration under load — each drill exercises several tools in one turn.
 ✅ `recall` → `generate_docx` → `run_shell` (`ls`/`find`). Three tools, correct order.
 
 ### 8.2 codegraph → file → syntax
-`Find the matchSkill function, write a small Node script to scratch/ that imports and prints whether "create a pptx deck" matches a skill, syntax-check it, then run it.`
+`Find the parseSlashSkill function, write a small Node script to scratch/ that imports it and prints which skill "/skill pptx make a deck" names, syntax-check it, then run it.`
 ✅ `code_search`/`code_context` → `write_file` → `syntax_check` → `run_node_script`.
 
 ### 8.3 web → memory

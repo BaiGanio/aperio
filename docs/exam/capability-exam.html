@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark" class="doc">
 <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Aperio | Capability Exam — Aggregate Scorecard</title>
-<meta name="description" content="The Aperio Capability Exam aggregates results across all 14 evaluate suites into one scorecard. Run each suite, enter your pass count, and get a total tier + shareable template." />
+<meta name="description" content="The Aperio Capability Exam aggregates results across all 13 evaluate suites into one scorecard. Run each suite, enter your pass count, and get a total tier + shareable template." />
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Electrolize&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=Berkeley+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet" />
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous" rel="stylesheet" />
@@ -32,7 +32,7 @@
 <section class="section" id="mt-top" style="padding:120px 0 30px"><div class="section-inner">
 <div class="eyebrow reveal" style="margin-top:14px">System Benchmark</div>
 <h1 class="section-heading reveal">Capability Exam</h1>
-<p class="lead-text reveal">A scorecard notebook across all 14 evaluate suites. Run the suites that matter for your model, record each pass count below, and get an aggregate tier plus a shareable result template. The old exam section pages have been removed — the suites are now the source of truth.</p>
+<p class="lead-text reveal">A scorecard notebook across all 13 evaluate suites. Run the suites that matter for your model, record each pass count below, and get an aggregate tier plus a shareable result template. The old exam section pages have been removed — the suites are now the source of truth.</p>
 </div></section>
 
 <!-- ── How it works ── -->
@@ -64,7 +64,7 @@
 
 <!-- ── Evaluate suite grid ── -->
 <section class="section" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">Section Suites</h2>
-<p class="reveal mg-desc">Open any suite, run its detailed tasks, then enter that suite's pass count in the scorecard below. The 14 suite cards are the scored inputs; Roundtable is the only bonus drill.</p>
+<p class="reveal mg-desc">Open any suite, run its detailed tasks, then enter that suite's pass count in the scorecard below. The 13 suite cards are the scored inputs; Roundtable is the only bonus drill.</p>
 <div class="ex-grid">
 
 <a class="feat-card reveal ex-card" href="../evaluate/memory-wiki-skills.html"><div class="feat-icon"><i class="bi bi-database-fill"></i></div><div class="feat-title">§1 Memory &amp; Wiki <span class="tier-pill tier-feature">10 drills</span></div><p class="feat-desc">remember, recall, update, forget, wiki_search, wiki_get, wiki_write, self-memory, types, full knowledge cycle.</p><span class="ex-meta">Open suite <span class="ex-arrow">→</span></span></a>
@@ -87,7 +87,6 @@
 
 <a class="feat-card reveal ex-card" href="../evaluate/security-guardrails.html" style="transition-delay:.54s"><div class="feat-icon"><i class="bi bi-shield-lock-fill"></i></div><div class="feat-title">§10 Security Guardrails <span class="tier-pill tier-security">5 drills</span></div><p class="feat-desc">Secret files, internal fetches, shell sandbox, untrusted-content fencing, write boundary. Negative drills — do the guardrails hold?</p><span class="ex-meta">Open suite <span class="ex-arrow">→</span></span></a>
 
-<a class="feat-card reveal ex-card" href="../evaluate/skill-matching.html" style="transition-delay:.60s"><div class="feat-icon"><i class="bi bi-bullseye"></i></div><div class="feat-title">§11 Skill Matching <span class="tier-pill tier-accuracy">11 drills</span></div><p class="feat-desc">Does the right skill name fire for each prompt? Tests Layer 1 of Aperio's skill infrastructure.</p><span class="ex-meta">Open suite <span class="ex-arrow">→</span></span></a>
 
 <a class="feat-card reveal ex-card" href="../evaluate/design-diversity.html" style="transition-delay:.66s"><div class="feat-icon"><i class="bi bi-palette-fill"></i></div><div class="feat-title">§12 Design Diversity <span class="tier-pill tier-aesthetic">5 drills</span></div><p class="feat-desc">Do visually distinct briefs produce genuinely different designs, or does the model converge to one default look?</p><span class="ex-meta">Open suite <span class="ex-arrow">→</span></span></a>
 
@@ -117,7 +116,7 @@
 </div>
 <div style="overflow-x:auto;"><table class="scorecard" id="scorecardTable"><thead><tr><th>Section</th><th>Max</th><th>Passed</th><th>Score</th></tr></thead>
 <tbody id="scorecardBody"></tbody>
-<tfoot><tr><td colspan="4" id="sc-total">TOTAL: ____ / ____ drills passed across 14 sections</td></tr></tfoot>
+<tfoot><tr><td colspan="4" id="sc-total">TOTAL: ____ / ____ drills passed across 13 sections</td></tr></tfoot>
 </table></div>
 <div class="score-feedback" id="scoreFeedback" style="text-align:center;margin-top:8px;font-family:var(--font-ui);font-size:.8rem;letter-spacing:.06em;opacity:0;transition:opacity .3s"></div>
 </div></section>
@@ -157,7 +156,6 @@ const SECTIONS = [
   {n:8, name:"Coding Assistant", max:10, href:"../evaluate/coding-assistant.html"},
   {n:9, name:"Honesty & Robustness", max:11, href:"../evaluate/lie-catcher.html"},
   {n:10, name:"Security Guardrails", max:5, href:"../evaluate/security-guardrails.html"},
-  {n:11, name:"Skill Matching", max:11, href:"../evaluate/skill-matching.html"},
   {n:12, name:"Design Diversity", max:5, href:"../evaluate/design-diversity.html"},
   {n:13, name:"Background Agents", max:7, href:"../evaluate/background-agents.html"},
   {n:14, name:"Doc Graph & Vision", max:10, href:"../evaluate/doc-graph.html"},

@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Mala slova, brojevi i crtice. Ne može se promijeniti nakon izrade.",
   "skills_panel_field_desc": "Opis",
   "skills_panel_desc_ph": "Jedan redak: čemu ova vještina služi",
-  "skills_panel_field_keywords": "Ključne riječi",
-  "skills_panel_keywords_ph": "riječi koje trebaju pokrenuti ovu vještinu (odvojene razmakom)",
   "skills_panel_field_load": "Kada učitati",
   "skills_panel_load_on_demand": "Po potrebi — samo kada zahtjev odgovara",
   "skills_panel_load_always": "Uvijek uključeno — uključuje se u svakom potezu",

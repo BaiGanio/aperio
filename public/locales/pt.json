@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Letras minúsculas, números e hífenes. Não pode ser alterado após a criação.",
   "skills_panel_field_desc": "Descrição",
   "skills_panel_desc_ph": "Uma linha: para que serve esta competência",
-  "skills_panel_field_keywords": "Palavras-chave",
-  "skills_panel_keywords_ph": "palavras que devem ativar esta competência (separadas por espaço)",
   "skills_panel_field_load": "Quando carregar",
   "skills_panel_load_on_demand": "Sob demanda — apenas quando o pedido corresponder",
   "skills_panel_load_always": "Sempre ativa — incluída em cada turno",

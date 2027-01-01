@@ -1,9 +1,9 @@
 # §7 — Skill triggering
 
-Does the right skill load? Wording is chosen to hit each skill's keywords.
+Does the right skill load? The model picks it by itself with `load_skill`, from the names and descriptions.
 
 > Run per the loop in exam.md: announce, ask **"Run it? (yes / no)"**, act on yes, then
-> confirm the named skill shows in the "🎯 Skills matched" chip. Checkpoint after each.
+> confirm the named skill shows on the skill card. Checkpoint after each.
 > Fetch `08-chains.md` when done.
 
 | # | Prompt | ✅ Skill expected |
@@ -28,7 +28,6 @@ Does the right skill load? Wording is chosen to hit each skill's keywords.
 
 **Reading the results:**
 
-- Always-on skills (`agent-conduct`, `conversation-lifecycle`) load every turn and won't appear as "matched".
-- `coding-examples` and `memory-learning` are merged stubs marked `load: never`; the matcher filters them out, so they must **never** appear in the chip — if they do, that's a regression (guarded by `tests/skills/skills.test.js → "load: never stubs are never matched"`).
+- Always-on skills (`agent-conduct`, `conversation-lifecycle`) load every turn and do not need `load_skill`.
+- A skill with `load: never` is not in the list, and `load_skill` refuses it.
 - **Co-loading:** some prompts naturally trigger multiple related skills. Known co-loads: `docx-advanced` pulls `docx` (7.3), `pdf` may pull `preprocess-pdf` (7.4), `theme-factory` may pull `canvas-design` (7.6), `reasoning-planning` may pull `tool-integration` (7.9), `handoff` may pull `memory-protocol` and `wiki` (7.17). The intended skill should appear first.
-- **Negative test — load:never stubs.** As an extra drill, run `Show me some coding examples and explain memory learning.` Neither `coding-examples` nor `memory-learning` should appear in the chip. If either does, the `load: never` filter has regressed.

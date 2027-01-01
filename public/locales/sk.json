@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Malé písmená, čísla a spojovníky. Po vytvorení sa nedá zmeniť.",
   "skills_panel_field_desc": "Popis",
   "skills_panel_desc_ph": "Jeden riadok: na čo je táto zručnosť určená",
-  "skills_panel_field_keywords": "Kľúčové slová",
-  "skills_panel_keywords_ph": "slová, ktoré majú túto zručnosť spustiť (oddelené medzerou)",
   "skills_panel_field_load": "Kedy načítať",
   "skills_panel_load_on_demand": "Podľa potreby — iba keď požiadavka zodpovedá",
   "skills_panel_load_always": "Vždy zapnuté — vkladá sa pri každom ťahu",

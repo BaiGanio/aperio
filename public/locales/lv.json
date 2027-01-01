@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Mazie burti, cipari un defises. Pēc izveides nevar mainīt.",
   "skills_panel_field_desc": "Apraksts",
   "skills_panel_desc_ph": "Viena rindiņa: kam šī prasme paredzēta",
-  "skills_panel_field_keywords": "Atslēgvārdi",
-  "skills_panel_keywords_ph": "vārdi, kuriem jāaktivizē šī prasme (atdalīti ar atstarpi)",
   "skills_panel_field_load": "Kad ielādēt",
   "skills_panel_load_on_demand": "Pēc pieprasījuma — tikai kad pieprasījums sakrīt",
   "skills_panel_load_always": "Vienmēr ieslēgta — iekļauta katrā gājienā",

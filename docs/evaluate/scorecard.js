@@ -12,7 +12,7 @@
                 min:n     → matches when passes >= n   (absolute)
 
    `tier` must equal a data-tier on a #resultsTier .rt-card. Bespoke suites
-   (design-diversity, skill-matching) keep their own inline logic and do not use
+   (design-diversity) keep their own inline logic and do not use
    this file. Depends on the scorecard markup + styles-evaluate.css. */
 (function(){
 const CFG=window.SCORECARD||{},T=CFG.tests,BONUS=!!CFG.bonus,TIERS=CFG.tiers||[],MAXT=BONUS?T+1:T;

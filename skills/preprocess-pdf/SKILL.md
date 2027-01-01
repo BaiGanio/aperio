@@ -9,7 +9,6 @@ description: >
   forms, extraction on demand) — use the pdf skill for those.
 compatibility: "Aperio MCP server — requires pdfjs-dist (npm install pdfjs-dist)"
 metadata:
-  keywords: "scanned pdf, pdf routing, pdf result type, text-native, pdf attachment handling"
   category: "internal"
   load: "on-demand"
 ---

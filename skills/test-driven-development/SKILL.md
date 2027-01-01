@@ -8,7 +8,6 @@ description: >
   core move is RED → GREEN → REFACTOR: write a failing test, make it pass, then
   clean up. This is the methodology; webapp-testing and run_tests are the tools.
 metadata:
-  keywords: "tdd, test driven, write a test, test first, failing test, red green refactor, unit test, test coverage, regression test, assertion, test suite, prove it with a test"
   category: "engineering-discipline"
   load: "on-demand"
 ---

@@ -2,7 +2,6 @@
 name: frontend-design
 description: Build polished, responsive, accessible web interfaces and standalone HTML artifacts from plain-language requests. Use when asked to write, display, save, preview, or revise an HTML page or file; for websites, landing pages, dashboards, prototypes, interactive layouts; and for non-coders who need a result they can immediately view and refine visually.
 metadata:
-  keywords: "html file, html page, interactive html, web interface, landing page, website, frontend, dashboard"
   category: "design"
   load: "on-demand"
 ---

@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Letras minúsculas, números y guiones. No se puede cambiar tras crearla.",
   "skills_panel_field_desc": "Descripción",
   "skills_panel_desc_ph": "Una línea: para qué sirve esta habilidad",
-  "skills_panel_field_keywords": "Palabras clave",
-  "skills_panel_keywords_ph": "palabras que deben activar esta habilidad (separadas por espacios)",
   "skills_panel_field_load": "Cuándo cargarla",
   "skills_panel_load_on_demand": "Bajo demanda — solo cuando la solicitud coincide",
   "skills_panel_load_always": "Siempre activa — se incluye en cada turno",

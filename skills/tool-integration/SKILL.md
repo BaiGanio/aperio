@@ -7,7 +7,6 @@ description: >
   choosing between tools that produce incompatible output shapes, handling retries
   with backoff, or mapping validation checkpoints across a chain before executing.
 metadata:
-  keywords: "api, tool call, chain, integration, retry, fallback, error handling, external service"
   category: "execution"
   load: "on-demand"
 ---

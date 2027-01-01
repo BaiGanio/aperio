@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Väiketähed, numbrid ja sidekriipsud. Pärast loomist ei saa muuta.",
   "skills_panel_field_desc": "Kirjeldus",
   "skills_panel_desc_ph": "Üks rida: milleks see oskus mõeldud on",
-  "skills_panel_field_keywords": "Märksõnad",
-  "skills_panel_keywords_ph": "sõnad, mis peaksid selle oskuse käivitama (tühikuga eraldatud)",
   "skills_panel_field_load": "Millal laadida",
   "skills_panel_load_on_demand": "Vajaduse korral — ainult kui päring sobib",
   "skills_panel_load_always": "Alati sees — lisatakse igal käigul",

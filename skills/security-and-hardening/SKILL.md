@@ -10,7 +10,6 @@ description: >
   stores user memories and exposes tools — treat security as part of writing the
   code, not a later pass.
 metadata:
-  keywords: "security, secure, harden, hardening, vulnerability, input validation, sanitize, sanitized, sanitization, injection, sql injection, xss, csrf, authentication, authorization, secret, credentials, untrusted, endpoint, parameterized, rate limit, owasp, least privilege"
   category: "engineering-discipline"
   load: "on-demand"
 ---

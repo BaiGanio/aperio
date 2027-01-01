@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Kisbetűk, számok és kötőjelek. Létrehozás után nem módosítható.",
   "skills_panel_field_desc": "Leírás",
   "skills_panel_desc_ph": "Egy sor: mire szolgál ez a képesség",
-  "skills_panel_field_keywords": "Kulcsszavak",
-  "skills_panel_keywords_ph": "szavak, amelyeknek aktiválniuk kell ezt a képességet (szóközzel elválasztva)",
   "skills_panel_field_load": "Mikor töltődjön be",
   "skills_panel_load_on_demand": "Igény szerint — csak ha a kérés megfelel",
   "skills_panel_load_always": "Mindig bekapcsolva — minden körben szerepel",

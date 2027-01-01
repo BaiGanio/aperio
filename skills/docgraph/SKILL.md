@@ -9,7 +9,6 @@ description: >
   over full-file reads and wide greps — it is cheaper and more precise. Covers
   when to reach for which tool and the canonical lookup sequence.
 metadata:
-  keywords: "find in my notes, where did I write about, what did I write, search my files, search my notes, which document mentions, which file mentions, which file references, find invoice, find ticket, outline this, table of contents, summarize this document, my docs, my documents, markdown notes, spreadsheet, slide deck, email, find the section about, look it up in my notes"
   category: "document-navigation"
   load: "on-demand"
 ---

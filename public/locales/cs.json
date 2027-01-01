@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Malá písmena, číslice a pomlčky. Po vytvoření nelze změnit.",
   "skills_panel_field_desc": "Popis",
   "skills_panel_desc_ph": "Jeden řádek: k čemu tato dovednost slouží",
-  "skills_panel_field_keywords": "Klíčová slova",
-  "skills_panel_keywords_ph": "slova, která mají tuto dovednost aktivovat (oddělená mezerou)",
   "skills_panel_field_load": "Kdy načíst",
   "skills_panel_load_on_demand": "Podle potřeby — jen když požadavek odpovídá",
   "skills_panel_load_always": "Vždy aktivní — vkládá se při každém tahu",

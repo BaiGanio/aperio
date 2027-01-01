@@ -112,8 +112,7 @@ knowledge capture. All recall expectations reference her. The last three fixture
 Maya's workflow to Aperio itself, exercising cross-referencing between persona data and
 product knowledge. Every fixture memory is tagged `aperio-exam` for one-shot teardown (§10).
 
-> **How skill triggering works** (so you can read §7 results): skills fire on (1) a **direct
-> name match** — every word of the skill name appears in the message — or (2) **keyword
-> scoring** — ≥2 distinct curated-keyword/description words match as whole words. The §7
-> prompts are worded to hit those triggers on purpose. The chat UI surfaces a "🎯 Skills
-> matched" chip and tool-call cards — use those to confirm what fired.
+> **How skill triggering works** (so you can read §7 results): the system prompt lists each
+> skill by name and one line. The model loads the one it needs with `load_skill`. Words in
+> the message do not load a skill. The chat UI shows a skill card and tool-call cards — use
+> those to confirm what loaded.

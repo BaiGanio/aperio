@@ -192,10 +192,6 @@
             <input type="text" id="skEditDesc" placeholder="${escapeHtml(t("skills_panel_desc_ph"))}" autocomplete="off">
           </div>
           <div class="sk-edit-field">
-            <label>${t("skills_panel_field_keywords")}</label>
-            <input type="text" id="skEditKeywords" placeholder="${escapeHtml(t("skills_panel_keywords_ph"))}" autocomplete="off">
-          </div>
-          <div class="sk-edit-field">
             <label>${t("skills_panel_field_load")}</label>
             <select id="skEditLoad">
               <option value="on-demand">${t("skills_panel_load_on_demand")}</option>
@@ -233,7 +229,7 @@
     const err = $("#skEditError");
     err.style.display = "none";
 
-    let data = { name: "", description: "", keywords: "", load: "on-demand", body: "" };
+    let data = { name: "", description: "", load: "on-demand", body: "" };
     if (!isNew && name) {
       try { data = await api(`/api/skill/edit?name=${encodeURIComponent(name)}`); }
       catch (e) { showErrorModal(t("skills_panel_open_failed", { error: e.message })); return; }
@@ -243,7 +239,6 @@
     $("#skEditName").value = data.name;
     $("#skEditName").readOnly = !isNew;       // identity is fixed once created
     $("#skEditDesc").value = data.description || "";
-    $("#skEditKeywords").value = data.keywords || "";
     $("#skEditLoad").value = data.load || "on-demand";
     $("#skEditBody").value = data.body || "";
 
@@ -252,7 +247,6 @@
       const payload = {
         name: $("#skEditName").value.trim(),
         description: $("#skEditDesc").value.trim(),
-        keywords: $("#skEditKeywords").value.trim(),
         load: $("#skEditLoad").value,
         body: $("#skEditBody").value,
       };

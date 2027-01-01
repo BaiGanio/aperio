@@ -3,7 +3,6 @@ name: webapp-testing
 description: "Internal dev skill — use only when explicitly asked to run Playwright browser tests or automation against a local web app (including Aperio's own UI). Triggers on: 'run playwright', 'browser test', 'automate the UI', 'screenshot the app', 'test the frontend'. Do NOT trigger for general user questions about testing strategy or non-browser testing."
 license: Complete terms in LICENSE.txt
 metadata:
-  keywords: "playwright, browser test, ui test, frontend test, screenshot, automation, headless, webapp"
   category: "dev-tooling"
   load: "on-demand"
 ---

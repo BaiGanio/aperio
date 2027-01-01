@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Малки букви, цифри и тирета. Не може да се променя след създаване.",
   "skills_panel_field_desc": "Описание",
   "skills_panel_desc_ph": "Един ред: за какво служи това умение",
-  "skills_panel_field_keywords": "Ключови думи",
-  "skills_panel_keywords_ph": "думи, които трябва да задействат това умение (разделени с интервал)",
   "skills_panel_field_load": "Кога да се зарежда",
   "skills_panel_load_on_demand": "При нужда — само когато заявката съвпада",
   "skills_panel_load_always": "Винаги активно — включва се при всеки ход",

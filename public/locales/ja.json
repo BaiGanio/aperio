@@ -241,8 +241,6 @@
     "skills_panel_name_hint": "小文字・数字・ハイフンのみ。作成後は変更できません。",
     "skills_panel_field_desc": "説明",
     "skills_panel_desc_ph": "1行で: このスキルの用途",
-    "skills_panel_field_keywords": "キーワード",
-    "skills_panel_keywords_ph": "このスキルを起動させる単語（スペース区切り）",
     "skills_panel_field_load": "読み込むタイミング",
     "skills_panel_load_on_demand": "オンデマンド — リクエストが一致したときのみ",
     "skills_panel_load_always": "常時オン — 毎ターン挿入",

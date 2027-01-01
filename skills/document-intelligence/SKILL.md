@@ -9,7 +9,6 @@ description: >
   (never mental arithmetic) produce the final figure. Covers writing verified
   rows to a queryable extraction destination and keeping currencies separate.
 metadata:
-  keywords: "how much did i spend, how much did i pay, how much do i owe, total spending, spending this month, spending by category, broken down by category, category totals, monthly total, monthly expenses, total expenses, add up my bills, sum my receipts, total from my bills, my total spending, spending last month, total i paid, how much have i spent, total amount i paid, sum of all my bills, pay for utilities, spend on utilities, spent on utilities, utility bills, utilities bill, pay for groceries, spend on groceries, spent on groceries, grocery bills, grocery receipts, pay for fuel, spend on fuel, spent on fuel, fuel receipts, fuel bills, pay for internet, spend on internet, spent on internet, internet bill, pay for transport, spend on transport, spent on transport, transport receipts, pay for rent, electricity bill, water bill, heating bill, phone bill, insurance bills, tally up my, total up my, been charged"
   category: "document-extraction"
   load: "on-demand"
 ---

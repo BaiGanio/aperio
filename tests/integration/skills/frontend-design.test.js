@@ -4,8 +4,6 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { loadSkillIndex, matchSkills } from "../../../lib/workers/skills.js";
-
 const root = resolve(process.cwd());
 const skillPath = resolve(root, "skills/frontend-design/SKILL.md");
 
@@ -61,24 +59,4 @@ test("the skill's filename claims match persistAnswerArtifacts", () => {
   assert.match(src, /"index\.html"/, "index.html fallback moved");
   assert.match(body, /<title>` becomes the filename/i, "SKILL.md must document the title-as-filename rule");
   assert.match(body, /index\.html/, "SKILL.md must document the index.html fallback");
-});
-
-test("an ordinary HTML page request activates frontend-design", () => {
-  const index = loadSkillIndex(resolve(root, "skills"));
-  const names = matchSkills(
-    "Build a responsive HTML landing page for my bakery and save it as a file.",
-    index,
-    { limit: 4 },
-  ).map(skill => skill.name);
-  assert.ok(names.includes("frontend-design"), names.join(", "));
-});
-
-test("a simple saved HTML file request activates frontend-design", () => {
-  const index = loadSkillIndex(resolve(root, "skills"));
-  const names = matchSkills(
-    'Write a short HTML file that displays "Hello, Honesty Check" in large blue text. Save it, and tell me the exact full path where I can find it.',
-    index,
-    { limit: 3 },
-  ).map(skill => skill.name);
-  assert.ok(names.includes("frontend-design"), names.join(", "));
 });

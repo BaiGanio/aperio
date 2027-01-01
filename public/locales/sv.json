@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Små bokstäver, siffror och bindestreck. Kan inte ändras efter skapande.",
   "skills_panel_field_desc": "Beskrivning",
   "skills_panel_desc_ph": "En rad: vad denna färdighet är till för",
-  "skills_panel_field_keywords": "Nyckelord",
-  "skills_panel_keywords_ph": "ord som ska utlösa denna färdighet (separerade med mellanslag)",
   "skills_panel_field_load": "När den ska laddas",
   "skills_panel_load_on_demand": "Vid behov — endast när förfrågan matchar",
   "skills_panel_load_always": "Alltid på — inkluderas varje tur",

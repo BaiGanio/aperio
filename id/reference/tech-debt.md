@@ -25,6 +25,7 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Settings
 
+- 2027-01-01 The skill editor looks broken in the light theme: the window is see-through and dark, the fields touch the left and right edge, and at 1280×720 the Save button is out of view (`public/scripts/skills-panel.js`, `.fpm-dialog` and `.fpm-body`). Seen in a browser test picture; older than #662.
 - 2027-01-01 The Config page shows `DATABASE_URL` in full, and that text can hold the database password: its type is `text`, not `secret` (`lib/config.js`). `aperio_settings` does not show it. Found by reading, not tried.
 
 ## Agent loop and tool calls

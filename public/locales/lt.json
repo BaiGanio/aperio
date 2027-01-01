@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Mažosios raidės, skaičiai ir brūkšneliai. Sukūrus pakeisti negalima.",
   "skills_panel_field_desc": "Aprašymas",
   "skills_panel_desc_ph": "Viena eilutė: kam skirtas šis įgūdis",
-  "skills_panel_field_keywords": "Raktažodžiai",
-  "skills_panel_keywords_ph": "žodžiai, kurie turėtų suaktyvinti šį įgūdį (atskirti tarpais)",
   "skills_panel_field_load": "Kada įkelti",
   "skills_panel_load_on_demand": "Pagal poreikį — tik kai užklausa atitinka",
   "skills_panel_load_always": "Visada įjungta — įtraukiama kas ėjimą",

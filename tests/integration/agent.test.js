@@ -443,7 +443,6 @@ describe("createAgent initialization", () => {
         "name: audit",
         "description: Audit generated code",
         "metadata:",
-        "  keywords: audit",
         "---",
         "",
         "BUNDLE AUDIT SKILL BODY",

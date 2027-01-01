@@ -22,7 +22,6 @@
     "chat:local": "AI_PROVIDER=llamacpp PORT=31337 node lib/terminal.js",
     "// 2  tests: dev": "── run once locally; test:only takes a --test-name-pattern arg ──",
     "test:skills": "node scripts/run-tests.js tests/integration/skills/skills.test.js",
-    "test:execution": "node scripts/run-tests.js tests/integration/skills/execution.test.js",
     "test:store": "node scripts/run-tests.js tests/integration/store/store.test.js",
     "test:backfill": "node scripts/run-tests.js tests/integration/store/backfill.test.js",
     "embeddings:reindex": "node scripts/embeddings-reindex.js",

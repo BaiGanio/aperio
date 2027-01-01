@@ -6,7 +6,6 @@ description: >
   principles that don't apply cleanly through coding-standards alone. Matched
   by file extension when the target isn't a code file.
 metadata:
-  keywords: "editing, markdown, docx, pdf, json, yaml, plaintext, files, documents, surgical edit, file modification"
   category: "file-management"
   load: "on-demand"
 ---

@@ -273,7 +273,6 @@ npm run test:audit:schema      # Finding-schema gate only
 npm run test:skills            # skills integration tests
 npm run test:store             # store integration tests
 npm run test:memory            # tools memory unit tests
-npm run test:execution         # Skill execution integration tests
 npm run test:backfill          # Embedding backfill integration tests
 npm run test:e2e               # All E2E tests (protocol + real-app)
 npm run test:e2e:real          # Real-app E2E tests only (no mock fixtures)

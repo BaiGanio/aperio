@@ -41,7 +41,6 @@ before(() => {
       "name: greeter",
       "description: Greets the user warmly",
       "metadata:",
-      "  keywords: hello hi",
       "  load: on-demand",
       "---",
       "",
@@ -134,7 +133,7 @@ describe("agent skill management", () => {
     const agent = await createAgent({ root, version: "1.0.0" });
 
     const saved = agent.saveSkill({
-      name: "capybara", description: "A user skill", keywords: "capybara", load: "on-demand", body: "Capybara body.",
+      name: "capybara", description: "A user skill", load: "on-demand", body: "Capybara body.",
     });
     assert.equal(saved.name, "capybara");
     assert.match(saved.body, /Capybara body\./);

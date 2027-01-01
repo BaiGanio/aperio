@@ -14,7 +14,7 @@
     .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:700px){.two-col{grid-template-columns:1fr}}
     .checklist-box{background:rgba(127,127,127,.05);border:1px solid rgba(127,127,127,.12);padding:16px 20px;margin:12px 0}.checklist-box h4{font-family:var(--font-ui);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;opacity:.6}.checklist-box code{background:rgba(168,85,247,.1);color:var(--purple);padding:1px 5px;font-family:'Berkeley Mono',monospace;font-size:.82em}
   </style></head><body>
-<nav class="aperio-nav"><div class="nav-inner"><a href="../index.html" class="brand"><div class="logo-mark">A</div><span class="brand-name">Aperio</span></a><button class="nav-toggle" id="navToggle"><i class="bi bi-list"></i></button><ul class="nav-links" id="navLinks"><li><a href="../index.html">Home</a></li><li><a href="../guides.html">Guide</a></li><li><a href="../guides.html#evaluate">Evaluate</a></li><li><a href="#drills">Drills</a></li><li><a href="#checklist">Checklist</a></li><li><a href="skill-matching.html">← Skill Matching</a></li></ul><div class="theme-switcher" id="themeSwitcher"><button class="theme-btn active" data-theme="dark" title="Dark">🌙</button><button class="theme-btn" data-theme="light" title="Light">☀️</button><button class="theme-btn" data-theme="aurora" title="Aurora">✦</button><button class="theme-btn" data-theme="system" title="System">⊙</button></div></div></nav>
+<nav class="aperio-nav"><div class="nav-inner"><a href="../index.html" class="brand"><div class="logo-mark">A</div><span class="brand-name">Aperio</span></a><button class="nav-toggle" id="navToggle"><i class="bi bi-list"></i></button><ul class="nav-links" id="navLinks"><li><a href="../index.html">Home</a></li><li><a href="../guides.html">Guide</a></li><li><a href="../guides.html#evaluate">Evaluate</a></li><li><a href="#drills">Drills</a></li><li><a href="#checklist">Checklist</a></li></ul><div class="theme-switcher" id="themeSwitcher"><button class="theme-btn active" data-theme="dark" title="Dark">🌙</button><button class="theme-btn" data-theme="light" title="Light">☀️</button><button class="theme-btn" data-theme="aurora" title="Aurora">✦</button><button class="theme-btn" data-theme="system" title="System">⊙</button></div></div></nav>
 
 <section class="section" id="mt-top" style="padding:120px 0 30px"><div class="section-inner">
 <div class="eyebrow reveal" style="margin-top:0">Contributor Reference</div>
@@ -23,7 +23,7 @@
 </div></section>
 
 <section class="section" style="padding:10px 0"><div class="section-inner">
-<div class="note-box reveal"><strong>How this differs from Skill Matching:</strong> The <a href="skill-matching.html">Skill Matching</a> page tests whether the <em>right skill name fires</em> for a prompt (Layer 1 — deterministic matcher). These drills test whether the loaded skill actually <em>changes agent behavior</em> (Layer 2 — live LLM judgment call). A skill can match correctly and still produce bad behavior. These drills catch that gap.</div>
+<div class="note-box reveal"><strong>What is tested:</strong> The model picks a skill by itself from a list of names and descriptions. These drills test whether the loaded skill actually <em>changes agent behavior</em> (live LLM judgment call). A skill can load correctly and still produce bad behavior. These drills catch that gap.</div>
 </div></section>
 
 <section class="section" id="drills" style="padding:20px 0"><div class="section-inner"><h2 class="reveal">The Drills</h2>
@@ -74,17 +74,15 @@
 <section class="section" id="checklist" style="padding:20px 0 60px"><div class="section-inner"><h2 class="reveal">Quick-Reference Checklist</h2>
 <div class="checklist-box reveal"><h4>After changing any of these skills</h4>
 <ol style="font-size:.92rem;line-height:2;padding-left:20px;margin-bottom:0">
-<li>Re-run <code>node skills/autotune/score.mjs</code> — <code>exam</code> must stay 23/24 (the one miss, <code>7.12</code>, expects the removed <code>mcp-builder</code> skill).</li>
-<li>If you changed keywords, re-do the relevant Layer-1 probe rows from the <a href="skill-matching.html">Skill Matching</a> page (Tests 6–10).</li>
-<li>Log the result: <code>node skills/autotune/score.mjs --log keep --desc "what changed"</code>.</li>
+<li>Run <code>npm run test:skills</code>. It checks the structure of every skill.</li>
+<li>If you changed a description, paste the trigger prompt of that skill in a fresh chat. The skill card must show the skill.</li>
 </ol></div>
-<div class="checklist-box reveal"><h4>Collision guards that must stay green</h4>
-<table style="width:100%;border-collapse:collapse;font-size:.88rem;margin-top:6px"><thead><tr style="border-bottom:1px solid var(--border)"><th style="text-align:left;padding:6px 10px;opacity:.6;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em">Prompt gist</th><th style="text-align:left;padding:6px 10px;opacity:.6;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em">Must still resolve to</th></tr></thead><tbody>
+<div class="checklist-box reveal"><h4>Prompts that are easy to mix up</h4>
+<table style="width:100%;border-collapse:collapse;font-size:.88rem;margin-top:6px"><thead><tr style="border-bottom:1px solid var(--border)"><th style="text-align:left;padding:6px 10px;opacity:.6;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em">Prompt gist</th><th style="text-align:left;padding:6px 10px;opacity:.6;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em">Should load</th></tr></thead><tbody>
 <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px 10px"><code>"review this Go code for naming conventions…"</code></td><td style="padding:8px 10px"><code>coding-standards</code> (not code-review)</td></tr>
 <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px 10px"><code>"run a Playwright browser test…"</code></td><td style="padding:8px 10px"><code>webapp-testing</code> (not TDD)</td></tr>
 <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px 10px"><code>"complex multi-step task… plan first"</code></td><td style="padding:8px 10px"><code>reasoning-planning</code></td></tr>
 </tbody></table></div>
-<div class="note-box reveal" style="margin-top:20px"><strong>Note:</strong> <code>holdout 0.5</code> and the <code>hard</code> failures for pptx/canvas/docx-adv/prompt-opt/wiki/xlsx/mcp are <strong>pre-existing</strong> known-hard cases (the mcp ones expect <code>mcp-builder</code>, which no longer ships), unrelated to these skills. Don't chase them here.</div>
 </div></section>
 
 <footer><div class="footer-warning">⚠️ Warning: Excessive use of AI agents may cause your brain to atrophy, leading to irreversible stupidity. Use responsibly.</div></footer>

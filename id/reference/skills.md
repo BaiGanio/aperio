@@ -33,7 +33,7 @@ The `skills/` directory is a flat list; test files live in `tests/skills/`.
 `canvas-design`, `design-randomizer`, `frontend-design`, `theme-factory`, `webapp-testing`
 
 ### Meta
-`skill-creator`, `autotune`, `prompt-optimizer`, `wiki`
+`skill-creator`, `prompt-optimizer`, `wiki`
 
 ## Portable agent rules
 

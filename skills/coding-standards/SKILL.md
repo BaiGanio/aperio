@@ -7,7 +7,6 @@ description: >
   extension, user statement, existing code). If ambiguous, ask before writing
   significant code. Includes annotated good/bad examples per language.
 metadata:
-  keywords: "naming, conventions, style, code quality, error handling, typescript, javascript, python, go, rust, java, csharp, multi-language, coding, writing code, code review"
   category: "code-quality"
   load: "on-demand"
 ---

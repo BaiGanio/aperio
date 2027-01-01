@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Litere mici, cifre și cratime. Nu poate fi schimbat după creare.",
   "skills_panel_field_desc": "Descriere",
   "skills_panel_desc_ph": "O linie: la ce folosește această abilitate",
-  "skills_panel_field_keywords": "Cuvinte-cheie",
-  "skills_panel_keywords_ph": "cuvinte care ar trebui să declanșeze această abilitate (separate prin spațiu)",
   "skills_panel_field_load": "Când se încarcă",
   "skills_panel_load_on_demand": "La cerere — doar când cererea se potrivește",
   "skills_panel_load_always": "Mereu activă — inclusă la fiecare tură",

@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Lettres minuscules, chiffres et traits d'union. Ne peut plus être modifié après création.",
   "skills_panel_field_desc": "Description",
   "skills_panel_desc_ph": "Une ligne : à quoi sert cette compétence",
-  "skills_panel_field_keywords": "Mots-clés",
-  "skills_panel_keywords_ph": "mots qui doivent déclencher cette compétence (séparés par des espaces)",
   "skills_panel_field_load": "Quand la charger",
   "skills_panel_load_on_demand": "À la demande — seulement si la requête correspond",
   "skills_panel_load_always": "Toujours active — incluse à chaque tour",

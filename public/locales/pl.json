@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Małe litery, cyfry i myślniki. Nie można zmienić po utworzeniu.",
   "skills_panel_field_desc": "Opis",
   "skills_panel_desc_ph": "Jedna linia: do czego służy ta umiejętność",
-  "skills_panel_field_keywords": "Słowa kluczowe",
-  "skills_panel_keywords_ph": "słowa, które powinny uruchamiać tę umiejętność (oddzielone spacją)",
   "skills_panel_field_load": "Kiedy wczytywać",
   "skills_panel_load_on_demand": "Na żądanie — tylko gdy zapytanie pasuje",
   "skills_panel_load_always": "Zawsze włączona — dołączana w każdej turze",

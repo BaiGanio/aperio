@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Kleine letters, cijfers en koppeltekens. Kan na aanmaken niet meer worden gewijzigd.",
   "skills_panel_field_desc": "Beschrijving",
   "skills_panel_desc_ph": "Eén regel: waar deze vaardigheid voor dient",
-  "skills_panel_field_keywords": "Trefwoorden",
-  "skills_panel_keywords_ph": "woorden die deze vaardigheid moeten activeren (gescheiden door spaties)",
   "skills_panel_field_load": "Wanneer laden",
   "skills_panel_load_on_demand": "Op aanvraag — alleen als het verzoek overeenkomt",
   "skills_panel_load_always": "Altijd aan — toegevoegd bij elke beurt",

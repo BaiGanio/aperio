@@ -241,8 +241,6 @@
     "skills_panel_name_hint": "仅限小写字母、数字和连字符。创建后无法更改。",
     "skills_panel_field_desc": "描述",
     "skills_panel_desc_ph": "一行说明：这个技能的用途",
-    "skills_panel_field_keywords": "关键词",
-    "skills_panel_keywords_ph": "触发此技能的词语（以空格分隔）",
     "skills_panel_field_load": "何时加载",
     "skills_panel_load_on_demand": "按需 — 仅当请求匹配时",
     "skills_panel_load_always": "始终开启 — 每轮都会插入",

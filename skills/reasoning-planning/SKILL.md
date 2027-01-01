@@ -7,7 +7,6 @@ description: >
   acting immediately risks doing the wrong thing, or any task where "plan first,
   execute second" is safer than jumping in.
 metadata:
-  keywords: "breakdown, decomposition, strategy, logic, steps, planning, dependencies, edge cases, validation"
   category: "cognitive-process"
   load: "on-demand"
 ---

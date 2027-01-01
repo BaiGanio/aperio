@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Πεζά γράμματα, αριθμοί και παύλες. Δεν αλλάζει μετά τη δημιουργία.",
   "skills_panel_field_desc": "Περιγραφή",
   "skills_panel_desc_ph": "Μία γραμμή: σε τι χρησιμεύει αυτή η δεξιότητα",
-  "skills_panel_field_keywords": "Λέξεις-κλειδιά",
-  "skills_panel_keywords_ph": "λέξεις που πρέπει να ενεργοποιούν αυτή τη δεξιότητα (χωρισμένες με κενό)",
   "skills_panel_field_load": "Πότε να φορτώνεται",
   "skills_panel_load_on_demand": "Κατά περίπτωση — μόνο όταν το αίτημα ταιριάζει",
   "skills_panel_load_always": "Πάντα ενεργό — εντάσσεται σε κάθε γύρο",

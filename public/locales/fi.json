@@ -241,8 +241,6 @@
   "skills_panel_name_hint": "Pienet kirjaimet, numerot ja yhdysviivat. Ei voi muuttaa luomisen jälkeen.",
   "skills_panel_field_desc": "Kuvaus",
   "skills_panel_desc_ph": "Yksi rivi: mihin tämä taito on tarkoitettu",
-  "skills_panel_field_keywords": "Avainsanat",
-  "skills_panel_keywords_ph": "sanat, joiden pitäisi laukaista tämä taito (erotettu välilyönnillä)",
   "skills_panel_field_load": "Milloin ladataan",
   "skills_panel_load_on_demand": "Tarvittaessa — vain kun pyyntö vastaa",
   "skills_panel_load_always": "Aina päällä — lisätään joka vuorolla",

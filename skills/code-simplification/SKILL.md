@@ -8,7 +8,6 @@ description: >
   what's actually used. Behavior must stay identical and tests must stay green;
   this is refactoring for clarity, not a rewrite and not bug-fixing.
 metadata:
-  keywords: "simplify, simplification, simpler, clean up, cleanup, reduce complexity, overcomplicated, too complex, readability, dead code, untangle, technical debt, declutter, extract function, remove abstraction"
   category: "engineering-discipline"
   load: "on-demand"
 ---

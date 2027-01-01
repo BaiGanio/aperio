@@ -244,8 +244,6 @@
   "skills_panel_name_hint": "Lowercase letters, numbers and hyphens. Can't be changed after creation.",
   "skills_panel_field_desc": "Description",
   "skills_panel_desc_ph": "One line: what this skill is for",
-  "skills_panel_field_keywords": "Keywords",
-  "skills_panel_keywords_ph": "words that should trigger this skill (space-separated)",
   "skills_panel_field_load": "When to load",
   "skills_panel_load_on_demand": "On demand — only when the request matches",
   "skills_panel_load_always": "Always on — injected every turn",

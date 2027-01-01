@@ -6,7 +6,6 @@ description: >
   full-file reads and wide greps — it is cheaper and more precise. Covers when
   to reach for which tool and the canonical lookup sequence.
 metadata:
-  keywords: "code search, find function, where defined, where is, what calls, callers, callees, refactor, impact analysis, symbol, navigate code, codebase tour, qualified name, outline, indexed repo, project path, which repo, what repos, what project, go to project"
   category: "code-navigation"
   load: "on-demand"
 ---
