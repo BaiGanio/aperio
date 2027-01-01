@@ -2,7 +2,8 @@ import "#require-box";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { CONFIG } from "../../../lib/config.js";
-import { CHAT_KEYS, CHAT_PLACES, judgeEntry, judgeTarget } from "../../../lib/settings-guide/chat-changes.js";
+import { CHAT_KEYS, CHAT_PLACES, judgeEntry } from "../../../lib/settings-guide/chat-changes.js";
+import { judgeTarget } from "../../../lib/settings-guide/guide.js";
 import { SCREEN_PLACES } from "../../../lib/settings-guide/places.js";
 
 const ALLOWED = [
