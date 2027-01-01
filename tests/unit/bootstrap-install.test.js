@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { assertMode } from "../helpers/fileMode.js";
 import { updateBundledEngine } from "../../bootstrap.js";
+import { ensureLlamaCppVendorOnPath } from "../../lib/helpers/llamacppBinary.js";
 import { ENGINE_BUILD, enginePackage, installEngine, needsEngineUpdate, oldEngineNotice } from "../../lib/helpers/llamacpp/engineInstall.js";
 
 const root = mkdtempSync(join(tmpdir(), "aperio-engine-"));
@@ -59,6 +60,21 @@ describe("installEngine", () => {
     await install(release({ "llama-server": "new", "libllama.2.so": "new" }));
     assert.equal(readFileSync(binary, "utf8"), "new");
     assert.deepEqual(vendorFiles(), [".aperio-engine.json", "libllama.2.so", "llama-server", "models.ini"]);
+  });
+
+  test("a first install that stops while it unpacks does not count as installed, and the next try works (F-R4-A01-5)", async () => {
+    const env = { LLAMACPP_VENDOR_DIR: vendorDir, PATH: "" };
+    const ready = () => ensureLlamaCppVendorOnPath({ env, platform: "linux" });
+    const unpack = release({ "llama-server": "engine" });
+    const diskFull = async (program, args) => {
+      await unpack(program, args);
+      if (program === "tar") throw new Error("no space left");
+    };
+    await assert.rejects(install(diskFull), /no space left/);
+    assert.equal(ready(), false);
+    assert.deepEqual(vendorFiles(), []);
+    await install(unpack);
+    assert.equal(ready(), true);
   });
 
   for (const step of ["curl", "tar", "llama-server"]) test(`the old engine stays when ${step} fails`, async () => {

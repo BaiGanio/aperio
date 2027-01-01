@@ -165,6 +165,29 @@ describe("Config provenance (mocked — no filesystem, no SQLite, no ports)", ()
     assert.equal(f.value, ENV_VAL, `${T1}: expected "${ENV_VAL}"`);
   });
 
+  describe("a saved value that Aperio ignores is not shown as active (F-R4-A02-6)", () => {
+    const KEY = "LLAMACPP_FETCH_TIMEOUT_MS";
+    const load = async () => {
+      store = createMockStore({ [configSettingKey(KEY)]: "abc" });
+      router = buildRouter(store);
+      await simulateBoot(store);
+      return (await invoke(router, "GET", "/config/schema")).body.fields.find((x) => x.key === KEY);
+    };
+
+    test("the default is shown", async () => {
+      const field = await load();
+      assert.equal(field.source, "default");
+      assert.equal(field.value, CONFIG.find((e) => e.key === KEY).default);
+      assert.equal(configSourceOf(KEY), field.source);
+    });
+
+    test("the value of the environment is shown", async () => {
+      process.env[KEY] = "5000";
+      const field = await load();
+      assert.deepEqual([field.source, field.value], ["env", "5000"]);
+    });
+  });
+
   // ── 4. Tier-0 immunity ──────────────────────────────────────────────
   test("Tier-0 var never reports source='db' even when set in store", async () => {
     store  = createMockStore({ [configSettingKey(T0)]: "9999" });

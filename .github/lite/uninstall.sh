@@ -41,8 +41,14 @@ if [ -f var/bootstrap.lock ]; then
 fi
 
 # 1. Stop the running server (if any).
-pids=$(lsof -ti :$PORT 2>/dev/null || true)
-if [ -n "$pids" ]; then echo "$pids" | xargs kill -9 2>/dev/null || true; ok "Stopped the Aperio server (port $PORT)."; fi
+still_running() { for pid in $pids; do kill -0 "$pid" 2>/dev/null && return 0; done; return 1; }
+pids=$(lsof -tiTCP:"$PORT" -sTCP:LISTEN 2>/dev/null || true)
+if [ -n "$pids" ]; then
+    for pid in $pids; do kill "$pid" 2>/dev/null || true; done
+    for _ in $(seq 1 30); do still_running || break; sleep 0.5; done
+    if still_running; then for pid in $pids; do kill -9 "$pid" 2>/dev/null || true; done; fi
+    ok "Stopped the Aperio server (port $PORT)."
+fi
 
 # 2. Stop only OUR vendored llama.cpp (never touches a system install).
 if pkill -f "$DIR/vendor/llamacpp/llama-server" 2>/dev/null; then ok "Stopped the vendored llama.cpp engine."; fi

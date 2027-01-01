@@ -37,6 +37,10 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 - 2027-01-01 Saved tool results of job runs from before migration 016 have no owner in the database. Delete of such a run leaves its files in `var/agent-artifacts/runs`; only `AGENT_RUN_RETENTION_DAYS` removes them.
 - 2027-01-01 The contract tests need a fresh Postgres for each run: `seed-corrections.test.js` deletes a seed note, so a second run on the same database fails (`tests/integration/db/contract/`).
 
+## Cleanup
+
+- 2027-01-01 `pidsOnPort()` and `killPids()` in `lib/utils/chat-utils.js` have no caller, only tests, and do not work: `execSync` takes no argument list. `lib/helpers/ensurePort.js` has the working versions.
+
 ## Background jobs
 
 - 2027-01-01 When a job is saved or deleted while a watcher job waits to run, the changed files that it waits with are lost: `reload()` makes new lists (`wireWatcherJobs` in `lib/workers/agent-scheduler.js`). Found by reading.
