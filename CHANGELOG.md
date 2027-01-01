@@ -11,6 +11,8 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ## Unreleased
 
+## [1.2.1] — 2027-01-01
+
 ### Fixed
 - Windows: Aperio can read PDF files. Before, it stopped with "PDF could not be parsed" (#528)
 - Windows: file tools cannot open Aperio's own database through the other name of a folder, and a new file is never made through a dead link outside the allowed folders (#528)
