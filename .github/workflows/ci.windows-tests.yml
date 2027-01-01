@@ -39,14 +39,22 @@ jobs:
           FILES: ${{ inputs.files }}
         run: |
           if [ -n "$FILES" ]; then
-            npm run test:file -- --timeout=120000 $FILES 2>&1 | tee windows-tests.log
+            limit=300; suite=(npm run test:file -- --timeout=120000 $FILES)
           else
-            npm test -- --timeout=120000 2>&1 | tee windows-tests.log
+            limit=900; suite=(npm test -- --timeout=120000)
           fi
+          code=0
+          timeout --kill-after=10 "$limit" "${suite[@]}" > windows-tests.log 2>&1 || code=$?
+          powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Select-Object ProcessId, ParentProcessId, CreationDate, CommandLine | Format-List" > still-open.log 2>&1 || true
+          tail -n 300 windows-tests.log
+          echo "exit code $code (124 or 137: stopped after $limit seconds)"
+          exit "$code"
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-tests-${{ matrix.os }}
-          path: windows-tests.log
+          path: |
+            windows-tests.log
+            still-open.log
           retention-days: 14

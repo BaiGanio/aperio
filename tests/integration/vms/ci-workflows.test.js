@@ -100,7 +100,8 @@ test("the full Windows tests start only by hand, on both processor types", async
   const workflow = await readFile(resolve(ROOT, ".github/workflows/ci.windows-tests.yml"), "utf8");
   assert.match(workflow, /^on:\n  workflow_dispatch:\n(?: {4}.*\n)+\npermissions:/m);
   assert.match(workflow, /os: \[windows-latest, windows-11-arm\]/);
-  assert.match(workflow, /npm test -- --timeout=120000 2>&1 \| tee windows-tests\.log/);
+  assert.match(workflow, /suite=\(npm test -- --timeout=120000\)/);
+  assert.match(workflow, /timeout --kill-after=10 "\$limit" "\$\{suite\[@\]\}" > windows-tests\.log 2>&1/);
   assert.match(workflow, /timeout-minutes: 20/);
 });
 
