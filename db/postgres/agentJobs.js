@@ -5,7 +5,7 @@
 // moved verbatim. The SQLite twin is db/sqlite/agentJobs.js; the shared
 // contract is tests/integration/db/contract/agent-jobs.test.js.
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
-import { agentRunValues } from '../storeShared.js';
+import { AGENT_RUN_COLUMNS, agentRunValues } from '../storeShared.js';
 import { toIso } from './mappers.js';
 
 export const withAgentJobs = (Base) => class extends Base {
@@ -52,19 +52,34 @@ export const withAgentJobs = (Base) => class extends Base {
     return rows.length > 0;
   }
 
-  async recordAgentRun(run) {
-    const { rows } = await this.pool.query(
-      `INSERT INTO agent_runs
-         (job_id, started_at, finished_at, duration_ms, verdict, mode, trigger, model,
-          error, tools, answer, artifact_count, artifact_bytes)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13)
-         RETURNING id`,
-      agentRunValues(run)
-    );
-    if (run.interruptIds?.length) {
-      await this.pool.query(`UPDATE agent_interrupts SET run_id = $1 WHERE id = ANY($2::text[])`, [String(rows[0].id), run.interruptIds]);
+  async _saveRun(run) {
+    const values = agentRunValues(run);
+    if (run.id != null) {
+      const fields = AGENT_RUN_COLUMNS.map((column, i) => `${column} = $${i + 1}`).join(', ');
+      await this.pool.query(`UPDATE agent_runs SET ${fields} WHERE id = $${values.length + 1}`, [...values, run.id]);
+      return run.id;
     }
+    const { rows } = await this.pool.query(
+      `INSERT INTO agent_runs (${AGENT_RUN_COLUMNS.join(', ')})
+       VALUES (${values.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`,
+      values
+    );
     return rows[0].id;
+  }
+
+  async interruptAgentRuns(why) {
+    const { rowCount } = await this.pool.query(
+      `UPDATE agent_runs SET verdict = 'interrupted', error = $1 WHERE verdict = 'running'`, [why]
+    );
+    return rowCount;
+  }
+
+  async recordAgentRun(run) {
+    const runId = await this._saveRun(run);
+    if (run.interruptIds?.length) {
+      await this.pool.query(`UPDATE agent_interrupts SET run_id = $1 WHERE id = ANY($2::text[])`, [String(runId), run.interruptIds]);
+    }
+    return runId;
   }
 
   async listAgentRuns(jobId, limit = 20) {

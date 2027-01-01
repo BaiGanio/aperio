@@ -462,3 +462,43 @@ describe("runRoundTable — each answer carries its own price (F-R4-A19-7)", () 
     assert.ok(events.filter(e => e.type !== "stream_end").every(e => !("cost" in e)));
   });
 });
+
+describe("runRoundTable — a provider error is not an answer (F-R4-A20-7)", () => {
+  async function discuss(failAt) {
+    const events = [];
+    const transcript = [];
+    let calls = 0;
+    const agent = (name) => ({
+      provider: { name, model: name },
+      runAgentLoop: async (_messages, emitter) => {
+        calls++;
+        const failed = calls === failAt;
+        const text = failed ? "Request timeout" : calls === 2 ? "AGREED: Tabs." : "Tabs.";
+        emitter.send({ type: "stream_end", text, ...(failed ? { failed } : {}) });
+        return text;
+      },
+    });
+    const result = await runRoundTable({
+      primary: agent("a"), verifier: agent("b"), userText: "Tabs or spaces?", sharedTranscript: transcript,
+      ws: { send: (raw) => events.push(JSON.parse(raw)) },
+    });
+    return { result, calls, transcript, error: events.find((e) => e.type === "roundtable_error") };
+  }
+
+  for (const [failAt, agentId, phase] of [[1, "primary", "answer"], [2, "verifier", "review"]]) {
+    test(`a timeout of the ${agentId} ends the discussion with an error`, async () => {
+      const { result, calls, transcript, error } = await discuss(failAt);
+      assert.equal(calls, failAt);
+      assert.deepEqual([error.agent_id, error.phase, error.message], [agentId, phase, "Request timeout"]);
+      assert.equal(result.error, "Request timeout");
+      assert.deepEqual(transcript, []);
+    });
+  }
+
+  test("a failed manifesto is not written as a conviction", async () => {
+    const { result, transcript } = await discuss(3);
+    assert.equal(result.agreed, true);
+    assert.equal(result.manifesto, undefined);
+    assert.equal(transcript.length, 1);
+  });
+});

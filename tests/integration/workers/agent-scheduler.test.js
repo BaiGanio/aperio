@@ -701,6 +701,76 @@ describe("a failed job is saved as an error (F-R4-A20-3)", () => {
   });
 });
 
+describe("a job that is stopped in the middle (F-R4-A20-6)", () => {
+  const untilStopped = (signal) => new Promise((resolve) => signal.addEventListener("abort", () => resolve("❌ Stopped (slow): the user stopped this turn.")));
+
+  function setup(overrides) {
+    const rows = [];
+    const sched = createAgentScheduler({
+      startRun: async (run) => rows.push({ ...run }),
+      recordRun: async ({ id, ...run }) => { rows[id - 1] = run; },
+      ...overrides,
+    });
+    return { sched, rows };
+  }
+
+  test("a run is saved as running before the first step", async () => {
+    let during;
+    const { sched, rows } = setup({ callTool: async () => { during = structuredClone(rows); return "ok"; } });
+    await sched.runJob({ id: "j", steps: [{ tool: "x" }] }, { kind: "manual" });
+    assert.equal(during.length, 1);
+    assert.deepEqual([during[0].jobId, during[0].verdict, during[0].trigger], ["j", "running", "manual"]);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].verdict, "ok");
+    await sched.stop();
+  });
+
+  test("stop ends a running step, skips the next one and saves interrupted", async () => {
+    const calls = [];
+    const { sched, rows } = setup({ callTool: async (name, _input, _meta, { signal }) => { calls.push(name); return untilStopped(signal); } });
+    const run = sched.runJob({ id: "j", steps: [{ tool: "slow" }, { tool: "next" }] });
+    await drain();
+    await sched.stop();
+    assert.equal((await run).verdict, "interrupted");
+    assert.deepEqual(calls, ["slow"]);
+    assert.equal(rows[0].verdict, "interrupted");
+    assert.match(rows[0].error, /stopped/i);
+  });
+
+  test("stop ends the model call of a prompt job", async () => {
+    let closed = false;
+    const { sched, rows } = setup({
+      createAgent: async () => ({
+        runAgentLoop: async (_messages, _emitter, _opts, _getAbort, setAbort) => {
+          const controller = new AbortController();
+          setAbort(controller);
+          await untilStopped(controller.signal);
+          return "";
+        },
+        close: async () => { closed = true; },
+      }),
+    });
+    const run = sched.runJob({ id: "j", prompt: "go" });
+    await drain();
+    sched.setEnabled(false);
+    await sched.stop();
+    assert.equal((await run).verdict, "interrupted");
+    assert.equal(rows[0].verdict, "interrupted");
+    assert.equal(closed, true);
+  });
+
+  test("stop does not wait for ever for a tool that does not listen", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { sched, rows } = setup({ callTool: () => new Promise(() => {}) });
+    sched.runJob({ id: "j", steps: [{ tool: "deaf" }] });
+    await drain();
+    const stopped = sched.stop();
+    t.mock.timers.tick(5_000);
+    await stopped;
+    assert.equal(rows[0].verdict, "running", "the next start marks it as interrupted");
+  });
+});
+
 describe("interval jobs follow their schedule", () => {
   const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
   const NOW = Date.UTC(2027, 0, 1);

@@ -35,6 +35,8 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2027-01-01 The next time of a background job comes from its last saved run. If the run history is deleted, or `AGENT_RUN_RETENTION_DAYS` is shorter than the interval, the job runs again soon after a restart (`lib/workers/interval-clock.js`).
 
+- 2027-01-01 Two Aperio servers on one database both run each background job, and the start of one marks the running jobs of the other as "interrupted" until they end (`interruptAgentRuns`, `lib/workers/agent-scheduler.js`). A claim in the database is missing. Found by reading.
+
 ## Settings
 
 - 2027-01-01 The skill editor looks broken in the light theme: the window is see-through and dark, the fields touch the left and right edge, and at 1280×720 the Save button is out of view (`public/scripts/skills-panel.js`, `.fpm-dialog` and `.fpm-body`). Seen in a browser test picture; older than #662.

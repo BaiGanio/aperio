@@ -85,6 +85,30 @@ for (const backend of await contractBackends()) {
       for (const run of runs) await store.deleteAgentRun(run.id);
     });
 
+    test("a run is saved at the start, and the end updates the same row", async () => {
+      const jobId = contractId("job-live");
+      const startedAt = new Date().toISOString();
+      const id = await store.recordAgentRun({ jobId, startedAt, verdict: "running", mode: "steps" });
+      await store.recordAgentRun({ id, jobId, startedAt, finishedAt: startedAt, durationMs: 5, verdict: "ok", mode: "steps", tools: ["recall"], answer: "done" });
+      const runs = await store.listAgentRuns(jobId);
+      assert.equal(runs.length, 1);
+      assert.deepEqual([runs[0].verdict, runs[0].duration_ms, runs[0].answer, runs[0].started_at], ["ok", 5, "done", startedAt]);
+      assert.deepEqual(runs[0].tools, ["recall"]);
+      await store.deleteAgentRun(id);
+    });
+
+    test("interruptAgentRuns marks only the runs that did not end", async () => {
+      const jobId = contractId("job-crashed");
+      const startedAt = new Date().toISOString();
+      await store.recordAgentRun({ jobId, startedAt, verdict: "ok", mode: "steps" });
+      await store.recordAgentRun({ jobId, startedAt, verdict: "running", mode: "steps" });
+      assert.ok(await store.interruptAgentRuns("Aperio stopped") >= 1);
+      const runs = await store.listAgentRuns(jobId);
+      assert.deepEqual(runs.map((run) => [run.verdict, run.error]), [["interrupted", "Aperio stopped"], ["ok", null]]);
+      assert.equal(await store.interruptAgentRuns("again"), 0);
+      for (const run of runs) await store.deleteAgentRun(run.id);
+    });
+
     test("recordAgentRun links the approvals of the run, and no others", async () => {
       const ask = () => store.createAgentInterrupt({
         id: contractId("del"), sessionId: contractId("session"), toolName: "delete_file",

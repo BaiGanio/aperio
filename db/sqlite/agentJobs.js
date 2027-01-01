@@ -5,7 +5,7 @@
 // moved verbatim. The Postgres twin is db/postgres/agentJobs.js; the shared
 // contract is tests/integration/db/contract/agent-jobs.test.js.
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
-import { agentRunValues } from '../storeShared.js';
+import { AGENT_RUN_COLUMNS, agentRunValues } from '../storeShared.js';
 import { nowIso } from './mappers.js';
 
 export const withAgentJobs = (Base) => class extends Base {
@@ -52,18 +52,28 @@ export const withAgentJobs = (Base) => class extends Base {
     return info.changes > 0;
   }
 
+  _saveRun(run) {
+    if (run.id != null) {
+      this.db.prepare(`UPDATE agent_runs SET ${AGENT_RUN_COLUMNS.map(c => `${c} = ?`).join(', ')} WHERE id = ?`)
+        .run(...agentRunValues(run), run.id);
+      return run.id;
+    }
+    return this.db.prepare(`
+      INSERT INTO agent_runs (${AGENT_RUN_COLUMNS.join(', ')}) VALUES (${AGENT_RUN_COLUMNS.map(() => '?').join(', ')})
+    `).run(...agentRunValues(run)).lastInsertRowid;
+  }
+
+  async interruptAgentRuns(why) {
+    return this.db.prepare(`UPDATE agent_runs SET verdict = 'interrupted', error = ? WHERE verdict = 'running'`).run(why).changes;
+  }
+
   async recordAgentRun(run) {
-    const info = this.db.prepare(`
-      INSERT INTO agent_runs
-        (job_id, started_at, finished_at, duration_ms, verdict, mode, trigger, model,
-         error, tools, answer, artifact_count, artifact_bytes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(...agentRunValues(run));
+    const runId = this._saveRun(run);
     if (run.interruptIds?.length) {
       this.db.prepare(`UPDATE agent_interrupts SET run_id = ? WHERE id IN (SELECT value FROM json_each(?))`)
-        .run(String(info.lastInsertRowid), JSON.stringify(run.interruptIds));
+        .run(String(runId), JSON.stringify(run.interruptIds));
     }
-    return info.lastInsertRowid;
+    return runId;
   }
 
   async listAgentRuns(jobId, limit = 20) {

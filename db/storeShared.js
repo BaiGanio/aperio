@@ -130,6 +130,11 @@ export const agentRunValues = (run) => [
   run.artifactCount ?? 0, run.artifactBytes ?? 0,
 ];
 
+export const AGENT_RUN_COLUMNS = [
+  "job_id", "started_at", "finished_at", "duration_ms", "verdict", "mode", "trigger", "model", "error",
+  "tools", "answer", "artifact_count", "artifact_bytes",
+];
+
 export const storeBackend = (store) => (store?.pool ? "postgres" : "sqlite");
 
 export function wikiTierClause(articleAlias, maxTier = 3) {

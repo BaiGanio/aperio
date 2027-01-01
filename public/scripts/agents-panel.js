@@ -99,7 +99,7 @@
     if (t.kind === "watcher") return `watcher${t.source ? " · " + t.source : ""}`;
     return t.kind || "manual";
   }
-  const VERDICT_LABELS = { ok: "ok", error: "error", needs_approval: "needs approval" };
+  const VERDICT_LABELS = { ok: "ok", error: "error", needs_approval: "needs approval", running: "running", interrupted: "interrupted" };
   function verdictBadge(verdict) {
     const v = VERDICT_LABELS[verdict] ? verdict : "none";
     const label = VERDICT_LABELS[v] ?? "never run";
