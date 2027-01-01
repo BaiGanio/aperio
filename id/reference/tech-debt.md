@@ -29,6 +29,8 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Agent loop and tool calls
 
+- 2027-01-01 With the Codex provider, a file or a page can still bring up a setting card: Codex runs its own MCP process, so the block after outside text (`lib/agent/tool-safety-middleware.js`) does not see its calls. Nothing changes without a click of the user. Found by reading, not tried.
+- 2027-01-01 A message such as "Read <link> and summarize it in two sentences." starts the summary of the chat (`isSummarizeIntent()` in `lib/emitters/handlers/ws/helpers.js`), not a normal turn. In a new chat the user gets an empty answer. Seen live two times.
 - 2027-01-01 The terminal chat without a server does not stop the llama.cpp engine when it closes: `lib/terminal/standalone.js` starts it, but nothing there calls `stopLlamaCpp()`. Seen live: an engine with no parent process kept about 22 GB for Qwen4-35B.
 - 2026-12-30 A person cannot approve an action that a background job asks for: the Agents panel shows it, but has no approve button, and a file request expires after 2 minutes (`public/scripts/agents-panel.js`, `lib/routes/api-interrupts.js`).
 - 2026-12-31 Image questions get a long description, also when the user asks for one word: Gemma-4-E4B did this in 2 of 3 live tries. Likely cause: the "be thorough and detailed" text in `imageHintParts()` (`lib/agent/index.js`).
