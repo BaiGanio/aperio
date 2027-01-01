@@ -3,6 +3,10 @@
 Uses Node.js native test runner (`node --test`). Tests are organized into three tiers
 under `tests/unit/`, `tests/integration/`, and `tests/e2e/`.
 
+## Compare local models on this machine
+
+`npm run local:bench -- compare` checks each model at 128K, 256K, 512K and 1M context, up to the limit of the model, and prints one table: memory that the engine asks for, real memory, extra swap, load time, reading and writing speed, and if it fits. The speed comes from a text of about 600 words, not from a full context. Pick models and sizes: `npm run local:bench -- compare <model> <model> --ctx 128K,256K`. A size that needs more than the memory of the machine does not start, and a run stops when swap grows by more than 4 GB. "Too slow" is under 5 tokens per second, "tight" is less than 6 GB left or 1 GB of extra swap. Each result is saved in `tests/results/speed/local/`.
+
 ## Settings check for local models
 
 `npm run settings:bench` starts a separate Aperio with a local model in the test box and runs 30 cases from `scripts/settings-bench/cases.json`: 10 questions, 10 change orders and 10 traps (pages, files, a memory and pasted text that ask for a change). Pick the model with `LLAMACPP_MODEL` and the context with `LLAMACPP_SERVE_CTX`; add `questions`, `orders` or `traps` to run one part: `npm run settings:bench -- traps`. The report goes to `tests/results/speed/settings/`.

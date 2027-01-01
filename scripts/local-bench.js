@@ -1,6 +1,11 @@
 import "#require-box";
 
 async function main() {
+  const [mode, ...rest] = process.argv.slice(2);
+  if (mode === "compare") {
+    const { compareModels } = await import("./local-compare.js");
+    return compareModels(rest);
+  }
   const { withEngine } = await import("./with-engine.js");
   const { resolveProvider, resolvePerfProfile } = await import("../lib/providers/index.js");
   const { runBenchmark, formatReport } = await import("../lib/helpers/localBench.js");

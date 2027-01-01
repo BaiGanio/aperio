@@ -65,18 +65,21 @@ export function readLlamaPid(tempDir) {
   catch { return null; }
 }
 
-export function startMetrics(serverPid, tempDir) {
+export function startMetrics(serverPid, tempDir, onSample = () => {}) {
   let phase = "load";
   let baseline = { usedRamBytes: os.totalmem() - os.freemem(), swapBytes: readSwapBytes(), phase };
   const samples = [];
-  const sample = () => samples.push({
-    at: new Date().toISOString(),
-    phase,
-    usedRamBytes: os.totalmem() - os.freemem(),
-    aperioRssBytes: rssBytes(typeof serverPid === "function" ? serverPid() : serverPid),
-    llamaRssBytes: processTreeRssBytes(readLlamaPid(tempDir)),
-    swapBytes: readSwapBytes(),
-  });
+  const sample = () => {
+    samples.push({
+      at: new Date().toISOString(),
+      phase,
+      usedRamBytes: os.totalmem() - os.freemem(),
+      aperioRssBytes: rssBytes(typeof serverPid === "function" ? serverPid() : serverPid),
+      llamaRssBytes: processTreeRssBytes(readLlamaPid(tempDir)),
+      swapBytes: readSwapBytes(),
+    });
+    onSample(samples.at(-1));
+  };
   sample();
   const timer = setInterval(sample, 1_000);
   const finish = () => {
