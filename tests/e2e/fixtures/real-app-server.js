@@ -35,7 +35,7 @@ process.stdout.write(JSON.stringify({
 }) + "\n");
 
 // Import the production composition root
-const { createApp } = await import(resolve(REPO_ROOT, "lib/server.js"));
+const { createApp } = await import("../../../lib/server.js");
 
 try {
   // APERIO_E2E_SKIP_BOOT=0 runs the full bootApp (opens DB and mounts API).
@@ -62,7 +62,7 @@ try {
   // without needing a real model provider.
   let injectAgent = null;
   if (process.env.APERIO_E2E_INJECT_AGENT === "1") {
-    const { createTestAgent } = await import(resolve(REPO_ROOT, "tests/e2e/helpers/test-agent.js"));
+    const { createTestAgent } = await import("../helpers/test-agent.js");
     injectAgent = createTestAgent();
   }
 

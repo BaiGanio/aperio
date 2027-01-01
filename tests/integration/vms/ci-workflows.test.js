@@ -98,9 +98,10 @@ test("nightly full suite uses supported ARM runners and Windows ARM runs its ins
 
 test("the full Windows tests start only by hand, on both processor types", async () => {
   const workflow = await readFile(resolve(ROOT, ".github/workflows/ci.windows-tests.yml"), "utf8");
-  assert.match(workflow, /^on:\n  workflow_dispatch:\n\npermissions:/m);
+  assert.match(workflow, /^on:\n  workflow_dispatch:\n(?: {4}.*\n)+\npermissions:/m);
   assert.match(workflow, /os: \[windows-latest, windows-11-arm\]/);
-  assert.match(workflow, /shell: bash\n\s+run: npm test 2>&1 \| tee windows-tests\.log/);
+  assert.match(workflow, /npm test -- --timeout=120000 2>&1 \| tee windows-tests\.log/);
+  assert.match(workflow, /timeout-minutes: 20/);
 });
 
 test("Codecov refreshes complete coverage and test dashboards", async () => {

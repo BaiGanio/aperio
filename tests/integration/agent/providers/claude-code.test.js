@@ -9,14 +9,8 @@ import "#require-box";
 import { describe, test, mock, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-// Register the resolve loader BEFORE the provider import
-const loaderPath = resolve(__dirname, "__mocks__/resolve-loader.js");
-register(loaderPath, import.meta.url);
+register("./__mocks__/resolve-loader.js", import.meta.url);
 
 // ─── Logger mock ──────────────────────────────────────────────────────────
 

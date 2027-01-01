@@ -22,7 +22,6 @@ import "#require-box";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { TOOL_PROFILES, FIRST_TURN_TOOLS } from "../../../lib/agent/tool-profiles.js";
@@ -47,7 +46,7 @@ async function collectRegisteredTools() {
   };
   const files = fs.readdirSync(TOOLS_DIR).filter((f) => f.endsWith(".js"));
   for (const file of files) {
-    const mod = await import(path.join(TOOLS_DIR, file));
+    const mod = await import(new URL(`../../../mcp/tools/${file}`, import.meta.url));
     assert.equal(typeof mod.register, "function", `${file} must export register()`);
     mod.register(server, deepStub);
   }
