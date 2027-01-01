@@ -30,6 +30,7 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Agent loop and tool calls
 
+- 2027-01-01 The terminal chat without a server does not stop the llama.cpp engine when it closes: `lib/terminal/standalone.js` starts it, but nothing there calls `stopLlamaCpp()`. Seen live: an engine with no parent process kept about 22 GB for Qwen4-35B.
 - 2026-12-30 A person cannot approve an action that a background job asks for: the Agents panel shows it, but has no approve button, and a file request expires after 2 minutes (`public/scripts/agents-panel.js`, `lib/routes/api-interrupts.js`).
 - 2026-12-31 Image questions get a long description, also when the user asks for one word: Gemma-4-E4B did this in 2 of 3 live tries. Likely cause: the "be thorough and detailed" text in `imageHintParts()` (`lib/agent/index.js`).
 - 2026-12-31 An image counts as 1024 tokens for every local model (`lib/helpers/imageTokens.js`), but some models, such as Gemma, may need only about 256. Old messages are then cut too early. Better: one value per model.

@@ -35,6 +35,18 @@ describe("T-A3 finding a setting", () => {
     assert.equal(first("allowed folders"), "allowed-folders");
   });
 
+  test("a place on the page hides the raw setting behind it", () => {
+    for (const [query, id, hidden] of [
+      ["database connection", "database-connections", ["DB_CONNECTIONS", "DATABASE_URL"]],
+      ["allowed folders", "allowed-folders", ["APERIO_ALLOWED_PATHS"]],
+    ]) {
+      const found = findSettings(query, readSettingFields({}));
+      assert.equal(found[0].place?.id, id);
+      for (const { field } of found) assert.ok(!hidden.includes(field?.key), `${query}: ${field?.key}`);
+    }
+    assert.equal(first("DB_CONNECTIONS"), "DB_CONNECTIONS");
+  });
+
   test("the path text is exact", () => {
     const text = ask("DEEPSEEK_API_KEY", { [configSettingKey("AI_PROVIDER")]: "deepseek" });
     assert.match(text, /Where: Config → Provider & Models → Deepseek Api Key\n/);
@@ -173,6 +185,10 @@ describe("T-A5 the state has no secrets", () => {
       assert.doesNotMatch(ask(key), /hunter2/, key);
       delete process.env[key];
     }
+  });
+
+  test("a default address with a password in it is not shown", () => {
+    for (const { key } of CONFIG) assert.doesNotMatch(ask(key).split("\n   About:")[0], /:\/\/[^/\s]*@/, key);
   });
 
   test("a missing key for the chosen provider is named", () => {
