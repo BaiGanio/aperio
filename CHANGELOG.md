@@ -9,6 +9,24 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+
+
+## [1.0.1] — 2027-01-01
+
+### Fixed
+- update the bundled engine to 1.3.0 (b13865)
+
+---
+
+## [1.0.0] — 2026-12-31
+
+### Changed
+- **BREAKING:** move from Postgres 16 to 17 (#716)
+- show the local model CPU and memory in the System panel (#702)
+- measure llama-server CPU and memory with its children (#702)
+
+---
+
 ### Added
 - the System panel shows the CPU and memory of the local model (macOS and Linux). The old CPU card now says that it covers only the Aperio server
 - Aperio knows its own settings: ask "Where do I put my API key?" and it names the exact place and says if the key is set. It never shows a key (#728)
