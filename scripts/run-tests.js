@@ -40,6 +40,7 @@ function parseArgs(argv) {
   let minFiles = 1;
   let agentQuiet = false;
   let realSystem = false;
+  let forceExit = false;
   let namePattern = null;
   const rest = [...argv];
 
@@ -49,6 +50,8 @@ function parseArgs(argv) {
       agentQuiet = true;
     } else if (arg === "--real-system") {
       realSystem = true;
+    } else if (arg === "--force-exit") {
+      forceExit = true;
     } else if (arg === "--test-name-pattern") {
       if (rest.length && !rest[0].startsWith("--")) namePattern = rest.shift();
     } else if (arg.startsWith("--test-name-pattern=")) {
@@ -78,10 +81,10 @@ function parseArgs(argv) {
     }
   }
 
-  return { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet, realSystem, namePattern };
+  return { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet, realSystem, forceExit, namePattern };
 }
 
-const { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet, realSystem, namePattern } = parseArgs(process.argv.slice(2));
+const { dirs, reporterArgs, concurrency, timeout, minFiles, agentQuiet, realSystem, forceExit, namePattern } = parseArgs(process.argv.slice(2));
 
 if (dirs.length === 0) {
   console.error("run-tests.js: at least one test directory is required");
@@ -101,7 +104,8 @@ if (files.length < minFiles) {
 const nodeArgs = ["--test"];
 if (concurrency) nodeArgs.push(`--test-concurrency=${concurrency}`);
 if (timeout) nodeArgs.push(`--test-timeout=${timeout}`);
-if (namePattern) nodeArgs.push(`--test-name-pattern=${namePattern}`, "--test-force-exit");
+if (namePattern) nodeArgs.push(`--test-name-pattern=${namePattern}`);
+if (namePattern || forceExit) nodeArgs.push("--test-force-exit");
 if (agentQuiet && process.env.APERIO_AGENT_RUN) {
   nodeArgs.push("--test-reporter=./tests/reporters/quiet.js", "--test-reporter-destination=stdout");
 }

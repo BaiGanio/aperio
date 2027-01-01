@@ -39,9 +39,9 @@ jobs:
           FILES: ${{ inputs.files }}
         run: |
           if [ -n "$FILES" ]; then
-            limit=300; suite=(npm run test:file -- --timeout=120000 $FILES)
+            limit=300; suite=(npm run test:file -- --force-exit --timeout=60000 $FILES)
           else
-            limit=900; suite=(npm test -- --timeout=120000)
+            limit=600; suite=(npm test -- --force-exit --timeout=60000)
           fi
           code=0
           timeout --kill-after=10 "$limit" "${suite[@]}" > windows-tests.log 2>&1 || code=$?

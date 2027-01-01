@@ -9,9 +9,11 @@ import { ensurePort, isEphemeralPort } from "../../../lib/helpers/ensurePort.js"
 
 const BROWSER_PID = 424242;
 
-function mockLsof(t, { listeners, connected = [] }) {
-  const lsof = t.mock.method(childProcess, "execSync", (command) =>
-    (command.includes("-sTCP:LISTEN") ? listeners : [...listeners, ...connected]).join("\n"));
+function mockLsof(t, { listeners, connected = [], onTaskkill = () => {} }) {
+  const lsof = t.mock.method(childProcess, "execSync", (command) => {
+    if (command.startsWith("taskkill")) return onTaskkill();
+    return (/-sTCP:LISTEN|LISTENING/.test(command) ? listeners : [...listeners, ...connected]).join("\n");
+  });
   syncBuiltinESMExports();
   t.after(() => {
     lsof.mock.restore();
@@ -73,8 +75,9 @@ describe("ensurePort — port in use, then freed", () => {
 
   test("resolves after the occupying process is killed", async (t) => {
     const { srv, port } = await occupyPort();
+    t.after(() => srv.close());
 
-    mockLsof(t, { listeners: [process.pid] });
+    mockLsof(t, { listeners: [process.pid], onTaskkill: () => srv.close() });
     t.mock.method(process, "kill", () => {
       srv.close();
     });
