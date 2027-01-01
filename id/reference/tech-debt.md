@@ -33,6 +33,8 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2027-01-01 The reindex driver and the start-up backfill read a text, make its vector, and write it without a check that the text is still the same. A self-memory or wiki article that is edited in that moment can keep the vector of its old text (`lib/embeddings/reindex.js`, `lib/helpers/embeddings.js`). The retry queue is fixed (F-R4-A13-3). Found by reading.
 
+- 2027-01-01 The next time of a background job comes from its last saved run. If the run history is deleted, or `AGENT_RUN_RETENTION_DAYS` is shorter than the interval, the job runs again soon after a restart (`lib/workers/interval-clock.js`).
+
 ## Settings
 
 - 2027-01-01 The skill editor looks broken in the light theme: the window is see-through and dark, the fields touch the left and right edge, and at 1280×720 the Save button is out of view (`public/scripts/skills-panel.js`, `.fpm-dialog` and `.fpm-body`). Seen in a browser test picture; older than #662.

@@ -428,7 +428,7 @@ describe("agent-scheduler", () => {
   describe("gating", () => {
     test("does not schedule timers when APERIO_AGENT_JOBS != on", (t) => {
       delete process.env.APERIO_AGENT_JOBS;
-      t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+      t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
 
       const calls = [];
       const sched = createAgentScheduler({
@@ -443,7 +443,7 @@ describe("agent-scheduler", () => {
 
     test("schedules enabled interval jobs after the initial delay when gated on", async (t) => {
       process.env.APERIO_AGENT_JOBS = "on";
-      t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+      t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
 
       const calls = [];
       const sched = createAgentScheduler({
@@ -461,7 +461,7 @@ describe("agent-scheduler", () => {
 
     test("ignores disabled jobs when scheduling", async (t) => {
       process.env.APERIO_AGENT_JOBS = "on";
-      t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+      t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
 
       const calls = [];
       const disabled = { ...stepsJob(), enabled: false };
@@ -478,7 +478,7 @@ describe("agent-scheduler", () => {
 
     test("setEnabled flips auto-run at runtime", async (t) => {
       delete process.env.APERIO_AGENT_JOBS;            // boot off
-      t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+      t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
 
       const calls = [];
       const sched = createAgentScheduler({
@@ -504,7 +504,7 @@ describe("agent-scheduler", () => {
 
     test("reload re-wires interval scheduling when active", async (t) => {
       process.env.APERIO_AGENT_JOBS = "on";
-      t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+      t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
 
       const calls = [];
       const sched = createAgentScheduler({
@@ -531,7 +531,7 @@ describe("agent-scheduler", () => {
 
     test("reload while disabled only remembers the list", async (t) => {
       delete process.env.APERIO_AGENT_JOBS;
-      t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+      t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
 
       const calls = [];
       const sched = createAgentScheduler({
@@ -637,6 +637,139 @@ describe("agent-scheduler", () => {
       await new Promise(r => setTimeout(r, 40));
       assert.strictEqual(runs, 0);
     });
+  });
+});
+
+describe("a failed job is saved as an error (F-R4-A20-3)", () => {
+  const twoSteps = { id: "two", steps: [{ tool: "first" }, { tool: "second" }] };
+  async function runSteps(answer) {
+    const [calls, recorded] = [[], []];
+    const sched = createAgentScheduler({
+      callTool: async (name, _input, _meta, hooks) => { calls.push(name); return answer(name, hooks); },
+      recordRun: async (run) => { recorded.push(run); },
+    });
+    const result = await sched.runJob(twoSteps);
+    sched.stop();
+    return { calls, result, run: recorded[0] };
+  }
+
+  test("a tool that answers with ❌ stops the job", async () => {
+    const { calls, result, run } = await runSteps(() => "❌ Tool error (first): database is locked");
+    assert.deepEqual(calls, ["first"]);
+    assert.equal(run.verdict, "error");
+    assert.match(run.error, /first.*database is locked/);
+    assert.equal(result.entries[0].body, "❌ Tool error (first): database is locked");
+  });
+
+  test("a tool result that is marked as an error stops the job", async () => {
+    const { calls, run } = await runSteps(async (_name, hooks) => {
+      await hooks.onRawResult({ isError: true });
+      return "No symbol matches";
+    });
+    assert.deepEqual(calls, ["first"]);
+    assert.equal(run.verdict, "error");
+    assert.match(run.error, /No symbol matches/);
+  });
+
+  async function runPrompt(events, answer) {
+    const recorded = [];
+    const sched = createAgentScheduler({
+      createAgent: async () => ({
+        provider: { name: "llamacpp", model: "m" },
+        runAgentLoop: async (_messages, emitter) => { for (const event of events) emitter.send(event); return answer; },
+      }),
+      recordRun: async (run) => { recorded.push(run); },
+    });
+    await sched.runJob({ id: "prompt", prompt: "go" });
+    sched.stop();
+    return recorded[0];
+  }
+
+  test("a provider error is not saved as the answer of a prompt job", async () => {
+    const run = await runPrompt([{ type: "tool", name: "recall" }, { type: "stream_end", text: "Request timeout", failed: true }], "Request timeout");
+    assert.equal(run.verdict, "error");
+    assert.equal(run.error, "Request timeout");
+    assert.equal(run.answer, null);
+    assert.equal(run.model, "m");
+    assert.deepEqual(run.tools, ["recall"]);
+  });
+
+  test("a good answer after a failed try is ok", async () => {
+    const run = await runPrompt([{ type: "stream_end", text: "x", failed: true }, { type: "stream_end", text: "done" }], "done");
+    assert.equal(run.verdict, "ok");
+    assert.equal(run.answer, "done");
+  });
+});
+
+describe("interval jobs follow their schedule", () => {
+  const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
+  const NOW = Date.UTC(2027, 0, 1);
+  const settle = async () => { for (let i = 0; i < 6; i++) await drain(); };
+
+  function start(t, { jobs, lastRuns = {} }) {
+    const previous = process.env.APERIO_AGENT_JOBS;
+    process.env.APERIO_AGENT_JOBS = "on";
+    t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: NOW });
+    const runs = [];
+    const sched = createAgentScheduler({
+      callTool: async () => "ok",
+      jobs,
+      lastRunAt: async (id) => lastRuns[id] ?? null,
+      recordRun: async (run) => { runs.push(run.jobId); },
+    });
+    t.after(() => {
+      sched.stop();
+      if (previous === undefined) delete process.env.APERIO_AGENT_JOBS;
+      else process.env.APERIO_AGENT_JOBS = previous;
+    });
+    const pass = async (ms, step = MINUTE) => {
+      for (let left = ms; left > 0; left -= step) { t.mock.timers.tick(Math.min(step, left)); await settle(); }
+    };
+    return { sched, runs, pass };
+  }
+  const job = (id, everyMs) => ({ id, enabled: true, trigger: { kind: "interval", everyMs }, steps: [{ tool: "x" }] });
+  const ago = (ms) => new Date(NOW - ms).toISOString();
+
+  test("a job with a 30-day interval runs once, and again after 30 days", async (t) => {
+    const { runs, pass } = start(t, { jobs: [job("monthly", 30 * DAY)] });
+    await pass(2 * MINUTE);
+    assert.deepEqual(runs, ["monthly"]);
+    await pass(29 * DAY, HOUR);
+    assert.equal(runs.length, 1);
+    await pass(2 * DAY, HOUR);
+    assert.equal(runs.length, 2);
+  });
+
+  test("a restart does not run a job that is not due", async (t) => {
+    const { runs, pass } = start(t, { jobs: [job("daily", DAY)], lastRuns: { daily: ago(23 * HOUR) } });
+    await pass(30 * MINUTE);
+    assert.deepEqual(runs, []);
+    await pass(31 * MINUTE);
+    assert.deepEqual(runs, ["daily"]);
+  });
+
+  test("a job that missed its time while Aperio was off runs soon after the start, once", async (t) => {
+    const { runs, pass } = start(t, { jobs: [job("daily", DAY)], lastRuns: { daily: ago(5 * DAY) } });
+    await pass(20_000, 10_000);
+    assert.deepEqual(runs, [], "not in the first 30 seconds");
+    await pass(HOUR);
+    assert.deepEqual(runs, ["daily"]);
+  });
+
+  test("an edit of another job does not run or delay the other jobs", async (t) => {
+    const daily = job("daily", DAY);
+    const { sched, runs, pass } = start(t, { jobs: [daily], lastRuns: { daily: ago(DAY - HOUR) } });
+    await pass(MINUTE);
+    for (let i = 0; i < 4; i++) { sched.reload([daily, job("other", 7 * DAY)]); await pass(20_000, 10_000); }
+    assert.deepEqual(runs, ["other"]);
+    await pass(HOUR);
+    assert.deepEqual(runs, ["other", "daily"]);
+  });
+
+  test("a job runs at its interval", async (t) => {
+    const { runs, pass } = start(t, { jobs: [job("often", 10 * MINUTE)] });
+    await pass(31 * MINUTE);
+    assert.equal(runs.length, 4);
   });
 });
 

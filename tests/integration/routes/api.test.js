@@ -838,6 +838,26 @@ describe("DELETE /agents/:id/runs/:runId", () => {
   });
 });
 
+describe("POST and PUT /agents check the interval", () => {
+  for (const [method, url] of [["POST", "/agents"], ["PUT", "/agents/a"]]) {
+    test(`${method} refuses an interval that is not a usable number`, async () => {
+      const saved = [];
+      const router = makeRouter({ store: {
+        getAgentJob: async () => (method === "PUT" ? { id: "a" } : null),
+        upsertAgentJob: async (job) => { saved.push(job); return job; },
+      } });
+      const send = (everyMs) => invoke(router, method, url, { body: { id: "a", prompt: "x", trigger: { kind: "interval", everyMs } } });
+      for (const everyMs of [0, -5, "60000", null, 1.5, 1e20]) {
+        const { status, body } = await send(everyMs);
+        assert.equal(status, 400, String(everyMs));
+        assert.match(body.error, /everyMs/);
+      }
+      assert.deepEqual(saved, []);
+      assert.ok((await send(30 * 24 * 3600_000)).status < 300);
+    });
+  }
+});
+
 describe("POST /agents", () => {
   test("creates a new job", async () => {
     let saved = null;
