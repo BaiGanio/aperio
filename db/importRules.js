@@ -18,6 +18,18 @@ export function memoryImportProblem(m) {
   return null;
 }
 
+const WIKI_STATUSES = new Set(["fresh", "stale", "draft", "archived"]);
+
+export function wikiImportProblem(article) {
+  if (article?.status != null && !WIKI_STATUSES.has(article.status)) return { field: "status", why: `unknown status ${JSON.stringify(article.status)}` };
+  return null;
+}
+
+export function rejectRow(result, kind, id, problem) {
+  if (problem) result.rejected.push({ kind, id: id ?? null, ...problem });
+  return problem !== null;
+}
+
 export function importDates(m, now) {
   const iso = (v) => new Date(v).toISOString();
   const created = m.created_at ? iso(m.created_at) : now;

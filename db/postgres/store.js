@@ -15,9 +15,10 @@ import { SELF_MEMORY_SEED } from '../self-memory-seed.js';
 import { AGENT_JOB_SEED } from '../agent-job-seed.js';
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import logger from '../../lib/helpers/logger.js';
-import { assertJsonPersistable, deleteInTagBatches, mergeMemoryUpdate } from '../storeShared.js';
+import { assertJsonPersistable, deleteInTagBatches, mergeDuplicateText, mergeMemoryUpdate } from '../storeShared.js';
 import { isUuid, rowToMemory, rowToSelf, toIso, toVec } from './mappers.js';
 import { recallMemories, recallSelfMemories } from './search.js';
+import { inTransaction } from './transaction.js';
 
 // Per-domain mixins. Each holds the methods of one cohesive responsibility,
 // moved verbatim out of this file by S3.2 (aperio-reset); db/sqlite/store.js
@@ -173,9 +174,7 @@ export class PostgresStore extends PostgresStoreBase {
 
   async bulkInsert(inputs) {
     if (!inputs.length) return [];
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+    return inTransaction(this.pool, async client => {
       const results = [];
       for (const input of inputs) {
         const { rows } = await client.query(
@@ -193,14 +192,8 @@ export class PostgresStore extends PostgresStoreBase {
         );
         results.push(rowToMemory(rows[0]));
       }
-      await client.query('COMMIT');
       return results;
-    } catch (err) {
-      await client.query('ROLLBACK');
-      throw err;
-    } finally {
-      client.release();
-    }
+    });
   }
 
   async getById(id) {
@@ -263,9 +256,7 @@ export class PostgresStore extends PostgresStoreBase {
   // this transaction commits — finds the row no longer pending and fails
   // loudly instead of silently promoting a duplicate memory.
   async approvePending(id, embedding = null) {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+    return inTransaction(this.pool, async client => {
       const { rows: [row] } = await client.query(
         `SELECT * FROM pending_memories WHERE id = $1 AND status = 'pending' FOR UPDATE`, [id]
       );
@@ -285,14 +276,8 @@ export class PostgresStore extends PostgresStoreBase {
       );
       if (rowCount === 0) throw new Error(`Pending memory ${id} was already reviewed`);
 
-      await client.query('COMMIT');
       return { id: mem.id, title: mem.title };
-    } catch (e) {
-      await client.query('ROLLBACK');
-      throw e;
-    } finally {
-      client.release();
-    }
+    });
   }
 
   async rejectPending(id) {
@@ -305,9 +290,7 @@ export class PostgresStore extends PostgresStoreBase {
   }
 
   async update(id, input, embedding) {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+    return inTransaction(this.pool, async client => {
       const { rows: lockRows } = await client.query(
         `SELECT * FROM memories WHERE id = $1 FOR UPDATE`, [id]
       );
@@ -334,14 +317,8 @@ export class PostgresStore extends PostgresStoreBase {
           merged.lang, merged.confidence,
         ]
       );
-      await client.query('COMMIT');
       return rowToMemory(rows[0]);
-    } catch (err) {
-      await client.query('ROLLBACK');
-      throw err;
-    } finally {
-      client.release();
-    }
+    });
   }
 
   async setEmbedding(id, embedding) {
@@ -448,37 +425,31 @@ export class PostgresStore extends PostgresStoreBase {
   }
 
   async mergeDuplicate(id_a, id_b) {
-    if (!isUuid(id_a) || !isUuid(id_b)) return;
-    const { rows } = await this.pool.query(
-      `SELECT id, content, tier FROM memories WHERE id = ANY($1)`, [[id_a, id_b]]
-    );
-    const a = rows.find(r => r.id === id_a);
-    const b = rows.find(r => r.id === id_b);
-    if (a && b && !a.content.includes(b.content.slice(0, 40))) {
-      await this.pool.query(
-        `UPDATE memories SET content = content || ' | ' || $1, tier = GREATEST(tier, $3) WHERE id = $2`,
-        [b.content, id_a, b.tier ?? 1]
+    if (!isUuid(id_a) || !isUuid(id_b)) return null;
+    return inTransaction(this.pool, async client => {
+      const { rows } = await client.query(
+        `SELECT id, type, title, content, tier FROM memories WHERE id = ANY($1) ORDER BY id FOR UPDATE`, [[id_a, id_b]]
       );
-    }
-    // Fold the duplicate's wiki citations into the survivor before it's deleted:
-    // mark citing fresh articles stale, then re-point their sources from id_b to
-    // id_a. Skip articles that already cite id_a (avoids a PK collision); those
-    // leftover id_b rows cascade-delete with the memory below. Without this the
-    // DELETE would silently cascade away id_b's source rows, leaving dangling
-    // citations and no staleness signal.
-    await this.pool.query(
-      `UPDATE wiki_articles SET status = 'stale'
-        WHERE status = 'fresh'
-          AND id IN (SELECT article_id FROM wiki_article_sources WHERE memory_id = $1)`,
-      [id_b]
-    );
-    await this.pool.query(
-      `UPDATE wiki_article_sources SET memory_id = $1
-        WHERE memory_id = $2
-          AND article_id NOT IN (SELECT article_id FROM wiki_article_sources WHERE memory_id = $1)`,
-      [id_a, id_b]
-    );
-    await this.pool.query(`DELETE FROM memories WHERE id = $1`, [id_b]);
+      const merged = mergeDuplicateText(rows.find(r => r.id === id_a), rows.find(r => r.id === id_b));
+      if (!merged) return null;
+      if (merged.changed) {
+        await client.query(`UPDATE memories SET content = $1 WHERE id = $2`, [merged.content, id_a]);
+      }
+      await client.query(
+        `UPDATE wiki_articles SET status = 'stale'
+          WHERE status = 'fresh'
+            AND id IN (SELECT article_id FROM wiki_article_sources WHERE memory_id = $1)`,
+        [id_b]
+      );
+      await client.query(
+        `UPDATE wiki_article_sources SET memory_id = $1
+          WHERE memory_id = $2
+            AND article_id NOT IN (SELECT article_id FROM wiki_article_sources WHERE memory_id = $1)`,
+        [id_a, id_b]
+      );
+      await client.query(`DELETE FROM memories WHERE id = $1`, [id_b]);
+      return merged;
+    });
   }
 
   async delete(id) {
@@ -515,9 +486,7 @@ export class PostgresStore extends PostgresStoreBase {
 
   // ── Wiki drafts ──────────────────────────────────────────────────────────
   async proposeWikiDraft({ slug, title, summary, body_md, tags, generated_by, source_memory_ids }) {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+    return inTransaction(this.pool, async client => {
       const id = randomUUID();
       await client.query(
         `INSERT INTO wiki_articles (id, slug, title, summary, body_md, tags, generated_by, revision, status)
@@ -532,12 +501,8 @@ export class PostgresStore extends PostgresStoreBase {
           );
         } catch { /* memory may not exist */ }
       }
-      await client.query('COMMIT');
       return { id, slug, revision: 1 };
-    } catch (e) {
-      await client.query('ROLLBACK');
-      throw e;
-    } finally { client.release(); }
+    });
   }
 
   async listWikiDrafts() {

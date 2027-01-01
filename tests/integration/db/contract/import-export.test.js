@@ -53,6 +53,26 @@ for (const backend of await contractBackends()) {
       await store.delete(mem.id);
     });
 
+    test("wiki articles keep their status, and an unknown status is reported", async () => {
+      const article = (name, extra) => ({ slug: contractId(name).toLowerCase(), title: name, body_md: "text", ...extra });
+      const given = [article("wiki-draft", { status: "draft" }), article("wiki-stale", { status: "stale" }), article("wiki-old-file")];
+      const bad = article("wiki-bad", { status: "secret" });
+      const result = await store.importAll({ wiki_articles: [...given, bad] });
+      assert.equal(result.imported.wiki, 3);
+      assert.deepEqual(result.rejected.map((r) => [r.kind, r.id, r.field]), [["wiki", bad.slug, "status"]]);
+
+      const exported = (await store.exportAll()).wiki_articles;
+      assert.deepEqual(given.map(({ slug }) => exported.find((a) => a.slug === slug).status), ["draft", "stale", "fresh"]);
+    });
+
+    test("an import that breaks in a later part leaves nothing behind", async () => {
+      const mem = await store.insert({ type: "fact", title: contractId("half-import"), content: "x" });
+      const row = (await store.exportAll()).memories.find((m) => m.id === mem.id);
+      await store.delete(mem.id);
+      await assert.rejects(store.importAll({ memories: [row], agent_jobs: [null] }));
+      assert.equal(await store.getById(mem.id), null);
+    });
+
     test("listTables reports counts for every whitelisted table", async () => {
       const tables = await store.listTables();
       const names = tables.map((t) => t.name);

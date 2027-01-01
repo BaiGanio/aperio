@@ -59,7 +59,7 @@ function makeStore(overrides = {}) {
     listWithoutEmbeddings: async () => [],
     setEmbedding:         async () => {},
     findDuplicates:       async () => [],
-    mergeDuplicate:       async () => {},
+    mergeDuplicate:       async () => ({ changed: false }),
     ...overrides,
   };
 }
@@ -697,11 +697,27 @@ describe("dedupHandler", () => {
     }];
     const ctx = makeCtx({
       findDuplicates: async () => pairs,
-      mergeDuplicate: async (a, b) => { mergedPair = [a, b]; },
+      mergeDuplicate: async (a, b) => { mergedPair = [a, b]; return { changed: false }; },
     });
     const result = await dedupHandler(ctx, { dry_run: false });
     assert.ok(result.content[0].text.includes("🧹 Merged 1"));
     assert.deepEqual(mergedPair, ["1", "2"]);
+  });
+
+  test("counts only real merges, and makes a new vector for changed text", async () => {
+    const pair = (id_a, id_b) => ({ similarity: 0.99, id_a, id_b, type_a: "fact", type_b: "fact", title_a: id_a, title_b: id_b });
+    const queued = [];
+    const ctx = {
+      ...makeCtx({
+        findDuplicates: async () => [pair("1", "2"), pair("2", "3")],
+        mergeDuplicate: async (a) => (a === "1" ? { id: "1", title: "One", content: "x | y", tier: 1, changed: true } : null),
+      }),
+      embeddingQueue: { enqueue: (...args) => queued.push(args) },
+    };
+    const text = (await dedupHandler(ctx, { dry_run: false })).content[0].text;
+    assert.match(text, /Merged 1 duplicate/);
+    assert.match(text, /Left 1 pair/);
+    assert.deepEqual(queued, [["1", "One. x | y", 1]]);
   });
 });
 
@@ -788,7 +804,7 @@ describe("private titles and cloud callers (F-R4-A12-3)", () => {
 
   test("deduplicate_memories shows and merges only normal pairs for a cloud model", async () => {
     const merged = [];
-    const store = { findDuplicates: async () => PAIRS, mergeDuplicate: async (_a, b) => { merged.push(b); } };
+    const store = { findDuplicates: async () => PAIRS, mergeDuplicate: async (_a, b) => { merged.push(b); return { changed: false }; } };
     const text = (await dedupHandler(cloud(store), { dry_run: false })).content[0].text;
     assert.match(text, /Open twin/);
     assert.doesNotMatch(text, /Sensitive twin|Private twin/);

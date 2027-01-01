@@ -63,7 +63,7 @@ for (const backend of await contractBackends()) {
       await store.delete(approved.id);
     });
 
-    test("a merge that adds private text makes the kept memory private too", async () => {
+    test("a private memory is never merged into an open one", async () => {
       const vector = randomEmbedding();
       const insert = (name, content, tier) => store.insert({ type: "fact", title: contractId(name), content, tier }, vector);
       const open = await insert("open", "the open text", 1);
@@ -72,9 +72,11 @@ for (const backend of await contractBackends()) {
       assert.deepEqual([found.tier_a, found.tier_b].map(Number).sort(), [1, 3]);
       await store.mergeDuplicate(open.id, hidden.id);
       const kept = await store.getById(open.id);
-      assert.match(kept.content, /the hidden text/);
-      assert.equal(Number(kept.tier), 3);
+      assert.equal(kept.content, "the open text");
+      assert.equal(Number(kept.tier), 1);
+      assert.equal((await store.getById(hidden.id)).content, "the hidden text");
       await store.delete(open.id);
+      await store.delete(hidden.id);
     });
 
     test("listWithoutEmbeddings can leave out private memories", async () => {

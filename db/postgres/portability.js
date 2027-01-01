@@ -7,8 +7,9 @@
 // tests/integration/db/contract/import-export.test.js for the shared contract.
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import { emptyImportResult } from '../storeShared.js';
+import { inTransaction } from './transaction.js';
 import { savedTier } from '../../lib/privacy/tiers.js';
-import { memoryImportProblem, importDates, assertImportCounts } from '../importRules.js';
+import { memoryImportProblem, wikiImportProblem, rejectRow, importDates, assertImportCounts } from '../importRules.js';
 
 const isoOrNull = (v) => (v == null ? null : new Date(v).toISOString());
 
@@ -26,12 +27,12 @@ export const withPortability = (Base) => class extends Base {
 
     const { rows: articles } = await this.pool.query(`
       SELECT a.slug, a.title, a.summary, a.body_md, a.tags,
-             a.generated_by, a.revision,
+             a.generated_by, a.revision, a.status,
              COALESCE(json_agg(s.memory_id) FILTER (WHERE s.memory_id IS NOT NULL), '[]'::json) AS source_memory_ids
         FROM wiki_articles a
         LEFT JOIN wiki_article_sources s ON s.article_id = a.id
        WHERE a.status != 'archived'
-       GROUP BY a.id, a.slug, a.title, a.summary, a.body_md, a.tags, a.generated_by, a.revision, a.generated_at
+       GROUP BY a.id, a.slug, a.title, a.summary, a.body_md, a.tags, a.generated_by, a.revision, a.status, a.generated_at
        ORDER BY a.generated_at DESC
     `);
 
@@ -99,6 +100,7 @@ export const withPortability = (Base) => class extends Base {
         tags:              a.tags || [],
         generated_by:      a.generated_by,
         revision:          a.revision,
+        status:            a.status,
         source_memory_ids: a.source_memory_ids || [],
       })),
       agent_jobs,
@@ -110,13 +112,10 @@ export const withPortability = (Base) => class extends Base {
   async importAll({ memories = [], wiki_articles = [], agent_jobs = [], agent_runs = [], self_memories = [] }) {
     const result = emptyImportResult();
 
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+    return inTransaction(this.pool, async client => {
       const now = new Date().toISOString();
       for (const m of memories) {
-        const problem = memoryImportProblem(m);
-        if (problem) { result.rejected.push({ kind: 'memories', id: m?.id ?? null, ...problem }); continue; }
+        if (rejectRow(result, 'memories', m?.id, memoryImportProblem(m))) continue;
         const dates = importDates(m, now);
         const { rowCount } = await client.query(`
           INSERT INTO memories (id, type, title, content, tags, importance, tier, expires_at, source, pinned, lang, confidence, valid_from, created_at, updated_at)
@@ -131,13 +130,14 @@ export const withPortability = (Base) => class extends Base {
       assertImportCounts('memories', memories, result);
 
       for (const a of wiki_articles) {
+        if (rejectRow(result, 'wiki', a?.slug, wikiImportProblem(a))) continue;
         const { rows: [created] } = await client.query(`
-          INSERT INTO wiki_articles (slug, title, summary, body_md, tags, generated_by, revision)
-          VALUES ($1,$2,$3,$4,$5,$6,$7)
+          INSERT INTO wiki_articles (slug, title, summary, body_md, tags, generated_by, revision, status)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
           ON CONFLICT (slug) DO NOTHING
           RETURNING id
         `, [a.slug, a.title, a.summary ?? null, a.body_md,
-            a.tags ?? [], a.generated_by ?? 'import', a.revision ?? 1]);
+            a.tags ?? [], a.generated_by ?? 'import', a.revision ?? 1, a.status ?? 'fresh']);
         if (!created) { result.skipped.wiki++; continue; }
         result.imported.wiki++;
         for (const memId of (a.source_memory_ids ?? [])) {
@@ -153,50 +153,44 @@ export const withPortability = (Base) => class extends Base {
         }
       }
       assertImportCounts('wiki', wiki_articles, result);
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK');
-      throw err;
-    } finally {
-      client.release();
-    }
 
-    for (const j of agent_jobs) {
-      const def = normalizeAgentJobDefinition(j);
-      delete def.id; delete def.enabled; delete def.created_at; delete def.updated_at;
-      const { rowCount } = await this.pool.query(`
-        INSERT INTO agent_jobs (id, enabled, definition, updated_at)
-        VALUES ($1,$2,$3,$4)
-        ON CONFLICT (id) DO NOTHING
-      `, [j.id, j.enabled ? true : false, JSON.stringify(def), j.updated_at ?? new Date().toISOString()]);
-      rowCount > 0 ? result.imported.jobs++ : result.skipped.jobs++;
-    }
+      for (const j of agent_jobs) {
+        const def = normalizeAgentJobDefinition(j);
+        delete def.id; delete def.enabled; delete def.created_at; delete def.updated_at;
+        const { rowCount } = await client.query(`
+          INSERT INTO agent_jobs (id, enabled, definition, updated_at)
+          VALUES ($1,$2,$3,$4)
+          ON CONFLICT (id) DO NOTHING
+        `, [j.id, j.enabled ? true : false, JSON.stringify(def), j.updated_at ?? new Date().toISOString()]);
+        rowCount > 0 ? result.imported.jobs++ : result.skipped.jobs++;
+      }
 
-    for (const r of agent_runs) {
-      const { rowCount } = await this.pool.query(`
-        INSERT INTO agent_runs
-          (job_id, started_at, finished_at, duration_ms, verdict, mode, trigger, model,
-           error, tools, answer, artifact_count, artifact_bytes)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-        ON CONFLICT DO NOTHING
-      `, [r.job_id, r.started_at, r.finished_at ?? null, r.duration_ms ?? null,
-          r.verdict ?? null, r.mode ?? null, r.trigger ?? null, r.model ?? null,
-          r.error ?? null, r.tools ?? null, r.answer ?? null,
-          r.artifact_count ?? 0, r.artifact_bytes ?? 0]);
-      rowCount > 0 ? result.imported.runs++ : result.skipped.runs++;
-    }
+      for (const r of agent_runs) {
+        const { rowCount } = await client.query(`
+          INSERT INTO agent_runs
+            (job_id, started_at, finished_at, duration_ms, verdict, mode, trigger, model,
+             error, tools, answer, artifact_count, artifact_bytes)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+          ON CONFLICT DO NOTHING
+        `, [r.job_id, r.started_at, r.finished_at ?? null, r.duration_ms ?? null,
+            r.verdict ?? null, r.mode ?? null, r.trigger ?? null, r.model ?? null,
+            r.error ?? null, r.tools ?? null, r.answer ?? null,
+            r.artifact_count ?? 0, r.artifact_bytes ?? 0]);
+        rowCount > 0 ? result.imported.runs++ : result.skipped.runs++;
+      }
 
-    for (const sm of self_memories) {
-      const { rowCount } = await this.pool.query(`
-        INSERT INTO self_memories (id, title, content, tags, importance, source, lang, confidence, generated_by)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-        ON CONFLICT (id) DO NOTHING
-      `, [sm.id, sm.title, sm.content, sm.tags ?? [],
-          sm.importance ?? 3, sm.source ?? 'import', sm.lang ?? 'english', sm.confidence ?? 1.0,
-          sm.generated_by ?? null]);
-      rowCount > 0 ? result.imported.self_memories++ : result.skipped.self_memories++;
-    }
+      for (const sm of self_memories) {
+        const { rowCount } = await client.query(`
+          INSERT INTO self_memories (id, title, content, tags, importance, source, lang, confidence, generated_by)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+          ON CONFLICT (id) DO NOTHING
+        `, [sm.id, sm.title, sm.content, sm.tags ?? [],
+            sm.importance ?? 3, sm.source ?? 'import', sm.lang ?? 'english', sm.confidence ?? 1.0,
+            sm.generated_by ?? null]);
+        rowCount > 0 ? result.imported.self_memories++ : result.skipped.self_memories++;
+      }
 
-    return result;
+      return result;
+    });
   }
 };

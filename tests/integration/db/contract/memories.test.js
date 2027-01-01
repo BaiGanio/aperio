@@ -238,5 +238,48 @@ for (const backend of await contractBackends()) {
 
       await store.delete(a.id);
     });
+
+    const insertFact = (name, extra) => store.insert({ type: "fact", title: contractId(name), content: name, ...extra });
+    const removeAll = async (...memories) => { for (const m of memories) await store.delete(m.id); };
+
+    test("a merge chain keeps the text of every memory", async () => {
+      const [a, b, c] = [await insertFact("chain-a"), await insertFact("chain-b"), await insertFact("chain-c")];
+      const first = await store.mergeDuplicate(a.id, b.id);
+      assert.equal(first.changed, true);
+      assert.match(first.content, /chain-a.*chain-b/);
+      assert.equal(await store.mergeDuplicate(b.id, c.id), null, "b is gone, so c must stay");
+      assert.equal((await store.getById(c.id)).content, "chain-c");
+      await removeAll(a, c);
+    });
+
+    test("a merge keeps both endings when the texts start the same", async () => {
+      const start = "The same long start of a text that is well over forty characters, ";
+      const a = await insertFact("end-a", { content: `${start}then red` });
+      const b = await insertFact("end-b", { content: `${start}then blue` });
+      await store.mergeDuplicate(a.id, b.id);
+      const { content } = await store.getById(a.id);
+      assert.match(content, /then red/);
+      assert.match(content, /then blue/);
+      await removeAll(a);
+    });
+
+    test("a merge does not repeat text that one side already has", async () => {
+      const a = await insertFact("inside-a", { content: "short text" });
+      const b = await insertFact("inside-b", { content: "short text with more" });
+      await store.mergeDuplicate(a.id, b.id);
+      assert.equal((await store.getById(a.id)).content, "short text with more");
+      await removeAll(a);
+    });
+
+    for (const [what, extra] of [["privacy level", { tier: 3 }], ["type", { type: "decision" }]]) {
+      test(`memories with a different ${what} are not merged`, async () => {
+        const a = await insertFact("differ-a");
+        const b = await insertFact("differ-b", extra);
+        assert.equal(await store.mergeDuplicate(a.id, b.id), null);
+        assert.equal((await store.getById(a.id)).content, "differ-a");
+        assert.equal((await store.getById(b.id)).content, "differ-b");
+        await removeAll(a, b);
+      });
+    }
   });
 }

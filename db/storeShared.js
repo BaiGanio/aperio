@@ -52,6 +52,19 @@ export function emptyImportResult() {
   };
 }
 
+function joinTexts(a, b) {
+  if (a.includes(b)) return a;
+  if (b.includes(a)) return b;
+  return `${a} | ${b}`;
+}
+
+export function mergeDuplicateText(a, b) {
+  if (!a || !b || a.id === b.id) return null;
+  if (a.type !== b.type || Number(a.tier) !== Number(b.tier)) return null;
+  const content = joinTexts(a.content, b.content);
+  return { id: a.id, title: a.title, content, tier: Number(a.tier), changed: content !== a.content };
+}
+
 export async function deleteInTagBatches(tags, batchSize, deleteBatch) {
   if (!tags?.length) return 0;
   let deleted = 0;

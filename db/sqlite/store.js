@@ -29,7 +29,7 @@ import { closeSharedCopy } from './sharedCopy.js';
 import { DB_TABLES, isAllowedTable } from '../tables.js';
 import { SqliteWiki, SELF_WIKI_TABLES } from './wiki.js';
 import { recallMemories, recallSelfMemories } from './search.js';
-import { assertJsonPersistable, deleteInTagBatches, mergeMemoryUpdate } from '../storeShared.js';
+import { assertJsonPersistable, deleteInTagBatches, mergeDuplicateText, mergeMemoryUpdate } from '../storeShared.js';
 import {
   nowIso,
   parseJsonColumn,
@@ -419,13 +419,10 @@ export class SqliteStore extends SqliteStoreBase {
   }
 
   async mergeDuplicate(id_a, id_b) {
-    const tx = this.db.transaction(() => {
-      const a = this._getByIdSync(id_a);
-      const b = this._getByIdSync(id_b);
-      if (a && b && !a.content.includes(b.content.slice(0, 40))) {
-        this.db.prepare(`UPDATE memories SET content = content || ' | ' || ?, tier = MAX(tier, ?) WHERE id = ?`)
-          .run(b.content, b.tier, id_a);
-      }
+    return this.db.transaction(() => {
+      const merged = mergeDuplicateText(this._getByIdSync(id_a), this._getByIdSync(id_b));
+      if (!merged) return null;
+      if (merged.changed) this.db.prepare(`UPDATE memories SET content = ? WHERE id = ?`).run(merged.content, id_a);
       this.db.prepare(`
         UPDATE wiki_articles SET status = 'stale'
          WHERE status = 'fresh'
@@ -434,8 +431,8 @@ export class SqliteStore extends SqliteStoreBase {
       this.db.prepare(`UPDATE OR IGNORE wiki_article_sources SET memory_id = ? WHERE memory_id = ?`)
         .run(id_a, id_b);
       this.db.prepare(`DELETE FROM memories WHERE id = ?`).run(id_b);
-    });
-    tx();
+      return merged;
+    })();
   }
 
   // ── Wiki drafts (parity with PostgresStore — api-wiki.js and the

@@ -10,7 +10,7 @@ import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import { nowIso } from './mappers.js';
 import { emptyImportResult } from '../storeShared.js';
 import { savedTier } from '../../lib/privacy/tiers.js';
-import { memoryImportProblem, importDates, assertImportCounts } from '../importRules.js';
+import { memoryImportProblem, wikiImportProblem, rejectRow, importDates, assertImportCounts } from '../importRules.js';
 
 export const withPortability = (Base) => class extends Base {
   // ── Data portability (export / import) ─────────────────────────────────────
@@ -41,7 +41,7 @@ export const withPortability = (Base) => class extends Base {
 
     const articles = this.db.prepare(`
       SELECT a.id, a.slug, a.title, a.summary, a.body_md, a.tags,
-             a.generated_by, a.revision
+             a.generated_by, a.revision, a.status
         FROM wiki_articles a
        WHERE a.status != 'archived'
        ORDER BY a.generated_at DESC
@@ -59,6 +59,7 @@ export const withPortability = (Base) => class extends Base {
       tags:              JSON.parse(a.tags || '[]'),
       generated_by:      a.generated_by,
       revision:          a.revision,
+      status:            a.status,
       source_memory_ids: getSources.all(a.id).map(r => r.memory_id),
     }));
 
@@ -111,8 +112,7 @@ export const withPortability = (Base) => class extends Base {
       `);
 
       for (const m of memories) {
-        const problem = memoryImportProblem(m);
-        if (problem) { result.rejected.push({ kind: 'memories', id: m?.id ?? null, ...problem }); continue; }
+        if (rejectRow(result, 'memories', m?.id, memoryImportProblem(m))) continue;
         if (memoryExists.get(m.id)) { result.skipped.memories++; continue; }
         const dates = importDates(m, now);
         insertMem.run(
@@ -129,19 +129,20 @@ export const withPortability = (Base) => class extends Base {
       const wikiExists = this.db.prepare(`SELECT 1 FROM wiki_articles WHERE slug = ?`);
       const insertWiki = this.db.prepare(`
         INSERT INTO wiki_articles
-          (id, slug, title, summary, body_md, tags, generated_by, revision)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          (id, slug, title, summary, body_md, tags, generated_by, revision, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       const insertSource = this.db.prepare(
         `INSERT OR IGNORE INTO wiki_article_sources (article_id, memory_id) VALUES (?, ?)`
       );
 
       for (const a of wiki_articles) {
+        if (rejectRow(result, 'wiki', a?.slug, wikiImportProblem(a))) continue;
         if (wikiExists.get(a.slug)) { result.skipped.wiki++; continue; }
         const wikiId = randomUUID();
         insertWiki.run(
           wikiId, a.slug, a.title, a.summary ?? null, a.body_md,
-          JSON.stringify(a.tags ?? []), a.generated_by ?? 'import', a.revision ?? 1
+          JSON.stringify(a.tags ?? []), a.generated_by ?? 'import', a.revision ?? 1, a.status ?? 'fresh'
         );
         result.imported.wiki++;
         for (const memId of (a.source_memory_ids ?? [])) {

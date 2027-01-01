@@ -845,8 +845,8 @@ describe("PostgresStore — mergeDuplicate", () => {
       queries.push({ sql: sql.slice(0, 60), params });
       if (sql.includes("WHERE id = ANY")) {
         return { rows: [
-          { id: FIXTURE_ID_SURVIVOR, content: "Survivor content" },
-          { id: FIXTURE_ID_DUP, content: "Dup content for merging" },
+          { id: FIXTURE_ID_SURVIVOR, content: "Survivor content", type: "fact", tier: 1 },
+          { id: FIXTURE_ID_DUP, content: "Dup content for merging", type: "fact", tier: 1 },
         ]};
       }
       return { rows: [] };
@@ -857,6 +857,24 @@ describe("PostgresStore — mergeDuplicate", () => {
     // Should have done the content append, stale marking, source re-pointing, and DELETE
     assert.ok(queries.some(q => q.sql.includes("UPDATE memories SET content")));
     assert.ok(queries.some(q => q.sql.includes("DELETE FROM memories")));
+    assert.ok(queries.some(q => q.sql === "BEGIN"));
+    assert.equal(queries.at(-1).sql, "COMMIT");
+  });
+
+  test("a merge that fails is rolled back", async () => {
+    const store = await PostgresStore.init();
+    const queries = [];
+    _poolQuery = async (sql) => {
+      queries.push(sql);
+      if (sql.includes("WHERE id = ANY")) {
+        return { rows: [FIXTURE_ID_SURVIVOR, FIXTURE_ID_DUP].map((id) => ({ id, content: id, type: "fact", tier: 1 })) };
+      }
+      if (sql.includes("DELETE FROM memories")) throw new Error("connection lost");
+      return { rows: [] };
+    };
+    await assert.rejects(store.mergeDuplicate(FIXTURE_ID_SURVIVOR, FIXTURE_ID_DUP), /connection lost/);
+    assert.equal(queries.at(-1), "ROLLBACK");
+    assert.ok(!queries.includes("COMMIT"));
   });
 });
 
@@ -1372,6 +1390,23 @@ describe("PostgresStore — exportAll / importAll / close", () => {
     assert.equal(result.imported.jobs, 1);
     assert.equal(result.imported.runs, 1);
     assert.equal(result.imported.self_memories, 1);
+  });
+
+  test("an import that fails at the end is rolled back as a whole", async () => {
+    const store = await PostgresStore.init();
+    const queries = [];
+    _poolQuery = async (sql) => {
+      queries.push(sql);
+      if (sql.includes("INSERT INTO self_memories")) throw new Error("connection lost");
+      return { rows: [{ id: "row-1" }], rowCount: 1 };
+    };
+    await assert.rejects(store.importAll({
+      agent_jobs: [{ id: "imp-job", enabled: true, prompt: "test" }],
+      self_memories: [{ id: "imp-s1", title: "Imported Self", content: "content" }],
+    }), /connection lost/);
+    assert.ok(queries.some((sql) => sql.includes("INSERT INTO agent_jobs")));
+    assert.equal(queries.at(-1), "ROLLBACK");
+    assert.ok(!queries.includes("COMMIT"));
   });
 
   test("close calls pool.end", async () => {
