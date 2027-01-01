@@ -13,6 +13,7 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ### Fixed
 - Windows: Aperio can read PDF files. Before, it stopped with "PDF could not be parsed" (#528)
+- Windows: file tools cannot open Aperio's own database through the other name of a folder, and a new file is never made through a dead link outside the allowed folders (#528)
 
 ### Removed
 - the keyword field of the skill editor, the keyword skill matcher and the `autotune` skill. The model picks skills from their descriptions since 0.74.0. Your own skills with a `keywords` line still load (#662)

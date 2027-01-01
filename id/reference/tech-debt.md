@@ -66,8 +66,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Windows
 
-- 2027-01-01 On Windows, `export_data` to a dangling link (a link to a file that does not exist) makes that file outside the allowed folders. Seen in the full Windows run; not checked if the export text is in it. Likely cause: an exclusive create follows the link there (`gatedWrite()` in `lib/routes/paths.js`). `tests/unit/handlers/data-path-guard.test.js`, #528.
-- 2027-01-01 On Windows, `gatedRead()` opened a link to the Aperio database that `isSecretFile()` must refuse. The run used a short folder name (`RUNNER~1`), so it is open if normal paths have this too. `tests/integration/mcp/tools/private-data-files.test.js`, #528.
 - 2027-01-01 On Windows, a git command in `run_shell` loses the `\` of a local path: `\mem\shell\made` becomes `memshellmade`. Seen in `tests/integration/mcp/tools/shell.test.js`, #528.
 - 2027-01-01 Three tests in `tests/unit/handlers/wsHandler.test.js` time out after 60 s on Windows x64 (one on ARM). Cause not known, #528.
 
