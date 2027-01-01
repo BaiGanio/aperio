@@ -824,7 +824,7 @@ describe("GET /agents/:id/runs", () => {
 describe("DELETE /agents/:id/runs/:runId", () => {
   test("204-style ok when a run is removed", async () => {
     let deletedId = null;
-    const router = makeRouter({ store: { deleteAgentRun: async (id) => { deletedId = id; return true; } } });
+    const router = makeRouter({ store: { getAgentRun: async () => null, deleteAgentRun: async (id) => { deletedId = id; return true; } } });
     const { status, body } = await invoke(router, "DELETE", "/agents/a/runs/42");
     assert.strictEqual(status, 200);
     assert.strictEqual(body.ok, true);
@@ -832,7 +832,7 @@ describe("DELETE /agents/:id/runs/:runId", () => {
   });
 
   test("404 when the run does not exist", async () => {
-    const router = makeRouter({ store: { deleteAgentRun: async () => false } });
+    const router = makeRouter({ store: { getAgentRun: async () => null, deleteAgentRun: async () => false } });
     const { status } = await invoke(router, "DELETE", "/agents/a/runs/999");
     assert.strictEqual(status, 404);
   });

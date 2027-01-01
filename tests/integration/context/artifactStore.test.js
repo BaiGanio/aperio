@@ -5,6 +5,7 @@ import {
   chmodSync,
   existsSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -265,6 +266,55 @@ describe("artifact store", () => {
     assert.equal(removed, 1);
     assert.deepEqual(store.listIds({ scope: "run", ownerId: "old-run" }), []);
     assert.equal(store.listIds({ scope: "run", ownerId: "fresh-run" }).length, 1);
+  });
+
+  describe("with APERIO_SESSION_KEY (F-R4-A08-5)", () => {
+    const savedKey = process.env.APERIO_SESSION_KEY;
+    const owner = { scope: "session", ownerId: "session-1" };
+    const content = "private tool result: Здравей";
+
+    afterEach(() => {
+      if (savedKey === undefined) delete process.env.APERIO_SESSION_KEY;
+      else process.env.APERIO_SESSION_KEY = savedKey;
+    });
+
+    function saved(key) {
+      if (key) process.env.APERIO_SESSION_KEY = key;
+      else delete process.env.APERIO_SESSION_KEY;
+      const { rootDir, store } = fixture();
+      const { id } = store.put({ ...owner, sourceTool: "read_file", content });
+      const files = ["bin", "json"].map(ext => join(rootDir, "sessions", "session-1", `${id}.${ext}`));
+      return { store, files, read: () => store.read({ ...owner, artifactId: id }) };
+    }
+
+    test("the files on disk do not show the content or its plain digest, and read returns it", () => {
+      const { files, read } = saved("key-1");
+      const onDisk = Buffer.concat(files.map(path => readFileSync(path)));
+      assert.equal(onDisk.includes("private tool result"), false);
+      assert.equal(onDisk.includes(createHash("sha256").update(content).digest("hex")), false);
+      assert.equal(read().content.toString("utf8"), content);
+      assert.equal(read().metadata.byteCount, Buffer.byteLength(content));
+    });
+
+    test("a result that was saved without a key can still be read", () => {
+      const { read } = saved(null);
+      process.env.APERIO_SESSION_KEY = "key-1";
+      assert.equal(read().content.toString("utf8"), content);
+    });
+
+    test("a wrong or missing key gives an error, not wrong text", () => {
+      const { read } = saved("key-1");
+      process.env.APERIO_SESSION_KEY = "key-2";
+      assert.throws(read);
+      delete process.env.APERIO_SESSION_KEY;
+      assert.throws(read, /APERIO_SESSION_KEY/);
+    });
+
+    test("old results are pruned without the key", () => {
+      const { store } = saved("key-1");
+      delete process.env.APERIO_SESSION_KEY;
+      assert.equal(store.pruneOwners({ scope: "session", olderThan: "2027-01-01T00:00:00.000Z" }), 1);
+    });
   });
 
   test("hardens an existing owner directory before writing", () => {

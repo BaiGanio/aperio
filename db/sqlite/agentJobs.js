@@ -54,9 +54,9 @@ export const withAgentJobs = (Base) => class extends Base {
 
   _saveRun(run) {
     if (run.id != null) {
-      this.db.prepare(`UPDATE agent_runs SET ${AGENT_RUN_COLUMNS.map(c => `${c} = ?`).join(', ')} WHERE id = ?`)
+      const { changes } = this.db.prepare(`UPDATE agent_runs SET ${AGENT_RUN_COLUMNS.map(c => `${c} = ?`).join(', ')} WHERE id = ?`)
         .run(...agentRunValues(run), run.id);
-      return run.id;
+      return changes ? run.id : null;
     }
     return this.db.prepare(`
       INSERT INTO agent_runs (${AGENT_RUN_COLUMNS.join(', ')}) VALUES (${AGENT_RUN_COLUMNS.map(() => '?').join(', ')})
@@ -69,18 +69,27 @@ export const withAgentJobs = (Base) => class extends Base {
 
   async recordAgentRun(run) {
     const runId = this._saveRun(run);
-    if (run.interruptIds?.length) {
+    if (runId != null && run.interruptIds?.length) {
       this.db.prepare(`UPDATE agent_interrupts SET run_id = ? WHERE id IN (SELECT value FROM json_each(?))`)
         .run(String(runId), JSON.stringify(run.interruptIds));
     }
     return runId;
   }
 
+  _rowToRun(row) {
+    return { ...row, tools: row.tools ? JSON.parse(row.tools) : null };
+  }
+
+  async getAgentRun(runId) {
+    const row = this.db.prepare(`SELECT * FROM agent_runs WHERE id = ?`).get(runId);
+    return row ? this._rowToRun(row) : null;
+  }
+
   async listAgentRuns(jobId, limit = 20) {
     const rows = this.db.prepare(
       `SELECT * FROM agent_runs WHERE job_id = ? ORDER BY started_at DESC, id DESC LIMIT ?`
     ).all(jobId, limit);
-    return rows.map(r => ({ ...r, tools: r.tools ? JSON.parse(r.tools) : null }));
+    return rows.map(r => this._rowToRun(r));
   }
 
   // Delete one run by id (manual cleanup from the History view). Returns true

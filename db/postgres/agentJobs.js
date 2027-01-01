@@ -56,8 +56,8 @@ export const withAgentJobs = (Base) => class extends Base {
     const values = agentRunValues(run);
     if (run.id != null) {
       const fields = AGENT_RUN_COLUMNS.map((column, i) => `${column} = $${i + 1}`).join(', ');
-      await this.pool.query(`UPDATE agent_runs SET ${fields} WHERE id = $${values.length + 1}`, [...values, run.id]);
-      return run.id;
+      const { rowCount } = await this.pool.query(`UPDATE agent_runs SET ${fields} WHERE id = $${values.length + 1}`, [...values, run.id]);
+      return rowCount ? run.id : null;
     }
     const { rows } = await this.pool.query(
       `INSERT INTO agent_runs (${AGENT_RUN_COLUMNS.join(', ')})
@@ -76,10 +76,19 @@ export const withAgentJobs = (Base) => class extends Base {
 
   async recordAgentRun(run) {
     const runId = await this._saveRun(run);
-    if (run.interruptIds?.length) {
+    if (runId != null && run.interruptIds?.length) {
       await this.pool.query(`UPDATE agent_interrupts SET run_id = $1 WHERE id = ANY($2::text[])`, [String(runId), run.interruptIds]);
     }
     return runId;
+  }
+
+  _rowToRun(row) {
+    return { ...row, started_at: toIso(row.started_at), finished_at: toIso(row.finished_at) };
+  }
+
+  async getAgentRun(runId) {
+    const { rows } = await this.pool.query(`SELECT * FROM agent_runs WHERE id = $1`, [runId]);
+    return rows[0] ? this._rowToRun(rows[0]) : null;
   }
 
   async listAgentRuns(jobId, limit = 20) {
@@ -87,7 +96,7 @@ export const withAgentJobs = (Base) => class extends Base {
       `SELECT * FROM agent_runs WHERE job_id = $1 ORDER BY started_at DESC, id DESC LIMIT $2`,
       [jobId, limit]
     );
-    return rows.map(r => ({ ...r, started_at: toIso(r.started_at), finished_at: toIso(r.finished_at) }));
+    return rows.map(r => this._rowToRun(r));
   }
 
   // Delete one run by id (manual cleanup from the History view). Returns true

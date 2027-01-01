@@ -13,7 +13,7 @@ describe("handleBranchConversation", () => {
         { role: "assistant", content: "world" },
       ],
       sessionId: "parent-1",
-      msgAttachments: [],
+      msgAttachments: new Map(),
       sessionHadAttachments: false,
       provider: () => ({ model: "claude-3", name: "anthropic" }),
       send: mock.fn(),

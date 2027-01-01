@@ -127,12 +127,12 @@ export const agentRunValues = (run) => [
   run.jobId, run.startedAt, run.finishedAt ?? null, run.durationMs ?? null,
   run.verdict, run.mode ?? null, run.trigger ?? null, run.model ?? null, run.error ?? null,
   run.tools != null ? JSON.stringify(run.tools) : null, run.answer ?? null,
-  run.artifactCount ?? 0, run.artifactBytes ?? 0,
+  run.artifactOwner ?? null, run.artifactCount ?? 0, run.artifactBytes ?? 0,
 ];
 
 export const AGENT_RUN_COLUMNS = [
   "job_id", "started_at", "finished_at", "duration_ms", "verdict", "mode", "trigger", "model", "error",
-  "tools", "answer", "artifact_count", "artifact_bytes",
+  "tools", "answer", "artifact_owner", "artifact_count", "artifact_bytes",
 ];
 
 export const storeBackend = (store) => (store?.pool ? "postgres" : "sqlite");

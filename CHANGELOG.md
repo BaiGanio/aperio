@@ -42,6 +42,10 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 - indexing skips a file that it cannot read, and continues with the next one. Reading a file has a time limit and a memory limit (#724)
 - a file that could not be indexed is tried again at the next index. Before, it was marked as done (#724)
 - Postgres: an import or a merge that fails changes nothing. Before, a part of it could stay (#724)
+- a chat that you delete while it is open leaves no files behind. After a crash, the daily cleanup removes such files when they are older than `SESSION_RETENTION_DAYS` (#724)
+- background jobs: when you delete a run, its saved tool results are deleted too (#724)
+- background jobs: a job with a prompt keeps its files in the data folder of the server, also when `APERIO_RUNTIME_ROOT` is set. Before, the cleanup did not find them (#724)
+- with `APERIO_SESSION_KEY` set, saved tool results are encrypted too, not only the chats. Results that were saved before stay as they are, and can still be read (#724)
 
 ## [1.2.4] — 2027-01-01
 

@@ -136,6 +136,24 @@ for (const backend of await contractBackends()) {
       assert.equal(await store.deleteAgentRun(run.id), false);
     });
 
+    test("a run keeps the owner of its files, and getAgentRun finds it (F-R4-A08-4)", async () => {
+      const jobId = contractId("job-owner");
+      const startedAt = new Date().toISOString();
+      const artifactOwner = contractId("owner");
+      const run = { jobId, startedAt, verdict: "running", mode: "freeform", artifactOwner };
+      const id = await store.recordAgentRun(run);
+      await store.recordAgentRun({ ...run, id, verdict: "ok", tools: ["recall"] });
+
+      const saved = await store.getAgentRun(Number(id));
+      assert.deepEqual([saved.job_id, saved.artifact_owner, saved.started_at, saved.tools], [jobId, artifactOwner, startedAt, ["recall"]]);
+      assert.deepEqual(saved, (await store.listAgentRuns(jobId))[0]);
+
+      await store.deleteAgentRun(id);
+      assert.equal(await store.getAgentRun(Number(id)), null);
+      assert.equal(await store.recordAgentRun({ ...run, id, verdict: "ok" }), null, "a deleted run does not come back");
+      assert.deepEqual(await store.listAgentRuns(jobId), []);
+    });
+
     test("pruneAgentRuns removes runs older than the retention window", async () => {
       const jobId = contractId("job-prune");
       const old = new Date(Date.now() - 40 * 86400000).toISOString();

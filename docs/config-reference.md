@@ -1040,7 +1040,7 @@ TLS private key (PEM). See APERIO_TLS_CERT.
 
 secret · tier 0 (bootstrap — .env only) · default: *(unset)*
 
-Opt-in at-rest session encryption (AES-256-GCM). When set, session transcripts are encrypted on disk; existing plaintext still loads.
+Opt-in at-rest session encryption (AES-256-GCM). When set, session transcripts and saved tool results are encrypted on disk; existing plaintext still loads.
 
 #### `APERIO_BROWSER`
 
