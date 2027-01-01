@@ -271,6 +271,33 @@ describe("createGracefulShutdown", () => {
     assert.strictEqual(deps.shutdownEmbeddings.mock.callCount(), 1);
   });
 
+  for (const [name, breakStep] of [
+    ["closeAgents", (d) => { d.closeAgents = async () => { throw new Error("stuck agent"); }; }],
+    ["scheduler.stop", (d) => { d.scheduler.stop = async () => { throw new Error("bad job"); }; }],
+    ["dedup.stop", (d) => { d.dedup.stop = () => { throw new Error("bad timer"); }; }],
+    ["disposeEmbeddings", (d) => { d.disposeEmbeddings = async () => { throw new Error("bad worker"); }; }],
+  ]) {
+    test(`an error in ${name} does not skip the database close (F-R4-A01-6)`, async () => {
+      breakStep(deps);
+      await createGracefulShutdown(deps)();
+      assert.strictEqual(deps.store.close.mock.callCount(), 1);
+    });
+  }
+
+  test("a step that never ends cannot stop the exit: the database is closed first (F-R4-A01-6)", async () => {
+    deps.closeAgents = () => new Promise(() => {});
+    void createGracefulShutdown(deps)();
+    const deadline = capturedForceExitTimer;
+    assert.ok(deadline.ms >= 5000 && deadline.ms <= 15000);
+    for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+    assert.strictEqual(deps.store.close.mock.callCount(), 0);
+
+    await assert.rejects(deadline.fn(), /process\.exit/);
+
+    assert.strictEqual(deps.store.close.mock.callCount(), 1);
+    assert.strictEqual(exitCode, 0);
+  });
+
   test("store has no close method — graceful no-op", async () => {
     deps.store = {}; // no close method
     const shutdown = createGracefulShutdown(deps);

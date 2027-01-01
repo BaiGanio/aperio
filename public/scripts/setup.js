@@ -202,13 +202,16 @@ function waitForAppReady() {
 
   const timer = setInterval(async () => {
     elapsed += POLL_MS;
-    let ready = false;
-    try { ready = (await fetch("/api/bootstrap/state").then(r => r.json())).ready; }
+    let ready = false, error = null;
+    try { ({ ready, error } = await fetch("/api/bootstrap/state").then(r => r.json())); }
     catch (_e) { /* transient — the server may be busy warming up; keep polling */ }
 
     if (ready) {
       clearInterval(timer);
       window.location = "/";        // app is up — open it seamlessly
+    } else if (error) {
+      clearInterval(timer);
+      showStartError(error);
     } else if (elapsed >= MAX_MS) {
       clearInterval(timer);
       // Don't dead-end the user: re-enable the button so they can try anyway.
@@ -217,6 +220,14 @@ function waitForAppReady() {
       label.textContent  = _t("setup_open_aperio");
     }
   }, POLL_MS);
+}
+
+function showStartError(msg) {
+  completionShown = false;
+  for (const id of ["doneBanner", "launchBtn", "helpLink"]) document.getElementById(id).classList.remove("show");
+  wizardView.style.display = "none";
+  progressView.style.display = "block";
+  showError(msg);
 }
 
 function showError(msg) {
@@ -502,6 +513,8 @@ fetch("/api/bootstrap/state")
       doneCount = done;
       updateProgress(done, STEPS.length);
       startProgress();
+    } else if (data.error) {
+      showStartError(data.error);
     }
     // else: bootstrap not started yet → leave the wizard visible (default)
   })

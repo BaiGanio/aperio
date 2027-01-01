@@ -5,6 +5,7 @@ import { createRequire } from "module";
 import dotenv from "dotenv";
 
 import { createCrashBreaker } from "./lib/helpers/crashBreaker.js";
+import { createFatalHandler } from "./lib/helpers/fatalErrors.js";
 import logger from "./lib/helpers/logger.js";
 import { rememberLaunchEnv } from "./lib/helpers/launchEnv.js";
 
@@ -23,21 +24,11 @@ import { rememberLaunchEnv } from "./lib/helpers/launchEnv.js";
 // exhaustion) should call process.exit(1) directly — do not rely on throw-to-crash
 // for invariants the handler must never mask.
 const crashBreaker = createCrashBreaker({ threshold: 5, windowMs: 60_000 });
-// Flipped true once gracefulShutdown begins. Late rejections during teardown
-// (aborted fetches, "write after end" once the logger is closing) are expected
-// noise — route them to the console so we never write to an ended logger.
-let isShuttingDown = false;
-function handleFatal(label, err) {
-  if (isShuttingDown) {
-    console.error(`${label} (during shutdown):`, err);
-    return;
-  }
-  logger.error(`${label}:`, err);
-  if (crashBreaker.record()) {
-    logger.error("PROC-01: too many fatal errors in a short window — exiting for a clean restart.");
-    process.exit(1);
-  }
-}
+let app = null;
+const handleFatal = createFatalHandler({
+  breaker: crashBreaker,
+  isShuttingDown: () => app?.isShuttingDown() ?? false,
+});
 process.on("uncaughtException", (err) => handleFatal("Uncaught exception", err));
 process.on("unhandledRejection", (err) => handleFatal("Unhandled rejection", err));
 
@@ -76,7 +67,7 @@ logger.info(`🚀 Starting Aperio server (version ${version})...`);
 // ─── Delegate to the composition root ─────────────────────────────────────────
 const { createApp } = await import("./lib/server.js");
 
-const app = await createApp({
+app = await createApp({
   root: __dirname,
   version,
   skipBrowser: process.env.APERIO_BENCHMARK_RUN === "1",

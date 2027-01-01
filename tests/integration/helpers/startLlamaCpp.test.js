@@ -627,7 +627,8 @@ describe("ensureLlamaCpp", () => {
 
     t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
 
-    const p = ensureLlamaCpp(fakeSpawn()).catch(e => e);
+    const killed = [];
+    const p = ensureLlamaCpp(fakeSpawn(), async (pid) => { killed.push(pid); return true; }).catch(e => e);
 
     await new Promise(r => setImmediate(r));
     await new Promise(r => setImmediate(r));
@@ -641,6 +642,8 @@ describe("ensureLlamaCpp", () => {
     const err = await p;
     assert.ok(err instanceof Error, `Expected Error, got: ${err}`);
     assert.match(err.message, /30 s/);
+    assert.deepEqual(killed, [99999], "the engine that did not get ready is stopped (F-R4-A01-4)");
+    assert.equal(getLlamaCppPid(), null);
   });
 });
 
@@ -950,7 +953,7 @@ describe("ensureVisionEngine", () => {
     globalThis.fetch = async () => ({ ok: false }); // never comes up
     t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
 
-    const p = ensureVisionEngine(null, () => ({ on: () => {}, unref: () => {}, pid: 60004 })).catch(e => e);
+    const p = ensureVisionEngine(null, () => ({ on: () => {}, unref: () => {}, pid: 60004 }), fakeKill(true)).catch(e => e);
     await new Promise(r => setImmediate(r));
     await new Promise(r => setImmediate(r));
     t.mock.timers.tick(31_000);

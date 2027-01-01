@@ -116,6 +116,8 @@ describe("runDeepSeekLoop — ensureVisionEngine wiring", () => {
       if (String(url).endsWith("/health")) return { ok: false }; // never comes up
       return { ok: true, status: 200, body: sseStream(textSSEChunks("I can't see it, but here's my answer.")), text: async () => "" };
     });
+    const signalled = [];
+    t.mock.method(process, "kill", (pid) => { signalled.push(pid); throw Object.assign(new Error("gone"), { code: "ESRCH" }); });
     t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
 
     const emitter = { send: mock.fn() };
@@ -125,11 +127,14 @@ describe("runDeepSeekLoop — ensureVisionEngine wiring", () => {
     // Let ensureVisionEngine's internal ensureLlamaCpp reach its spawn-poll
     // wait loop, then fast-forward past MAX_WAIT_MS (30s) so it times out.
     for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
-    t.mock.timers.tick(31_000);
-    for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+    for (const ms of [31_000, 1000]) {
+      t.mock.timers.tick(ms);
+      for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+    }
 
     const result = await p;
     assert.equal(result, "I can't see it, but here's my answer.", "the turn still completes, text-only");
+    assert.ok(signalled.includes(-70001), "the engine that did not get ready is stopped");
     const sentText = emitter.send.mock.calls.map(c => c.arguments[0]?.text ?? "").join("");
     assert.match(sentText, /Vision not available/i);
     assert.match(sentText, /local vision model could not start/i);

@@ -7,7 +7,7 @@ import "#require-box";
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { stashWizardConfig, flushWizardConfig } from "../../../lib/helpers/setupPending.js";
-import { configSettingKey } from "../../../lib/config-resolver.js";
+import { applyConfigToEnv, configSettingKey, ENV_SEEN_SETTING } from "../../../lib/config-resolver.js";
 
 const fakeStore = () => {
   const settings = {};
@@ -52,6 +52,24 @@ describe("setup wizard pending config (#252 D2)", () => {
     const applied = await flushWizardConfig(store);
     assert.deepEqual(applied.sort(), ["AI_PROVIDER", "LLAMACPP_MODEL"]);
     assert.equal(store.settings[configSettingKey("LLAMACPP_MODEL")], "Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M");
+  });
+
+  test("the choices survive the next starts when the database is not new (F-R4-A02-5)", async () => {
+    for (const key of ["AI_PROVIDER", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"]) delete process.env[key];
+    const store = fakeStore();
+    store.deleteSetting = async (key) => delete store.settings[key];
+    const options = { envPath: "/none", reconcile: true };
+    await applyConfigToEnv(store, options);
+    assert.ok(store.settings[ENV_SEEN_SETTING], "an older start left its mark");
+
+    stashWizardConfig({ provider: "anthropic", apiKey: "sk-wiz", model: "claude-sonnet-4-6" });
+    await flushWizardConfig(store);
+    for (let start = 0; start < 2; start++) {
+      await applyConfigToEnv(store, options);
+      assert.equal(store.settings[configSettingKey("AI_PROVIDER")], "anthropic");
+      assert.equal(store.settings[configSettingKey("ANTHROPIC_API_KEY")], "sk-wiz");
+      assert.equal(process.env.ANTHROPIC_API_KEY, "sk-wiz");
+    }
   });
 
   test("flush without a stash or store is a safe no-op", async () => {

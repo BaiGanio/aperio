@@ -86,6 +86,10 @@ export async function getStore() {
   return initializationPromise;
 }
 
+export async function closeOpenStore() {
+  await instance?.close?.();
+}
+
 export function isDockerAvailable() {
   try {
     const result = spawnSync("docker", ["info"], {

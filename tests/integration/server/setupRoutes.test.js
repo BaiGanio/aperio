@@ -74,6 +74,7 @@ function defaultOpts(overrides = {}) {
     getBootstrapStarted: () => false,
     setBootstrapStarted: () => {},
     getAppReady: () => false,
+    getBootError: () => null,
     ...overrides,
   };
 }
@@ -122,6 +123,14 @@ describe("route registration", () => {
     registerSetupRoutes(opts);
     const match = opts.app._routes.find(r => r.method === "GET" && r.path === "/api/locale");
     assert.ok(match);
+  });
+
+  test("the state names the reason of a failed start (F-R4-A01-3)", () => {
+    const opts = defaultOpts({ getBootError: () => new Error("no engine") });
+    registerSetupRoutes(opts);
+    const res = mockRes();
+    opts.app._routes.find(r => r.path === "/api/bootstrap/state")._handler(mockReq(), res);
+    assert.equal(res._body.error, "no engine");
   });
 
   test("registers GET /api/bootstrap/state", () => {

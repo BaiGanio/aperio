@@ -42,6 +42,21 @@ test("setup failure UI never invents model-download progress", () => {
   assert.match(setupScript, /resetDownloadProgress\(\)/);
 });
 
+test("the setup page shows why the app did not start, and lets the user try again (F-R4-A01-3)", async () => {
+  const start = setupScript.indexOf("function waitForAppReady()");
+  const code = setupScript.slice(start, setupScript.indexOf("function showStartError(msg)"));
+  const button = { disabled: false, querySelector: () => ({ dataset: {} }) };
+  const shown = [];
+  let tick;
+  const run = new Function("document", "fetch", "setInterval", "clearInterval", "window", "_t", "showStartError", `${code}; waitForAppReady();`);
+  let stopped = 0;
+  run({ getElementById: () => button }, async () => ({ json: async () => ({ ready: false, error: "no engine" }) }),
+    (fn) => { tick = fn; return 1; }, () => { stopped++; }, {}, (key) => key, (message) => shown.push(message));
+  await tick();
+  assert.deepEqual(shown, ["no engine"]);
+  assert.equal(stopped, 1);
+});
+
 test("setup specs identify total memory and the model-cache filesystem", () => {
   assert.match(setupScript, /GiB/);
   assert.match(setupScript, /s\.diskPath/);
