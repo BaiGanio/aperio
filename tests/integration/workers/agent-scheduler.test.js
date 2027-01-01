@@ -607,6 +607,64 @@ describe("agent-scheduler", () => {
       assert.strictEqual(runs, 1);
     });
 
+    describe("files that change while the job runs (F-R4-A20-9)", () => {
+      const settle = () => new Promise(r => setTimeout(r, 15));
+
+      function setup(t) {
+        process.env.APERIO_AGENT_JOBS = "on";
+        const events = new EventEmitter();
+        const prompts = [];
+        const finish = [];
+        const sched = createAgentScheduler({
+          createAgent: async () => ({
+            runAgentLoop: (messages) => { prompts.push(messages[0].content); return new Promise(resolve => finish.push(() => resolve("done"))); },
+          }),
+          jobs: [watcherJob({ steps: undefined, prompt: "look", trigger: { kind: "watcher", debounceMs: 1 } })],
+          watcherEvents: events,
+        });
+        t.after(async () => { for (const end of finish) end(); await sched.stop(); });
+        const change = async (relPath) => { events.emit("change", { kind: "codegraph", relPath }); await settle(); };
+        const end = async () => { finish.at(-1)(); await settle(); };
+        return { sched, prompts, change, end };
+      }
+
+      test("are given to one more run after the job", async (t) => {
+        const { prompts, change, end } = setup(t);
+        await change("a.js");
+        await change("b.js");
+        await change("c.js");
+        assert.equal(prompts.length, 1);
+        await end();
+        assert.equal(prompts.length, 2);
+        assert.match(prompts[1], /- b\.js\n- c\.js/);
+        assert.doesNotMatch(prompts[1], /a\.js/);
+        await end();
+        assert.equal(prompts.length, 2);
+      });
+
+      test("a job that changes files in every run does not run for ever, and no file is lost", async (t) => {
+        const { prompts, change, end } = setup(t);
+        await change("a.js");
+        await change("b.js");
+        await end();
+        await change("own.js");
+        await end();
+        assert.equal(prompts.length, 2, "a change in the extra run does not start a third run");
+        await change("later.js");
+        assert.equal(prompts.length, 3);
+        assert.match(prompts[2], /- own\.js\n- later\.js/);
+      });
+
+      test("no extra run starts after stop", async (t) => {
+        const { sched, prompts, change } = setup(t);
+        await change("a.js");
+        await change("b.js");
+        sched.setEnabled(false);
+        await settle();
+        assert.equal(prompts.length, 1);
+      });
+    });
+
     test("does not wire watcher jobs when gated off", async () => {
       delete process.env.APERIO_AGENT_JOBS;
       const events = new EventEmitter();

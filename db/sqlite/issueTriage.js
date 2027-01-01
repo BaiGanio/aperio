@@ -26,10 +26,10 @@ export const withIssueTriage = (Base) => class extends Base {
   }
 
   async listPendingIssues(repo) {
-    const sql = repo
-      ? `SELECT * FROM issue_triage WHERE triaged_at IS NULL AND repo = ? ORDER BY updated_at`
-      : `SELECT * FROM issue_triage WHERE triaged_at IS NULL ORDER BY updated_at`;
-    return repo ? this.db.prepare(sql).all(repo) : this.db.prepare(sql).all();
+    const select = (filter) => this.db.prepare(
+      `SELECT * FROM issue_triage WHERE triaged_at IS NULL AND state IS NOT 'closed'${filter} ORDER BY updated_at`
+    );
+    return repo ? select(' AND repo = ?').all(repo) : select('').all();
   }
 
   async markTriaged({ repo, number, priority, verdict, runId }) {

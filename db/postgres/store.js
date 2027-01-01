@@ -422,6 +422,15 @@ export class PostgresStore extends PostgresStoreBase {
     return rows;
   }
 
+  async memoryVectorsFingerprint() {
+    const { rows } = await this.pool.query(
+      `SELECT md5(string_agg(id::text || tier::text || md5(vector_send(embedding)), ',' ORDER BY id)) AS fingerprint
+         FROM memories
+        WHERE embedding IS NOT NULL AND valid_until IS NULL`
+    );
+    return rows[0]?.fingerprint ?? '';
+  }
+
   async findDuplicates(threshold) {
     const { rows } = await this.pool.query(
       `SELECT
@@ -500,14 +509,11 @@ export class PostgresStore extends PostgresStoreBase {
          VALUES ($1,$2,$3,$4,$5,$6,$7,1,'draft')`,
         [id, slug, title, summary ?? null, body_md, tags ?? [], generated_by ?? null]
       );
-      for (const memId of (source_memory_ids ?? [])) {
-        try {
-          await client.query(
-            `INSERT INTO wiki_article_sources (article_id, memory_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`,
-            [id, memId]
-          );
-        } catch { /* memory may not exist */ }
-      }
+      await client.query(
+        `INSERT INTO wiki_article_sources (article_id, memory_id)
+         SELECT $1, m.id FROM memories m WHERE m.id = ANY($2::uuid[])`,
+        [id, (source_memory_ids ?? []).filter(isUuid)]
+      );
       return { id, slug, revision: 1 };
     });
   }

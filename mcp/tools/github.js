@@ -270,6 +270,12 @@ async function fetchPage(url, headers, { tool, target }) {
   return { error: `GitHub API error ${resp.status}: ${body.slice(0, 200)}` };
 }
 
+async function closeMissingIssues(store, repo, pendingBefore, fetched) {
+  const open = new Set(fetched.map(issue => issue.number));
+  for (const row of pendingBefore.filter(r => !open.has(r.issue_number)))
+    await store.upsertIssue({ repo, number: row.issue_number, title: row.title, state: "closed", updatedAt: row.updated_at });
+}
+
 export async function listGithubIssuesHandler(args, ctx) {
   const { project, repo, state = "open", since, labels, only_untriaged = false } = args;
 
@@ -279,10 +285,13 @@ export async function listGithubIssuesHandler(args, ctx) {
 
   const headers = githubHeaders(await resolveToken(ctx));
   const sections = [];
+  const wantsAllOpen = state === "open" && !since && !labels;
 
   for (const target of targets) {
     const repoStr = `${target.owner}/${target.repo}`;
+    const pendingBefore = wantsAllOpen ? await ctx.store.listPendingIssues(repoStr) : [];
     let fetched = [];
+    let readLastPage = false;
     try {
       for (let page = 1; page <= 10; page++) {
         const url = new URL(`${API_BASE}/repos/${target.owner}/${target.repo}/issues`);
@@ -300,7 +309,8 @@ export async function listGithubIssuesHandler(args, ctx) {
           break;
         }
         fetched.push(...batch.filter(i => !i.pull_request));
-        if (batch.length < 100) break;
+        readLastPage = batch.length < 100;
+        if (readLastPage) break;
       }
     } catch (err) {
       sections.push(`❌ ${repoStr}: fetch failed: ${err.message}`);
@@ -310,6 +320,7 @@ export async function listGithubIssuesHandler(args, ctx) {
 
     for (const i of fetched)
       await ctx.store.upsertIssue({ repo: repoStr, number: i.number, title: i.title, state: i.state, updatedAt: i.updated_at });
+    if (readLastPage) await closeMissingIssues(ctx.store, repoStr, pendingBefore, fetched);
 
     const rows = only_untriaged
       ? (await ctx.store.listPendingIssues(repoStr)).map(r => ({ number: r.issue_number, title: r.title, updated_at: r.updated_at, state: r.state }))

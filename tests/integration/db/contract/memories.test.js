@@ -293,6 +293,21 @@ for (const backend of await contractBackends()) {
       await store.delete(a.id);
     });
 
+    test("the vector fingerprint changes only when a duplicate check can change (F-R4-A20-8)", async () => {
+      const start = await store.memoryVectorsFingerprint();
+      assert.equal(await store.memoryVectorsFingerprint(), start, "no change, same value");
+
+      const memory = await store.insert({ type: "fact", title: contractId("print"), content: "x" }, randomEmbedding());
+      const added = await store.memoryVectorsFingerprint();
+      assert.notEqual(added, start, "a new memory");
+
+      await store.setEmbedding(memory.id, randomEmbedding());
+      assert.notEqual(await store.memoryVectorsFingerprint(), added, "a new vector for the same memory");
+
+      await store.delete(memory.id);
+      assert.equal(await store.memoryVectorsFingerprint(), start, "back to the start");
+    });
+
     const insertFact = (name, extra) => store.insert({ type: "fact", title: contractId(name), content: name, ...extra });
     const removeAll = async (...memories) => { for (const m of memories) await store.delete(m.id); };
 

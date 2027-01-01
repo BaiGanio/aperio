@@ -53,6 +53,24 @@ for (const backend of await contractBackends()) {
       assert.equal(pending[0].triaged_at, null);
     });
 
+    test("a closed issue is not pending, and a reopened one is (F-R4-A20-9)", async () => {
+      const repo = contractId("repo-closed");
+      const save = (state, updatedAt) => store.upsertIssue({ repo, number: 1, title: "First", state, updatedAt });
+      const numbers = async (...args) => (await store.listPendingIssues(...args)).filter((r) => r.repo === repo).map((r) => r.issue_number);
+      await save("open", "2026-06-01T00:00:00Z");
+      await save("closed", "2026-06-02T00:00:00Z");
+      assert.deepEqual(await numbers(repo), []);
+      assert.deepEqual(await numbers(), []);
+      await save("open", "2026-06-03T00:00:00Z");
+      assert.deepEqual(await numbers(repo), [1]);
+    });
+
+    test("an issue without a state stays pending", async () => {
+      const repo = contractId("repo-no-state");
+      await store.upsertIssue({ repo, number: 1, title: "First", updatedAt: "2026-06-01T00:00:00Z" });
+      assert.equal((await store.listPendingIssues(repo)).length, 1);
+    });
+
     test("listPendingIssues filters by repo and orders by updated_at", async () => {
       const repoA = contractId("repo-mine");
       const repoB = contractId("repo-elsewhere");

@@ -20,9 +20,10 @@
 //   • FTS5 BM25 returns *negative* scores (smaller = better). We negate so
 //     "higher = better" matches Postgres' ts_rank.
 
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { logError } from '../../lib/helpers/logger.js';
 import { recordRebuiltVectorStores } from '../../lib/helpers/vecMeta.js';
+import { createTimeSlicer } from '../../lib/helpers/timeSlice.js';
 import { cosineSimilarity } from '../../lib/helpers/vectorMath.js';
 import { savedTier } from '../../lib/privacy/tiers.js';
 import { localeToPgConfig } from '../postgres/mappers.js';
@@ -53,6 +54,8 @@ import { withSelfMemories } from './selfMemories.js';
 import { withAgentJobs } from './agentJobs.js';
 import { withAgentInterrupts } from './agentInterrupts.js';
 import { withIssueTriage } from './issueTriage.js';
+
+const PAIRS_PER_TICK = 64;
 
 const INSERT_MEMORY_SQL = `
   INSERT INTO memories (id, type, title, content, tags, importance, tier, expires_at, source, lang, confidence, pinned)
@@ -400,13 +403,25 @@ export class SqliteStore extends SqliteStoreBase {
   }
 
   // ── Duplicates ────────────────────────────────────────────────────────────
-  async findDuplicates(threshold) {
-    const rows = this.db.prepare(`
+  _liveVectors() {
+    return this.db.prepare(`
       SELECT m.id, m.title, m.type, m.tier, v.embedding
         FROM memories m
         JOIN vec_memories v ON v.rowid = m.rowid
        WHERE m.valid_until IS NULL
-    `).all();
+       ORDER BY m.id
+    `);
+  }
+
+  async memoryVectorsFingerprint() {
+    const hash = createHash('sha256');
+    for (const { id, tier, embedding } of this._liveVectors().iterate()) hash.update(`${id}${tier}`).update(embedding);
+    return hash.digest('hex');
+  }
+
+  async findDuplicates(threshold) {
+    const rows = this._liveVectors().all();
+    const slicer = createTimeSlicer({ checkEvery: 1 });
     const decoded = rows.map(r => ({
       id: r.id, title: r.title, type: r.type, tier: r.tier,
       vec: new Float32Array(r.embedding.buffer, r.embedding.byteOffset, r.embedding.byteLength / 4),
@@ -414,6 +429,7 @@ export class SqliteStore extends SqliteStoreBase {
     const out = [];
     for (let i = 0; i < decoded.length; i++) {
       for (let j = i + 1; j < decoded.length; j++) {
+        if (j % PAIRS_PER_TICK === 0) await slicer.tick();
         const a = decoded[i], b = decoded[j];
         const sim = cosineSimilarity(a.vec, b.vec);
         if (sim !== null && sim >= threshold) {

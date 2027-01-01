@@ -26,12 +26,11 @@ export const withIssueTriage = (Base) => class extends Base {
   }
 
   async listPendingIssues(repo) {
-    const { rows } = repo
-      ? await this.pool.query(
-          `SELECT * FROM issue_triage WHERE triaged_at IS NULL AND repo = $1 ORDER BY updated_at`,
-          [repo])
-      : await this.pool.query(
-          `SELECT * FROM issue_triage WHERE triaged_at IS NULL ORDER BY updated_at`);
+    const select = (filter, params) => this.pool.query(
+      `SELECT * FROM issue_triage WHERE triaged_at IS NULL AND state IS DISTINCT FROM 'closed'${filter} ORDER BY updated_at`,
+      params
+    );
+    const { rows } = repo ? await select(' AND repo = $1', [repo]) : await select('', []);
     return rows;
   }
 

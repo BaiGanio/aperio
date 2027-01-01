@@ -61,6 +61,45 @@ describe("deduplicateMemories", () => {
     assert.strictEqual(calls.length, 3);
   });
 
+  describe("the check is skipped when no memory changed (F-R4-A20-8)", () => {
+    async function runs(t, prints, answer = async () => "No result") {
+      t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+      const calls = [];
+      let round = 0;
+      const worker = deduplicateMemories(
+        async (name) => { calls.push(name); return answer(calls.length); },
+        async () => { const print = prints[round++]; if (print instanceof Error) throw print; return print; },
+      );
+      for (let i = 0; i < prints.length; i++) {
+        t.mock.timers.tick(i ? INTERVAL : INITIAL_DELAY);
+        await drain(); await drain();
+      }
+      worker.stop();
+      return calls.length;
+    }
+
+    test("no second scan without a memory change", async (t) => {
+      assert.equal(await runs(t, ["a", "a", "a"]), 1);
+    });
+
+    test("a memory change starts a new scan", async (t) => {
+      assert.equal(await runs(t, ["a", "a", "b", "b"]), 2);
+    });
+
+    test("a scan that failed is tried again", async (t) => {
+      t.mock.method(logger, "warn", () => {});
+      assert.equal(await runs(t, ["a", "a", "a"], async (n) => { if (n === 1) throw new Error("down"); return "No result"; }), 2);
+    });
+
+    test("a scan that was refused is tried again", async (t) => {
+      assert.equal(await runs(t, ["a", "a", "a"], async (n) => (n === 1 ? "❌ being reindexed" : "No result")), 2);
+    });
+
+    test("the scan runs when the change check fails", async (t) => {
+      assert.equal(await runs(t, [new Error("no table"), new Error("no table")]), 2);
+    });
+  });
+
   test("does not fire before the initial delay has elapsed", (t) => {
     t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
 

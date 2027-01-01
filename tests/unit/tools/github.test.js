@@ -57,7 +57,7 @@ function fakeStore(settings = {}) {
     },
     async listPendingIssues(repo) {
       return [...rows.values()]
-        .filter(r => r.triaged_at == null && (!repo || r.repo === repo))
+        .filter(r => r.triaged_at == null && r.state !== "closed" && (!repo || r.repo === repo))
         .sort((a, b) => String(a.updated_at).localeCompare(b.updated_at));
     },
     async markTriaged({ repo, number, priority, verdict }) {
@@ -491,6 +491,46 @@ describe("list_github_issues", () => {
       assert.doesNotMatch(text, /#1 ·/, "already-triaged issue is excluded");
       assert.match(text, /#2 ·/, "pending issue is included");
     }));
+
+  describe("an issue that was closed on GitHub (F-R4-A20-9)", () => {
+    const REPO = "octocat/hello";
+    const open = (number) => ({ repo: REPO, number, title: `Issue ${number}`, state: "open", updatedAt: "2026-05-01T00:00:00Z" });
+    const pendingNumbers = async (store) => (await store.listPendingIssues(REPO)).map(r => r.issue_number);
+
+    async function listWith(args, respond = issuesResponse(ISSUES)) {
+      const store = fakeStore();
+      await store.upsertIssue(open(50));
+      await withMockFetch(respond, () => listGithubIssuesHandler({ repo: REPO, only_untriaged: true, ...args }, { store }));
+      return store;
+    }
+
+    test("leaves the pending list when the full list of open issues does not have it", async () => {
+      assert.deepEqual(await pendingNumbers(await listWith({})), [1, 2]);
+    });
+
+    for (const args of [{ labels: "bug" }, { since: "2026-06-01T00:00:00Z" }, { state: "closed" }]) {
+      test(`stays when the list is only a part: ${JSON.stringify(args)}`, async () => {
+        assert.ok((await pendingNumbers(await listWith(args))).includes(50));
+      });
+    }
+
+    test("stays when GitHub gives an error", async () => {
+      const store = await listWith({}, async () => ({ ok: false, status: 500, text: async () => "down" }));
+      assert.deepEqual(await pendingNumbers(store), [50]);
+    });
+
+    test("stays when there are more issues than Aperio reads", async () => {
+      const fullPage = Array.from({ length: 100 }, (_, i) => ({ number: 1000 + i, title: "x", state: "open", updated_at: "2026-06-01T00:00:00Z" }));
+      assert.ok((await pendingNumbers(await listWith({}, issuesResponse(fullPage)))).includes(50));
+    });
+
+    test("an issue that is opened during the read stays pending", async () => {
+      const store = fakeStore();
+      await withMockFetch(async () => { await store.upsertIssue(open(60)); return jsonResponse(ISSUES); },
+        () => listGithubIssuesHandler({ repo: REPO }, { store }));
+      assert.ok((await pendingNumbers(store)).includes(60));
+    });
+  });
 });
 
 // =============================================================================

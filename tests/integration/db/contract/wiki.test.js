@@ -17,6 +17,7 @@
 import "#require-box";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { useEmbedder } from "../../../helpers/useEmbedder.js";
 import { contractBackends, postgresSkipNotice, contractId } from "./backends.js";
 import { randomEmbedding } from "./embeddings.js";
@@ -176,6 +177,18 @@ for (const backend of await contractBackends()) {
 
       const drafts = await store.listWikiDrafts();
       assert.ok(drafts.some((d) => d.slug === slug));
+    });
+
+    test("a draft with an unknown source is saved, with the sources that exist (F-R4-A14-7)", async () => {
+      const slug = contractId("wiki-draft-sources");
+      const known = await store.insert({ type: "fact", title: slug, content: "known source" });
+      await store.proposeWikiDraft({
+        slug, title: "Draft title", body_md: "# body", source_memory_ids: [randomUUID(), known.id, "not-a-uuid", known.id],
+      });
+
+      assert.ok((await store.listWikiDrafts()).some((d) => d.slug === slug), "the draft is really saved");
+      assert.deepEqual((await getArticle(store, slug)).sources.map((s) => s.id), [known.id]);
+      await store.delete(known.id);
     });
 
     test("publishWikiDraft flips a draft to fresh and removes it from listWikiDrafts", async () => {

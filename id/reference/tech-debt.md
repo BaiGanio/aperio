@@ -35,6 +35,12 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 - 2027-01-01 Two Aperio servers on one database both run each background job, and the start of one marks the running jobs of the other as "interrupted" until they end (`interruptAgentRuns`, `lib/workers/agent-scheduler.js`). A claim in the database is missing. Found by reading.
 - 2027-01-01 When a background job is deleted, its run history and the saved tool results of its runs stay. The page no longer shows them, so only `AGENT_RUN_RETENTION_DAYS` can remove them, and it is off by default (`deleteAgentJob` in `db/*/agentJobs.js`). Found by reading.
 - 2027-01-01 Saved tool results of job runs from before migration 016 have no owner in the database. Delete of such a run leaves its files in `var/agent-artifacts/runs`; only `AGENT_RUN_RETENTION_DAYS` removes them.
+- 2027-01-01 The contract tests need a fresh Postgres for each run: `seed-corrections.test.js` deletes a seed note, so a second run on the same database fails (`tests/integration/db/contract/`).
+
+## Background jobs
+
+- 2027-01-01 When a job is saved or deleted while a watcher job waits to run, the changed files that it waits with are lost: `reload()` makes new lists (`wireWatcherJobs` in `lib/workers/agent-scheduler.js`). Found by reading.
+- 2027-01-01 GitHub triage: an issue that is closed leaves the list only through the webhook, or when a read gets all open issues without a filter. With more than 1,000 open issues and no webhook, it stays (`closeMissingIssues` in `mcp/tools/github.js`).
 
 ## Settings
 

@@ -101,6 +101,13 @@ describe("github webhook", () => {
     });
   });
 
+  test("a closed issue is saved as closed (F-R4-A20-9)", async () => {
+    upserts.length = 0;
+    const res = await post({ ...ISSUE_EVENT, action: "closed", issue: { ...ISSUE_EVENT.issue, state: "closed" } });
+    assert.equal(res.status, 204);
+    assert.deepEqual(upserts.map((row) => [row.number, row.state]), [[7, "closed"]]);
+  });
+
   test("bad signature → 401, no upsert", async () => {
     upserts.length = 0;
     const res = await post(ISSUE_EVENT, { signature: "sha256=deadbeef" });

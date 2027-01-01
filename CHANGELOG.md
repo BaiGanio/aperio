@@ -46,6 +46,10 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 - background jobs: when you delete a run, its saved tool results are deleted too (#724)
 - background jobs: a job with a prompt keeps its files in the data folder of the server, also when `APERIO_RUNTIME_ROOT` is set. Before, the cleanup did not find them (#724)
 - with `APERIO_SESSION_KEY` set, saved tool results are encrypted too, not only the chats. Results that were saved before stay as they are, and can still be read (#724)
+- Postgres: a proposed wiki draft with an unknown source memory is saved, without that source. Before, Aperio said "saved" but it was not (#724)
+- the search for duplicate memories no longer blocks other tools on SQLite, and the background check runs only when a memory changed (#724)
+- background jobs: files that change while a watcher job runs are given to one more run after it. Before, they were lost (#724)
+- GitHub triage: a closed issue leaves the list of issues to triage (#724)
 
 ## [1.2.4] — 2027-01-01
 
