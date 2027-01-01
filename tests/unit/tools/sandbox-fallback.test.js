@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 const { SandboxManager } = await import("@anthropic-ai/sandbox-runtime");
 const { launchSpec, SandboxUnavailableError, shellAllowed } = await import("../../../mcp/tools/shell/sandbox.js");
 const saved = process.env.APERIO_SANDBOX;
+const WHY_OFF = process.platform === "win32" ? /sandbox is off on this machine/ : /cannot start/;
 
 describe("when the OS sandbox cannot start", () => {
   before(() => {
@@ -38,7 +39,7 @@ describe("when the OS sandbox cannot start", () => {
     delete process.env.APERIO_ENABLE_SHELL;
     const gate = await shellAllowed();
     assert.equal(gate.ok, false);
-    assert.match(gate.reason, /cannot start/);
+    assert.match(gate.reason, WHY_OFF);
   });
 
   test("the shell is on when the user turns it on", async () => {

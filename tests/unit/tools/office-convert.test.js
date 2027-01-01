@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync, existsSync, symlinkSync } from "node:fs";
 import { xlsxBomb } from "../../helpers/officeBomb.js";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { createRequire } from "node:module";
 import { mock } from "node:test";
 
@@ -105,8 +105,8 @@ describe("office_convert schema", () => {
 
 describe("findSoffice", () => {
   test("finds soffice on PATH", () => {
-    const found = findSoffice({ env: { PATH: "/a:/b" }, platform: "linux", exists: (p) => p === "/b/soffice" });
-    assert.equal(found, "/b/soffice");
+    const soffice = join("/b", "soffice");
+    assert.equal(findSoffice({ env: { PATH: ["/a", "/b"].join(delimiter) }, platform: "linux", exists: (p) => p === soffice }), soffice);
   });
 
   test("falls back to the macOS app", () => {

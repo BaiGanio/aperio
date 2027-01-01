@@ -12,6 +12,7 @@ function withEnv(key, value, fn) {
   try { fn(); } finally { set(saved); }
 }
 
+const macAndLinux = { skip: process.platform === "win32" && "Windows has no OS sandbox" };
 const base = "/Users/u/aperio";
 const input = {
   platform: "darwin",
@@ -42,7 +43,7 @@ describe("dropHarmlessViolations", () => {
 });
 
 describe("git in the sandbox", () => {
-  test("reads the global git ignore and attributes files when they exist", () => {
+  test("reads the global git ignore and attributes files when they exist", macAndLinux, () => {
     const p = sandboxPolicy({ ...input, exists: (file) => file.endsWith("/.config/git/ignore") });
     assert.ok(p.allowRead.includes("/Users/u/.config/git/ignore"));
     assert.ok(!p.allowRead.includes("/Users/u/.config/git/attributes"));
@@ -66,7 +67,7 @@ describe("git in the sandbox", () => {
   });
 });
 
-describe("carveDeny", () => {
+describe("carveDeny", macAndLinux, () => {
   const tree = { "/d": ["a", "b"], "/d/a": ["x", "y"] };
   const listDir = (dir) => { if (!tree[dir]) throw new Error("ENOTDIR"); return tree[dir]; };
 
@@ -91,7 +92,7 @@ describe("carveDeny", () => {
   });
 });
 
-describe("sandboxPolicy", () => {
+describe("sandboxPolicy", macAndLinux, () => {
   test("hides the home folder and Aperio's own data", () => {
     const p = sandboxPolicy(input);
     assert.ok(p.denyRead.includes("/Users/u"));
