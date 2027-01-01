@@ -11,6 +11,8 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ## Unreleased
 
+## [1.2.6] — 2027-01-01
+
 ### Fixed
 - with `DB_BACKEND=postgres`, Aperio waits up to 30 seconds for Postgres, and then stops with a clear error. Before, it used an empty SQLite database, and new memories went to the wrong place (#725)
 - a shutdown stops only the llama-server that Aperio started or took over. Before, it could stop another program on port 8080 (#725)
