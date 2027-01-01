@@ -60,7 +60,20 @@ const GIT_CREATE_FLAGS = {
   init: { bare: new Set(["-q", "--quiet", "--bare"]), valued: new Set(["-b", "--initial-branch"]) },
   clone: { bare: new Set(["-q", "--quiet", "--single-branch", "--no-tags"]), valued: new Set(["-b", "--branch", "--depth"]) },
 };
-const GIT_EXEC_OPTION = /^(-c|--config|--exec-path|--upload-pack|--receive-pack|--exec)(=|$)/;
+const GIT_EXEC_OPTIONS = ["--config", "--config-env", "--exec-path", "--upload-pack", "--receive-pack", "--exec"];
+const GIT_REFUSED_OPTIONS = {
+  "--output": "it writes a file. Read the output of the command instead.",
+  "--multiple": "it can reach more than one remote.",
+};
+const REFUSED_OPTIONS = {
+  rg: ["--pre", "--hostname-bin"],
+  wc: ["--files0-from"],
+};
+
+const isOption = (value, names) => {
+  const [name] = value.split("=");
+  return name.length > 2 && names.some((known) => known.startsWith(name));
+};
 
 function gitCreateArgs(subcommand, rest) {
   const { bare, valued } = GIT_CREATE_FLAGS[subcommand];
@@ -82,7 +95,7 @@ function gitCreateArgs(subcommand, rest) {
   return { positionals };
 }
 
-const FIND_ACTIONS = new Set(["-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprintf", "-fprint", "-fls"]);
+const FIND_ACTIONS = new Set(["-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprintf", "-fprint", "-fprint0", "-fls", "-files0-from"]);
 
 function syntaxError(message, operator = null) {
   return { error: message, operator };
@@ -161,6 +174,18 @@ export function looksLikePath(value, windows = onWindows) {
   return value.startsWith("~") || value.includes("/") || (windows && (value.includes("\\") || DRIVE.test(value)));
 }
 
+const PATH_START = onWindows ? /\.\.|[/\\~]|[a-z]:/i : /\.\.|[/~]/;
+
+function pathIn(value) {
+  if (!value.startsWith("-")) return looksLikePath(value) ? value : null;
+  if (value.startsWith("--")) {
+    const inline = value.split(/=(.*)/s)[1] ?? "";
+    return looksLikePath(inline) ? inline : null;
+  }
+  const start = value.search(PATH_START);
+  return start < 0 ? null : value.slice(start);
+}
+
 function resolveArg(value, cwd) {
   if (value.startsWith("~") || isAbsolute(value)) return value;
   return resolvePath(cwd, value);
@@ -176,12 +201,28 @@ async function pathError(program, value, capability, cwd) {
     : `${program}: script path is not in an allowed path: ${value}`;
 }
 
-function isNodeEvalFlag(value) {
-  return /^-[ep]+$/.test(value) || /^--(eval|print)(=|$)/.test(value) || /^-(e|p)=/.test(value) || value === "-";
+async function pathsError(program, args, capability, cwd) {
+  for (const path of args.map(pathIn).filter(Boolean)) {
+    const error = await pathError(program, path, capability, cwd);
+    if (error) return error;
+  }
+  return null;
 }
 
-function isPyEvalFlag(value) {
-  return value === "-c" || /^-c=/.test(value) || value === "-";
+function isNodeEvalFlag(value) {
+  return /^(--[\w-]+=)?(data|file|blob):/i.test(value) || /^-[ep]+$/.test(value) || /^--(eval|print)(=|$)/.test(value) || /^-(e|p)=/.test(value) || value === "-";
+}
+
+function pythonEvalFlag(args) {
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "-") return args[i];
+    if (!args[i].startsWith("-")) return undefined;
+    const [, flag, attached] = args[i].match(/^-[^-cmWX]*([cmWX])(.*)$/s) ?? [];
+    if (flag === "c") return args[i];
+    if (flag === "m") return undefined;
+    if (flag && !attached) i++;
+  }
+  return undefined;
 }
 
 export async function validateCommand(program, args, cwd) {
@@ -193,20 +234,16 @@ export async function validateCommand(program, args, cwd) {
   }
 
   if (program === "node" || program === "python3") {
-    const isEval = program === "node" ? isNodeEvalFlag : isPyEvalFlag;
-    for (const value of args) {
-      if (isEval(value)) return `${program} inline-code flag "${value}" is not allowed — create the script with write_file, then run it by path.`;
-      if (!value.startsWith("-") && looksLikePath(value)) {
-        const error = await pathError(program, value, "script", cwd);
-        if (error) return error;
-      }
-    }
-    return null;
+    const inline = program === "node" ? args.find(isNodeEvalFlag) : pythonEvalFlag(args);
+    if (inline !== undefined) return `${program} inline-code flag "${inline}" is not allowed — create the script with write_file, then run it by path.`;
+    return pathsError(program, args, "script", cwd);
   }
 
   if (program === "git") {
     for (const value of args) {
-      if (GIT_EXEC_OPTION.test(value)) return `git "${value}" is not allowed — it can execute arbitrary commands.`;
+      if (/^-c(=|$)/.test(value) || isOption(value, GIT_EXEC_OPTIONS)) return `git "${value}" is not allowed — it can execute arbitrary commands.`;
+      const refused = Object.keys(GIT_REFUSED_OPTIONS).find(name => isOption(value, [name]));
+      if (refused) return `git "${value}" is not allowed — ${GIT_REFUSED_OPTIONS[refused]}`;
     }
     const subcommand = args.find(value => !value.startsWith("-"));
     const subcommandIndex = args.indexOf(subcommand);
@@ -214,6 +251,8 @@ export async function validateCommand(program, args, cwd) {
     if (creates && subcommandIndex !== 0) return `git options before "${subcommand}" are not allowed via run_shell.`;
     const createArgs = creates ? gitCreateArgs(subcommand, args.slice(1)) : null;
     if (createArgs?.error) return createArgs.error;
+    const optionError = await pathsError(program, args.filter(value => value.startsWith("-")), "read", cwd);
+    if (optionError) return optionError;
 
     if (subcommand === GIT_INIT) {
       if (createArgs.positionals.length > 1) return `git init takes one folder.`;
@@ -266,7 +305,7 @@ export async function validateCommand(program, args, cwd) {
     if (!subcommand || !GIT_READONLY.has(subcommand)) {
       return `git "${subcommand ?? "(no subcommand)"}" is not allowed via run_shell — allowed: read-only (${[...GIT_READONLY].join(", ")}), "${GIT_INIT}", ${[...GIT_CWD_WRITE].join(", ")}, and ${[...GIT_LOCAL_REMOTE].join(", ")} (local paths, or github.com if enabled).`;
     }
-    return null;
+    return pathsError(program, args, "read", cwd);
   }
 
   if (program === "mkdir") {
@@ -281,33 +320,20 @@ export async function validateCommand(program, args, cwd) {
   if (program === "find") {
     for (const value of args) {
       if (FIND_ACTIONS.has(value)) return `find "${value}" is not allowed — it runs arbitrary programs or mutates files.`;
-      if (!value.startsWith("-") && looksLikePath(value)) {
-        const error = await pathError(program, value, "read", cwd);
-        if (error) return error;
-      }
     }
-    return null;
+    return pathsError(program, args, "read", cwd);
   }
 
   if (READ_UTILS.has(program)) {
-    for (const value of args) {
-      if (value.startsWith("-") || !looksLikePath(value)) continue;
-      const error = await pathError(program, value, "read", cwd);
-      if (error) return error;
-    }
-    return null;
+    const refused = args.find(value => isOption(value, REFUSED_OPTIONS[program] ?? []));
+    if (refused) return `${program} "${refused}" is not allowed — it can start a program or read files from a list.`;
+    return pathsError(program, args, "read", cwd);
   }
 
-  if (program === "pdftoppm" && args.length) {
-    const positional = args.filter(value => !value.startsWith("-"));
-    if (positional[0] && looksLikePath(positional[0])) {
-      const error = await pathError(program, positional[0], "read", cwd);
-      if (error) return error;
-    }
-    if (positional[1] && looksLikePath(positional[1])) {
-      const error = await pathError(program, positional[1], "write", cwd);
-      if (error) return error;
-    }
+  if (program === "pdftoppm") {
+    const input = args.findIndex(value => /\.pdf$/i.test(value));
+    return await pathsError(program, args.slice(input, input + 1), "read", cwd)
+      ?? pathsError(program, args.filter((_, i) => i !== input), "write", cwd);
   }
 
   // npm executes project-controlled scripts and remains part of the explicitly

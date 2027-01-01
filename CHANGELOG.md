@@ -11,6 +11,9 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ## Unreleased
 
+### Fixed
+- shell commands check a path inside an option, such as `grep --file=/folder/file`, and every path of `git diff`. Options that start another program or write a file are refused
+
 ## [1.2.2] — 2027-01-01
 
 ### Fixed

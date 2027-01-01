@@ -48,6 +48,74 @@ describe("paths in a shell command", () => {
   });
 });
 
+describe("paths and programs inside options", () => {
+  const outside = relative(inside, secret);
+
+  for (const [program, ...args] of [
+    ["grep", `--file=${secret}`, "own.txt"],
+    ["grep", `-f${secret}`, "own.txt"],
+    ["grep", `-rf${secret}`, "own.txt"],
+    ["grep", `-rf${outside}`, "own.txt"],
+    ["rg", `--ignore-file=${secret}`, "x"],
+    ["node", `--env-file=${secret}`, "own.js"],
+    ["node", `--require=${secret}`, "own.js"],
+    ["python3", `-X${secret}`, "own.py"],
+    ["git", "diff", "--no-index", secret, "own.txt"],
+    ["git", "diff", secret, "own.txt"],
+    ["git", "blame", `--contents=${secret}`, "own.txt"],
+    ["git", "blame", "--contents", secret, "own.txt"],
+    ["git", `--git-dir=${join(root, "outside")}`, "log"],
+    ["git", "commit", `--file=${secret}`],
+    ["git", "commit", `-F${secret}`],
+    ["pdftoppm", "-r", "100", "own.pdf", join(root, "outside", "page")],
+  ]) {
+    const shown = args.map((arg) => arg.replace(secret, "<outside>").replace(outside, "<../outside>").replace(root, "<root>")).join(" ");
+    test(`refuses ${program} ${shown}`, async () => assert.match(String(await check(program, ...args)), /not in an allowed/));
+  }
+
+  for (const [program, ...args] of [
+    ["rg", "--pre=touch", "x", "."],
+    ["rg", "--pre", "touch", "x", "."],
+    ["rg", "--hostname-bin=touch", "x", "."],
+    ["wc", "--files0-from=own.txt"],
+    ["wc", "--files0=own.txt"],
+    ["find", ".", "-fprint0", "own.txt"],
+    ["find", "-files0-from", "own.txt"],
+    ["git", "fetch", "--upload-pa=touch", "./r"],
+    ["git", "push", "--e=touch", "./r", "main"],
+    ["git", "push", "--rece=touch", "./r", "main"],
+    ["git", "fetch", "--multiple", "./r", "evil.test:o/r"],
+    ["git", "log", "--output=own.txt"],
+    ["git", "diff", "--outp", "own.txt"],
+    ["node", "--import=data:text/javascript,1"],
+    ["node", "--import", "data:text/javascript,1"],
+    ["node", "--test-reporter=data:text/javascript,1", "own.js"],
+    ["python3", "-cprint(1)"],
+    ["python3", "-Ic", "print(1)"],
+    ["python3", "-W", "ignore", "-c", "print(1)"],
+  ]) {
+    test(`refuses ${program} ${args.join(" ")}`, async () => assert.match(String(await check(program, ...args)), /not allowed/));
+  }
+
+  for (const [program, ...args] of [
+    ["grep", `--file=${own}`, "own.txt"],
+    ["grep", "-rn", "--include=src/*.js", "word", "."],
+    ["rg", "--glob=!dist/**", "--pretty", "word"],
+    ["head", "-5", "own.txt"],
+    ["git", "log", "--oneline", "--since=2026/01/01", "--pretty=format:%h/%s", "origin/master"],
+    ["git", "diff", "HEAD~1", "--", "src/a.js"],
+    ["git", "show", "--color", "HEAD:src/a.js"],
+    ["git", "commit", "-m", "fix: a/b"],
+    ["node", "--test", "own.js", "https://example.test/a"],
+    ["node", "--import=./own.js", "own.js"],
+    ["python3", "own.py", "-c", "config"],
+    ["python3", "-m", "pytest", "-c", "own.cfg"],
+    ["pdftoppm", "-r", "100", own.replace(/txt$/, "pdf"), join(inside, "page")],
+  ]) {
+    test(`still allows ${program} ${args.join(" ").replaceAll(inside, "<inside>")}`, async () => assert.equal(await check(program, ...args), null));
+  }
+});
+
 describe("Windows paths", () => {
   test("a backslash belongs to the path, and only escapes a double quote", () => {
     assert.deepEqual(words("cat C:\\work\\a.txt", true), ["cat", "C:\\work\\a.txt"]);
