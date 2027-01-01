@@ -92,9 +92,11 @@ test("Security tests", async (t) => {
       APERIO_OIDC_CLIENT_SECRET: "x",
     };
     const { root, dbPath } = scratchRoot();
-    st.after(() => rmSync(root, { recursive: true, force: true }));
     const closed = await startRealApp(st, { readyTimeout: 25_000, env: { ...bootEnv(root, dbPath), ...login } });
-    st.after(() => closed.stop());
+    st.after(async () => {
+      await closed.stop();
+      rmSync(root, { recursive: true, force: true });
+    });
 
     assert.equal((await request(closed, "/api/locale")).status, 401);
     const page = await request(closed, "/");

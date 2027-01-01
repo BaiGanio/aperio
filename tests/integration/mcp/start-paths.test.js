@@ -12,7 +12,6 @@ const REPO = fileURLToPath(new URL("../../../", import.meta.url));
 
 test("the MCP server starts through a link in a folder with a space, and answers", { timeout: 30_000 }, async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "aperio start "));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
   symlinkSync(REPO, join(dir, "my aperio"), "dir");
   const { NODE_ENV: _test, APERIO_PROC_ROLE: _role, ...env } = process.env;
   const transport = new StdioClientTransport({
@@ -24,9 +23,12 @@ test("the MCP server starts through a link in a folder with a space, and answers
   });
   const badLines = [];
   const client = new Client({ name: "start-paths-test", version: "0" });
+  t.after(async () => {
+    await client.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
   transport.onerror = (err) => badLines.push(err.message);
   await client.connect(transport);
-  t.after(() => client.close());
   const { tools } = await client.listTools();
   assert.ok(tools.some((tool) => tool.name === "recall"));
   assert.deepEqual(badLines, []);
