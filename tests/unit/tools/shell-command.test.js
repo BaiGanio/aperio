@@ -1,11 +1,11 @@
 import "#require-box";
 import { after, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { runWithPaths } from "../../../lib/routes/paths.js";
-import { looksLikePath, parsePipeline, validateCommand } from "../../../mcp/tools/shell/command.js";
+import { looksLikePath, parsePipeline, validateCommand, withoutSecretFiles } from "../../../mcp/tools/shell/command.js";
 
 const root = mkdtempSync(join(tmpdir(), "aperio-command-"));
 const inside = join(root, "allowed");
@@ -13,7 +13,9 @@ const own = join(inside, "own.txt");
 const secret = join(root, "outside", "private.txt");
 mkdirSync(inside);
 mkdirSync(join(root, "outside"));
-for (const file of [own, secret]) writeFileSync(file, "x");
+for (const file of [own, secret, join(inside, ".env")]) writeFileSync(file, "x");
+symlinkSync(secret, join(inside, "link.txt"));
+symlinkSync(join(inside, ".env"), join(inside, "harmless.txt"));
 after(() => rmSync(root, { recursive: true, force: true }));
 
 const check = (program, ...args) => runWithPaths([inside], [inside], null, () => validateCommand(program, args, inside));
@@ -114,6 +116,40 @@ describe("paths and programs inside options", () => {
   ]) {
     test(`still allows ${program} ${args.join(" ").replaceAll(inside, "<inside>")}`, async () => assert.equal(await check(program, ...args), null));
   }
+});
+
+describe("links and secret files by their plain name", () => {
+  for (const [program, ...args] of [
+    ["cat", "link.txt"], ["head", "-5", "link.txt"], ["grep", "x", "link.txt"], ["grep", "-flink.txt", "own.txt"], ["grep", "--file=link.txt", "own.txt"],
+    ["node", "link.txt"], ["git", "diff", "--no-index", "link.txt", "own.txt"], ["git", "add", "link.txt"],
+  ]) {
+    test(`a link to a file outside: ${program} ${args.join(" ")}`, async () => assert.match(String(await check(program, ...args)), /not in an allowed/));
+  }
+
+  for (const [program, ...args] of [
+    ["cat", ".env"], ["cat", "./.env"], ["cat", join(inside, ".env")], ["cat", "harmless.txt"], ["grep", "x", ".env"], ["grep", "-rf.env", "own.txt"], ["rg", "x", ".env"],
+    ["node", "--env-file=.env", "own.js"], ["git", "add", ".env"], ["git", "show", "HEAD:.env"], ["git", "show", "HEAD:config/.env.local"], ["git", "diff", "--no-index", ".env", "own.txt"],
+  ]) {
+    test(`a secret file: ${program} ${args.join(" ").replace(inside, "<inside>")}`, async () => assert.match(String(await check(program, ...args)), /secret or credential/));
+  }
+
+  test("a word that is no file is only a word", async () => {
+    for (const args of [["grep", "password", "own.txt"], ["rg", "link"], ["git", "log", "main"], ["git", "show", "HEAD:own.txt"], ["ls"]]) assert.equal(await check(...args), null, args.join(" "));
+  });
+
+  test("a search in a folder leaves secret files out, and does not follow links", () => {
+    const grep = withoutSecretFiles(["grep", "-Rn", "x", "--", "."]);
+    assert.deepEqual(grep.slice(0, 3), ["grep", "-rn", "x"]);
+    assert.deepEqual(grep.slice(-2), ["--", "."]);
+    for (const name of [".env", ".env.*", "*.key"]) assert.ok(grep.includes(`--exclude=${name}`), name);
+    assert.ok(withoutSecretFiles(["rg", "--hidden", "x"]).includes("--iglob=!**/.env"));
+    for (const argv of [["grep", "x", "own.txt"], ["cat", "own.txt"]]) assert.deepEqual(withoutSecretFiles(argv), argv);
+  });
+
+  for (const args of [["--follow", "x"], ["-L", "x"], ["-nL", "x"]]) {
+    test(`rg ${args[0]} would follow links`, async () => assert.match(String(await check("rg", ...args)), /not allowed/));
+  }
+  test("grep --dereference-recursive would follow links", async () => assert.match(String(await check("grep", "--dereference-recursive", "x", ".")), /not allowed/));
 });
 
 describe("Windows paths", () => {

@@ -7,7 +7,7 @@ import { stat } from "fs/promises";
 import { gatedRead, gatedWrite, isScriptPathAllowed, isWritePathAllowed, isReadPathAllowed, isSecretFile, getActivePaths, getActiveScratchDir, getWritablePaths, realpathSafe } from "../../lib/routes/paths.js";
 import { pythonInterpreter } from "../../lib/helpers/capabilities.js";
 import logger from "../../lib/helpers/logger.js";
-import { ALLOWED_CMDS, parsePipeline, githubCredential, validatePipeline, withGithubAuth } from "./shell/command.js";
+import { ALLOWED_CMDS, parsePipeline, githubCredential, validatePipeline, withGithubAuth, withoutSecretFiles } from "./shell/command.js";
 import { scriptChildEnv } from "./shell/childEnv.js";
 import { askReason, launchSpec, sandboxReport, shellAllowed } from "./shell/sandbox.js";
 import { offerRunAsk, offerSandboxAsk } from "./shell/sandboxAsk.js";
@@ -579,7 +579,7 @@ export async function runShellHandler({ command, steps, stop_on_error = true, cw
     logger.info(`[run_shell] step ${index + 1}/${normalized.pipelines.length}: ${label} (cwd=${cwd})`);
     let launches;
     try {
-      launches = await Promise.all(pipeline.map((argv) => launchWithGithub(argv, cwd, githubToken)));
+      launches = await Promise.all(pipeline.map((argv) => launchWithGithub(withoutSecretFiles(argv), cwd, githubToken)));
     } catch (refused) {
       outputs.push(sandboxRefusal(refused).content[0].text);
       break;

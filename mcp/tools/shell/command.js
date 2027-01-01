@@ -1,5 +1,6 @@
+import { lstat } from "fs/promises";
 import { isAbsolute, resolve as resolvePath } from "path";
-import { isReadPathAllowed, isScriptPathAllowed, isWritePathAllowed } from "../../../lib/routes/paths.js";
+import { expandTilde, isReadPathAllowed, isScriptPathAllowed, isSecretFile, isWritePathAllowed, realpathSafe, secretPathPatterns } from "../../../lib/routes/paths.js";
 
 // Keep command grammar deliberately smaller than POSIX shell grammar. The
 // executor consumes argv arrays directly (shell:false); this parser exists only
@@ -66,7 +67,8 @@ const GIT_REFUSED_OPTIONS = {
   "--multiple": "it can reach more than one remote.",
 };
 const REFUSED_OPTIONS = {
-  rg: ["--pre", "--hostname-bin"],
+  rg: ["--pre", "--hostname-bin", "--follow"],
+  grep: ["--dereference-recursive"],
   wc: ["--files0-from"],
 };
 
@@ -176,14 +178,20 @@ export function looksLikePath(value, windows = onWindows) {
 
 const PATH_START = onWindows ? /\.\.|[/\\~]|[a-z]:/i : /\.\.|[/~]/;
 
-function pathIn(value) {
-  if (!value.startsWith("-")) return looksLikePath(value) ? value : null;
-  if (value.startsWith("--")) {
-    const inline = value.split(/=(.*)/s)[1] ?? "";
-    return looksLikePath(inline) ? inline : null;
+const isFileIn = (cwd, name) => name !== "" && lstat(resolvePath(cwd, name)).then(() => true, () => false);
+
+async function firstFile(cwd, names) {
+  for (const name of names) if (await isFileIn(cwd, name)) return name;
+  return null;
+}
+
+async function pathIn(value, cwd) {
+  if (!value.startsWith("-") || value.startsWith("--")) {
+    const path = value.startsWith("--") ? value.split(/=(.*)/s)[1] ?? "" : value;
+    return looksLikePath(path) ? path : firstFile(cwd, [path]);
   }
   const start = value.search(PATH_START);
-  return start < 0 ? null : value.slice(start);
+  return start < 0 ? firstFile(cwd, Array.from(value.slice(2), (_, i) => value.slice(i + 2))) : value.slice(start);
 }
 
 function resolveArg(value, cwd) {
@@ -194,16 +202,20 @@ function resolveArg(value, cwd) {
 const CAPABILITY_GATES = { read: isReadPathAllowed, write: isWritePathAllowed, script: isScriptPathAllowed };
 
 async function pathError(program, value, capability, cwd) {
-  const allowed = await CAPABILITY_GATES[capability](resolveArg(value, cwd));
-  if (allowed) return null;
+  const path = resolveArg(value, cwd);
+  if (await CAPABILITY_GATES[capability](path)) {
+    const full = expandTilde(path);
+    return isSecretFile(full) || isSecretFile(await realpathSafe(full)) ? `${program}: secret or credential files are not allowed: ${value}` : null;
+  }
   return capability === "read"
     ? `${program}: file is not in an allowed read path: ${value}`
     : `${program}: script path is not in an allowed path: ${value}`;
 }
 
 async function pathsError(program, args, capability, cwd) {
-  for (const path of args.map(pathIn).filter(Boolean)) {
-    const error = await pathError(program, path, capability, cwd);
+  for (const value of args) {
+    const path = await pathIn(value, cwd);
+    const error = path && await pathError(program, path, capability, cwd);
     if (error) return error;
   }
   return null;
@@ -265,12 +277,7 @@ export async function validateCommand(program, args, cwd) {
     }
 
     if (GIT_CWD_WRITE.has(subcommand)) {
-      for (const [i, value] of args.entries()) {
-        if (i === subcommandIndex || value.startsWith("-") || !looksLikePath(value)) continue;
-        const error = await pathError(program, value, "write", cwd);
-        if (error) return error;
-      }
-      return null;
+      return pathsError(program, args.slice(subcommandIndex + 1), "write", cwd);
     }
 
     if (GIT_LOCAL_REMOTE.has(subcommand)) {
@@ -305,7 +312,9 @@ export async function validateCommand(program, args, cwd) {
     if (!subcommand || !GIT_READONLY.has(subcommand)) {
       return `git "${subcommand ?? "(no subcommand)"}" is not allowed via run_shell — allowed: read-only (${[...GIT_READONLY].join(", ")}), "${GIT_INIT}", ${[...GIT_CWD_WRITE].join(", ")}, and ${[...GIT_LOCAL_REMOTE].join(", ")} (local paths, or github.com if enabled).`;
     }
-    return pathsError(program, args, "read", cwd);
+    const secret = args.find(value => !value.startsWith("-") && value.includes(":") && isSecretFile(resolvePath(cwd, value.split(":").at(-1))));
+    if (secret) return `git: secret or credential files are not allowed: ${secret}`;
+    return pathsError(program, args.filter((_, i) => i !== subcommandIndex), "read", cwd);
   }
 
   if (program === "mkdir") {
@@ -325,8 +334,8 @@ export async function validateCommand(program, args, cwd) {
   }
 
   if (READ_UTILS.has(program)) {
-    const refused = args.find(value => isOption(value, REFUSED_OPTIONS[program] ?? []));
-    if (refused) return `${program} "${refused}" is not allowed — it can start a program or read files from a list.`;
+    const refused = args.find(value => isOption(value, REFUSED_OPTIONS[program] ?? []) || (program === "rg" && /^-[a-zA-Z]*L/.test(value)));
+    if (refused) return `${program} "${refused}" is not allowed — it can start a program, follow links or read files from a list.`;
     return pathsError(program, args, "read", cwd);
   }
 
@@ -340,6 +349,22 @@ export async function validateCommand(program, args, cwd) {
   // trusted, host-level run_shell surface. Its filesystem reach cannot be
   // contained by argument inspection; cwd is still pinned by the caller.
   return null;
+}
+
+const GREP_LINKS = /^(-[EFGHILUVZabchilnoqrsvwxz]*)R/;
+const GREP_FOLDERS = /^(-[^-]*[rd]|--rec|--dir)/;
+
+const SECRET_FILTERS = {
+  grep: () => secretPathPatterns().map(pattern => pattern.slice("**/".length)).filter(name => !name.includes("/")).map(name => `--exclude=${name}`),
+  rg: () => secretPathPatterns().map(pattern => `--iglob=!${pattern}`),
+};
+
+export function withoutSecretFiles([program, ...given]) {
+  const args = program === "grep" ? given.map(value => value.replace(GREP_LINKS, "$1r")) : given;
+  const searches = program === "rg" || (program === "grep" && args.some(value => GREP_FOLDERS.test(value)));
+  if (!searches) return [program, ...args];
+  const end = args.includes("--") ? args.indexOf("--") : args.length;
+  return [program, ...args.slice(0, end), ...SECRET_FILTERS[program](), ...args.slice(end)];
 }
 
 const GITHUB_AUTH_ENV = "APERIO_GITHUB_AUTH";
