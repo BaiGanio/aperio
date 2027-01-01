@@ -30,7 +30,7 @@ describe("SQLite bootstrap", () => {
   test("opening creates the tables and leaves them empty", () => {
     assert.deepEqual(counts(), { memories: 0, wiki_articles: 0, self_memories: 0, agent_jobs: 0 });
     assert.equal(opened.dbPath, ":memory:");
-    assert.equal(opened.tempDbPath, null);
+    assert.equal(opened.sharedCopy, null);
   });
 
   test("seeding fills each table once", () => {

@@ -9,12 +9,13 @@
 // to avoid crashing winston/logger (which imports fs internally).
 
 import "#require-box";
-import { describe, test, mock, after, before, afterEach } from "node:test";
+import { describe, test, mock, after, before, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import Database from "better-sqlite3";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, unlinkSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, unlinkSync, readdirSync, statSync, utimesSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 
@@ -389,6 +390,136 @@ describe("finalizeDatabase", () => {
     const missingPath = join(tmpdir(), "aperio-nonexistent-" + Date.now());
     mod.finalizeDatabase("/tmp/target.db", missingPath, Buffer.alloc(32, 0x42));
     // Should not throw
+  });
+});
+
+describe("a save that does not finish", () => {
+  const key = Buffer.alloc(32, 0x42);
+  let root;
+  let mod;
+  let dbPath;
+
+  beforeEach(async () => {
+    process.env.APERIO_DB_ENCRYPT = "1";
+    root = mkdtempSync(join(tmpdir(), "aperio-enc-save-"));
+    dbPath = join(root, "aperio.db");
+    mod = await import(_cacheBust());
+  });
+
+  afterEach(() => {
+    const copy = mod.workingCopyPath(dbPath);
+    cleanup(copy, copy + "-journal", copy + "-wal", copy + "-shm");
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const writeRow = (path, value) => {
+    const db = new Database(path);
+    db.exec("CREATE TABLE IF NOT EXISTS t (v TEXT)");
+    db.prepare("INSERT INTO t VALUES (?)").run(value);
+    db.close();
+  };
+  const rows = (path) => {
+    const db = new Database(path, { readonly: true });
+    try { return db.prepare("SELECT v FROM t ORDER BY rowid").pluck().all(); } finally { db.close(); }
+  };
+  const openSaved = () => mod.prepareDatabase(dbPath, key);
+  const saveOneRow = () => {
+    const copy = openSaved();
+    writeRow(copy, "saved");
+    mod.finalizeDatabase(dbPath, copy, key);
+  };
+
+  test("a failed save keeps the working copy and the old file", () => {
+    saveOneRow();
+    const before = readFileSync(dbPath);
+    const copy = openSaved();
+    writeRow(copy, "new");
+
+    assert.throws(() => mod.finalizeDatabase(join(root, "missing-folder", "aperio.db"), copy, key));
+
+    assert.deepEqual(rows(copy), ["saved", "new"]);
+    assert.ok(readFileSync(dbPath).equals(before));
+    assert.deepEqual(rows(openSaved()), ["saved", "new"]);
+  });
+
+  test("a save replaces the file in one step and leaves no extra files", () => {
+    saveOneRow();
+    const first = statSync(dbPath).ino;
+    const copy = openSaved();
+    mod.finalizeDatabase(dbPath, copy, key);
+    assert.notEqual(statSync(dbPath).ino, first);
+    assert.deepEqual(readdirSync(root), ["aperio.db"]);
+  });
+
+  test("a damaged main file does not delete the working copy", () => {
+    saveOneRow();
+    const copy = openSaved();
+    writeRow(copy, "new");
+    utimesSync(copy, new Date(0), new Date(0));
+    writeFileSync(dbPath, readFileSync(dbPath).subarray(0, 100));
+
+    assert.throws(openSaved);
+    assert.deepEqual(rows(copy), ["saved", "new"]);
+  });
+
+  test("a stop in the middle of a write is rolled back, not saved as damage", () => {
+    saveOneRow();
+    const copy = openSaved();
+    const script = `
+      const db = new (require("better-sqlite3"))(process.argv[1]);
+      db.pragma("journal_mode = DELETE");
+      db.pragma("cache_size = 2");
+      db.exec("BEGIN");
+      const add = db.prepare("INSERT INTO t VALUES (?)");
+      for (let i = 0; i < 2000; i++) add.run("x".repeat(500));
+      db.exec("COMMIT; BEGIN");
+      db.exec("UPDATE t SET v = 'half' || v || 'half'");
+      process.kill(process.pid, "SIGKILL");
+    `;
+    require("node:child_process").spawnSync(process.execPath, ["-e", script, copy], { cwd: process.cwd() });
+    assert.ok(existsSync(copy + "-journal"), "the stopped write must leave its journal");
+
+    const recovered = openSaved();
+    const db = new Database(recovered, { readonly: true });
+    assert.equal(db.pragma("integrity_check", { simple: true }), "ok");
+    db.close();
+    const kept = rows(recovered);
+    assert.equal(kept.length, 2001);
+    assert.equal(kept.filter((v) => v.startsWith("half")).length, 0);
+  });
+
+  test("a damaged working copy is set aside and the main file is used", () => {
+    saveOneRow();
+    const copy = openSaved();
+    writeFileSync(copy, "SQLite format 3\0 but the rest is broken");
+    const later = new Date(Date.now() + 5000);
+    utimesSync(copy, later, later);
+    const before = new Set(readdirSync(tmpdir()));
+
+    assert.deepEqual(rows(openSaved()), ["saved"]);
+    const aside = readdirSync(tmpdir()).filter((f) => !before.has(f) && f.startsWith("aperio-damaged-"));
+    assert.equal(aside.length, 1);
+    cleanup(join(tmpdir(), aside[0]));
+  });
+
+  test("the first encrypted start keeps writes that are only in the WAL file", () => {
+    const script = `
+      const db = new (require("better-sqlite3"))(process.argv[1]);
+      db.pragma("journal_mode = WAL");
+      db.exec("CREATE TABLE t (v TEXT)");
+      db.pragma("wal_checkpoint(TRUNCATE)");
+      db.exec("INSERT INTO t VALUES ('only in the WAL')");
+      process.kill(process.pid, "SIGKILL");
+    `;
+    require("node:child_process").spawnSync(process.execPath, ["-e", script, dbPath], { cwd: process.cwd() });
+    assert.ok(statSync(dbPath + "-wal").size > 0);
+
+    const copy = openSaved();
+    const db = new Database(copy);
+    db.pragma("journal_mode = DELETE");
+    db.close();
+    assert.deepEqual(rows(copy), ["only in the WAL"]);
+    assert.deepEqual(readdirSync(root), ["aperio.db"]);
   });
 });
 

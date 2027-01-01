@@ -7,7 +7,7 @@ import { isLite } from '../../lib/config.js';
 import logger from '../../lib/helpers/logger.js';
 import { precreateSecureFile, restrictFileMode } from '../../lib/helpers/secureFile.js';
 import { AGENT_JOB_SEED } from '../agent-job-seed.js';
-import { getOrCreateKey, isEncryptionEnabled, isPlaintextSqlite, prepareDatabase } from '../encrypt.js';
+import { getOrCreateKey, isEncryptionEnabled, isPlaintextSqlite } from '../encrypt.js';
 import { MEMORY_SEED_LITE } from '../memory-seed-lite.js';
 import { MEMORY_SEED } from '../memory-seed.js';
 import { MEMORY_CORRECTIONS, WIKI_CORRECTIONS } from '../seed-corrections.js';
@@ -17,6 +17,7 @@ import { WIKI_SEED } from '../wiki-seed.js';
 import { decryptDbFileInPlace } from './encryption.js';
 import { nowIso, vecBuf } from './mappers.js';
 import { sqlitePath } from './path.js';
+import { joinSharedCopy, lockDatabase } from './sharedCopy.js';
 import { loadVectorExtension, reconcileVecSidecars } from './vecSupport.js';
 
 const EMBED_DIMS = parseInt(process.env.EMBEDDING_DIMS || '1024', 10);
@@ -30,15 +31,14 @@ export function _hardenDbFiles(...roots) {
 }
 
 function prepareFile(dbPath) {
-  mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 });
   if (!isEncryptionEnabled() && existsSync(dbPath) && !isPlaintextSqlite(dbPath)) {
     decryptDbFileInPlace(dbPath);
   }
 
-  const encryptKey = getOrCreateKey();
-  const tempDbPath = encryptKey ? prepareDatabase(dbPath, encryptKey) : null;
+  const key = getOrCreateKey();
+  const sharedCopy = key ? { dbPath, key, ...joinSharedCopy(dbPath, key) } : null;
   const isFresh = !existsSync(dbPath);
-  const openPath = tempDbPath ?? dbPath;
+  const openPath = sharedCopy?.copyPath ?? dbPath;
   const harden = () => _hardenDbFiles(openPath, dbPath);
 
   precreateSecureFile(openPath);
@@ -46,14 +46,17 @@ function prepareFile(dbPath) {
   let rebuiltVectorStores = [];
   try {
     if (!isFresh && existsSync(openPath)) rebuiltVectorStores = reconcileVecSidecars(openPath).rebuilt;
+  } catch (err) {
+    sharedCopy?.leave();
+    throw err;
   } finally {
     harden();
   }
-  return { openPath, encryptKey, tempDbPath, isFresh, rebuiltVectorStores, harden };
+  return { openPath, sharedCopy, isFresh, rebuiltVectorStores, harden };
 }
 
 const inMemory = () => ({
-  openPath: ':memory:', encryptKey: null, tempDbPath: null, isFresh: true, rebuiltVectorStores: [], harden: () => {},
+  openPath: ':memory:', sharedCopy: null, isFresh: true, rebuiltVectorStores: [], harden: () => {},
 });
 
 function applyPragmas(db, encrypted) {
@@ -74,20 +77,34 @@ function probeVectorDims(db, dbPath) {
   }
 }
 
-export async function openDatabase(dbPath = DB_PATH) {
-  const { openPath, encryptKey, tempDbPath, isFresh, rebuiltVectorStores, harden } =
-    dbPath === ':memory:' ? inMemory() : prepareFile(dbPath);
-
+async function openPrepared(dbPath, { openPath, sharedCopy, isFresh, rebuiltVectorStores, harden }) {
   const db = new Database(openPath);
-  harden();
-  applyPragmas(db, tempDbPath !== null);
+  try {
+    harden();
+    applyPragmas(db, sharedCopy !== null);
 
-  const vectorSupported = loadVectorExtension(db);
-  if (!isFresh && vectorSupported) probeVectorDims(db, dbPath);
+    const vectorSupported = loadVectorExtension(db);
+    if (!isFresh && vectorSupported) probeVectorDims(db, dbPath);
 
-  await runSqliteMigrations(db, { vectorSupported });
-  harden();
-  return { db, dbPath, encryptKey, tempDbPath, vectorSupported, rebuiltVectorStores };
+    await runSqliteMigrations(db, { vectorSupported });
+    harden();
+    return { db, dbPath, sharedCopy, vectorSupported, rebuiltVectorStores };
+  } catch (err) {
+    db.close();
+    sharedCopy?.leave();
+    throw err;
+  }
+}
+
+export async function openDatabase(dbPath = DB_PATH) {
+  if (dbPath === ':memory:') return openPrepared(dbPath, inMemory());
+  mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 });
+  const release = isEncryptionEnabled() ? await lockDatabase(dbPath) : null;
+  try {
+    return await openPrepared(dbPath, prepareFile(dbPath));
+  } finally {
+    release?.();
+  }
 }
 
 function seedWhenEmpty(db, { table, insert, rows, values, label }) {

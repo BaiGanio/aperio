@@ -24,8 +24,8 @@ import { randomUUID } from 'node:crypto';
 import { logError } from '../../lib/helpers/logger.js';
 import { recordRebuiltVectorStores } from '../../lib/helpers/vecMeta.js';
 import { cosineSimilarity } from '../../lib/helpers/vectorMath.js';
-import { finalizeDatabase } from '../encrypt.js';
 import { openDatabase, seedDatabase } from './bootstrap.js';
+import { closeSharedCopy } from './sharedCopy.js';
 import { DB_TABLES, isAllowedTable } from '../tables.js';
 import { SqliteWiki, SELF_WIKI_TABLES } from './wiki.js';
 import { recallMemories, recallSelfMemories } from './search.js';
@@ -106,33 +106,21 @@ export class SqliteStore extends SqliteStoreBase {
   }
 
   static async init() {
-    const { db, dbPath, encryptKey, tempDbPath, vectorSupported, rebuiltVectorStores } = await openDatabase();
+    const { db, dbPath, sharedCopy, vectorSupported, rebuiltVectorStores } = await openDatabase();
     const store = new SqliteStore(db);
     store._vectorSupported = vectorSupported;
     store._rebuiltVectorStores = rebuiltVectorStores;
     if (rebuiltVectorStores.length) await recordRebuiltVectorStores(store, rebuiltVectorStores);
-    store._encrypted         = tempDbPath !== null;
-    store._encryptKey        = encryptKey;
-    store._encryptTempPath   = tempDbPath;
+    store._sharedCopy = sharedCopy;
     store._encryptSourcePath = dbPath;
     seedDatabase(db);
     return store;
   }
 
   async close() {
-    // When encryption is enabled, checkpoint writes and re-encrypt the
-    // temp DB back to the source path before closing.
-    if (this._encrypted) {
-      try {
-        // wal_checkpoint is a no-op in DELETE journal mode (our default
-        // for encrypted DBs), but safe to call either way.
-        this.db.pragma('wal_checkpoint(TRUNCATE)');
-      } catch { /* DELETE mode — no WAL to checkpoint */ }
-      finalizeDatabase(this._encryptSourcePath, this._encryptTempPath, this._encryptKey);
-    }
+    if (this._sharedCopy) return closeSharedCopy(this.db, this._sharedCopy);
     try { this.db.close(); } catch (err) { logError('[sqlite] close failed', err); }
   }
-
 
   // ── Counts ────────────────────────────────────────────────────────────────
   async counts() {

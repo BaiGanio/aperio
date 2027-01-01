@@ -23,6 +23,8 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 - 2026-12-31 A Postgres database made before the migrations were renamed (it has `001_init.sql` in `schema_migrations`, July 2026 or older) cannot start: `001_core.sql` fails with "relation memories already exists" (`db/migrate.js`). Same on Postgres 16 and 17. The local `aperio_data` volume is one.
 - 2026-12-31 `SESSION_RETENTION_DAYS` has two defaults: Settings and `lib/config.js` say 14 days, `sessionRetentionMs()` (`lib/helpers/sessionRetention.js`) uses 90 when it is not set. A change to 14 deletes chats, so the developer must choose.
 
+- 2027-01-01 With `APERIO_DB_ENCRYPT` on, an MCP host that starts `mcp/index.js` without the server never saves the encrypted file: the process ends without `store.close()`. New data stays as plain text in the temp folder until the next start restores it. If the temp folder is emptied first, that data is lost (`mcp/index.js`). Found by reading.
+
 ## Settings
 
 - 2027-01-01 The skill editor looks broken in the light theme: the window is see-through and dark, the fields touch the left and right edge, and at 1280×720 the Save button is out of view (`public/scripts/skills-panel.js`, `.fpm-dialog` and `.fpm-body`). Seen in a browser test picture; older than #662.

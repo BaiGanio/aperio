@@ -21,12 +21,13 @@
 
 import { configOn } from '../lib/config.js';
 import { randomBytes, createHash, createCipheriv, createDecipheriv } from 'node:crypto';
-import { readFileSync, writeFileSync, unlinkSync, existsSync, mkdirSync, statSync, renameSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync, writeFileSync, unlinkSync, existsSync, mkdirSync, statSync, renameSync } from 'node:fs';
 import { execSync, execFileSync } from 'node:child_process';
 import { tmpdir, homedir } from 'node:os';
-import { join, dirname } from 'node:path';
+import { basename, join, dirname } from 'node:path';
+import Database from 'better-sqlite3';
 import logger from '../lib/helpers/logger.js';
-import { restrictFileMode } from '../lib/helpers/secureFile.js';
+import { restrictFileMode, writeSecureFile } from '../lib/helpers/secureFile.js';
 
 const ALGORITHM    = 'aes-256-gcm';
 const KEY_LENGTH   = 32;  // 256 bits
@@ -39,6 +40,7 @@ const isMac  = process.platform === 'darwin';
 const isLinux = process.platform === 'linux';
 const isWin  = process.platform === 'win32';
 
+const DB_SUFFIXES = ['', '-wal', '-shm', '-journal'];
 const SQLITE_MAGIC = 'SQLite format 3\u0000';
 
 // Thrown when an encryption key EXISTS in the key store but cannot be read
@@ -273,34 +275,30 @@ function decrypt(encBuf, keyBuf) {
 
 // ── File operations ───────────────────────────────────────────────────────────
 
+function saveWhole(path, data) {
+  writeSecureFile(existsSync(path) ? realpathSync(path) : path, data, { flush: true });
+}
+
+export function saveEncrypted(plainBuf, destPath, keyBuf) {
+  saveWhole(destPath, encrypt(plainBuf, keyBuf));
+}
+
 export function encryptFile(srcPath, destPath, keyBuf) {
   logger.debug(`[encrypt] Encrypting ${srcPath} → ${destPath}`);
-  const plain = readFileSync(srcPath);
-  const enc   = encrypt(plain, keyBuf);
-  writeFileSync(destPath, enc, { mode: 0o600 });
-  restrictFileMode(destPath); // `mode` is ignored when destPath already existed
+  saveEncrypted(readFileSync(srcPath), destPath, keyBuf);
 }
 
 export function decryptFile(srcPath, destPath, keyBuf) {
   logger.debug(`[encrypt] Decrypting ${srcPath} → ${destPath}`);
-  const enc   = readFileSync(srcPath);
-  const plain = decrypt(enc, keyBuf);
-  writeFileSync(destPath, plain, { mode: 0o600 });
-  restrictFileMode(destPath); // `mode` is ignored when destPath already existed
+  saveWhole(destPath, decrypt(readFileSync(srcPath), keyBuf));
 }
 
-// A real hash of the FULL path, not just a prefix: two managed databases that
-// share a directory (e.g. the primary store and the extraction db, both under
-// the same var/ tree) previously collided here because the old scheme only
-// encoded the first 6 bytes of the path — every install's absolute path
-// shares that prefix, so every profile resolved to the identical temp file
-// and concurrent opens raced, overwriting each other's decrypted writes.
-function getTempPath(dbPath) {
+export function workingCopyPath(dbPath) {
   const hash = createHash('sha256').update(dbPath).digest('hex').slice(0, 16);
   return join(tmpdir(), `aperio-db-${hash}.sqlite`);
 }
 
-// The PRE-upgrade scheme getTempPath used to derive this same file's temp
+// The PRE-upgrade scheme workingCopyPath used to derive this same file's temp
 // path. Kept only so prepareDatabase can find and recover a crash-orphaned
 // temp file that was written under the old name before this process's binary
 // was upgraded — see the crash-recovery migration below.
@@ -309,30 +307,25 @@ function getLegacyTempPath(dbPath) {
   return join(tmpdir(), `aperio-db-${hash}.sqlite`);
 }
 
-// Move an ambiguous legacy temp file (and any sidecars) out from under its
-// shared name to a uniquely-named quarantine path, so it is preserved rather
-// than lost AND never mistaken for THIS dbPath's own data. A no-op if nothing
-// is there (the common case, and also what every call after the first one —
-// from any profile sharing the legacy hash — will see once quarantined).
-// `currentTempPath` is only used to skip the (practically impossible, but
-// checked defensively) case where the legacy and current-scheme paths
-// happen to coincide, since that IS this dbPath's own current temp file.
-function quarantineAmbiguousLegacyTemp(legacyTempPath, currentTempPath) {
-  if (legacyTempPath === currentTempPath || !existsSync(legacyTempPath)) return;
-
-  const quarantinePath = join(tmpdir(), `aperio-legacy-recovery-${randomBytes(8).toString('hex')}.sqlite`);
+function setAside(path, prefix) {
+  const target = join(tmpdir(), `${prefix}-${randomBytes(8).toString('hex')}.sqlite`);
   let moved = false;
-  for (const suffix of ['', '-wal', '-shm', '-journal']) {
-    const src = legacyTempPath + suffix;
-    if (!existsSync(src)) continue;
+  for (const suffix of DB_SUFFIXES) {
+    if (!existsSync(path + suffix)) continue;
     try {
-      renameSync(src, quarantinePath + suffix);
+      renameSync(path + suffix, target + suffix);
       moved = true;
     } catch (err) {
-      logger.warn(`[encrypt] Could not quarantine legacy temp file ${src}: ${err.message}`);
+      logger.warn(`[encrypt] Could not move ${path + suffix}: ${err.message}`);
     }
   }
-  if (moved) {
+  return moved ? target : null;
+}
+
+function quarantineAmbiguousLegacyTemp(legacyTempPath, currentTempPath) {
+  if (legacyTempPath === currentTempPath || !existsSync(legacyTempPath)) return;
+  const quarantinePath = setAside(legacyTempPath, 'aperio-legacy-recovery');
+  if (quarantinePath) {
     logger.warn(
       `[encrypt] Found a temp database at a pre-upgrade path shared by every profile whose database path ` +
       `starts with the same 6 characters — it cannot be safely attributed to this database, so instead of ` +
@@ -342,11 +335,63 @@ function quarantineAmbiguousLegacyTemp(legacyTempPath, currentTempPath) {
   }
 }
 
-function removeTempFiles(tempPath) {
-  for (const suffix of ['', '-wal', '-shm', '-journal']) {
-    const p = tempPath + suffix;
-    try { if (existsSync(p)) unlinkSync(p); } catch { /* ignore */ }
+function removeFiles(paths) {
+  for (const path of paths) {
+    try { if (existsSync(path)) unlinkSync(path); } catch {}
   }
+}
+
+export function removeTempFiles(tempPath) {
+  removeFiles(DB_SUFFIXES.map(suffix => tempPath + suffix));
+}
+
+function removeUnfinishedWrites(path) {
+  const folder = dirname(path);
+  if (!existsSync(folder)) return;
+  const prefix = `.${basename(path)}.`;
+  removeFiles(readdirSync(folder)
+    .filter(name => name.startsWith(prefix) && name.endsWith('.tmp'))
+    .map(name => join(folder, name)));
+}
+
+function readCheckedDatabase(path) {
+  if (!isPlaintextSqlite(path)) throw new Error('not a SQLite database');
+  const db = new Database(path, { fileMustExist: true });
+  try {
+    const result = db.pragma('quick_check(1)', { simple: true });
+    if (result !== 'ok') throw new Error(result);
+    return db.serialize();
+  } finally {
+    db.close();
+  }
+}
+
+function recoverWorkingCopy(tempPath, dbPath, keyBuf) {
+  logger.warn('[encrypt] Found newer temp DB from previous crash — restoring writes');
+  let plain;
+  try {
+    plain = readCheckedDatabase(tempPath);
+  } catch (err) {
+    const kept = setAside(tempPath, 'aperio-damaged');
+    if (!kept) throw err;
+    logger.warn(`[encrypt] The working copy is damaged (${err.message}). It was moved to ${kept}, and the last saved database is used.`);
+    return false;
+  }
+  try {
+    saveEncrypted(plain, dbPath, keyBuf);
+  } catch (err) {
+    logger.warn(`[encrypt] Could not save the restored writes yet: ${err.message}. They stay in ${tempPath}`);
+  }
+  return true;
+}
+
+function encryptPlainDatabase(dbPath, keyBuf) {
+  logger.info('[encrypt] Existing plaintext database detected — migrating to encrypted');
+  const path = realpathSync(dbPath);
+  const sidecars = DB_SUFFIXES.filter(Boolean).map(suffix => path + suffix);
+  const plain = sidecars.some(sidecar => existsSync(sidecar)) ? readCheckedDatabase(path) : readFileSync(path);
+  saveEncrypted(plain, path, keyBuf);
+  removeFiles(sidecars);
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -410,117 +455,45 @@ export function getOrCreateKey() {
   return keyToBuffer(keyHex);
 }
 
-/**
- * Prepare the database for encrypted access.
- * - Decrypts the encrypted DB file to a temp location.
- * - Handles crash recovery: if a temp file from a prior run is newer,
- *   restores from it (it may have more recent committed data).
- * - Returns the path to the decrypted temp DB file.
- *
- * @param {string} dbPath   - Path to the encrypted database file (SQLITE_PATH)
- * @param {Buffer} keyBuf   - 32-byte encryption key
- * @returns {string|null}   - Path to temp decrypted DB, or null if not encrypted
- */
 export function prepareDatabase(dbPath, keyBuf) {
   if (!keyBuf) return null;
 
-  const tempPath = getTempPath(dbPath);
-  const encPath  = dbPath; // The file at SQLITE_PATH IS the encrypted file
-
-  // One-time migration: an unclean shutdown on a version before the temp-path
-  // hash changed (collision fix, see getTempPath's comment) can leave writes
-  // committed only at the OLD prefix-derived path. That old name is only 6
-  // bytes of dbPath, hex-encoded — every path sharing that prefix (e.g.
-  // everything under /Users/<same-user>) collides on it, so an orphaned file
-  // found there CANNOT be attributed to THIS dbPath with any confidence: it
-  // may just as easily be a different profile's own crash leftover.
-  // Automatically merging it into encPath, as an earlier version of this fix
-  // did, risks overwriting an unrelated database with someone else's data —
-  // silent corruption, not recovery. Ownership can't be established from the
-  // file alone, so it is never touched in place: it's quarantined (moved out
-  // from under the shared legacy name, so this check is self-terminating)
-  // and surfaced with a loud warning naming the quarantine path, so a human
-  // can inspect and manually restore it if it does turn out to be this
-  // database's own crash data. Nothing is deleted if the move itself fails.
+  const tempPath = workingCopyPath(dbPath);
   quarantineAmbiguousLegacyTemp(getLegacyTempPath(dbPath), tempPath);
+  removeUnfinishedWrites(tempPath);
+  removeUnfinishedWrites(dbPath);
 
-  // Crash recovery: if a temp file from a previous crash exists, check if
-  // it's newer than the encrypted file. If so, the temp has more recent
-  // committed writes — restore from it.
-  if (existsSync(tempPath) && existsSync(encPath)) {
-    const tempStat = statSync(tempPath);
-    const encStat  = statSync(encPath);
-    if (tempStat.mtime > encStat.mtime) {
-      logger.warn('[encrypt] Found newer temp DB from previous crash — restoring writes');
-      try {
-        encryptFile(tempPath, encPath, keyBuf);
-      } catch (err) {
-        logger.warn(`[encrypt] Could not restore from temp: ${err.message}`);
-      }
-    }
-    removeTempFiles(tempPath);
-  }
-
-  if (existsSync(encPath)) {
-    // Detect plaintext SQLite files — migrate them to encrypted storage.
-    // When a user first enables APERIO_DB_ENCRYPT=1 on an existing plaintext
-    // database, the file starts with the SQLite magic header. Encrypt it
-    // in-place instead of trying (and failing) to decrypt it.
-    const rawHeader = readFileSync(encPath);
-    const isPlaintext = rawHeader.toString('utf8', 0, 16) === 'SQLite format 3\u0000';
-
-    if (isPlaintext) {
-      logger.info('[encrypt] Existing plaintext database detected — migrating to encrypted');
-      // Read plaintext, encrypt in-place at encPath, then decrypt to temp.
-      const plaintext = readFileSync(encPath);
-      writeFileSync(encPath, encrypt(plaintext, keyBuf), { mode: 0o600 });
-      restrictFileMode(encPath); // encPath pre-existed, so `mode` above was ignored
-      decryptFile(encPath, tempPath, keyBuf);
-    } else {
-      decryptFile(encPath, tempPath, keyBuf);
-    }
-
-    // Verify the resulting temp file is valid SQLite.
-    try {
-      const header = readFileSync(tempPath);
-      const magic = header.toString('utf8', 0, 16);
-      if (magic !== 'SQLite format 3\u0000') {
-        throw new Error(
-          'Decrypted file is not a valid SQLite database. ' +
-          'This may mean the encryption key is wrong or the file is corrupted. ' +
-          'If you recently changed machines, re-generate the key by removing ' +
-          'the keychain entry and restarting (this will create a fresh database).'
-        );
-      }
-    } catch (err) {
-      removeTempFiles(tempPath);
-      throw err;
-    }
-    logger.info(`[encrypt] Database decrypted: ${tempPath}`);
-  } else {
+  if (!existsSync(dbPath)) {
     logger.info('[encrypt] No existing encrypted database — starting fresh');
+    return tempPath;
   }
 
+  const copyIsNewer = existsSync(tempPath) && statSync(tempPath).mtime > statSync(dbPath).mtime;
+  if (copyIsNewer && recoverWorkingCopy(tempPath, dbPath, keyBuf)) return tempPath;
+
+  if (isPlaintextSqlite(dbPath)) encryptPlainDatabase(dbPath, keyBuf);
+
+  const plain = decrypt(readFileSync(dbPath), keyBuf);
+  if (plain.toString('utf8', 0, 16) !== SQLITE_MAGIC) {
+    throw new Error(
+      'Decrypted file is not a valid SQLite database. ' +
+      'This may mean the encryption key is wrong or the file is corrupted. ' +
+      'If you recently changed machines, re-generate the key by removing ' +
+      'the keychain entry and restarting (this will create a fresh database).'
+    );
+  }
+  removeTempFiles(tempPath);
+  saveWhole(tempPath, plain);
+  logger.info(`[encrypt] Database decrypted: ${tempPath}`);
   return tempPath;
 }
 
-/**
- * Encrypt the temp DB back to the main path and clean up temp files.
- * Called on graceful shutdown. Safe to call even if encryption is disabled.
- *
- * @param {string} dbPath   - Path to save the encrypted database to
- * @param {string} tempPath - Path to the temp decrypted database
- * @param {Buffer} keyBuf   - 32-byte encryption key (null if disabled)
- */
 export function finalizeDatabase(dbPath, tempPath, keyBuf) {
   if (!keyBuf || !tempPath) return;
 
-  try {
-    if (existsSync(tempPath)) {
-      encryptFile(tempPath, dbPath, keyBuf);
-      logger.info('[encrypt] Database encrypted and saved');
-    }
-  } finally {
-    removeTempFiles(tempPath);
+  if (existsSync(tempPath)) {
+    encryptFile(tempPath, dbPath, keyBuf);
+    logger.info('[encrypt] Database encrypted and saved');
   }
+  removeTempFiles(tempPath);
 }

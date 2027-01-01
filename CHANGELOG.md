@@ -11,6 +11,11 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ## Unreleased
 
+### Fixed
+- with `APERIO_DB_ENCRYPT` on, the server and its tool process share one open copy of the database. Before, the tool process deleted the copy of the server, and new data was lost (#724)
+- with `APERIO_DB_ENCRYPT` on, a save that fails or stops in the middle no longer destroys the good database (#724)
+- the first start with `APERIO_DB_ENCRYPT` keeps the newest data of the old database (#724)
+
 ## [1.2.4] — 2027-01-01
 
 ### Fixed
