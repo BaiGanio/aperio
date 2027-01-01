@@ -11,7 +11,8 @@ aperio/
 │                           # injectAgent, autoListen } for test isolation.
 ├── lib/server/            # browser.js, ws.js, shutdown.js (existing) plus
 │                           # hydrateRuntime.js, graphWatchers.js, roundtable.js,
-│                           # backgroundWorkers.js, locale.js, setupRoutes.js —
+│                           # backgroundWorkers.js, locale.js, setupRoutes.js,
+│                           # bootOnce.js + cleanup.js (a failed start) —
 │                           # bootApp()'s domain boundaries, split out per #307 Phase 4
 ├── bootstrap.js           # First-run setup wizard (DB init, config, embeddings)
 ├── lib/

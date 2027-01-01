@@ -4,6 +4,8 @@
 
 | Symptom | Check |
 |---------|-------|
+| "DB_BACKEND=postgres is set, but Postgres does not work" | Aperio waited 30 seconds (or not at all for a wrong password) and stopped. Start Postgres, check `DATABASE_URL`, or set `DB_BACKEND=sqlite`. It never uses SQLite instead |
+| "llama-server did not start within 30 s" | Aperio stopped that engine. Read `var/llamacpp/server.log` |
 | "Store failed to initialize" | Is the DB file writable? If Postgres: is Docker running? Is the connection string correct in `.env`? |
 | Provider error / auth failure | `AI_PROVIDER` set correctly? API key env var present? Model name matches the provider's catalog? |
 | Port in use | `PORT` env var (default 31337). Check `lsof -i :31337` |

@@ -69,8 +69,11 @@ DATABASE_URL=postgresql://user:password@host:5432/dbname?sslmode=require
 
 The server must allow the extensions `vector` and `pgcrypto`.
 
-If Aperio cannot reach Postgres, it writes an error to the log and starts with SQLite.
-So if your memories seem to be gone, read the log first.
+If Aperio cannot reach Postgres, it tries again for up to 30 seconds. Then it stops with an error.
+It does not start with SQLite instead, so no memory goes to the wrong database.
+
+If `DB_BACKEND` is not set, Aperio looks for the local `aperio_db` container. Only then can it start
+with SQLite when Postgres fails.
 
 ### Move from Postgres 16 to 17
 

@@ -98,7 +98,7 @@ Tests: `tests/unit/auth/`, `tests/integration/server/login.test.js` (with a fake
 Push to `master`. The rest is automatic:
 
 1. `(ci) Codecov` runs the tests.
-2. `(cd) K3s Deploy` builds `ghcr.io/baiganio/aperio:latest`, but only after green tests and only when app files changed.
+2. `(cd) K3s Deploy` builds `ghcr.io/baiganio/aperio:latest`, but only after green tests and only when app files changed since the commit in the newest image (also `skills/` and `id/`).
 3. GitHub's webhook (Settings → Webhooks, event **Workflow runs**) calls `https://hook.baiganio.io/hooks/aperio-deploy`.
 4. The Pi checks the signature, and that `(cd) K3s Deploy` ended with success.
 5. The Pi downloads the image **first**, then restarts Aperio. If the image is not new, it does nothing.

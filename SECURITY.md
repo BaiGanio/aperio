@@ -144,7 +144,8 @@ and is meant to run on a machine you trust.
   to people you would give a shell on that machine.
 - **Do not expose Aperio directly to untrusted networks.** For LAN/hosted use, turn
   on the login above, or set `APERIO_AUTH_TOKEN` (shared-secret gate), `APERIO_TLS_CERT`/`APERIO_TLS_KEY`
-  (HTTPS), and optionally `APERIO_SESSION_KEY` (at-rest session encryption), or
+  (HTTPS), and optionally `APERIO_SESSION_KEY` (encrypts the chats and the saved tool results
+  on disk; results saved before you set the key stay in plain text), or
   front the app with a reverse proxy that terminates TLS and authenticates.
 - **Browser-side injection defense** — Helmet now emits a Content-Security-Policy
   by default (`APERIO_CSP=on`). Scripts are limited to Aperio itself and the
@@ -155,6 +156,10 @@ and is meant to run on a machine you trust.
   The SQLite database is too — it carries provider API keys from the settings
   overlay alongside every memory. An older install created before this was
   enforced is repaired to `0600` the next time Aperio opens it.
+- **The Settings API never returns a secret.** Keys, tokens, `DATABASE_URL` and the
+  passwords of database connections are only shown as "set". It saves only registered
+  settings and your own names from `.env`. It refuses names that belong to the system
+  or to Aperio itself, and a saved value for such a name is not applied.
 - **Git history was rewritten on 2026-08-15** to remove an old `audit/` tree
   (superseded findings, one of which named an unpatched bug with exact
   file:line locations) plus stale build renders (`manual/preview-output`,
