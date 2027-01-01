@@ -158,10 +158,8 @@ before(async () => {
   serverSend(PROVIDER_FRAME);
   serverSend({ type: "session_created", id: "sess-1" });
   serverSend({ type: "interrupts", interrupts: [] });
-  serverSend({ type: "stream_start" });
-  serverSend({ type: "token", text: "hello from the stub" });
   serverSend({ type: "stream_end", text: "hello from the stub" });
-  await until(() => output().includes("hello from the stub"), "the greeting");
+  await until(() => output().includes("You:"), "the first prompt");
 });
 
 after(() => {
@@ -186,6 +184,14 @@ after(() => {
 // ═══════════════════════════════════════════════════════════════════════════════
 // A live proposal: propose → approve
 // ═══════════════════════════════════════════════════════════════════════════════
+
+describe("proxy start", () => {
+  test("the prompt stays visible after a greeting that was not streamed", async () => {
+    await new Promise(r => setTimeout(r, 250));
+    const text = output();
+    assert.doesNotMatch(text.slice(text.lastIndexOf("You:")), /working/);
+  });
+});
 
 describe("proxy confirmations", () => {
   test("nothing is pending after a clean connect", async () => {
