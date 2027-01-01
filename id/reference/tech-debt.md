@@ -66,7 +66,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Windows
 
-- 2027-01-01 On Windows, a git command in `run_shell` loses the `\` of a local path: `\mem\shell\made` becomes `memshellmade`. Seen in `tests/integration/mcp/tools/shell.test.js`, #528.
 - 2027-01-01 Three tests in `tests/unit/handlers/wsHandler.test.js` time out after 60 s on Windows x64 (one on ARM). Cause not known, #528.
 
 ## Tests

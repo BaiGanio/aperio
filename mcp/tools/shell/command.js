@@ -9,6 +9,9 @@ export const ALLOWED_CMDS = new Set([
   "python3", "pdftoppm",
 ]);
 
+const onWindows = process.platform === "win32";
+const DRIVE = /^[a-z]:/i;
+
 const READ_UTILS   = new Set(["cat", "head", "tail", "grep", "rg", "wc", "ls"]);
 const GIT_READONLY = new Set(["log", "status", "diff", "show", "remote", "branch", "rev-parse", "ls-files", "describe", "blame"]);
 // "init" is the one git write subcommand allowed via run_shell — it only ever
@@ -25,7 +28,8 @@ const GIT_CWD_WRITE   = new Set(["add", "commit"]);
 const GIT_LOCAL_REMOTE = new Set(["push", "pull", "fetch", "clone"]);
 
 function isLocalGitPath(value) {
-  return looksLikePath(value) && !/:\/\//.test(value) && !/^[^\s@]+@[^\s:]+:/.test(value);
+  const hasDrive = onWindows && DRIVE.test(value);
+  return looksLikePath(value) && (hasDrive || !/^[^/\\]*:/.test(value));
 }
 
 // GITHUB_TOKEN being set IS the opt-in — no separate on/off flag. Read live,
@@ -84,13 +88,7 @@ function syntaxError(message, operator = null) {
   return { error: message, operator };
 }
 
-/**
- * Parse one backwards-compatible command string into an argv pipeline.
- * No shell expansion is performed. Newlines and shell control operators are
- * rejected even inside double quotes; single quotes are the only fully literal
- * quoting form, matching the security expectations in the tool description.
- */
-export function parsePipeline(command) {
+export function parsePipeline(command, { windows = onWindows } = {}) {
   if (typeof command !== "string" || !command.trim()) return syntaxError("No command provided");
   if (/[\0\r\n]/.test(command)) return syntaxError("Newlines and NUL bytes are not allowed in shell commands", "newline");
 
@@ -117,7 +115,7 @@ export function parsePipeline(command) {
       started = true;
       continue;
     }
-    if (c === "\\") {
+    if (c === "\\" && (!windows || command[i + 1] === '"')) {
       escaped = true;
       started = true;
       continue;
@@ -134,9 +132,6 @@ export function parsePipeline(command) {
       continue;
     }
 
-    // These constructs are meaningful to sh, including inside double quotes.
-    // We never invoke sh, but rejecting them gives attempted redirection and
-    // substitution an actionable error instead of silently passing literals.
     if (c === ";" || c === "&" || c === "<" || c === ">" || c === "`" ||
         (c === "$" && command[i + 1] === "(")) {
       return syntaxError(`Shell operator "${c === "$" ? "$(" : c}" is not allowed`, c === "$" ? "$(" : c);
@@ -162,8 +157,8 @@ export function parsePipeline(command) {
   return { pipeline };
 }
 
-function looksLikePath(value) {
-  return value.startsWith("/") || value.startsWith("~") || value.includes("/");
+export function looksLikePath(value, windows = onWindows) {
+  return value.startsWith("~") || value.includes("/") || (windows && (value.includes("\\") || DRIVE.test(value)));
 }
 
 function resolveArg(value, cwd) {

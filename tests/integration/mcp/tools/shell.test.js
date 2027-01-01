@@ -18,7 +18,7 @@ import { describe, test, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
-import { join } from "node:path";
+import { resolve, join } from "node:path";
 import { createRequire } from "node:module";
 import { installMemfs } from "../../../helpers/memfs.js";
 
@@ -127,7 +127,7 @@ describe("runNodeScriptHandler", () => {
       args: ["var/scratch/aperio-bullets.pptx"],
     });
     assert.ok(r.content[0].text.includes("✅ Exit 0"));
-    assert.deepEqual(spawnCalls.at(-1)[1].slice(1), [output]);
+    assert.deepEqual(spawnCalls.at(-1)[1].slice(1), [resolve(output)]);
   });
 
   // Regression: a script called pdf-lib's doc.save(name) — which returns
