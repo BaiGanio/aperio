@@ -6,8 +6,9 @@
 // pool.query responses.
 
 import "#require-box";
-import { describe, test, before } from "node:test";
+import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { setAllowlist } from "../../../lib/routes/paths.js";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
@@ -31,7 +32,10 @@ let cg;
 
 before(async () => {
   cg = await import("../../../lib/handlers/codegraph/codegraphHandlers.js");
+  await setAllowlist(["/repo"]);
 });
+
+after(() => setAllowlist([]));
 
 // =============================================================================
 // no backend
@@ -155,6 +159,13 @@ describe("contextHandler", () => {
   });
 });
 
+test("the source of a file outside the allowed folders is not returned", async () => {
+  const symbol = { qualified: "a", kind: "function", name: "a", start_line: 1, end_line: 2, path: "package.json", root_path: "/not-allowed" };
+  const ctx = makeCtx(async () => ({ rows: [symbol], rowCount: 1 }));
+  const { source } = JSON.parse((await cg.contextHandler(ctx, { qualified: "a" })).content[0].text);
+  assert.equal(source, "<file not readable: E_NOT_ALLOWED>");
+});
+
 // =============================================================================
 // callersHandler
 // =============================================================================
@@ -167,11 +178,8 @@ describe("callersHandler", () => {
   });
 
   test("returns callers list", async () => {
-    // walkEdges queries cg_symbols first, then cg_edges
-    let callCount = 0;
     const ctx = makeCtx(async (sql) => {
-      callCount++;
-      if (callCount === 1) {
+      if (sql.startsWith("SELECT s.id FROM cg_symbols")) {
         // Symbol lookup: cg_symbols WHERE qualified
         return { rows: [{ id: "sym-1" }], rowCount: 1 };
       }
@@ -199,10 +207,8 @@ describe("calleesHandler", () => {
   });
 
   test("returns callees list", async () => {
-    let callCount = 0;
     const ctx = makeCtx(async (sql) => {
-      callCount++;
-      if (callCount === 1) {
+      if (sql.startsWith("SELECT s.id FROM cg_symbols")) {
         return { rows: [{ id: "sym-2" }], rowCount: 1 };
       }
       return { rows: [] };

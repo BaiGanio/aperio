@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 import logger from "../../../lib/helpers/logger.js";
+import { setAllowlist } from "../../../lib/routes/paths.js";
 import {
   searchHandler,
   reposHandler,
@@ -52,6 +53,8 @@ before(() => {
   mock.method(logger, "debug", () => {});
 });
 
+before(() => setAllowlist(["/repo"]));
+after(() => setAllowlist([]));
 after(() => mock.restoreAll());
 
 // ─── Mock ctx factory ────────────────────────────────────────────────────────

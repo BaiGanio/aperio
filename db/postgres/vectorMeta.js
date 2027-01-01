@@ -10,7 +10,7 @@
 // cannot drift on them; this file is only the Postgres storage side. The
 // SQLite twin is db/sqlite/vectorMeta.js.
 import { vecMetaPatchColumns } from '../storeShared.js';
-import { inTransaction } from './transaction.js';
+import { withPgTransaction } from './transaction.js';
 
 // pgvector's HNSW index type supports at most this many dimensions per
 // vector — the vector(N) column type itself allows up to 16000, but an HNSW
@@ -230,7 +230,7 @@ export const withVectorMeta = (Base) => class extends Base {
     }
     const targets = Object.values(PG_VECTOR_TABLES)
       .map(table => ({ table, index: PG_VECTOR_INDEXES[table] }));
-    await inTransaction(this.pool, async client => {
+    await withPgTransaction(this, async client => {
       for (const { table, index } of targets) {
         await client.query(`UPDATE ${table} SET embedding = NULL`);
         await client.query(`DROP INDEX IF EXISTS ${index}`);

@@ -484,6 +484,13 @@ describe("GET /paths", () => {
 });
 
 describe("POST /paths", () => {
+  test("tells the folder watchers about the new list", async () => {
+    const syncAccess = mock.fn(async () => {});
+    const router = makeRouter({}, {}, {}, { folderIndexer: { syncAccess } });
+    assert.equal((await invoke(router, "POST", "/paths", { body: { paths: [] } })).status, 200);
+    assert.equal(syncAccess.mock.callCount(), 1);
+  });
+
   test("accepts valid path array", async () => {
     const router = makeRouter();
     const { status, body } = await invoke(router, "POST", "/paths", {

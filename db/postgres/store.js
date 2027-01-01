@@ -18,7 +18,7 @@ import logger from '../../lib/helpers/logger.js';
 import { assertJsonPersistable, deleteInTagBatches, mergeDuplicateText, mergeMemoryUpdate } from '../storeShared.js';
 import { isUuid, rowToMemory, rowToSelf, toIso, toVec } from './mappers.js';
 import { recallMemories, recallSelfMemories } from './search.js';
-import { inTransaction } from './transaction.js';
+import { withPgTransaction } from './transaction.js';
 
 // Per-domain mixins. Each holds the methods of one cohesive responsibility,
 // moved verbatim out of this file by S3.2 (aperio-reset); db/sqlite/store.js
@@ -174,7 +174,7 @@ export class PostgresStore extends PostgresStoreBase {
 
   async bulkInsert(inputs) {
     if (!inputs.length) return [];
-    return inTransaction(this.pool, async client => {
+    return withPgTransaction(this, async client => {
       const results = [];
       for (const input of inputs) {
         const { rows } = await client.query(
@@ -256,7 +256,7 @@ export class PostgresStore extends PostgresStoreBase {
   // this transaction commits — finds the row no longer pending and fails
   // loudly instead of silently promoting a duplicate memory.
   async approvePending(id, embedding = null) {
-    return inTransaction(this.pool, async client => {
+    return withPgTransaction(this, async client => {
       const { rows: [row] } = await client.query(
         `SELECT * FROM pending_memories WHERE id = $1 AND status = 'pending' FOR UPDATE`, [id]
       );
@@ -290,7 +290,7 @@ export class PostgresStore extends PostgresStoreBase {
   }
 
   async update(id, input, embedding) {
-    return inTransaction(this.pool, async client => {
+    return withPgTransaction(this, async client => {
       const { rows: lockRows } = await client.query(
         `SELECT * FROM memories WHERE id = $1 FOR UPDATE`, [id]
       );
@@ -426,7 +426,7 @@ export class PostgresStore extends PostgresStoreBase {
 
   async mergeDuplicate(id_a, id_b) {
     if (!isUuid(id_a) || !isUuid(id_b)) return null;
-    return inTransaction(this.pool, async client => {
+    return withPgTransaction(this, async client => {
       const { rows } = await client.query(
         `SELECT id, type, title, content, tier FROM memories WHERE id = ANY($1) ORDER BY id FOR UPDATE`, [[id_a, id_b]]
       );
@@ -486,7 +486,7 @@ export class PostgresStore extends PostgresStoreBase {
 
   // ── Wiki drafts ──────────────────────────────────────────────────────────
   async proposeWikiDraft({ slug, title, summary, body_md, tags, generated_by, source_memory_ids }) {
-    return inTransaction(this.pool, async client => {
+    return withPgTransaction(this, async client => {
       const id = randomUUID();
       await client.query(
         `INSERT INTO wiki_articles (id, slug, title, summary, body_md, tags, generated_by, revision, status)

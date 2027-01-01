@@ -60,11 +60,12 @@ function makeAgent(overrides = {}) {
   };
 }
 
-function makeHandler(agentOverrides = {}) {
+function makeHandler(agentOverrides = {}, options = {}) {
   return makeWsHandler({
     agent:      makeAgent(agentOverrides),
     store:      { listAll: async () => [] },
     varRoot:  TEST_DIR,
+    ...options,
   });
 }
 
@@ -1134,6 +1135,14 @@ describe("message type: delete_memory", () => {
 // ─── "set_paths" message ──────────────────────────────────────────────────────
 
 describe("message type: set_paths", () => {
+  test("tells the folder watchers about the new list", async (t) => {
+    const ws = makeWs(t);
+    let calls = 0;
+    makeHandler({}, { onPathsChanged: async () => { calls++; } })(ws);
+    await ws.emit({ type: "set_paths", paths: [] });
+    assert.equal(calls, 1);
+  });
+
   test("sends paths_updated with the new allowlist when a valid array is supplied", async (t) => {
     const ws      = makeWs(t);
     const tmpdir  = os.tmpdir();

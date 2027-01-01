@@ -83,6 +83,7 @@ before(async () => {
       APERIO_PROC_ROLE: "mcp",
       DB_BACKEND: "sqlite",
       SQLITE_PATH: dbPath,
+      APERIO_ALLOWED_PATHS: scratchDir,
       // No API key — checkEmbeddingProvider/initEmbeddings no-op gracefully
       // (see tests/integration/mcp/index.test.js's own "vectorEnabled: true"
       // test) instead of loading a local transformer model or reaching the

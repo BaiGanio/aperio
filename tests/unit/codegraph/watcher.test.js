@@ -98,6 +98,40 @@ describe("codegraph watcher startup", () => {
     );
   });
 
+  test("a folder that is removed during its first index gets no live watcher", async () => {
+    const { deps } = watcherDeps({ knownRoot: false });
+    let allowed = true;
+    let opened = false;
+    await assert.rejects(startWatcher({}, "/repo", undefined, {
+      ...deps,
+      isReadPathAllowed: () => allowed,
+      indexRepo: async () => { allowed = false; return { indexed: 1 }; },
+      openChokidarWatcher: async () => { opened = true; return deps.openChokidarWatcher(); },
+    }), /not in the allowed-folders list/);
+    assert.equal(opened, false);
+  });
+
+  test("a live watcher stops indexing as soon as its folder is not allowed", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { deps } = watcherDeps({ knownRoot: false });
+    const { watcher } = await deps.openChokidarWatcher();
+    const indexed = [];
+    let allowed = true;
+    const handle = await startWatcher({}, "/repo", undefined, {
+      ...deps, isReadPathAllowed: () => allowed, indexFile: async (_store, _root, rel) => { indexed.push(rel); return {}; },
+    });
+    const change = async (name) => {
+      watcher.emit("change", path.join("/repo", name));
+      t.mock.timers.tick(10_000);
+      await new Promise((resolve) => setImmediate(resolve));
+    };
+    await change("before.js");
+    allowed = false;
+    await change("after.js");
+    assert.deepEqual(indexed, ["before.js"]);
+    await handle.stop();
+  });
+
   test("embeds a new root even while a reindex is active", async () => {
     const { deps, enqueued } = watcherDeps({ knownRoot: false });
     const handle = await startWatcher({}, "/repo", undefined, deps);

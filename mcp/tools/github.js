@@ -6,7 +6,7 @@ import { execFile }    from "child_process";
 import { promisify }   from "util";
 import { basename }    from "path";
 import { pickBackend } from "../../lib/codegraph/indexer.js";
-import { getUserPaths } from "../../lib/routes/paths.js";
+import { getUserPaths, isReadPathAllowed } from "../../lib/routes/paths.js";
 import logger          from "../../lib/helpers/logger.js";
 import { textOut }     from "./files/helpers.js";
 import { errText }     from "../../lib/handlers/toolText.js";
@@ -181,7 +181,7 @@ async function candidateDirs(ctx) {
     const backend = ctx?.store ? pickBackend(ctx.store) : null;
     if (backend) {
       const { repos } = await backend.mod.repos(ctx.store);
-      for (const r of repos ?? []) if (r.root_path) dirs.add(r.root_path);
+      for (const { root_path } of repos ?? []) if (root_path && await isReadPathAllowed(root_path)) dirs.add(root_path);
     }
   } catch (err) {
     logger.warn(`⚠️ could not list indexed repos for github resolution: ${err.message}`);

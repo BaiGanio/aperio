@@ -48,13 +48,17 @@ function seedFixture() {
   ].join("\n"));
 }
 
-let handlers, analysisService;
+let handlers, analysisService, setAllowlist;
+after(() => setAllowlist([]));
+
 
 before(async () => {
   backend = await import("../../../lib/codegraph/backends/sqlite.js");
   ({ extract: extractTs } = await import("../../../lib/codegraph/extract-ts.js"));
   handlers = await import("../../../lib/handlers/codegraph/codegraphHandlers.js");
   analysisService = await import("../../../lib/codegraph/analysisService.js");
+  ({ setAllowlist } = await import("../../../lib/routes/paths.js"));
+  await setAllowlist(["/mem/cg"]);
 
   oldPath = process.env.SQLITE_PATH;
   oldDims = process.env.EMBEDDING_DIMS;

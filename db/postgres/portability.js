@@ -7,7 +7,7 @@
 // tests/integration/db/contract/import-export.test.js for the shared contract.
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
 import { emptyImportResult } from '../storeShared.js';
-import { inTransaction } from './transaction.js';
+import { withPgTransaction } from './transaction.js';
 import { savedTier } from '../../lib/privacy/tiers.js';
 import { memoryImportProblem, wikiImportProblem, rejectRow, importDates, assertImportCounts } from '../importRules.js';
 
@@ -112,7 +112,7 @@ export const withPortability = (Base) => class extends Base {
   async importAll({ memories = [], wiki_articles = [], agent_jobs = [], agent_runs = [], self_memories = [] }) {
     const result = emptyImportResult();
 
-    return inTransaction(this.pool, async client => {
+    return withPgTransaction(this, async client => {
       const now = new Date().toISOString();
       for (const m of memories) {
         if (rejectRow(result, 'memories', m?.id, memoryImportProblem(m))) continue;

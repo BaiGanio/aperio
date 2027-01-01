@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
+import { createWatcherRegistry } from "../../../lib/helpers/watcher-registry.js";
 import {
   FolderIndexingError,
   createFolderIndexingService,
@@ -39,6 +40,56 @@ function harness({ allowed = true, directory = true, roots = {}, startWatchers =
   });
   return { service, calls, registrations };
 }
+
+describe("a change of the allowed folders", () => {
+  function accessHarness() {
+    const allowed = new Set(["/a", "/b"]);
+    const started = [];
+    const stopped = [];
+    const registry = createWatcherRegistry();
+    const handleFor = (root) => ({ root, stop: async () => { stopped.push(root); } });
+    const service = createFolderIndexingService({
+      store: {},
+      watcherRegistry: registry,
+      deps: {
+        resolveDirectory: (path) => ({ abs: path, exists: true, isDirectory: true }),
+        isReadPathAllowed: async (path) => allowed.has(path),
+        logError: () => {},
+        kinds: { code: {
+          panel: "Code Graph", registryKind: "codegraph", listRoots: async () => ["/a", "/b"], addRoot() {}, markAllDone() {},
+          startWatcher: async (_store, root) => { started.push(root); return handleFor(root); },
+        } },
+      },
+    });
+    return { allowed, started, stopped, registry, service, handleFor };
+  }
+
+  test("stops the watcher of a removed folder, and starts it again when the folder is back", async () => {
+    const { allowed, started, stopped, registry, service, handleFor } = accessHarness();
+    for (const root of ["/a", "/b"]) await registry.register("codegraph", root, handleFor(root));
+
+    allowed.delete("/a");
+    await service.syncAccess();
+    assert.deepEqual(stopped, ["/a"]);
+    assert.deepEqual(registry.list(), [{ kind: "codegraph", root: "/b" }]);
+
+    allowed.add("/a");
+    await (await service.syncAccess()).settled;
+    assert.deepEqual(started, ["/a"]);
+    assert.equal(registry.has("codegraph", "/a"), true);
+  });
+
+  test("index_folder on a folder that is back starts its watcher too", async () => {
+    const { allowed, started, registry, service, handleFor } = accessHarness();
+    await registry.register("codegraph", "/a", handleFor("/a"));
+    allowed.delete("/a");
+    await service.syncAccess();
+    allowed.add("/a");
+    await service.start({ path: "/a", target: "code" });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(started, ["/a"]);
+  });
+});
 
 describe("folder indexing service", () => {
   test("queues code indexing and registers its live watcher", async () => {

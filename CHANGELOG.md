@@ -17,6 +17,8 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 - the first start with `APERIO_DB_ENCRYPT` keeps the newest data of the old database (#724)
 - a merge of duplicate memories keeps all text, and never mixes memories with a different type or privacy level (#724)
 - export and import keep the status of a wiki article, so a draft stays a draft (#724)
+- a folder that you remove in Settings stays removed. Before, an indexed code folder got access again at the next start (#724)
+- after you remove a folder, Aperio stops watching and indexing it at once, and the code and document tools no longer show its content. The index stays hidden until you add the folder back or delete it in the panel (#724)
 - Postgres: an import or a merge that fails changes nothing. Before, a part of it could stay (#724)
 
 ## [1.2.4] — 2027-01-01

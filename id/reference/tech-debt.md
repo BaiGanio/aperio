@@ -25,6 +25,9 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 - 2027-01-01 With `APERIO_DB_ENCRYPT` on, an MCP host that starts `mcp/index.js` without the server never saves the encrypted file: the process ends without `store.close()`. New data stays as plain text in the temp folder until the next start restores it. If the temp folder is emptied first, that data is lost (`mcp/index.js`). Found by reading.
 
+- 2027-01-01 A change of the embedding provider makes new vectors for every indexed folder, also for a folder that is no longer allowed. With Voyage, its stored text goes to the cloud (`lib/embeddings/reindex.js`). Found by reading.
+- 2027-01-01 Remove an indexed folder, restart, then add it back: its index shows again, but no watcher starts until the next restart, and "Index" says "already indexed" (`queueTarget` in `lib/services/folder-indexing.js`). Without a restart in between it works. Found by reading.
+
 ## Settings
 
 - 2027-01-01 The skill editor looks broken in the light theme: the window is see-through and dark, the fields touch the left and right edge, and at 1280×720 the Save button is out of view (`public/scripts/skills-panel.js`, `.fpm-dialog` and `.fpm-body`). Seen in a browser test picture; older than #662.

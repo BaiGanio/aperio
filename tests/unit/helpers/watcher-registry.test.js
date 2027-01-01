@@ -81,3 +81,21 @@ describe("createWatcherRegistry", () => {
     assert.equal(reg.has("codegraph", "/repo"), false, "never retained");
   });
 });
+
+test("a paused watcher is stopped and remembered until it starts again or is deleted", async () => {
+  const reg = createWatcherRegistry();
+  const [a, b] = [fakeHandle(), fakeHandle()];
+  await reg.register("codegraph", "/a", a);
+  await reg.register("docgraph", "/b", b);
+  assert.deepEqual(reg.list(), [{ kind: "codegraph", root: "/a" }, { kind: "docgraph", root: "/b" }]);
+
+  await reg.pause("codegraph", "/a");
+  await reg.pause("docgraph", "/b");
+  assert.equal(a.stops(), 1);
+  assert.deepEqual(reg.list(), []);
+  assert.deepEqual(reg.paused(), [{ kind: "codegraph", root: "/a" }, { kind: "docgraph", root: "/b" }]);
+
+  await reg.register("codegraph", "/a", fakeHandle());
+  await reg.stop("docgraph", "/b");
+  assert.deepEqual(reg.paused(), []);
+});
