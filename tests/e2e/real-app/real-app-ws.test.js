@@ -513,7 +513,7 @@ test("WebSocket tests", async (t) => {
     // setAllowlist() normalizes via realpath — on macOS /var is a symlink to
     // /private/var, so the round-tripped path won't string-match the raw
     // runtimeRoot unless we resolve it the same way before comparing.
-    const resolvedRoot = realpathSync(fixture.runtimeRoot);
+    const resolvedRoot = realpathSync.native(fixture.runtimeRoot);
 
     ws.send(JSON.stringify({ type: "set_paths", paths: [fixture.runtimeRoot] }));
     const updated = await waitForMessage(ws, (m) => m.type === "paths_updated", 5_000);

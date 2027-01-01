@@ -58,6 +58,10 @@ function setExecFileBehavior(cmd, { succeed = true, stdout = "", stderr = "", er
   _execFileBehaviors.set(cmd, { succeed, stdout, stderr, errorMsg });
 }
 
+function setPythonBehavior(behavior) {
+  for (const name of ["python3", "python.exe"]) setExecFileBehavior(name, behavior);
+}
+
 // ─── Top-level mocks ──────────────────────────────────────────────────────
 
 mock.method(fs, "existsSync", (path) => {
@@ -152,6 +156,10 @@ syncBuiltinESMExports();
 
 mock.method(os, "platform", () => _mockPlatform ?? REAL.platform());
 
+const ON_WINDOWS = process.platform === "win32";
+const otherSystem = { skip: ON_WINDOWS && "the system is fixed when the module loads" };
+const venvBin = () => require("path").join(cap.VENV_DIR, ...(ON_WINDOWS ? ["Scripts", "python.exe"] : ["bin", "python3"]));
+
 // ─── Dynamic import ───────────────────────────────────────────────────────
 
 let cap;
@@ -177,7 +185,7 @@ describe("venvPython()", () => {
   });
 
   test("returns venv python path when it exists", () => {
-    const venvPythonPath = require("path").join(cap.VENV_DIR, "bin", "python3");
+    const venvPythonPath = venvBin();
     setExists(venvPythonPath);
 
     const result = cap.venvPython();
@@ -197,7 +205,7 @@ describe("pythonInterpreter()", () => {
   });
 
   test("returns venv python path when venv exists", () => {
-    const venvPythonPath = require("path").join(cap.VENV_DIR, "bin", "python3");
+    const venvPythonPath = venvBin();
     setExists(venvPythonPath);
 
     const result = cap.pythonInterpreter();
@@ -215,7 +223,7 @@ describe("detectCapabilities — all present", () => {
     // python3 on PATH
     setOnPath("python3");
     // venv python exists
-    setExists(require("path").join(cap.VENV_DIR, "bin", "python3"));
+    setExists(venvBin());
     // pip packages importable
     setOnPath("py:lxml", "py:defusedxml");
     // soffice and poppler on PATH
@@ -230,7 +238,7 @@ describe("detectCapabilities — all present", () => {
   });
 
   test("returns venv: true when venv exists", () => {
-    setExists(require("path").join(cap.VENV_DIR, "bin", "python3"));
+    setExists(venvBin());
     const result = cap.detectCapabilities();
     assert.equal(result.venv, true);
   });
@@ -291,7 +299,7 @@ describe("detectCapabilities — all present", () => {
   test("deps include install hints when binary missing", () => {
     // Only python3 on path, nothing else
     setOnPath("python3");
-    setExists(require("path").join(cap.VENV_DIR, "bin", "python3"));
+    setExists(venvBin());
     setOnPath("py:lxml", "py:defusedxml");
 
     const result = cap.detectCapabilities();
@@ -326,7 +334,7 @@ describe("detectCapabilities — edge cases", () => {
 
   test("venv present without python3 on PATH still reports hasPython=true", () => {
     // No python3 on PATH, but venv python exists
-    setExists(require("path").join(cap.VENV_DIR, "bin", "python3"));
+    setExists(venvBin());
     const result = cap.detectCapabilities();
     // hasPython = onPath("python3") || venvPython() !== null = false || true = true
     const pyDep = result.tiers[1].deps.find(d => d.name === "python3");
@@ -357,7 +365,7 @@ describe("detectCapabilities — edge cases", () => {
 
   test("docx-edit ready with venv python but no system python3", () => {
     // No python3 on system, but venv exists and pip packages importable
-    setExists(require("path").join(cap.VENV_DIR, "bin", "python3"));
+    setExists(venvBin());
     // Set the venv python to be importable (canImport uses the venv python)
     setOnPath("py:lxml", "py:defusedxml");
     const result = cap.detectCapabilities();
@@ -373,36 +381,35 @@ describe("installPipDeps()", () => {
 
   beforeEach(() => { execFileCalls.length = 0; });
 
-  const venvPythonPath = () => require("path").join(cap.VENV_DIR, "bin", "python3");
   const pipCalls = () => [
-    [venvPythonPath(), "-m", "pip", "install", "--upgrade", "pip"],
-    [venvPythonPath(), "-m", "pip", "install", "-r", cap.DOCX_REQUIREMENTS],
+    [venvBin(), "-m", "pip", "install", "--upgrade", "pip"],
+    [venvBin(), "-m", "pip", "install", "-r", cap.DOCX_REQUIREMENTS],
   ];
 
   test("creates venv then installs pip packages", async () => {
-    setExists(venvPythonPath());
-    setExecFileBehavior("python3", { stdout: "pip upgraded" });
+    setExists(venvBin());
+    setPythonBehavior({ stdout: "pip upgraded" });
     assert.deepEqual(await cap.installPipDeps(), { ok: true, log: "pip upgraded" });
     assert.deepEqual(execFileCalls, [["python3", "-m", "venv", cap.VENV_DIR], ...pipCalls()]);
   });
 
   test("skips venv creation when venv already exists", async () => {
-    setExists(cap.VENV_DIR, venvPythonPath());
-    setExecFileBehavior("python3", { stdout: "pip upgraded" });
+    setExists(cap.VENV_DIR, venvBin());
+    setPythonBehavior({ stdout: "pip upgraded" });
     assert.equal((await cap.installPipDeps()).ok, true);
     assert.deepEqual(execFileCalls, pipCalls());
   });
 
   test("throws when pip fails", async () => {
-    setExists(cap.VENV_DIR, venvPythonPath());
-    setExecFileBehavior("python3", { succeed: false, errorMsg: "no network" });
+    setExists(cap.VENV_DIR, venvBin());
+    setPythonBehavior({ succeed: false, errorMsg: "no network" });
     await assert.rejects(() => cap.installPipDeps(), { message: "no network" });
   });
 
   test("throws when venv python not found after creation", async () => {
     // VENV_DIR doesn't exist (triggers creation), and after creation
     // venv python still doesn't exist
-    setExecFileBehavior("python3", { succeed: true });
+    setPythonBehavior({ succeed: true });
 
     // Don't set venv python path
     await assert.rejects(
@@ -431,14 +438,14 @@ describe("script-sandbox tier", () => {
   beforeEach(() => resetMocks());
   const tier = () => cap.detectCapabilities().tiers.find((t) => t.id === "script-sandbox");
 
-  test("Linux: ready when bwrap, socat and rg are installed", () => {
+  test("Linux: ready when bwrap, socat and rg are installed", otherSystem, () => {
     _mockPlatform = "linux";
     setOnPath("bwrap", "socat", "rg");
     assert.equal(tier().ready, true);
     assert.deepEqual(tier().deps.map((d) => d.name), ["bwrap", "socat", "rg"]);
   });
 
-  test("Linux: not ready, with an install command, when socat is missing", () => {
+  test("Linux: not ready, with an install command, when socat is missing", otherSystem, () => {
     _mockPlatform = "linux";
     setOnPath("bwrap", "rg");
     const t = tier();
@@ -448,7 +455,7 @@ describe("script-sandbox tier", () => {
     assert.match(socat.hint, /bubblewrap socat ripgrep/);
   });
 
-  test("macOS: built in, nothing to install", () => {
+  test("macOS: built in, nothing to install", otherSystem, () => {
     _mockPlatform = "darwin";
     assert.equal(tier().ready, true);
     assert.deepEqual(tier().deps, []);

@@ -6,6 +6,8 @@ import { boxedCommand, boxEnv, boxProfile, parseBlocked } from "../../../scripts
 
 const command = { file: "/bin/node", args: ["--test", "a.test.js"], root: "/repo", tag: "box-1", tmp: "/private/tmp-x", home: "/Users/me" };
 
+const onlyMac = { skip: process.platform === "win32" && "the test box is only for macOS" };
+
 describe("test box", () => {
   test("on macOS the tests start inside sandbox-exec", () => {
     const { file, args } = boxedCommand({ ...command, platform: "darwin" });
@@ -17,7 +19,7 @@ describe("test box", () => {
     assert.deepEqual(boxedCommand({ ...command, platform: "linux" }), { file: command.file, args: command.args });
   });
 
-  test("only temp and test result folders are writable", () => {
+  test("only temp and test result folders are writable", onlyMac, () => {
     const { args } = boxedCommand({ ...command, platform: "darwin" });
     const allowed = args[1].split("\n").find((line) => line.startsWith("(allow file-write*"));
     assert.deepEqual([...allowed.matchAll(/subpath "([^"]+)"/g)].map((m) => m[1]),
@@ -31,7 +33,7 @@ describe("test box", () => {
     assert.ok(profile.indexOf('(allow process-exec (subpath "/repo/tests/bin"))') > profile.indexOf("(deny process-exec"));
   });
 
-  test("the home folder is closed, except the repo and the Node folder", () => {
+  test("the home folder is closed, except the repo and the Node folder", onlyMac, () => {
     const profile = boxProfile({
       writable: ["/t"], tag: "box-1", fakePrograms: "/Users/me/repo/tests/bin",
       home: "/Users/me", root: "/Users/me/repo", node: "/Users/me/.nvm/v26/bin/node",
@@ -52,14 +54,14 @@ describe("test box", () => {
     assert.match(profile, /\(allow file-read\* .*literal "\/Users\/me\/bin\/node"/);
   });
 
-  test("private files inside the repo stay closed", () => {
+  test("private files inside the repo stay closed", onlyMac, () => {
     const lines = boxedCommand({ ...command, platform: "darwin" }).args[1].split("\n");
     const opened = lines.findIndex((line) => line.startsWith("(allow file-read* "));
     const closed = lines.slice(opened).filter((line) => line.startsWith("(deny file-read-data")).join("\n");
     for (const name of [".env", ".sqlite", "var", "trash"]) assert.ok(closed.includes(`"/repo/${name}"`), name);
   });
 
-  test("the tests get an empty home and no programs from the real one", () => {
+  test("the tests get an empty home and no programs from the real one", onlyMac, () => {
     const env = boxEnv({
       env: { PATH: "/Users/me/.local/bin:~/.dotnet/tools:/usr/bin", HOME: "/Users/me", KEEP: "1" },
       root: "/repo", node: "/opt/node/bin/node", fakeHome: "/t/home", home: "/Users/me",

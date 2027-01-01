@@ -8,18 +8,17 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wr
 import { join } from "path";
 import { tmpdir } from "os";
 import { ensureSecureDir, writeSecureFile } from "../../../lib/helpers/secureFile.js";
+import { assertMode } from "../../helpers/fileMode.js";
 
 let dir;
 before(() => { dir = mkdtempSync(join(tmpdir(), "aperio-secure-")); });
 after(() => { rmSync(dir, { recursive: true, force: true }); });
 
-const mode = (p) => statSync(p).mode & 0o777;
-
 describe("writeSecureFile", () => {
   test("creates a new file 0600", () => {
     const p = join(dir, "fresh.json");
     writeSecureFile(p, "{}");
-    assert.equal(mode(p), 0o600);
+    assertMode(p, 0o600);
   });
 
   test("tightens an existing world-readable file to 0600", () => {
@@ -27,7 +26,7 @@ describe("writeSecureFile", () => {
     writeFileSync(p, "old");
     chmodSync(p, 0o644);
     writeSecureFile(p, "new");
-    assert.equal(mode(p), 0o600);
+    assertMode(p, 0o600);
   });
 
   test("swaps in a complete new file and leaves no second file", () => {
@@ -54,6 +53,6 @@ describe("ensureSecureDir", () => {
   test("creates a dir 0700", () => {
     const sub = join(dir, "nested", "deep");
     ensureSecureDir(sub);
-    assert.equal(mode(sub), 0o700);
+    assertMode(sub, 0o700);
   });
 });

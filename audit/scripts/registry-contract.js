@@ -34,7 +34,8 @@
 // (`server.registerTool(tool.name, …)`), so no regex can read its catalog.
 
 import { readFileSync, readdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { TOOL_PROFILES, HOST_TOOL_PROFILES, FIRST_TURN_TOOLS } from "../../lib/agent/tool-profiles.js";
 import { createArtifactGeneratorTools } from "../../lib/agent/host-tools/artifact-generators.js";
 import { createToolSearchTool } from "../../lib/agent/host-tools/tool-search.js";
@@ -135,7 +136,7 @@ export async function collectModuleTools(moduleFiles = listToolModules()) {
   const moduleTools = {};
   const noRegister = [];
   for (const file of moduleFiles) {
-    const mod = await import(`${ROOT}/${TOOLS_DIR}/${file}`);
+    const mod = await import(pathToFileURL(join(ROOT, TOOLS_DIR, file)).href);
     if (typeof mod.register !== "function") {
       noRegister.push(file);
       continue;

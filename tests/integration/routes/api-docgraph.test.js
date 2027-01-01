@@ -7,6 +7,7 @@
 // layer's validation, enabled/disabled gating, and error handling.
 
 import "#require-box";
+import { tmpdir } from "node:os";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -212,7 +213,7 @@ describe("POST /docgraph/index", () => {
 
     // Use a tmp path outside the project floor
     const { status, body } = await invoke(router, "POST", "/docgraph/index", {
-      body: { path: "/tmp" },
+      body: { path: tmpdir() },
     });
     assert.strictEqual(status, 403);
     assert.ok(body.error.includes("Allowed Paths"));

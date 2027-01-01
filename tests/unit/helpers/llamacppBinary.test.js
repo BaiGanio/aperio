@@ -1,4 +1,5 @@
 import "#require-box";
+import { delimiter, dirname, resolve } from "node:path";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -8,6 +9,8 @@ import {
   resolveLlamaCppVendorDir,
 } from "../../../lib/helpers/llamacppBinary.js";
 
+const ENGINE = resolve("/app/var/llamacpp/llama-server");
+
 describe("llama.cpp vendored binary resolution", () => {
   test("uses the configured persistent vendor directory when its binary exists", () => {
     const env = { LLAMACPP_VENDOR_DIR: "/app/var/llamacpp", PATH: "/usr/bin" };
@@ -15,9 +18,9 @@ describe("llama.cpp vendored binary resolution", () => {
       env,
       cwd: "/app",
       platform: "linux",
-      exists: path => path === "/app/var/llamacpp/llama-server",
+      exists: path => path === ENGINE,
     });
-    assert.equal(command, "/app/var/llamacpp/llama-server");
+    assert.equal(command, ENGINE);
   });
 
   test("falls back to PATH when no private binary exists", () => {
@@ -35,15 +38,15 @@ describe("llama.cpp vendored binary resolution", () => {
       env,
       cwd: "/app",
       platform: "linux",
-      exists: path => path === "/app/var/llamacpp/llama-server",
+      exists: path => path === ENGINE,
     };
     assert.equal(ensureLlamaCppVendorOnPath(options), true);
     assert.equal(ensureLlamaCppVendorOnPath(options), true);
-    assert.equal(env.PATH, "/app/var/llamacpp:/usr/bin");
+    assert.equal(env.PATH, [dirname(ENGINE), "/usr/bin"].join(delimiter));
   });
 
   test("keeps platform-specific names and resolves the normal local default", () => {
     assert.equal(llamaCppBinaryName("win32"), "llama-server.exe");
-    assert.equal(resolveLlamaCppVendorDir({}, "/app"), "/app/vendor/llamacpp");
+    assert.equal(resolveLlamaCppVendorDir({}, "/app"), resolve("/app/vendor/llamacpp"));
   });
 });

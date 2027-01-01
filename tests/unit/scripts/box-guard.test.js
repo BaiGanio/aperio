@@ -32,7 +32,7 @@ describe("box guard", () => {
     assert.equal(mustRefuse({ platform: "linux", inside: () => false }), false);
   });
 
-  test("the box blocks the probe file", () => {
+  test("the box blocks the probe file", { skip: process.platform === "win32" && "the test box is only for macOS" }, () => {
     const profile = boxProfile({ writable: ["/t"], tag: "t", fakePrograms: "/repo/tests/bin", home: "/Users/me", root: "/repo", node: "/bin/node" });
     assert.ok(profile.includes('(deny file-read-data (literal "/repo/tests/box-probe.txt")'));
   });

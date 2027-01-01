@@ -44,7 +44,7 @@ async function jsFiles(rel) {
   if (info.isFile()) return rel.endsWith(".js") ? [rel] : [];
   const nested = await Promise.all((await readdir(abs))
     .filter((name) => name !== "node_modules")
-    .map((name) => jsFiles(path.join(rel, name))));
+    .map((name) => jsFiles(path.posix.join(rel, name))));
   return nested.flat();
 }
 

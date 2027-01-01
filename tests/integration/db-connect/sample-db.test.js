@@ -144,7 +144,7 @@ describe("sampleDbPath", () => {
   // sampleDbPath() builds its answer with path.join, so on Windows it comes back
   // as "\\mem\\test\\sample-shop.db". Fold the separators once here and keep the
   // expectations POSIX, like the SQLITE_PATH fixtures they are derived from.
-  const pos = (p) => p.replaceAll("\\", "/");
+  const pos = (p) => p.replace(/^[A-Z]:/, "").replaceAll("\\", "/");
 
   test("resolves based on SQLITE_PATH env var", () => {
     const path = pos(sampleDbMod.sampleDbPath());

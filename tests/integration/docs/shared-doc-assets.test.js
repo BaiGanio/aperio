@@ -24,7 +24,7 @@ function navbarLinks(path) {
 }
 
 function normalizedNavbarLinks(path) {
-  return navbarLinks(path).map((href) => relative(DOCS, resolve(dirname(path), href)));
+  return navbarLinks(path).map((href) => relative(DOCS, resolve(dirname(path), href)).replaceAll("\\", "/"));
 }
 
 function footerLinks(path) {

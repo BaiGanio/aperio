@@ -11,6 +11,7 @@ import { makeMemoryInterruptStore } from "../../../lib/security/memoryInterruptS
 // guards against this env var so tests never write {uuid}.log files to the
 // real var/llamacpp/ directory regardless of module ordering or caching.
 process.env.APERIO_NO_LLAMA_LOG = "1";
+process.env.EMBEDDING_PROVIDER = "none";
 
 const TEST_DIR = os.tmpdir();
 

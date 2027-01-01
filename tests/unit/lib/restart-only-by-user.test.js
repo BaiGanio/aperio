@@ -9,7 +9,7 @@ import { HOST_TOOL_PROFILES } from "../../../lib/agent/tool-profiles.js";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const scripts = (folder) => readdirSync(ROOT + folder, { recursive: true })
-  .filter((name) => name.endsWith(".js")).map((name) => `${folder}/${name}`);
+  .filter((name) => name.endsWith(".js")).map((name) => `${folder}/${name.replaceAll("\\", "/")}`);
 
 test("T-B5 only the restart route can start a restart", () => {
   const callers = [...scripts("lib"), ...scripts("mcp")].filter((file) => /\brestartServer\b/.test(readFileSync(ROOT + file, "utf8")));

@@ -91,7 +91,16 @@ if (dirs.length === 0) {
   process.exit(1);
 }
 
-const files = dirs.flatMap(findTestFiles).sort();
+const WITHOUT_VECTORS = process.platform === "win32" && process.arch === "arm64";
+const NEED_VECTORS = [
+  "codegraph/backends/sqlite", "codegraph/indexing-responsiveness", "codegraph/watcher-languages", "docgraph/indexing-responsiveness",
+  "db/sqlite", "db/sqlite-vector-metric", "db/self-memories", "embeddings/reindex",
+  ...["memories", "self-memory", "store-integrity", "wiki"].map((name) => `db/contract/${name}`),
+].map((name) => path.join("tests", "integration", `${name}.test.js`));
+
+const found = dirs.flatMap(findTestFiles).sort();
+const files = WITHOUT_VECTORS ? found.filter((file) => !NEED_VECTORS.includes(path.normalize(file))) : found;
+if (files.length < found.length) console.log(`run-tests.js: left out ${found.length - files.length} file(s), because sqlite-vec has no build for Windows ARM`);
 
 if (files.length < minFiles) {
   console.error(

@@ -2,15 +2,16 @@ import "#require-box";
 import { after, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { assertMode } from "../helpers/fileMode.js";
 import { updateBundledEngine } from "../../bootstrap.js";
 import { ENGINE_BUILD, enginePackage, installEngine, needsEngineUpdate, oldEngineNotice } from "../../lib/helpers/llamacpp/engineInstall.js";
 
 const root = mkdtempSync(join(tmpdir(), "aperio-engine-"));
 
-const ODD = join(root, 'a "$(touch pwned)" b');
+const ODD = join(root, process.platform === "win32" ? "a '$(touch pwned)' b" : 'a "$(touch pwned)" b');
 const archive = join(ODD, "engine.tgz");
 const vendorDir = join(ODD, "vendor");
 const binary = join(vendorDir, "llama-server");
@@ -18,8 +19,8 @@ const pkg = { url: "https://example.invalid/engine.tgz", sha: createHash("sha256
 
 let calls;
 const release = (files, failAt) => async (program, args) => {
-  calls.push([program.split("/").at(-1), args]);
-  if (program === failAt || program.endsWith(`/${failAt}`)) throw new Error(`${failAt} failed`);
+  calls.push([basename(program), args]);
+  if (basename(program) === failAt) throw new Error(`${failAt} failed`);
   if (program === "curl") writeFileSync(args.at(-1), "tarball");
   if (program === "tar") for (const [name, text] of Object.entries(files)) writeFileSync(join(args[3], name), text);
 };
@@ -40,7 +41,7 @@ describe("installEngine", () => {
     assert.deepEqual(calls.map(([program]) => program), ["curl", "tar", "llama-server"]);
     assert.ok(calls[0][1].includes(archive) && calls[0][1].includes(pkg.url));
     assert.deepEqual(calls[1][1].slice(0, 2), ["-xzf", archive]);
-    assert.equal(statSync(binary).mode & 0o777, 0o755);
+    assertMode(binary, 0o755);
     assert.equal(existsSync(archive), false);
     assert.deepEqual(vendorFiles(), [".aperio-engine.json", "llama-server"]);
   });

@@ -14,13 +14,13 @@ import { dirname, join, resolve } from "node:path";
 import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 
-const LOGGER = fileURLToPath(new URL("../../../lib/helpers/logger.js", import.meta.url));
+const LOGGER = new URL("../../../lib/helpers/logger.js", import.meta.url).href;
 const MCP_ENTRY = resolve(dirname(fileURLToPath(import.meta.url)), "../../../mcp/index.js");
 
 function runLoggerProbe({ env = {}, argv1 } = {}) {
   const prelude = argv1 ? `process.argv[1] = ${JSON.stringify(argv1)};` : "";
   const script =
-    `${prelude}import("file://${LOGGER}").then(({ default: logger }) => { ` +
+    `${prelude}import("${LOGGER}").then(({ default: logger }) => { ` +
     `logger.info("mcp-stdout-probe"); setTimeout(() => process.exit(0), 20); });`;
   return spawnSync(process.execPath, ["-e", script], {
     encoding: "utf8",

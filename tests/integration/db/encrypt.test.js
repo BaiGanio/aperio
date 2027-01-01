@@ -9,12 +9,12 @@
 // to avoid crashing winston/logger (which imports fs internally).
 
 import "#require-box";
-import { describe, test, mock, before, afterEach } from "node:test";
+import { describe, test, mock, after, before, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { existsSync, writeFileSync, readFileSync, unlinkSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, unlinkSync, readdirSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 
@@ -45,6 +45,21 @@ afterEach(() => {
   mockExecThrow = false;
   delete process.env.APERIO_DB_ENCRYPT;
 });
+
+const savedAppData = process.env.APPDATA;
+const appData = mkdtempSync(join(tmpdir(), "aperio-enc-appdata-"));
+process.env.APPDATA = appData;
+after(() => {
+  rmSync(appData, { recursive: true, force: true });
+  if (savedAppData === undefined) delete process.env.APPDATA;
+  else process.env.APPDATA = savedAppData;
+});
+
+function storeKey(hex) {
+  mockExecResult = hex;
+  mkdirSync(join(appData, "aperio"), { recursive: true });
+  writeFileSync(join(appData, "aperio", "db.key"), "sealed");
+}
 
 // ─── Temp file helpers ─────────────────────────────────────────────────────
 let _tmpCounter = 0;
@@ -103,7 +118,7 @@ describe("getOrCreateKey", () => {
 
   test("retrieves an existing key", async () => {
     process.env.APERIO_DB_ENCRYPT = "1";
-    mockExecResult = "ab".repeat(32); // 64 hex chars = 32 bytes
+    storeKey("ab".repeat(32));
 
     const mod = await import(_cacheBust());
     const key = mod.getOrCreateKey();
@@ -142,7 +157,7 @@ describe("getOrCreateKey", () => {
 // =============================================================================
 describe("readExistingKey", () => {
   test("returns the existing key as a Buffer", async () => {
-    mockExecResult = "cd".repeat(32);
+    storeKey("cd".repeat(32));
     const mod = await import(_cacheBust());
     const key = mod.readExistingKey();
     assert.ok(key instanceof Buffer);

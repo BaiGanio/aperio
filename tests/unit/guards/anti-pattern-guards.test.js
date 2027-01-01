@@ -34,7 +34,7 @@ async function jsFiles(root, entries) {
     if (info.isFile()) { if (rel.endsWith(".js")) out.push(rel); return; }
     for (const name of await readdir(abs)) {
       if (name === "node_modules") continue;
-      await walk(path.join(rel, name));
+      await walk(path.posix.join(rel, name));
     }
   }
   for (const entry of entries) await walk(entry);

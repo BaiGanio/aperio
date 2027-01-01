@@ -31,6 +31,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { ResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import { assertMode } from "../../helpers/fileMode.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, "..", "..", "..");
@@ -191,15 +192,14 @@ test("aperio/takeRedactionMap is NOT a discoverable MCP tool", async () => {
 // file holding restored PII (email/phone/card/IBAN). Both the directory and
 // the map file must be owner-only.
 test("the on-disk redaction map directory and file are owner-only (no group/other access)", async () => {
-  const { statSync } = await import("node:fs");
   const result = await mcp.callTool({ name: "recall", arguments: { maxTier: 2 } });
   const { redactionCorrelationId } = result.structuredContent;
 
   const redactionMapDir = join(scratchDir, "var", "redaction-maps");
   const mapPath = join(redactionMapDir, `${redactionCorrelationId}.json`);
 
-  assert.equal(statSync(redactionMapDir).mode & 0o777, 0o700, "directory must be owner-only (rwx------)");
-  assert.equal(statSync(mapPath).mode & 0o777, 0o600, "map file must be owner-only (rw-------)");
+  assertMode(redactionMapDir, 0o700, "directory must be owner-only (rwx------)");
+  assertMode(mapPath, 0o600, "map file must be owner-only (rw-------)");
 
   await takeRedactionMap(redactionCorrelationId); // clean up the file this test wrote
 });

@@ -1,9 +1,10 @@
 import "#require-box";
+import { assertMode } from "../../helpers/fileMode.js";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -261,8 +262,8 @@ test("campaign planner writes only private per-tier manifests", () => {
       assert.equal(manifest.targetTierGB, tier);
       assert.deepEqual(manifest.modelIds, ["model-a"]);
       assert.deepEqual(manifest.placements.map(item => item.tier), [tier]);
-      assert.equal(statSync(dirname(path)).mode & 0o777, 0o700);
-      assert.equal(statSync(path).mode & 0o777, 0o600);
+      assertMode(dirname(path), 0o700);
+      assertMode(path, 0o600);
     }
     assert.equal(readdirSync(root).join(","), "var");
   } finally {
@@ -489,7 +490,7 @@ test("pilot state assertions verify the replacement memory and wiki article", as
 test("resolveBenchmarkArtifactDir uses the tier-first private layout", () => {
   assert.equal(
     resolveBenchmarkArtifactDir("/repo", 16, "qwen35-9b-q4km", "20260714T120000Z"),
-    "/repo/var/benchmarks/model-tiers/16gb/qwen35-9b-q4km/20260714T120000Z",
+    join("/repo/var/benchmarks/model-tiers/16gb/qwen35-9b-q4km/20260714T120000Z"),
   );
   assert.throws(() => resolveBenchmarkArtifactDir("/repo", 12, "model", "campaign"), /tier must be/);
 });
@@ -641,8 +642,8 @@ test("CLI admission failure writes only a private invalid run without starting p
     assert.match(result.stderr, /invalid admission/);
     assert.match(result.stderr, /not cached with an exact GGUF candidate/);
     assert.deepEqual(readdirSync(artifactDir), ["run.json"]);
-    assert.equal(statSync(artifactDir).mode & 0o777, 0o700);
-    assert.equal(statSync(join(artifactDir, "run.json")).mode & 0o777, 0o600);
+    assertMode(artifactDir, 0o700);
+    assertMode(join(artifactDir, "run.json"), 0o600);
     const run = JSON.parse(readFileSync(join(artifactDir, "run.json"), "utf8"));
     assert.equal(run.status, "invalid");
     assert.equal(run.admission, true);
@@ -752,7 +753,7 @@ test("runtime llama logs can be copied before teardown", () => {
     writeFileSync(source, "owned llama diagnostic\n", { mode: 0o600 });
     assert.equal(copyRuntimeLog(source, target), true);
     assert.equal(readFileSync(target, "utf8"), "owned llama diagnostic\n");
-    assert.equal(statSync(target).mode & 0o777, 0o600);
+    assertMode(target, 0o600);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -1078,8 +1079,8 @@ test("offline audit rescoring covers the 24 GB Gemma and 32 GB Qwen recall-filte
   // across benchmark runs. base= overrides the production var/ artifact path.
   const fixtureRoot = fileURLToPath(new URL("../../fixtures/model-tier-rescore", import.meta.url));
   const report = rescorePersistedRuns(fixtureRoot, join(fixtureRoot, "benchmarks/model-tiers"));
-  const gemma = report.find(item => item.artifactPath.endsWith("24gb/gemma4-e4b-ud-q4kxl/20260715T083512Z/run.json"));
-  const qwen = report.find(item => item.artifactPath.endsWith("32gb/qwen36-35b-a3b-mtp-ud-q4kxl/20260715T-qwen36-35b-ud-q4kxl/run.json"));
+  const gemma = report.find(item => item.artifactPath.endsWith(join("24gb/gemma4-e4b-ud-q4kxl/20260715T083512Z/run.json")));
+  const qwen = report.find(item => item.artifactPath.endsWith(join("32gb/qwen36-35b-a3b-mtp-ud-q4kxl/20260715T-qwen36-35b-ud-q4kxl/run.json")));
   assert.deepEqual(gemma.rescoredCases, ["recall-filter-type"]);
   assert.equal(gemma.action, "rescored");
   assert.deepEqual(qwen.rescoredCases, ["recall-filter-type"]);

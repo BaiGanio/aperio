@@ -66,7 +66,7 @@ function repository() {
 function environment() {
   return {
     node: process.version,
-    npm: execFileSync("npm", ["--version"], { cwd: ROOT, encoding: "utf8" }).trim(),
+    npm: execFileSync("npm --version", { cwd: ROOT, encoding: "utf8", shell: true }).trim(),
   };
 }
 

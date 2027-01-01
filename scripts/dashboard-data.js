@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { readdirSync, statSync } from "node:fs";
-import { resolve, dirname, relative } from "node:path";
+import { resolve, dirname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -10,6 +10,8 @@ export function option(name, fallback) {
   const index = process.argv.indexOf(name);
   return index >= 0 ? process.argv[index + 1] || fallback : fallback;
 }
+
+const webPath = (from, to) => relative(from, to).replaceAll(sep, "/");
 
 export function walkFiles(dir, suffix, onFile, { skipUnreadable = false } = {}) {
   const visit = (current, prefix) => {
@@ -32,7 +34,7 @@ export function walkFiles(dir, suffix, onFile, { skipUnreadable = false } = {}) 
 export function sortedFiles(dir, suffix, describe) {
   const files = [];
   walkFiles(dir, suffix, fullPath => {
-    files.push(describe(relative(dir, fullPath), statSync(fullPath).size));
+    files.push(describe(webPath(dir, fullPath), statSync(fullPath).size));
   });
   return files.sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -42,7 +44,7 @@ function testFilesByGroup(dir) {
   walkFiles(dir, ".test.js", (fullPath, name, prefix) => {
     const group = prefix || "root";
     if (!groups[group]) groups[group] = [];
-    groups[group].push({ name, size: statSync(fullPath).size, path: relative(dir, fullPath) });
+    groups[group].push({ name, size: statSync(fullPath).size, path: webPath(dir, fullPath) });
   }, { skipUnreadable: true });
   return groups;
 }

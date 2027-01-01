@@ -1,4 +1,5 @@
 import "#require-box";
+import { join } from "node:path";
 import { describe, test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, existsSync } from "fs";
@@ -84,7 +85,7 @@ describe("handleHandoff", () => {
     assert.ok(handoffCall, "handoff_written with ok:true was sent");
     const { path } = handoffCall.arguments[1];
     assert.ok(path, "handoff file path is present");
-    assert.ok(path.includes("var/handoffs/"), `handoff path is in var/handoffs/: ${path}`);
+    assert.ok(path.includes(join("var/handoffs/")), `handoff path is in var/handoffs/: ${path}`);
     assert.ok(existsSync(path), `handoff file was written: ${path}`);
 
     // 3. The file content starts with a handoff document

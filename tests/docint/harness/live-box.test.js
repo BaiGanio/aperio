@@ -15,13 +15,15 @@ const box = () => liveBox({
   },
 });
 
+const onlyMac = { skip: process.platform === "win32" && "the live box is only for macOS" };
+
 test("every live test loads the guard before anything else", () => {
   for (const script of Object.values(LIVE_TESTS)) {
     assert.equal(readFileSync(script, "utf8").split("\n")[0], 'import "./require-box.mjs";', script);
   }
 });
 
-test("the live box reads the bills and the models, and always uses the local engine", () => {
+test("the live box reads the bills and the models, and always uses the local engine", onlyMac, () => {
   assert.deepEqual(box(), {
     cwdInRuntimeRoot: true,
     readable: ["/Users/me/bills", "/Users/me/models"],
@@ -37,7 +39,7 @@ test("the live box reads the bills and the models, and always uses the local eng
   });
 });
 
-test("the live box opens the bills and models for reading only, and keeps var closed", () => {
+test("the live box opens the bills and models for reading only, and keeps var closed", onlyMac, () => {
   const { readable, programs } = box();
   const { args } = boxedCommand({
     file: "/bin/node", args: [], root: "/Users/me/repo", tag: "t", platform: "darwin",

@@ -28,7 +28,7 @@ describe("generated file ownership", () => {
     const text = result.content[0].text;
     assert.ok(text.startsWith("APERIO_FILE:"));
     const artifact = JSON.parse(text.slice("APERIO_FILE:".length));
-    assert.match(artifact.path, new RegExp(`^${scratch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`));
+    assert.match(artifact.path, new RegExp(`^${RegExp.escape(scratch)}[\\\\/]`));
     assert.match(artifact.url, /^\/scratch\/session-123\//);
     assert.equal(artifact.filename, "report.xlsx");
     assert.ok((await stat(artifact.path)).isFile());
@@ -55,7 +55,7 @@ describe("generated file ownership", () => {
     });
 
     const artifact = JSON.parse(output.slice("APERIO_FILE:".length));
-    assert.match(artifact.path, /\/var\/scratch\/mcp-[^/]+\/[^/]+\.xlsx$/);
+    assert.match(artifact.path, /[\\/]var[\\/]scratch[\\/]mcp-[^\\/]+[\\/][^\\/]+\.xlsx$/);
     assert.match(artifact.url, /^\/scratch\/mcp-[^/]+\//);
     assert.ok(!artifact.path.includes("/var/uploads/"));
     assert.ok((await stat(artifact.path)).isFile());

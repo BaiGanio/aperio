@@ -13,7 +13,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 import { createToolHooks } from "../../../lib/agent/tool-hooks.js";
 import { buildWorkflowSuggestion } from "../../../lib/agent/workflow-detection.js";
@@ -136,7 +136,7 @@ describe("verifyFileClaims() — hallucination guard", () => {
   // file existed and was perfectly valid — this is what surfaceScratchArtifacts
   // and verifyFileClaims must both handle via listFilesRecursive.
   test("surfaces a deliverable nested one directory level inside scratch", () => {
-    const scratch = "/var/scratch/session-nested";
+    const scratch = join("/var/scratch/session-nested");
     const events = [];
     const now = Date.now();
     const tree = {
@@ -174,7 +174,7 @@ describe("verifyFileClaims() — hallucination guard", () => {
   // claim must be verified as present even though it isn't a direct child of
   // scratch, so a genuinely-created nested file is never reported as missing.
   test("verifyFileClaims does NOT flag a claimed file nested one directory level inside scratch", () => {
-    const scratch = "/var/scratch/session-nested-2";
+    const scratch = join("/var/scratch/session-nested-2");
     const events = [];
     const tree = {
       [join(scratch)]: [{ name: "outputs", isFile: () => false, isDirectory: () => true }],
@@ -1229,7 +1229,7 @@ describe("callToolHooked() — workflow and search-scope heuristics", () => {
       { trigger: "billing", path: "/project/billing" },
     ], "find the auth bug");
     await hooks.callToolHooked("grep_files", { pattern: "OAuthCallback", path: "providers" });
-    assert.equal(seenArgs[0].args.path, "/project/auth/providers");
+    assert.equal(seenArgs[0].args.path, resolve("/project/auth/providers"));
     assert.equal(buildWorkflowSuggestion(hooks.workflowSequence), null, "searches are not meaningful workflow actions");
   });
 
@@ -1240,7 +1240,7 @@ describe("callToolHooked() — workflow and search-scope heuristics", () => {
       { trigger: "billing", path: "/project/billing" },
     ], "compare auth and billing");
     await hooks.callToolHooked("grep_files", { pattern: "billing invoice", path: "/elsewhere" });
-    assert.equal(seenArgs[0].args.path, "/project/billing");
+    assert.equal(seenArgs[0].args.path, resolve("/project/billing"));
   });
 });
 

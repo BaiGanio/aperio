@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.bat !eol
+*.cmd !eol
+*.ps1 !eol

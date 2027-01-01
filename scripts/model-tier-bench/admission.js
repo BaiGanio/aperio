@@ -1,5 +1,6 @@
 import { mkdirSync, statfsSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { isInside } from "../../lib/routes/paths.js";
 import { findCachedGguf, factsFromGgufFamily } from "../../lib/helpers/ggufModelFacts.js";
 import { residentFootprintGB } from "../../lib/providers/index.js";
 import { selectBenchmarkCases } from "../../lib/helpers/modelTierBench.js";
@@ -41,9 +42,7 @@ export function availableDiskBytes(path) {
 function requireRelative(root, target) {
   const rootResolved = resolve(root);
   const targetResolved = resolve(target);
-  return targetResolved === rootResolved || targetResolved.startsWith(`${rootResolved}/`)
-    ? targetResolved.slice(rootResolved.length + 1)
-    : null;
+  return isInside(targetResolved, rootResolved) ? relative(rootResolved, targetResolved) : null;
 }
 
 export function preflightModelCandidate(model, {
@@ -69,8 +68,7 @@ export function preflightModelCandidate(model, {
   let ggufFacts = null;
   if (cachedPath) {
     const expectedCacheDir = join(cacheRoot, `models--${repo.replaceAll("/", "--")}`);
-    const relative = requireRelative(expectedCacheDir, cachedPath);
-    if (relative === null) reasons.push(`cached GGUF is outside the exact Hugging Face repository cache: ${repo}`);
+    if (requireRelative(expectedCacheDir, cachedPath) === null) reasons.push(`cached GGUF is outside the exact Hugging Face repository cache: ${repo}`);
     if (!basename(cachedPath).toLowerCase().includes(quant.toLowerCase())) {
       reasons.push(`cached GGUF quantization does not match requested ${quant}`);
     }

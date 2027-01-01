@@ -7,6 +7,7 @@
 // surface as userFacing (400) or internal (500).
 
 import "#require-box";
+import { tmpdir } from "node:os";
 import { describe, test, mock, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -319,7 +320,7 @@ describe("POST /codegraph/index", () => {
     mountCodegraphRoutes(router, { store });
 
     const { status, body } = await invoke(router, "POST", "/codegraph/index", {
-      body: { path: "/tmp" },
+      body: { path: tmpdir() },
     });
     assert.strictEqual(status, 403);
     assert.ok(body.error.includes("Allowed Paths"));

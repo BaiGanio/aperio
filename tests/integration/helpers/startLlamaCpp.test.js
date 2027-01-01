@@ -1077,7 +1077,7 @@ describe("killByPid — process-group teardown", () => {
   // PID) so the worker dies too; signaling only the router PID orphans the
   // worker, which keeps its multi-GB model resident and starves RAM across
   // restarts — the whole bug this guards against.
-  test("signals the negative PID (whole group), not just the router", async (t) => {
+  test("signals the negative PID (whole group), not just the router", { skip: process.platform === "win32" && "Windows stops the whole tree with taskkill" }, async (t) => {
     const signals = [];
     t.mock.method(process, "kill", (pid, sig) => {
       signals.push([pid, sig]);
@@ -1512,7 +1512,7 @@ describe("shouldStartOffline", () => {
       fakeCachedRepo(cache, "org/Main-GGUF", "Main-Q4_K_M.gguf");
       // The bridge is always DEFAULT_LOCAL_MODEL now — cache IT, not a
       // configured LLAMACPP_VLM_MODEL, for the preset to be fully cached.
-      fakeCachedRepo(cache, DEFAULT_LOCAL_MODEL.split(":")[0], DEFAULT_LOCAL_MODEL.split("/").pop() + "-Q4_K_M.gguf");
+      fakeCachedRepo(cache, DEFAULT_LOCAL_MODEL.split(":")[0], DEFAULT_LOCAL_MODEL.split("/").pop().replace(":", "-") + "-Q4_K_M.gguf");
 
       let capturedArgs = null;
       const trackerSpawn = (_cmd, args) => { capturedArgs = args; return { on: () => {}, unref: () => {}, pid: 90001 }; };

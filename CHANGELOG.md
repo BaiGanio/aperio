@@ -11,6 +11,9 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ## Unreleased
 
+### Fixed
+- Windows: the steps of a saved workflow show only the file name, not the full path (#528)
+
 ## [1.2.3] — 2027-01-01
 
 ### Fixed

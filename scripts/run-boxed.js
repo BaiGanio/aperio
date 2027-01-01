@@ -23,7 +23,7 @@ export function removeOldRuns(temp) {
 }
 
 export function runNode({ nodeArgs, boxed, env = {}, readable = [], programs = [], root = process.cwd(), cwdInRuntimeRoot = false }) {
-  const temp = realpathSync(os.tmpdir());
+  const temp = realpathSync.native(os.tmpdir());
   removeOldRuns(temp);
   const runtimeRoot = mkdtempSync(path.join(temp, RUN_PREFIX));
   const fakeHome = path.join(runtimeRoot, "home");

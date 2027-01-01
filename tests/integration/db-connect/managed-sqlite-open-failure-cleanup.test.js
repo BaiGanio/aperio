@@ -29,6 +29,7 @@
 // real macOS Keychain prompt and write a stray "aperio" entry.
 
 import "#require-box";
+import { needsFileModes } from "../../helpers/fileMode.js";
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -53,7 +54,7 @@ after(() => {
 });
 
 describe("managed-sqlite open-failure cleanup", () => {
-  test("cleans up the decrypted plaintext temp file when SQLite refuses to open it, instead of leaving it on disk", async () => {
+  test("cleans up the decrypted plaintext temp file when SQLite refuses to open it, instead of leaving it on disk", needsFileModes, async () => {
     const bsqlitePath = require.resolve("better-sqlite3");
     const RealDatabase = require(bsqlitePath);
 

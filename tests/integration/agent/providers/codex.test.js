@@ -11,15 +11,19 @@ import { createRequire } from "module";
 
 const vfs = new Map(); // path → { type: "file"|"dir", content: "" }
 
-function vfsGet(path) { return vfs.get(path); }
+const vfsKey = (path) => path.replaceAll("\\", "/");
+
+function vfsGet(path) { return vfs.get(vfsKey(path)); }
 
 function vfsEnsureDir(path) {
+  path = vfsKey(path);
   const parts = path.split("/").filter(Boolean);
   let cur = "";
   for (const p of parts) { cur += "/" + p; if (!vfs.has(cur)) vfs.set(cur, { type: "dir" }); }
 }
 
 function vfsSetFile(path, content = "") {
+  path = vfsKey(path);
   const parent = path.substring(0, path.lastIndexOf("/"));
   if (parent) vfsEnsureDir(parent);
   vfs.set(path, { type: "file", content });
@@ -28,6 +32,7 @@ function vfsSetFile(path, content = "") {
 // ─── Mock fs implementations ──────────────────────────────────────────────────
 
 function mockReaddirSync(path, opts) {
+  path = vfsKey(path);
   const e = vfs.get(path);
   if (!e || e.type !== "dir") {
     throw Object.assign(new Error(`ENOENT: no such directory, scandir '${path}'`), { code: "ENOENT" });
@@ -57,12 +62,15 @@ function mockReaddirSync(path, opts) {
 }
 
 function mockMkdirSync(path, opts) {
+  path = vfsKey(path);
   if (opts?.recursive) { vfsEnsureDir(path); return; }
   if (vfs.has(path)) throw Object.assign(new Error(`EEXIST: '${path}'`), { code: "EEXIST" });
   vfs.set(path, { type: "dir" });
 }
 
 function mockRenameSync(oldPath, newPath) {
+  oldPath = vfsKey(oldPath);
+  newPath = vfsKey(newPath);
   const e = vfs.get(oldPath);
   if (!e) throw Object.assign(new Error(`ENOENT: '${oldPath}'`), { code: "ENOENT" });
   const newParent = newPath.substring(0, newPath.lastIndexOf("/"));
@@ -73,6 +81,7 @@ function mockRenameSync(oldPath, newPath) {
 }
 
 function mockStatSync(path) {
+  path = vfsKey(path);
   const e = vfs.get(path);
   if (!e) throw Object.assign(new Error(`ENOENT: no such file or directory, stat '${path}'`), { code: "ENOENT" });
   return {
@@ -88,6 +97,7 @@ function mockWriteFileSync(path, data) {
 }
 
 function mockUnlinkSync(path) {
+  path = vfsKey(path);
   if (!vfs.has(path)) throw Object.assign(new Error(`ENOENT: '${path}'`), { code: "ENOENT" });
   vfs.delete(path);
 }
@@ -403,7 +413,7 @@ describe("runCodexLoop", () => {
       const imgArg = capture.args.find(arg => arg.startsWith("--image="));
       assert.ok(imgArg, "expected an --image=<path> argument in codex args");
       const imgPath = imgArg.slice("--image=".length);
-      assert.ok(imgPath.startsWith(scratch), "temp image path should live under the scratch dir");
+      assert.ok(vfsKey(imgPath).startsWith(scratch), "temp image path should live under the scratch dir");
       assert.ok(contentDuringRun, "temp image file should have existed while codex was running");
       assert.equal(contentDuringRun.content.toString("base64"), PNG_BASE64);
 

@@ -7,6 +7,7 @@
 // watchers are created.
 
 import "#require-box";
+import { resolve } from "node:path";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "events";
@@ -273,7 +274,8 @@ describe("bootGraphWatcher", () => {
       const store = { db: {} };
 
       // When a parent path is listed, the nested child should be removed.
-      const roots = ["/base", "/base/nested", "/other"];
+      const [base, nested, other] = ["/base", "/base/nested", "/other"].map((path) => resolve(path));
+      const roots = [base, nested, other];
 
       await bootGraphWatcher({
         kind: "codegraph",
@@ -292,9 +294,9 @@ describe("bootGraphWatcher", () => {
       assert.ok(status.enabled, "graph is enabled");
       // Should have only the top-level roots, not nested
       const rootPaths = status.roots.map((r) => r.path);
-      assert.ok(rootPaths.includes("/base"), "includes parent /base");
-      assert.ok(!rootPaths.includes("/base/nested"), "deduped /base/nested");
-      assert.ok(rootPaths.includes("/other"), "includes /other");
+      assert.ok(rootPaths.includes(base), "includes parent /base");
+      assert.ok(!rootPaths.includes(nested), "deduped /base/nested");
+      assert.ok(rootPaths.includes(other), "includes /other");
     });
   });
 

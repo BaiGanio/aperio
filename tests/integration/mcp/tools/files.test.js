@@ -601,9 +601,9 @@ describe("writeFileHandler", () => {
   test("a write refusal lists only writable folders and suggests scratch", async () => {
     const result = await writeFileHandler(ctx, { path: join(APP, "notes.md"), content: "x" });
     const text = result.content[0].text;
-    assert.match(text, new RegExp(`CORRECT PATH TO USE: ${join(APP, "var", "scratch", "notes.md")}`));
-    assert.doesNotMatch(text, new RegExp(`  - ${APP}\\n`));
-    assert.match(text, new RegExp(`  - ${TMP}`));
+    assert.match(text, new RegExp(`CORRECT PATH TO USE: ${RegExp.escape(join(APP, "var", "scratch", "notes.md"))}`));
+    assert.doesNotMatch(text, new RegExp(`  - ${RegExp.escape(APP)}\\n`));
+    assert.match(text, new RegExp(`  - ${RegExp.escape(TMP)}`));
   });
 });
 

@@ -221,7 +221,7 @@ test("CI and backend parity", async (t) => {
     const filesOf = (name) => {
       const folder = pkg.scripts[name]?.match(/run-tests\.js .*\b(tests\/\S+)$/)?.[1];
       assert.ok(folder, `${name} names one test folder`);
-      return globSync(`${folder}/**/*.test.js`, { cwd: REPO_ROOT }).sort();
+      return globSync(`${folder}/**/*.test.js`, { cwd: REPO_ROOT }).map((file) => file.replaceAll("\\", "/")).sort();
     };
     const realMatches = filesOf("test:e2e:real");
     const allMatches = filesOf("test:e2e");

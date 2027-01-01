@@ -7,6 +7,7 @@
 // delivers its callback synchronously so all assertions are immediate.
 
 import "#require-box";
+import { join } from "node:path";
 import { describe, test, mock, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import logger from "../../../lib/helpers/logger.js";
@@ -259,7 +260,7 @@ describe("openBrowser (macOS darwin)", () => {
     assert.strictEqual(mkdirCalls.length, 1, "mkdirSync should be called once");
     const mkdir = mkdirCalls[0];
     assert.ok(
-      mkdir.dir.includes("var/browser-profiles/firefox"),
+      mkdir.dir.includes(join("var/browser-profiles/firefox")),
       `expected profile dir, got ${mkdir.dir}`
     );
     assert.ok(mkdir.opts.recursive, "mkdirSync should be recursive");
@@ -268,7 +269,7 @@ describe("openBrowser (macOS darwin)", () => {
     const args = execCalls[0].args;
     assert.ok(args.includes("--profile"), "expected --profile in browser args");
     assert.ok(
-      args.some((a) => a.includes("var/browser-profiles/firefox")),
+      args.some((a) => a.includes(join("var/browser-profiles/firefox"))),
       "expected profile path in args"
     );
   });
@@ -285,7 +286,7 @@ describe("openBrowser (macOS darwin)", () => {
       args.some(
         (a) =>
           a.startsWith("--user-data-dir=") &&
-          a.includes("var/browser-profiles/chrome")
+          a.includes(join("var/browser-profiles/chrome"))
       ),
       `expected --user-data-dir=... in args, got [${args}]`
     );

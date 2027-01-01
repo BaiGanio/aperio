@@ -7,13 +7,13 @@ import {
   mkdtempSync,
   readdirSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createArtifactStore } from "../../../lib/context/artifactStore.js";
+import { assertMode } from "../../helpers/fileMode.js";
 
 const roots = [];
 
@@ -33,8 +33,6 @@ function fixture(overrides = {}) {
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
-
-const mode = path => statSync(path).mode & 0o777;
 
 describe("artifact store", () => {
   test("stores immutable content with complete metadata and a stable digest", () => {
@@ -70,11 +68,11 @@ describe("artifact store", () => {
     assert.equal(stored.content.toString("utf8"), content);
 
     const ownerDir = join(rootDir, "sessions", "session-1");
-    assert.equal(mode(rootDir), 0o700);
-    assert.equal(mode(join(rootDir, "sessions")), 0o700);
-    assert.equal(mode(ownerDir), 0o700);
-    assert.equal(mode(join(ownerDir, "artifact-1.bin")), 0o600);
-    assert.equal(mode(join(ownerDir, "artifact-1.json")), 0o600);
+    assertMode(rootDir, 0o700);
+    assertMode(join(rootDir, "sessions"), 0o700);
+    assertMode(ownerDir, 0o700);
+    assertMode(join(ownerDir, "artifact-1.bin"), 0o600);
+    assertMode(join(ownerDir, "artifact-1.json"), 0o600);
     assert.deepEqual(
       readdirSync(ownerDir).filter(name => name.endsWith(".tmp")),
       [],
@@ -288,6 +286,6 @@ describe("artifact store", () => {
       sourceTool: "run_shell",
       content: "second",
     });
-    assert.equal(mode(ownerDir), 0o700);
+    assertMode(ownerDir, 0o700);
   });
 });

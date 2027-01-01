@@ -1,4 +1,5 @@
 import "#require-box";
+import { join, resolve } from "node:path";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -67,15 +68,16 @@ describe("folder indexing service", () => {
   });
 
   test("treats an already covered folder as an idempotent success", async () => {
-    const { service, calls } = harness({ roots: { code: ["/work"] } });
+    const work = resolve("/work");
+    const { service, calls } = harness({ roots: { code: [work] } });
 
-    const result = await service.start({ path: "/work/repo", target: "code" });
+    const result = await service.start({ path: join(work, "repo"), target: "code" });
 
     assert.deepEqual(result.targets, [{
       target: "code",
       status: "already_indexed",
       panel: "Code Graph",
-      coveredBy: "/work",
+      coveredBy: work,
     }]);
     assert.equal(calls.length, 0);
   });
