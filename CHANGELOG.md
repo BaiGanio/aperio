@@ -11,6 +11,8 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ## Unreleased
 
+## [1.2.3] — 2027-01-01
+
 ### Fixed
 - shell commands check a path inside an option, such as `grep --file=/folder/file`, and every path of `git diff`. Options that start another program or write a file are refused
 - shell commands refuse a link to a file outside the allowed folders, and secret files such as `.env`. A search in a folder leaves secret files out
