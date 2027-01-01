@@ -228,44 +228,7 @@ jobs:
         env:
           NEW_V: ${{ steps.versioning.outputs.new_v }}
           BUMP:  ${{ steps.info.outputs.bump }}
-        run: |
-          set -euo pipefail
-          # Every counted commit, not only the head one — a multi-commit
-          # release used to lose everything the head commit did not mention.
-          CL_NOTES=$(cat "$RUNNER_TEMP/release-notes.md")
-          export CL_NOTES
-          CL_DATE=$(date -u +%Y-%m-%d)
-          case "$BUMP" in
-            major) CL_SECTION="### Changed" ;;
-            minor) CL_SECTION="### Added" ;;
-            *)     CL_SECTION="### Fixed" ;;
-          esac
-          export CL_DATE CL_SECTION
-
-          python3 - <<'PYEOF'
-          import re, os, sys
-          new_v   = os.environ['NEW_V']
-          date    = os.environ['CL_DATE']
-          section = os.environ['CL_SECTION']
-          notes   = os.environ['CL_NOTES'].strip() or "- (no conventional-commit subjects in range)"
-          entry   = f"## [{new_v}] — {date}\n\n{section}\n{notes}\n\n---"
-          path    = "CHANGELOG.md"
-          content = open(path).read()
-          # CHANGELOG.md uses `## Unreleased`; earlier revisions used the
-          # bracketed Keep-a-Changelog spelling. Accept either, and refuse to
-          # pass silently when neither is present (see fault 3 above).
-          content, n = re.subn(
-              r'(^## \[?Unreleased\]?\s*$\n)',
-              r'\1\n' + entry.replace('\\', '\\\\') + '\n\n',
-              content,
-              count=1,
-              flags=re.MULTILINE,
-          )
-          if n != 1:
-              sys.exit("::error::no '## Unreleased' heading in CHANGELOG.md — refusing to drop the entry")
-          open(path, 'w').write(content)
-          print(f"✅ CHANGELOG entry added for v{new_v}")
-          PYEOF
+        run: node scripts/release-changelog.js "$RUNNER_TEMP/release-notes.md"
 
       - name: Commit & Tag Version Bump
         if: steps.mode.outputs.mode == 'bump' && steps.info.outputs.bump != 'skip'

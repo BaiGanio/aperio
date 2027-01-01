@@ -208,9 +208,15 @@ git log --no-merges --pretty=%s "$LAST_TAG..HEAD" | node scripts/release-bump.js
 `scripts/release-bump.js` is the single source of that rule and has tests in
 `tests/integration/scripts/release-bump.test.js`. It emits `bump`,
 `with_launchers` and `headline` to `$GITHUB_OUTPUT`, and `--notes-file` writes a
-markdown bullet per counted commit — which is what the CHANGELOG entry lists, so
-a multi-commit release no longer loses everything the head commit did not
-mention. Any `!` marker makes it `major`, otherwise any `feat:` makes it `minor`, otherwise any `fix:` makes it `patch`,
+markdown bullet per counted commit.
+
+`scripts/release-changelog.js` writes the CHANGELOG entry. The notes under
+`## Unreleased` become the new version. Only when there are none, it uses the bullets
+of the commits. A `**BREAKING:**` commit is always added. Each January, move the
+versions of the old year to `docs/changelog/<year>.md` and link that file at the top
+of `CHANGELOG.md`.
+
+The bump rule: any `!` marker makes it `major`, otherwise any `feat:` makes it `minor`, otherwise any `fix:` makes it `patch`,
 otherwise `skip`; a scope of exactly `launchers` also sets `with_launchers`.
 
 Three details are load-bearing:

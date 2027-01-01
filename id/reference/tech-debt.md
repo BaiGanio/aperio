@@ -90,4 +90,4 @@ Built, measured, did not work. Do not retry the same approach without new eviden
 
 | Item | Finding | Evidence |
 |------|---------|----------|
-| Memory compaction by filler-phrase rewriting (#286) | 0.00% token savings on real memory content; it has no filler. A model paraphrase pass is too costly for short memories | CHANGELOG, #286 closing comment |
+| Memory compaction by filler-phrase rewriting (#286) | 0.00% token savings on real memory content; it has no filler. A model paraphrase pass is too costly for short memories | `docs/changelog/2026.md`, #286 closing comment |
