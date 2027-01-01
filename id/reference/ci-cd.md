@@ -41,8 +41,9 @@ GitHub Actions workflows in `.github/workflows/`:
   stay out of the product coverage figure and the unit/integration dashboards.
   A second step runs `npm run test:docint`, also when the audit gates fail.
 - `ci.windows-tests.yml` — all tests (`npm test`) on Windows x64 and ARM (#528). It
-  starts only by hand: `gh workflow run ci.windows-tests.yml`, or with
-  `-f files="tests/unit/x.test.js"` for some files. It blocks nothing; the
+  starts each Sunday at 04:47 UTC, or by hand: `gh workflow run ci.windows-tests.yml`, or with
+  `-f files="tests/unit/x.test.js"` for some files. ARM leaves out the
+  files that need `sqlite-vec` (list in `scripts/run-tests.js`). It blocks nothing; the
   full log is kept as an artifact for 14 days.
 - `ci.install-matrix.yml` — the release-facing install flows end to end: the
   one-liner installer on `ubuntu-latest` and `macos-latest`, the packaged

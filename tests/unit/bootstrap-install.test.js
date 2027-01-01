@@ -92,10 +92,18 @@ describe("needsEngineUpdate", () => {
   });
 });
 
+function hasPackage() {
+  try {
+    return Boolean(enginePackage());
+  } catch {
+    return false;
+  }
+}
+
 describe("updateBundledEngine", () => {
   const name = process.platform === "win32" ? "llama-server.exe" : "llama-server";
 
-  test("a failed update does not stop the start", async () => {
+  test("a failed update does not stop the start", { skip: !hasPackage() && "no engine package for this computer" }, async () => {
     writeFileSync(join(vendorDir, name), "old");
     const readVersion = () => "version: 9938";
     assert.equal(await updateBundledEngine({ vendorDir, readVersion, install: async () => { throw new Error("offline"); } }), false);

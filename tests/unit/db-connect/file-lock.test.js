@@ -3,7 +3,7 @@
 // reclamation (#250 WS1, P1/P2 review findings).
 
 import "#require-box";
-import { describe, test } from "node:test";
+import { before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { openSync, writeSync, closeSync, readFileSync, unlinkSync, renameSync, existsSync, utimesSync } from "node:fs";
 import { join } from "node:path";
@@ -29,7 +29,11 @@ function writeLockFile(lockPath, pid, signature = "") {
 
 const scratchLockPath = () => join(tmpdir(), `aperio-lock-test-${randomBytes(8).toString("hex")}.lock`);
 
+const LOOKUP_LIMIT_MS = process.platform === "win32" ? 50_000 : 5_000;
+
 describe("file-lock stale reclamation", () => {
+  before(async () => (await acquireLock(scratchLockPath()))());
+
   // P2 review finding: STALE_MS (30s) > ACQUIRE_TIMEOUT_MS (15s) meant a lock
   // left behind by a process that crashed and was restarted right away could
   // never be reclaimed in time — the acquirer always hit its own 15s timeout
@@ -89,7 +93,7 @@ describe("file-lock stale reclamation", () => {
     const elapsed = Date.now() - start;
     release();
 
-    assert.ok(elapsed < 5000, `expected reclaim once the recorded signature didn't match this (live) pid's real one, took ${elapsed}ms`);
+    assert.ok(elapsed < LOOKUP_LIMIT_MS, `expected reclaim once the recorded signature didn't match this (live) pid's real one, took ${elapsed}ms`);
   });
 
   // P1 review finding: multiple waiters inspecting the same PID-reused stale

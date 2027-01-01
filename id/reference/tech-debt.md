@@ -66,7 +66,7 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 
 ## Windows
 
-- 2027-01-01 Three tests in `tests/unit/handlers/wsHandler.test.js` time out after 60 s on Windows x64 (one on ARM). Cause not known, #528.
+- 2027-01-01 The Word extras (`lib/helpers/capabilities.js`) look for and start `python3`. The normal Python for Windows is often only `python`, so the check can say "missing" and the install can fail. Found by reading, not tried.
 
 ## Tests
 

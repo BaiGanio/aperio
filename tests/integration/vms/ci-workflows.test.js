@@ -96,9 +96,9 @@ test("nightly full suite uses supported ARM runners and Windows ARM runs its ins
   assert.match(workflow, /name: Run Windows ARM installation smoke contract\s+shell: pwsh\s+run: \.\\vms\\smoke\.ps1 \./);
 });
 
-test("the full Windows tests start only by hand, on both processor types", async () => {
+test("the full Windows tests run each week and by hand, never on a push", async () => {
   const workflow = await readFile(resolve(ROOT, ".github/workflows/ci.windows-tests.yml"), "utf8");
-  assert.match(workflow, /^on:\n  workflow_dispatch:\n(?: {4}.*\n)+\npermissions:/m);
+  assert.match(workflow, /^on:\n  schedule:\n    - cron: ".+"\n  workflow_dispatch:\n(?: {4}.*\n)+\npermissions:/m);
   assert.match(workflow, /os: \[windows-latest, windows-11-arm\]/);
   assert.match(workflow, /suite=\(npm test -- --force-exit --timeout=60000\)/);
   assert.match(workflow, /timeout --kill-after=10 "\$limit" "\$\{suite\[@\]\}" > windows-tests\.log 2>&1/);

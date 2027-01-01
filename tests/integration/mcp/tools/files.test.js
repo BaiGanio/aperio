@@ -603,7 +603,7 @@ describe("writeFileHandler", () => {
     const text = result.content[0].text;
     assert.match(text, new RegExp(`CORRECT PATH TO USE: ${RegExp.escape(join(APP, "var", "scratch", "notes.md"))}`));
     assert.doesNotMatch(text, new RegExp(`  - ${RegExp.escape(APP)}\\n`));
-    assert.match(text, new RegExp(`  - ${RegExp.escape(TMP)}`));
+    assert.match(text, new RegExp(`  - ${RegExp.escape(join(TMP))}`));
   });
 });
 
