@@ -63,8 +63,8 @@ name: (cd) Release & Versioning
 #
 # workflow_dispatch is the manual path. With no input it skips the Codecov gate
 # and cuts a release from HEAD. With `tag` set it packages an EXISTING tag and
-# touches no tag and no branch — that is how v0.69.0 / v0.69.1 get their
-# missing releases.
+# touches no tag. The `release` branch moves only when that tag is the newest
+# version, so an old tag never becomes the version that new installs get.
 # ---------------------------------------------------------------------------
 on:
   workflow_run:
@@ -117,6 +117,7 @@ jobs:
       bump:           ${{ steps.info.outputs.bump }}
       with_launchers: ${{ steps.info.outputs.with_launchers }}
       mode:           ${{ steps.mode.outputs.mode }}
+      newest:         ${{ steps.mode.outputs.newest }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -129,15 +130,16 @@ jobs:
           ref: ${{ inputs.tag || github.event.workflow_run.head_sha || github.ref }}
 
       # Two paths through this job:
-      #   mode=package — a `tag` input: the version is that tag, and no commit,
-      #                  tag or branch is written. Packaging only.
+      #   mode=package — a `tag` input: the version is that tag, and no commit
+      #                  or tag is written. Packaging only.
       #   mode=bump    — the normal path: read the commits, bump, tag, push.
       - name: Resolve mode
         id: mode
         run: |
           set -euo pipefail
           if [ -z "${TAG_INPUT}" ]; then
-            echo "mode=bump" >> "$GITHUB_OUTPUT"
+            echo "mode=bump"   >> "$GITHUB_OUTPUT"
+            echo "newest=true" >> "$GITHUB_OUTPUT"
             echo "→ mode=bump (compute the version from the commit range)"
             exit 0
           fi
@@ -151,7 +153,10 @@ jobs:
 
           echo "mode=package"              >> "$GITHUB_OUTPUT"
           echo "new_v=${TAG_INPUT#v}"      >> "$GITHUB_OUTPUT"
-          echo "→ mode=package  tag=${TAG_INPUT} (no tag or branch is written)"
+          HIGHEST=$(git -c versionsort.suffix=- for-each-ref --count=1 --sort=-v:refname --format='%(refname:short)' 'refs/tags/v*')
+          if [ "$HIGHEST" = "$TAG_INPUT" ]; then NEWEST=true; else NEWEST=false; fi
+          echo "newest=$NEWEST" >> "$GITHUB_OUTPUT"
+          echo "→ mode=package  tag=${TAG_INPUT} newest=$NEWEST (no tag is written; the release branch moves only for the newest tag)"
 
       # Reads EVERY commit since the last v* tag — see fault 2 above. The
       # --match 'v*' is load-bearing: without it `git describe` happily returns
@@ -332,9 +337,13 @@ jobs:
 
       - name: Publish Release
         run: |
-          gh release edit "v${{ needs.version.outputs.new_v }}" \
-            --draft=false
+          if [ "$NEWEST" = true ]; then
+            gh release edit "v${{ needs.version.outputs.new_v }}" --draft=false
+          else
+            gh release edit "v${{ needs.version.outputs.new_v }}" --draft=false --latest=false
+          fi
         env:
+          NEWEST: ${{ needs.version.outputs.newest }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # ---------------------------------------------------------------------------
@@ -355,7 +364,7 @@ jobs:
   sync-release-branch:
     name: Sync the `release` branch (installer line)
     needs: [version, package-source]
-    if: needs.version.outputs.new_v != ''
+    if: needs.version.outputs.new_v != '' && needs.version.outputs.newest == 'true'
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions:

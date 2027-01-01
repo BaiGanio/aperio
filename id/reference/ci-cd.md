@@ -113,9 +113,10 @@ and one-time VM setup are documented in [`vms/README.md`](../../vms/README.md).
   `ubuntu-24.04-arm` runner (no QEMU) and pushes it to `ghcr.io`, with a build cache
   in `aperio:buildcache`. Runs after a green `(ci) Codecov` run for a push to
   `master`, like the release gate, so a red test run never publishes `:latest`. Its
-  `changes` job diffs the pushed commit against the last successful deploy run and
-  builds only when the boot path, `public/**`, `docker/**`, `k8s/**` or the manifests
-  changed. Dispatch (with a `branch` input) skips both checks. When it ends with
+  `changes` job diffs the pushed commit against the commit in the newest image (its
+  `org.opencontainers.image.revision` label) and builds only when the boot path,
+  `public/**`, `skills/**`, `id/**`, `docker/**`, `k8s/**` or the manifests changed.
+  A commit that is older than the image is never built. Dispatch (with a `branch` input) skips both checks. When it ends with
   success, GitHub's own webhook calls the Pi, which deploys: see
   `id/reference/aperio-live.md`.
 
@@ -246,8 +247,9 @@ Use `!` only when users must do something themselves after the update.
 
 `workflow_dispatch` with a `tag` input (e.g. `v0.69.1`) runs the `version` job in
 `mode=package`: it resolves the version from the tag and **skips every writing
-step** — no bump, no changelog, no commit, no tag, no branch push. Only
-`package-source` and `sync-release-branch` do real work. This is how a tag that
+step** — no bump, no changelog, no commit, no tag. `package-source` does the real
+work. `sync-release-branch` runs only when the tag is the newest version. For an
+older tag the `release` branch stays, and the release is not marked as "latest". This is how a tag that
 exists without a release gets one:
 
 ```bash
