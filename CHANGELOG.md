@@ -11,6 +11,8 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ## Unreleased
 
+## [1.2.4] — 2027-01-01
+
 ### Fixed
 - Windows: the steps of a saved workflow show only the file name, not the full path (#528)
 - a slow computer no longer gives up on a database file right after it removed an old lock (#528)
