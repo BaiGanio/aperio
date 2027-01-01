@@ -4,12 +4,12 @@ _This is the reusable Run 1 template. Copy it for later runs; do not erase prior
 
 ---
 
-## Run 4 — status: SLICES COMPLETE 2026-12-28, fixes pending
+## Run 4 — status: FINDINGS CLOSED 2027-01-01, T7 and T9 not done
 
 | Field | Value |
 |---|---|
 | Run number | 4 |
-| Status | 24/24 slices audited. 137 findings (23 high, 69 medium, 45 low). No fixes yet. T7 journeys and T9 closeout are not done. |
+| Status | 24/24 slices audited. 137 findings (23 high, 69 medium, 45 low). All are closed on GitHub (#722, #723, #724, #725). T7 journeys and T9 closeout are not done. |
 | Started | 2026-12-28 |
 | Baseline commit | e054c208 |
 | Baseline file | `trash/audits/continuous-audit/runs/run-004/baseline.json` |
@@ -19,30 +19,30 @@ The developer chose a fresh start on 2026-12-28 because Runs 1–3 are more than
 
 | Slice | Domain | Status |
 |---|---|---|
-| A01 | Bootstrap and shutdown | audited, findings open |
-| A02 | Configuration and secrets | audited, findings open |
-| A03 | HTTP trust boundary | audited, findings open |
-| A04 | WebSocket and session lifecycle | audited, findings open |
-| A05 | Agent factory and lifecycle | audited, findings open |
-| A06 | Provider contract matrix | audited, findings open |
-| A07 | Context assembly and trimming | audited, findings open |
-| A08 | Artifact lifecycle and retrieval | audited, findings open |
-| A09 | Privacy classification and egress | audited, findings open |
-| A10 | Skills and prompt injection | audited, findings open |
-| A11 | Tool discovery and execution | audited, findings open |
-| A12 | MCP standalone boundary | audited, findings open |
-| A13 | Memory, wiki, and embeddings | audited, findings open |
-| A14 | Database parity and encryption | audited, findings open |
-| A15 | Filesystem, shell, artifacts | audited, findings open |
-| A16 | Network, GitHub, external DB egress | audited, findings open |
-| A17 | Interrupt and cancellation | audited, findings open |
-| A18 | Permission and capability enforcement | audited, findings open |
-| A19 | Budgets, quotas, runaway prevention | audited, findings open |
-| A20 | Background agents and recovery | audited, findings open |
-| A21 | Codegraph/docgraph ingestion | audited, findings open |
-| A22 | UI, setup, i18n, packaging, k8s, delivery | audited, findings open |
-| A23 | Login and identity | audited, findings open |
-| A24 | Script and shell sandbox | audited, findings open |
+| A01 | Bootstrap and shutdown | audited, findings closed |
+| A02 | Configuration and secrets | audited, findings closed |
+| A03 | HTTP trust boundary | audited, findings closed |
+| A04 | WebSocket and session lifecycle | audited, findings closed |
+| A05 | Agent factory and lifecycle | audited, findings closed |
+| A06 | Provider contract matrix | audited, findings closed |
+| A07 | Context assembly and trimming | audited, findings closed |
+| A08 | Artifact lifecycle and retrieval | audited, findings closed |
+| A09 | Privacy classification and egress | audited, findings closed |
+| A10 | Skills and prompt injection | audited, findings closed |
+| A11 | Tool discovery and execution | audited, findings closed |
+| A12 | MCP standalone boundary | audited, findings closed |
+| A13 | Memory, wiki, and embeddings | audited, findings closed |
+| A14 | Database parity and encryption | audited, findings closed |
+| A15 | Filesystem, shell, artifacts | audited, findings closed |
+| A16 | Network, GitHub, external DB egress | audited, findings closed |
+| A17 | Interrupt and cancellation | audited, findings closed |
+| A18 | Permission and capability enforcement | audited, findings closed |
+| A19 | Budgets, quotas, runaway prevention | audited, findings closed |
+| A20 | Background agents and recovery | audited, findings closed |
+| A21 | Codegraph/docgraph ingestion | audited, findings closed |
+| A22 | UI, setup, i18n, packaging, k8s, delivery | audited, findings closed |
+| A23 | Login and identity | audited, findings closed |
+| A24 | Script and shell sandbox | audited, findings closed |
 
 ---
 
