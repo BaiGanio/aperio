@@ -25,6 +25,40 @@ for (const backend of await contractBackends()) {
       await store.delete(row.id);
     });
 
+    test("old versions of an edited memory do not push live memories out of recall", async () => {
+      const near = sparseUnit([[1020, 1]]);
+      const probe = { queryEmbedding: near, mode: "semantic", limit: 1 };
+      let live = await store.insert({ type: "fact", title: contractId("edited"), content: "v0" }, near);
+      for (let i = 1; i <= 70; i++) live = await store.update(live.id, { content: `v${i}` }, near);
+      assert.deepEqual((await store.recall(probe)).map((m) => m.id), [live.id]);
+
+      const second = await store.insert({ type: "fact", title: contractId("second"), content: "x" }, sparseUnit([[1020, 0.9], [1021, 0.44]]));
+      assert.deepEqual((await store.recall({ ...probe, limit: 2 })).map((m) => m.id), [live.id, second.id]);
+      const fused = await store.recall({ queryEmbedding: near, query: "zzqqxx", mode: "auto", limit: 2 });
+      assert.deepEqual(fused.map((m) => m.id), [live.id, second.id]);
+      await store.delete(live.id);
+      await store.delete(second.id);
+    });
+
+    test("recall with a filter finds the nearest memory that matches the filter", async () => {
+      const at = (x) => sparseUnit([[900, x], [901, Math.sqrt(1 - x * x)]]);
+      const insert = (name, x, extra) => store.insert({ type: "fact", title: contractId(name), content: name, ...extra }, at(x));
+      const tag = contractId("tag");
+      const rows = [
+        await insert("closest", 1),
+        await insert("secret", 0.99, { tier: 3 }),
+        await insert("workflow", 0.9, { type: "workflow" }),
+        await insert("tagged", 0.8, { tags: [tag] }),
+      ];
+      const nearest = async (filter) => (await store.recall({ queryEmbedding: at(1), mode: "semantic", limit: 1, ...filter }))[0]?.id;
+      assert.equal(await nearest({}), rows[0].id);
+      assert.equal(await nearest({ type: "workflow" }), rows[2].id);
+      assert.equal(await nearest({ tags: [tag] }), rows[3].id);
+      await store.delete(rows[0].id);
+      assert.equal(await nearest({ maxTier: 1 }), rows[2].id);
+      for (const row of rows.slice(1)) await store.delete(row.id);
+    });
+
     test("remembering the same fact twice keeps one row and returns the old id", async () => {
       const { rememberHandler } = await import("../../../../lib/handlers/memory/memoryHandlers.js");
       const title = contractId("dup");

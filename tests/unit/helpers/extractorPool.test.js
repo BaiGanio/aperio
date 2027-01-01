@@ -47,6 +47,7 @@ class FakeWorker extends EventEmitter {
   ref() { this.refs.push("ref"); }
   unref() { this.refs.push("unref"); }
   async terminate() { this.terminated = true; }
+  ready() { this.emit("message", { ready: true }); }
   // Convenience: answer the last message.
   reply(result) {
     const { id } = this.posted.at(-1);
@@ -61,12 +62,18 @@ class FakeWorker extends EventEmitter {
 function poolWith(opts = {}) {
   const made = [];
   const WorkerImpl = class extends FakeWorker {
-    constructor(url) { super(url, opts); made.push(this); }
+    constructor(url, options) {
+      super(url, opts);
+      this.options = options;
+      made.push(this);
+      if (opts.ready !== false) queueMicrotask(() => this.ready());
+    }
   };
   const pool = createExtractorPool({
     workerUrl: "file:///fake-worker.js",
     label: "testgraph",
     idleMs: 10_000,
+    timeoutMs: opts.timeoutMs,
     WorkerImpl,
   });
   return { pool, made };
@@ -113,11 +120,54 @@ describe("createExtractorPool", () => {
     assert.equal(out.fallback, true);
   });
 
-  test("a worker that dies mid-extraction falls back rather than hanging", async () => {
-    const { pool } = poolWith({ onPost: (w) => setImmediate(() => w.emit("exit", 7)) });
-    const out = await pool.run("ts", "a", "a.js");
-    assert.equal(out.fallback, true);
-    assert.match(out.reason, /exit 7/);
+  const later = (act) => (w) => setImmediate(() => act(w));
+  const failures = {
+    "ends": later((w) => w.emit("exit", 134)),
+    "reports an error": later((w) => w.emit("error", Object.assign(new Error("out of memory"), { code: "ERR_WORKER_OUT_OF_MEMORY" }))),
+    "never answers": () => {},
+  };
+  for (const [what, onPost] of Object.entries(failures)) {
+    test(`a file whose worker ${what} is skipped, never read on the main thread`, async () => {
+      const { pool, made } = poolWith({ onPost, timeoutMs: 20 });
+      let inProcess = 0;
+      const extract = viaWorker(pool, "pptx", () => { inProcess++; });
+      await assert.rejects(extract("bytes", "bad.pptx"), { code: "EXTRACT_CRASHED" });
+      assert.equal(inProcess, 0);
+      assert.equal(pool.started, false);
+      if (what === "never answers") assert.equal(made[0].terminated, true);
+    });
+  }
+
+  test("only the file that crashed is skipped, and the waiting files run on a new worker", async () => {
+    const { pool, made } = poolWith({
+      onPost: later((w) => (w.posted.at(-1).relPath === "bad" ? w.emit("exit", 1) : w.reply("fine"))),
+    });
+    const [bad, good] = await Promise.all([pool.run("md", "x", "bad"), pool.run("md", "x", "good")]);
+    assert.equal(bad.error.code, "EXTRACT_CRASHED");
+    assert.deepEqual(good, { ok: true, result: "fine" });
+    assert.equal(made.length, 2);
+  });
+
+  test("many bad files never switch the pool to the main thread", async () => {
+    const { pool } = poolWith({ onPost: later((w) => w.emit("exit", 1)) });
+    for (let i = 0; i < MAX_CONSECUTIVE_FAILURES + 2; i++) {
+      assert.equal((await pool.run("ts", "a", "a.js")).error.code, "EXTRACT_CRASHED");
+    }
+    assert.equal(pool.disabled, false);
+  });
+
+  test("a worker that stops before it is ready falls back, and is given up after some tries", async () => {
+    const { pool, made } = poolWith({ ready: false, onPost: later((w) => w.emit("error", new Error("cannot load module"))) });
+    for (let i = 0; i < MAX_CONSECUTIVE_FAILURES; i++) assert.equal((await pool.run("ts", "a", "a.js")).fallback, true);
+    assert.equal(pool.disabled, true);
+    assert.equal((await pool.run("ts", "a", "a.js")).fallback, true);
+    assert.equal(made.length, MAX_CONSECUTIVE_FAILURES);
+  });
+
+  test("the worker has a memory limit", async () => {
+    const { pool, made } = poolWith({ onPost: later((w) => w.reply(null)) });
+    await pool.run("ts", "a", "a.js");
+    assert.ok(made[0].options.resourceLimits.maxOldGenerationSizeMb > 0);
   });
 
   test("a payload that cannot be posted falls back without killing the worker", async () => {
@@ -128,37 +178,6 @@ describe("createExtractorPool", () => {
     assert.equal(out.fallback, true);
     assert.match(out.reason, /could not be cloned/);
     assert.equal(made[0].terminated, false, "one unclonable file must not cost the worker");
-  });
-
-  test("repeated crashes disable the pool instead of respawning forever", async () => {
-    const { pool, made } = poolWith({ onPost: (w) => setImmediate(() => w.emit("exit", 1)) });
-    for (let i = 0; i < MAX_CONSECUTIVE_FAILURES; i++) {
-      const out = await pool.run("ts", "a", "a.js");
-      assert.equal(out.fallback, true);
-    }
-    assert.equal(pool.disabled, true);
-    const spawnsSoFar = made.length;
-    const after = await pool.run("ts", "a", "a.js");
-    assert.equal(after.fallback, true);
-    assert.equal(made.length, spawnsSoFar, "a disabled pool spawns nothing further");
-  });
-
-  test("a success resets the failure count", async () => {
-    let mode = "crash";
-    const { pool } = poolWith({
-      onPost: (w) => setImmediate(() => {
-        if (mode === "crash") w.emit("exit", 1); else w.reply("ok");
-      }),
-    });
-    await pool.run("ts", "a", "a.js");
-    await pool.run("ts", "a", "a.js");
-    mode = "ok";
-    assert.equal((await pool.run("ts", "a", "a.js")).ok, true);
-    mode = "crash";
-    // Two more crashes must not trip the ceiling, because the counter reset.
-    await pool.run("ts", "a", "a.js");
-    await pool.run("ts", "a", "a.js");
-    assert.equal(pool.disabled, false);
   });
 
   test("the worker is unref'd while idle and ref'd while working", async () => {
@@ -195,12 +214,23 @@ describe("createExtractorPool", () => {
     assert.equal(pool.started, false);
   });
 
-  test("shutdown settles anything in flight as a fallback", async () => {
-    const { pool } = poolWith({ onPost: () => {} }); // never answers
-    const pending = pool.run("ts", "a", "a.js");
-    pool.shutdown();
-    assert.equal((await pending).fallback, true);
+});
+
+test("shutdown ends the running and the waiting files without reading them on the main thread", async () => {
+  const { pool } = poolWith({ onPost: () => {} });
+  const pending = [pool.run("ts", "a", "a.js"), pool.run("ts", "b", "b.js")];
+  pool.shutdown();
+  for (const outcome of await Promise.all(pending)) assert.equal(outcome.error.code, "EXTRACT_STOPPED");
+});
+
+test("a real worker that runs out of memory costs one file, not the process", async () => {
+  const pool = createExtractorPool({
+    workerUrl: new URL("./fixtures/hungry-extract-worker.mjs", import.meta.url), label: "testgraph", memoryMb: 32,
   });
+  const extract = viaWorker(pool, "text", () => { throw new Error("must not run on the main thread"); });
+  await assert.rejects(extract("eat", "bad.pptx"), { code: "EXTRACT_CRASHED" });
+  assert.equal(await extract("hello", "good.md"), "HELLO");
+  pool.shutdown();
 });
 
 describe("viaWorker", () => {

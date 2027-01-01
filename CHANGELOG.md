@@ -19,6 +19,9 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 - export and import keep the status of a wiki article, so a draft stays a draft (#724)
 - a folder that you remove in Settings stays removed. Before, an indexed code folder got access again at the next start (#724)
 - after you remove a folder, Aperio stops watching and indexing it at once, and the code and document tools no longer show its content. The index stays hidden until you add the folder back or delete it in the panel (#724)
+- recall finds the nearest live memories on SQLite. Before, old versions of edited memories could push them out, and `remember` could save a duplicate (#724)
+- indexing skips a file that it cannot read, and continues with the next one. Reading a file has a time limit and a memory limit (#724)
+- a file that could not be indexed is tried again at the next index. Before, it was marked as done (#724)
 - Postgres: an import or a merge that fails changes nothing. Before, a part of it could stay (#724)
 
 ## [1.2.4] — 2027-01-01

@@ -37,14 +37,14 @@ async function recallRows(db, { table, mapRow, filters, query, queryEmbedding, l
   const fts = `${table}_fts`;
   const vec = `vec_${table}`;
   const { where, params: baseParams } = filters;
+  const matching = `v.rowid IN (SELECT m.rowid FROM ${table} m WHERE ${where})`;
 
   if (useVector && useText) {
     const rows = db.prepare(`
       WITH vector_ranked AS (
         SELECT v.rowid AS rid, ROW_NUMBER() OVER (ORDER BY v.distance) AS rank
           FROM ${vec} v
-          JOIN ${table} m ON m.rowid = v.rowid
-         WHERE v.embedding MATCH @vec AND k = 60 AND ${where}
+         WHERE v.embedding MATCH @vec AND k = 60 AND ${matching}
       ),
       fts_ranked AS (
         SELECT f.rowid AS rid, ROW_NUMBER() OVER (ORDER BY bm25(${fts}, 4.0, 1.0)) AS rank
@@ -80,7 +80,7 @@ async function recallRows(db, { table, mapRow, filters, query, queryEmbedding, l
       SELECT m.*, (1.0 - vec_distance_cosine(v.embedding, @vec)) AS similarity
         FROM ${vec} v
         JOIN ${table} m ON m.rowid = v.rowid
-       WHERE v.embedding MATCH @vec AND k = @cap AND ${where}
+       WHERE v.embedding MATCH @vec AND k = @cap AND ${matching}
        ORDER BY similarity DESC
     `).all({ ...baseParams, vec: vecBuf(queryEmbedding), cap });
     if (rows.length || !useText) return rows.map(r => ({ ...mapRow(r), similarity: Number(r.similarity) }));
