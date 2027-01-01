@@ -82,6 +82,45 @@ describe("handleConfirmAction", () => {
   });
 });
 
+describe("an approved setting change", () => {
+  async function run(handler, data, switched) {
+    const { makeMemoryInterruptStore } = await import("../../../../lib/security/memoryInterruptStore.js");
+    const { createInterruptService } = await import("../../../../lib/security/interruptService.js");
+    const settings = {};
+    const store = Object.assign(makeMemoryInterruptStore(), {
+      getSettings: async () => ({ ...settings }), getSetting: async (key) => settings[key] ?? null,
+      setSetting: async (key, value) => { settings[key] = value; return value; },
+    });
+    await createInterruptService({ store }).create({
+      id: "set_ab12", sessionId: "s", toolName: "propose_setting", allowedDecisions: ["approve", "reject"],
+      canonicalArguments: { setting: "voice", label: "Voice responses", old: "off", value: "on" },
+    });
+    const applied = [];
+    const mod = await import("../../../../lib/emitters/handlers/ws/interrupts.js");
+    const next = await mod[handler](data, {
+      store, messages: [], send: mock.fn(), sessionLogger: { error: mock.fn() },
+      onApplied: (change) => { applied.push(change); return switched; },
+    });
+    return { applied, next, settings };
+  }
+
+  for (const [handler, data] of [
+    ["handleConfirmAction", { token: "set_ab12", tool: "propose_setting" }],
+    ["handleInterruptDecision", { id: "set_ab12", decision: "approve" }],
+  ]) {
+    test(`${handler} saves it and tells the window`, async () => {
+      const { applied, next, settings } = await run(handler, data, false);
+      assert.deepEqual(settings, { "aperio-tts": "true" });
+      assert.deepEqual(applied, [{ setting: "voice", value: "on", screen: { key: "aperio-tts", value: "true" } }]);
+      assert.equal(next, "propose_setting");
+    });
+
+    test(`${handler} sends nothing to the new model after a switch`, async () => {
+      assert.equal((await run(handler, data, true)).next, null);
+    });
+  }
+});
+
 // =============================================================================
 // handleInterruptDecision — approve/edit/reject/respond to an interrupt
 // =============================================================================

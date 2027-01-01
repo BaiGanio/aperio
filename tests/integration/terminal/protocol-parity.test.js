@@ -82,6 +82,7 @@ const CLI_EVENT_POLICY = {
   action_confirm_pending: HANDLED,
   interrupts: HANDLED,
   interrupt_decided: HANDLED,
+  setting_applied: [INTERCEPTED, "proxy.js takes over a new language, before the emitter"],
   sandbox_net_ask: [WEB_ONLY, "the network card answers while the script waits; the terminal has no card, so the ask times out to No after 2 minutes (#690)"],
   sandbox_net_answered: [WEB_ONLY, "replaces the browser's network card; nothing to show in the terminal (#690)"],
 

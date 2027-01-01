@@ -1,7 +1,7 @@
 import "#require-box";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -49,6 +49,7 @@ describe("T-B2 propose_setting", () => {
   const unchanged = async () => assert.deepEqual(await store.getSettings(), savedSettings);
 
   test("nothing is saved before the click, and the request waits", async () => {
+    process.env.DEEPSEEK_API_KEY = "fake";
     const text = await call({ setting: "AI_PROVIDER", value: "DeepSeek" });
     const row = await store.getAgentInterrupt(confirmTokenIn(text));
     assert.equal(row.status, "pending");
@@ -138,15 +139,106 @@ describe("T-B2 propose_setting", () => {
     assert.match(await call({ setting: "language", value: "de" }, terminal), /Setting change proposed/);
   });
 
-  test("No closes the request, and Yes cannot save yet", async () => {
-    const decide = (id, decision) => decideAndMaybeExecute({ store, id, body: { decision } });
-    const refused = confirmTokenIn(await call({ setting: "voice", value: "on" }));
-    await decide(refused, "reject");
-    assert.equal((await store.getAgentInterrupt(refused)).status, "rejected");
-    const approved = confirmTokenIn(await call({ setting: "voice", value: "on" }));
-    const { body } = await decide(approved, "approve");
-    assert.match(body.result, /Nothing changed/);
-    assert.equal((await store.getAgentInterrupt(approved)).status, "failed");
+  const decide = async (id, decision = "approve") => (await decideAndMaybeExecute({ store, id, body: { decision } })).body;
+  const propose = async (setting, value) => {
+    const text = await call({ setting, value });
+    const id = confirmTokenIn(text);
+    assert.ok(id, text);
+    return id;
+  };
+  const statusOf = async (id) => (await store.getAgentInterrupt(id)).status;
+
+  test("No closes the request and saves nothing", async () => {
+    const id = await propose("voice", "on");
+    await decide(id, "reject");
+    assert.equal(await statusOf(id), "rejected");
     await unchanged();
+  });
+
+  describe("T-B4 saving", () => {
+    afterEach(async () => {
+      for (const key of Object.keys(await store.getSettings())) if (/^(config\.|aperio-)/.test(key)) await store.deleteSetting(key);
+    });
+
+    test("Yes saves the value that the card showed", async () => {
+      const id = await propose("text-size", "120%");
+      const { result, applied } = await decide(id);
+      assert.match(result, /Text size is now 1\.2/);
+      assert.deepEqual(applied, { setting: "text-size", value: "1.2", screen: { key: "aperio-font-scale", value: "1.2" } });
+      assert.equal(await store.getSetting("aperio-font-scale"), "1.2");
+      assert.equal(await statusOf(id), "executed");
+      await decide(await propose("voice", "on"));
+      assert.equal(await store.getSetting("aperio-tts"), "true");
+    });
+
+    test("a live switch works at once, another one needs a restart", async () => {
+      const thinking = await decide(await propose("LLAMACPP_THINKING", "off"));
+      assert.equal(thinking.applied.needsRestart, false);
+      assert.doesNotMatch(thinking.result, /restart/i);
+      assert.equal(await store.getSetting("config.LLAMACPP_THINKING"), "off");
+      const graph = await decide(await propose("APERIO_DOCGRAPH", "on"));
+      assert.equal(graph.applied.needsRestart, true);
+      assert.match(graph.result, /only after a restart/);
+    });
+
+    test("the language is for the window, nothing goes to the database", async () => {
+      const { applied } = await decide(await propose("language", "de"));
+      assert.deepEqual(applied, { setting: "language", value: "de" });
+      await unchanged();
+    });
+
+    test("a value that changed while the card was open is not overwritten", async () => {
+      const id = await propose("text-size", "1.2");
+      await store.setSetting("aperio-font-scale", "0.9");
+      const { result, applied } = await decide(id);
+      assert.match(result, /changed in the meantime: it is now 0\.9/);
+      assert.equal(applied, undefined);
+      assert.equal(await store.getSetting("aperio-font-scale"), "0.9");
+      assert.equal(await statusOf(id), "failed");
+    });
+
+    test("a setting that got locked while the card was open is refused with the message of the Config page", async () => {
+      const id = await propose("APERIO_DOCGRAPH", "on");
+      process.env.APERIO_CONFIG_PRECEDENCE = "env";
+      process.env.APERIO_DOCGRAPH = "off";
+      const { result } = await decide(id);
+      assert.match(result, /locked by the environment/);
+      assert.equal(await store.getSetting("config.APERIO_DOCGRAPH"), null);
+    });
+
+    test("a provider without its key is refused, with the place for the key", async () => {
+      const text = await call({ setting: "AI_PROVIDER", value: "gemini" });
+      assert.match(text, /GEMINI_API_KEY, and it is not set.*Config → Provider & Models → Gemini Api Key/);
+      process.env.GEMINI_API_KEY = "fake";
+      const id = await propose("AI_PROVIDER", "gemini");
+      delete process.env.GEMINI_API_KEY;
+      assert.match((await decide(id)).result, /it is not set.*Nothing changed/);
+    });
+
+    test("a cloud provider works at once, a local one needs a restart", async () => {
+      process.env.AI_PROVIDER = "llamacpp";
+      process.env.DEEPSEEK_API_KEY = "fake";
+      const cloud = await decide(await propose("AI_PROVIDER", "deepseek"));
+      assert.deepEqual(cloud.applied.switchTo, { name: "deepseek", model: "deepseek-v4-flash" });
+      assert.equal(cloud.applied.needsRestart, false);
+      const local = await decide(await propose("AI_PROVIDER", "llamacpp"));
+      assert.equal(local.applied.switchTo, undefined);
+      assert.equal(local.applied.needsRestart, true);
+    });
+
+    test("a key that is saved but not loaded yet needs a restart first", async () => {
+      process.env.AI_PROVIDER = "llamacpp";
+      await store.setSetting("config.DEEPSEEK_API_KEY", "fake");
+      const { applied } = await decide(await propose("AI_PROVIDER", "deepseek"));
+      assert.equal(applied.switchTo, undefined);
+      assert.equal(applied.needsRestart, true);
+    });
+
+    test("a local model must be on this computer", async () => {
+      assert.match(await call({ setting: "LLAMACPP_MODEL", value: "nobody/not-here-GGUF:Q4" }), /not on this computer/);
+      const model = join(root, "small.gguf");
+      writeFileSync(model, "x");
+      assert.equal((await decide(await propose("LLAMACPP_MODEL", model))).applied.needsRestart, true);
+    });
   });
 });

@@ -48,6 +48,12 @@
     appliers.set(key, apply);
   }
 
+  function adopt(key, value) {
+    if (localStorage.getItem(key) === value) return;
+    localStorage.setItem(key, value);
+    appliers.get(key)?.(value);
+  }
+
   async function init() {
     let server;
     try {
@@ -58,11 +64,7 @@
     for (const key of KEYS) {
       if (key in server) {
         // Server wins. Values are stored as strings to match localStorage.
-        const val = String(server[key]);
-        if (localStorage.getItem(key) !== val) {
-          localStorage.setItem(key, val);
-          appliers.get(key)?.(val);
-        }
+        adopt(key, String(server[key]));
       } else if (localStorage.getItem(key) !== null) {
         // One-time migration: push this device's existing preference to the DB.
         set(key, localStorage.getItem(key));
@@ -70,6 +72,6 @@
     }
   }
 
-  window.Aperio.settings = { get, set, register, init };
+  window.Aperio.settings = { get, set, register, adopt, init };
   document.addEventListener("DOMContentLoaded", init);
 })();

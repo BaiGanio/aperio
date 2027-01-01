@@ -1472,6 +1472,72 @@ describe("resume_session clears the CONNECTION's doc_batch dedup cache immediate
   });
 });
 
+describe("an approved setting change that picks a cloud provider", () => {
+  async function approveDeepSeek(t, { chatFirst }) {
+    const settings = {};
+    const store = Object.assign(makeMemoryInterruptStore(), {
+      listAll: async () => [],
+      getSettings: async () => ({ ...settings }), getSetting: async (key) => settings[key] ?? null,
+      setSetting: async (key, value) => { settings[key] = value; return value; },
+    });
+    const { createInterruptService } = await import("../../../lib/security/interruptService.js");
+    const saved = { key: process.env.DEEPSEEK_API_KEY, provider: process.env.AI_PROVIDER };
+    process.env.DEEPSEEK_API_KEY = "fake";
+    process.env.AI_PROVIDER = "llamacpp";
+    t.after(() => {
+      for (const [name, value] of [["DEEPSEEK_API_KEY", saved.key], ["AI_PROVIDER", saved.provider]]) {
+        if (value === undefined) delete process.env[name]; else process.env[name] = value;
+      }
+    });
+    await createInterruptService({ store }).create({
+      id: "set_c10d", sessionId: "s", toolName: "propose_setting", allowedDecisions: ["approve", "reject"],
+      canonicalArguments: { setting: "AI_PROVIDER", label: "Ai Provider", old: "llamacpp", value: "deepseek" },
+    });
+    const provider = { name: "llamacpp", model: "qwen" };
+    const listeners = new Set();
+    const seen = [];
+    const ws = makeWs(t);
+    makeWsHandler({
+      store, varRoot: TEST_DIR,
+      agent: makeAgent({
+        provider,
+        onProviderChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+        setProvider: (next) => { Object.assign(provider, next); for (const fn of listeners) fn(); },
+        runAgentLoop: async (messages) => {
+          seen.push({ to: provider.name, text: JSON.stringify(messages) });
+          messages.push({ role: "assistant", content: "PRIVATE-ANSWER" });
+          return "PRIVATE-ANSWER";
+        },
+      }),
+    })(ws);
+    if (chatFirst) await ws.emit({ type: "chat", text: "PRIVATE-QUESTION" });
+    await ws.emit({ type: "confirm_action", token: "set_c10d", tool: "propose_setting" });
+    return { ws, provider, seen, settings };
+  }
+
+  test("a chat with local answers asks first, and the cloud model gets nothing", async (t) => {
+    const { ws, provider, seen, settings } = await approveDeepSeek(t, { chatFirst: true });
+    assert.equal(settings["config.AI_PROVIDER"], "deepseek");
+    assert.equal(provider.name, "deepseek");
+    assert.equal(sentOf(ws, "switch_needs_choice").length, 1);
+    assert.equal(sentOf(ws, "error").length, 0);
+    assert.deepEqual(seen.map(({ to }) => to), ["llamacpp"]);
+    await ws.emit({ type: "switch_model", provider: "deepseek", model: provider.model, history: "new" });
+    await ws.emit({ type: "chat", text: "Hello" });
+    assert.equal(seen.at(-1).to, "deepseek");
+    assert.doesNotMatch(seen.at(-1).text, /PRIVATE-/);
+    ws.triggerClose();
+  });
+
+  test("an empty chat is not asked", async (t) => {
+    const { ws, provider, seen } = await approveDeepSeek(t, { chatFirst: false });
+    assert.equal(provider.name, "deepseek");
+    assert.equal(sentOf(ws, "switch_needs_choice").length, 0);
+    assert.deepEqual(seen, []);
+    ws.triggerClose();
+  });
+});
+
 describe("switch_model to a cloud model with a new chat", () => {
   test("the next message goes to the cloud model without the old chat", async (t) => {
     const seen = [];

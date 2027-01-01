@@ -31,6 +31,11 @@ onStreamEvent("sandbox_net_answered", (msg) => {
   _sandboxNetAnswered(msg);
 });
 
+onStreamEvent("setting_applied", (msg) => {
+  if (msg.screen) window.Aperio?.settings?.adopt(msg.screen.key, msg.screen.value);
+  if (msg.setting === "language") window.Aperio?.setLang?.(msg.value);
+});
+
 onStreamEvent("interrupts", (msg) => {
   _renderPendingInterrupts(msg.interrupts || []);
 });
