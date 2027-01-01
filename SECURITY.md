@@ -186,7 +186,7 @@ When `APERIO_DB_ENCRYPT=1` is set, Aperio encrypts the SQLite database file at r
 **Limitations:**
 
 - The encrypted database cannot be opened directly with SQLite tools — it is opaque ciphertext on disk.
-- Migrating to a new machine requires either: (a) exporting the keychain entry, or (b) starting fresh with a new database (remove the keychain entry and restart).
+- Migrating to a new machine requires either: (a) exporting the keychain entry, or (b) starting fresh with a new database (move the encrypted database file to another folder, then restart). Aperio never makes a new key while an encrypted database exists.
 - Journal mode switches from WAL to DELETE when encrypted (WAL files would leak plaintext to the temp directory).
 - Only applies to the SQLite backend (`DB_BACKEND=sqlite` or auto-detected SQLite). Postgres uses its own encryption mechanisms (provider-managed for cloud, filesystem-level for Docker).
 
