@@ -103,6 +103,7 @@ export async function startServer(opts = {}) {
     { register: registerData },
     { register: registerDatabase },
     { register: registerExtraction },
+    { register: registerSettings },
     { clearSessionCacheHandler },
     { takeRedactionMap },
   ] = await Promise.all([
@@ -121,6 +122,7 @@ export async function startServer(opts = {}) {
     import("./tools/data.js"),
     import("./tools/database.js"),
     import("./tools/extraction.js"),
+    import("./tools/settings.js"),
     import("../lib/handlers/docgraph/docgraphHandlers.js"),
     import("../lib/handlers/memory/memoryHandlers.js"),
   ]);
@@ -144,6 +146,7 @@ export async function startServer(opts = {}) {
   registerData(server, ctx);
   registerDatabase(server, ctx);
   registerExtraction(server, ctx);
+  registerSettings(server, ctx);
 
   const ClearDocSessionCacheRequestSchema = RequestSchema.extend({
     method: z.literal("aperio/clearDocSessionCache"),

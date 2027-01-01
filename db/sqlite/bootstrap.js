@@ -10,6 +10,7 @@ import { AGENT_JOB_SEED } from '../agent-job-seed.js';
 import { getOrCreateKey, isEncryptionEnabled, isPlaintextSqlite, prepareDatabase } from '../encrypt.js';
 import { MEMORY_SEED_LITE } from '../memory-seed-lite.js';
 import { MEMORY_SEED } from '../memory-seed.js';
+import { MEMORY_CORRECTIONS, WIKI_CORRECTIONS } from '../seed-corrections.js';
 import { runSqliteMigrations } from '../migrate-sqlite.js';
 import { SELF_MEMORY_SEED } from '../self-memory-seed.js';
 import { WIKI_SEED } from '../wiki-seed.js';
@@ -98,6 +99,28 @@ function seedWhenEmpty(db, { table, insert, rows, values, label }) {
   logger.info(`[sqlite] Seeded ${rows.length} baseline ${label}.`);
 }
 
+function correctOldSeeds(db) {
+  const findMemories = (retired) => db.prepare(`
+    SELECT id, rowid FROM memories
+     WHERE source = 'system' AND valid_until IS NULL AND title = ? AND content IN (${retired.map(() => '?').join(', ')})
+  `);
+  const fixMemory = db.prepare('UPDATE memories SET content = ? WHERE id = ?');
+  const dropVector = db.prepare('DELETE FROM vec_memories WHERE rowid = ?');
+  const fixArticle = db.prepare(`
+    UPDATE wiki_articles SET body_md = replace(body_md, ?, ?), revision = revision + 1
+     WHERE slug = ? AND generated_by = 'system' AND revision = 1 AND instr(body_md, ?) > 0
+  `);
+  db.transaction(() => {
+    for (const { title, content, retired } of MEMORY_CORRECTIONS) {
+      for (const { id, rowid } of findMemories(retired).all(title, ...retired)) {
+        fixMemory.run(content, id);
+        dropVector.run(BigInt(rowid));
+      }
+    }
+    for (const { slug, was, now } of WIKI_CORRECTIONS) fixArticle.run(was, now, slug, was);
+  })();
+}
+
 const tagsJson = (row) => JSON.stringify(row.tags ?? []);
 
 function agentJobValues(job) {
@@ -143,4 +166,5 @@ export function seedDatabase(db) {
     values: agentJobValues,
     label: 'background-agent job(s)',
   });
+  correctOldSeeds(db);
 }

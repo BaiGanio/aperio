@@ -30,7 +30,7 @@ export const MEMORY_SEED = [
   {
     type: 'project',
     title: 'Getting started with Aperio',
-    content: 'Try one of: (1) tell the assistant a fact about yourself — it will save a memory; (2) open the Wiki panel to browse seeded articles about Aperio itself; (3) open the Code panel to search symbols in your indexed repos. The Settings panel (gear icon) lets you switch models, themes, and language without touching .env.',
+    content: 'Try one of: (1) tell the assistant a fact about yourself — it will save a memory; (2) open the Wiki panel to browse seeded articles about Aperio itself; (3) open the Code panel to search symbols in your indexed repos. Config (left sidebar) holds the provider, the API keys and all other settings. Settings (left sidebar) is for the quick model switch, text size and voice. Theme and language are in the top bar.',
     tags: ['aperio', 'onboarding'],
     importance: 3,
     pinned: 1,
@@ -38,7 +38,7 @@ export const MEMORY_SEED = [
   {
     type: 'source',
     title: 'Where Aperio stores things on disk',
-    content: 'SQLite database: .sqlite/aperio.db (see SQLITE_PATH). Sessions: var/sessions/. Uploads: var/uploads/. Skills: skills/<name>/SKILL.md. The .env file at the repo root holds provider keys; everything else is configurable from the Settings panel.',
+    content: 'SQLite database: .sqlite/aperio.db (see SQLITE_PATH). Sessions: var/sessions/. Uploads: var/uploads/. Skills: skills/<name>/SKILL.md. API keys and almost every other setting are on the Config page (Config in the left sidebar). The .env file at the repo root can hold them too; for each setting, the newest change wins.',
     tags: ['aperio', 'paths', 'config'],
     importance: 2,
   },

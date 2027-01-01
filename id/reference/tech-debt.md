@@ -23,6 +23,12 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 - 2026-12-31 A Postgres database made before the migrations were renamed (it has `001_init.sql` in `schema_migrations`, July 2026 or older) cannot start: `001_core.sql` fails with "relation memories already exists" (`db/migrate.js`). Same on Postgres 16 and 17. The local `aperio_data` volume is one.
 - 2026-12-31 `SESSION_RETENTION_DAYS` has two defaults: Settings and `lib/config.js` say 14 days, `sessionRetentionMs()` (`lib/helpers/sessionRetention.js`) uses 90 when it is not set. A change to 14 deletes chats, so the developer must choose.
 
+## Settings
+
+- 2027-01-01 The Config page shows `DATABASE_URL` in full, and that text can hold the database password: its type is `text`, not `secret` (`lib/config.js`). `aperio_settings` does not show it. Found by reading, not tried.
+- 2027-01-01 With `APERIO_CONFIG_PRECEDENCE=env`, `aperio_settings` can say "locked" for a value that is only saved in Config: the MCP process gets the saved values as environment values (`connectMcp()` in `lib/agent/mcp-connect.js`). Found by reading, not tried.
+- 2027-01-01 The seed text fix (`db/seed-corrections.js`) is tested on SQLite only. The Postgres contract test exists, but it did not run: Docker was off.
+
 ## Agent loop and tool calls
 
 - 2026-12-30 A person cannot approve an action that a background job asks for: the Agents panel shows it, but has no approve button, and a file request expires after 2 minutes (`public/scripts/agents-panel.js`, `lib/routes/api-interrupts.js`).

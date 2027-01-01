@@ -1049,7 +1049,7 @@ For current pricing, query \`recall("model pricing")\` or check provider docs:
 
 ## Integration with Aperio
 
-Set \`AI_PROVIDER\` in \`.env\` to switch providers. The agent orchestrator
+Pick the provider on the Config page (Provider & Models), or set \`AI_PROVIDER\` in \`.env\`. The agent orchestrator
 (\`lib/agent/index.js\`) auto-routes to the configured provider. Terminal chat
 (\`lib/terminal.js\`) respects the same setting. For multi-model setups, configure
 different providers for different use cases via the Web UI.

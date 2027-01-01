@@ -17,7 +17,7 @@ export const MEMORY_SEED_LITE = [
   {
     type: 'fact',
     title: 'Aperio is your private AI — everything stays on your computer',
-    content: 'Aperio runs entirely on this machine: no account, no subscription, no cloud. The AI model, your conversations, your memories and your documents never leave your computer. It is free to use and works offline once installed. You can change the AI model, the language, and the look from the Settings panel (gear icon) at any time.',
+    content: 'Aperio runs entirely on this machine: no account, no subscription, no cloud. The AI model, your conversations, your memories and your documents never leave your computer. It is free to use and works offline once installed. You can change the AI model in Settings (left sidebar), and the language and the look in the top bar, at any time.',
     tags: ['aperio', 'overview', 'privacy'],
     importance: 5,
   },
@@ -38,7 +38,7 @@ export const MEMORY_SEED_LITE = [
   {
     type: 'project',
     title: 'Getting started — three easy first steps',
-    content: 'Try one of: (1) tell the assistant a fact about yourself — it will save a memory and remember it next time; (2) attach a document (PDF, Word, Excel…) and ask questions about it; (3) open Settings (gear icon) and try a different AI model, language, or theme. Guided tours live at https://www.aperio.live and the built-in help page at /help.html explains what was installed and how everything works.',
+    content: 'Try one of: (1) tell the assistant a fact about yourself — it will save a memory and remember it next time; (2) attach a document (PDF, Word, Excel…) and ask questions about it; (3) open Settings (left sidebar) and try a different AI model, or pick another language or theme in the top bar. Guided tours live at https://www.aperio.live and the built-in help page at /help.html explains what was installed and how everything works.',
     tags: ['aperio', 'onboarding'],
     importance: 4,
     pinned: 1,
@@ -46,7 +46,7 @@ export const MEMORY_SEED_LITE = [
   {
     type: 'fact',
     title: 'AI models are different — try them like you would try people for a job',
-    content: 'Each AI model has its own size, speed, skills, and personality — they are trained differently and are good at different things. Smaller models answer faster and run on modest hardware but are simpler; bigger models reason better but need more memory. Switch models from the model menu in the top bar and compare how they answer the same question. The model guide (linked next to the menu) and the tour pages introduce each one.',
+    content: 'Each AI model has its own size, speed, skills, and personality — they are trained differently and are good at different things. Smaller models answer faster and run on modest hardware but are simpler; bigger models reason better but need more memory. Switch models in Settings → AI model and compare how they answer the same question. The model guide (linked below the list) and the tour pages introduce each one.',
     tags: ['aperio', 'models', 'learning'],
     importance: 4,
   },

@@ -10,6 +10,7 @@ import { DB_TABLES, isAllowedTable } from '../tables.js';
 import { MEMORY_SEED } from '../memory-seed.js';
 import { MEMORY_SEED_LITE } from '../memory-seed-lite.js';
 import { WIKI_SEED } from '../wiki-seed.js';
+import { MEMORY_CORRECTIONS, WIKI_CORRECTIONS } from '../seed-corrections.js';
 import { SELF_MEMORY_SEED } from '../self-memory-seed.js';
 import { AGENT_JOB_SEED } from '../agent-job-seed.js';
 import { normalizeAgentJobDefinition } from '../../lib/agent/job-spec.js';
@@ -113,6 +114,18 @@ export class PostgresStore extends PostgresStoreBase {
              VALUES ($1,$2,$3::jsonb, now()) ON CONFLICT (id) DO NOTHING`,
             [id, !!enabled, JSON.stringify(definition)]);
         }
+      }
+      for (const { title, content, retired } of MEMORY_CORRECTIONS) {
+        await this.pool.query(
+          `UPDATE memories SET content = $1, embedding = NULL
+            WHERE source = 'system' AND valid_until IS NULL AND title = $2 AND content = ANY($3::text[])`,
+          [content, title, retired]);
+      }
+      for (const { slug, was, now } of WIKI_CORRECTIONS) {
+        await this.pool.query(
+          `UPDATE wiki_articles SET body_md = replace(body_md, $1, $2), revision = revision + 1
+            WHERE slug = $3 AND generated_by = 'system' AND revision = 1 AND position($1 in body_md) > 0`,
+          [was, now, slug]);
       }
     } catch (err) {
       // logger (not console) so the line lands on stderr in MCP mode — stdout

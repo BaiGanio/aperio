@@ -24,22 +24,7 @@
   };
   const offToken = (on) => OFF_FOR[on.toLowerCase()] ?? "false";
   const isTruthy = (v) => TRUTHY.has(String(v || "").trim().toLowerCase());
-  const humanize = (key) =>
-    key.replace(/^APERIO_/, "").replace(/_/g, " ").toLowerCase()
-       .replace(/\b\w/g, (c) => c.toUpperCase());
   const splitList = (v) => String(v || "").split(",").map((s) => s.trim()).filter(Boolean);
-
-  // Provider reveal: only the chosen provider's key/model rows are shown.
-  const PROVIDER_FIELDS = {
-    anthropic:     ["ANTHROPIC_API_KEY", "ANTHROPIC_MODEL"],
-    deepseek:      ["DEEPSEEK_API_KEY", "DEEPSEEK_MODEL", "DEEPSEEK_CTX"],
-    gemini:        ["GEMINI_API_KEY", "GEMINI_MODEL"],
-    "claude-code": ["CLAUDE_CODE_OAUTH_TOKEN"],
-    codex:         ["CODEX_MODEL", "CODEX_API_KEY", "CODEX_SANDBOX", "CODEX_APPROVAL_POLICY"],
-  };
-  const FIELD_PROVIDER = {};
-  for (const [p, keys] of Object.entries(PROVIDER_FIELDS))
-    for (const k of keys) FIELD_PROVIDER[k] = p;
 
   // Changing either invalidates every stored vector → extra reindex warning.
   const REINDEX_KEYS = new Set(["EMBEDDING_PROVIDER", "EMBEDDING_DIMS"]);
@@ -97,13 +82,13 @@
   function buildField(f) {
     const row = document.createElement("div");
     row.className = "stov-row";
-    row.dataset.hay = `${humanize(f.key)} ${f.key} ${f.help || ""}`.toLowerCase();
-    if (FIELD_PROVIDER[f.key]) row.dataset.provider = FIELD_PROVIDER[f.key];
+    row.dataset.hay = `${f.label} ${f.key} ${f.help || ""}`.toLowerCase();
+    if (f.provider) row.dataset.provider = f.provider;
 
     const name = document.createElement("div");
     name.className = "stov-name";
     const label = document.createElement("span");
-    label.textContent = humanize(f.key);
+    label.textContent = f.label;
     const code = document.createElement("code");
     code.className = "stov-key";
     code.textContent = f.key;
