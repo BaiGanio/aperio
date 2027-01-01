@@ -10,6 +10,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 
+
+## [1.0.1] — 2027-01-01
+
+### Fixed
+- update the bundled engine to 1.3.0 (b13865)
+
+---
+
 ## [1.0.0] — 2026-12-31
 
 ### Changed
