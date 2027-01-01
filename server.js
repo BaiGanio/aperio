@@ -6,7 +6,7 @@ import dotenv from "dotenv";
 
 import { createCrashBreaker } from "./lib/helpers/crashBreaker.js";
 import logger from "./lib/helpers/logger.js";
-import { rememberLaunchEnv } from "./lib/helpers/selfRestart.js";
+import { rememberLaunchEnv } from "./lib/helpers/launchEnv.js";
 
 // ─── Global error guards ──────────────────────────────────────────────────────
 // Prevent a per-connection exception from crashing the whole server.

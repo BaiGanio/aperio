@@ -2,7 +2,8 @@
 import "#require-box";
 import { describe, test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { becomeReplacement, isSupervised, rememberLaunchEnv, replacementEnv } from "../../../lib/helpers/selfRestart.js";
+import { rememberLaunchEnv } from "../../../lib/helpers/launchEnv.js";
+import { becomeReplacement, isSupervised, replacementEnv } from "../../../lib/helpers/selfRestart.js";
 
 // Snapshot the env vars isSupervised() reads, so each test starts clean.
 const KEYS = ["APERIO_SUPERVISED", "KUBERNETES_SERVICE_HOST", "pm_id", "INVOCATION_ID"];

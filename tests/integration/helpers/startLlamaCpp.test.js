@@ -1143,6 +1143,37 @@ describe("stopLlamaCpp — owner + preset guard", () => {
     assert.equal(called, false, "an attached (not-spawned) server is left running");
   });
 
+  describe("a program on the port that Aperio did not start (F-R4-A01-1)", () => {
+    const stopWith = async (portPid, isLlama) => {
+      const killed = [];
+      const stopped = await stopLlamaCpp(async (pid) => { killed.push(pid); globalThis.fetch = baselineFetch; return true; }, () => portPid, () => isLlama);
+      return { stopped, killed };
+    };
+    const record = (pid) => writeFileSync(STATE_FILE, JSON.stringify({ pid, hash: "a".repeat(64), at: 1 }));
+
+    afterEach(() => { if (existsSync(STATE_FILE)) unlinkSync(STATE_FILE); });
+
+    test("is left running", async () => {
+      if (existsSync(STATE_FILE)) unlinkSync(STATE_FILE);
+      assert.deepEqual(await stopWith(42999, false), { stopped: false, killed: [] });
+    });
+
+    test("is left running when it is a llama-server of somebody else", async () => {
+      record(41000);
+      assert.deepEqual(await stopWith(42999, true), { stopped: false, killed: [] });
+    });
+
+    test("is left running when it got the old process number of the engine", async () => {
+      record(42999);
+      assert.deepEqual(await stopWith(42999, false), { stopped: false, killed: [] });
+    });
+
+    test("an engine that an earlier Aperio started and saved is stopped", async () => {
+      record(42999);
+      assert.deepEqual(await stopWith(42999, true), { stopped: true, killed: [42999] });
+    });
+  });
+
   // Reporting a failed teardown as success is how a leaked router+worker group
   // (multi-GB resident) went unnoticed and piled up across restarts. stopLlamaCpp
   // must surface the real kill result and keep ownership so a later stop/reconcile

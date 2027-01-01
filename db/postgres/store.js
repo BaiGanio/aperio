@@ -83,7 +83,12 @@ export class PostgresStore extends PostgresStoreBase {
   static async init() {
     assertNonDefaultDbUrl(process.env.DATABASE_URL);
     const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-    await runMigrations(pool);
+    try {
+      await runMigrations(pool);
+    } catch (err) {
+      await pool.end().catch(() => {});
+      throw err;
+    }
     const store = new PostgresStore(pool);
     await store.seedBaseline();
     return store;

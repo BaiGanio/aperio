@@ -197,6 +197,29 @@ describe("restartProcess", () => {
     assert.equal(env.PATH, process.env.PATH);
   });
 
+  test("the new process gets the environment of the first start, not values that were set later (F-R4-A02-1)", async (t) => {
+    const { rememberLaunchEnv } = await import("../../../lib/helpers/launchEnv.js");
+    const { applyConfigToEnv } = await import("../../../lib/config-resolver.js");
+    const keys = ["DEEPSEEK_MODEL", "LLAMACPP_CTX", "TEST_FROM_SHELL"];
+    const before = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+    t.after(() => { for (const key of keys) if (before[key] === undefined) delete process.env[key]; else process.env[key] = before[key]; rememberLaunchEnv(); });
+    for (const key of keys) delete process.env[key];
+    process.env.TEST_FROM_SHELL = "shell";
+    rememberLaunchEnv();
+
+    const saved = { "config.DEEPSEEK_MODEL": "saved-model", "config.LLAMACPP_CTX": "9000" };
+    await applyConfigToEnv({ getSettings: async () => ({ ...saved }), setSetting: async () => {}, deleteSetting: async () => {} });
+    assert.equal(process.env.DEEPSEEK_MODEL, "saved-model");
+    process.env.LLAMACPP_CTX = "7777";
+
+    signals.restartProcess();
+
+    const { env } = lastChild.opts;
+    assert.equal(env.TEST_FROM_SHELL, "shell");
+    assert.equal("DEEPSEEK_MODEL" in env, false);
+    assert.equal("LLAMACPP_CTX" in env, false, "a value that Aperio changed after the start");
+  });
+
   test("calls beforeSpawn if provided", () => {
     let beforeCalled = false;
     signals.restartProcess({

@@ -16,6 +16,8 @@ import assert from "node:assert/strict";
 let mockPgInitResult = null;
 let mockPgInitThrow = false;
 let mockSqliteInitResult = null;
+let pgInits = 0;
+let sqliteInits = 0;
 
 // ─── Mock logger and store static methods ONCE ─────────────────────────────
 before(async () => {
@@ -28,13 +30,16 @@ before(async () => {
   // PostgresStore.init — static method on a class (redefinable)
   const pgMod = await import("../../../db/postgres.js");
   mock.method(pgMod.PostgresStore, "init", async () => {
-    if (mockPgInitThrow) throw new Error(mockPgInitThrow);
+    pgInits++;
+    const failure = typeof mockPgInitThrow === "function" ? mockPgInitThrow(pgInits) : mockPgInitThrow;
+    if (failure) throw failure;
     return mockPgInitResult;
   });
 
   // SqliteStore.init — same pattern
   const sqliteMod = await import("../../../db/sqlite.js");
   mock.method(sqliteMod.SqliteStore, "init", async () => {
+    sqliteInits++;
     return mockSqliteInitResult;
   });
 });
@@ -44,6 +49,8 @@ afterEach(() => {
   mockPgInitResult = null;
   mockPgInitThrow = false;
   mockSqliteInitResult = null;
+  pgInits = 0;
+  sqliteInits = 0;
   delete process.env.DB_BACKEND;
 });
 
@@ -88,14 +95,58 @@ describe("getStore", () => {
     assert.ok(store._postgres);
   });
 
-  test("Postgres → SQLite fallback when PostgresStore.init() throws", async () => {
-    process.env.DB_BACKEND = "postgres";
-    mockPgInitThrow = "pg connection refused";
-    mockSqliteInitResult = { db: {}, _sqlite: true };
+  describe("DB_BACKEND=postgres, and Postgres does not work (F-R4-A01-2)", () => {
+    const down = () => Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:5432"), { code: "ECONNREFUSED" });
 
-    const { getStore } = await import(_cacheBust());
-    const store = await getStore();
-    assert.ok(store._sqlite, "should fall back to SQLite when Postgres fails");
+    async function openStore(t, failure) {
+      process.env.DB_BACKEND = "postgres";
+      mockPgInitThrow = failure;
+      mockPgInitResult = { pool: {}, _postgres: true };
+      mockSqliteInitResult = { db: {}, _sqlite: true };
+      t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+      const { getStore } = await import(_cacheBust());
+      const settle = async () => {
+        let outcome = null;
+        getStore().then(store => { outcome = { store }; }, err => { outcome = { err }; });
+        for (let i = 0; i < 200 && !outcome; i++) {
+          await new Promise(resolve => setImmediate(resolve));
+          t.mock.timers.tick(1000);
+        }
+        return outcome;
+      };
+      return { settle };
+    }
+
+    test("tries again while Postgres starts", async (t) => {
+      const { settle } = await openStore(t, (n) => (n < 4 ? down() : null));
+      assert.ok((await settle()).store._postgres);
+      assert.equal(pgInits, 4);
+      assert.equal(sqliteInits, 0);
+    });
+
+    test("stops with a clear error, and never uses SQLite", async (t) => {
+      const { settle } = await openStore(t, down);
+      const { err } = await settle();
+      assert.equal(err.name, "ConfigError");
+      assert.match(err.message, /DB_BACKEND=postgres/);
+      assert.match(err.message, /ECONNREFUSED/);
+      assert.ok(pgInits > 5);
+      assert.equal(sqliteInits, 0);
+    });
+
+    test("does not wait when a new try cannot help", async (t) => {
+      const { settle } = await openStore(t, () => Object.assign(new Error("password authentication failed"), { code: "28P01" }));
+      assert.match((await settle()).err.message, /password authentication failed/);
+      assert.equal(pgInits, 1);
+      assert.equal(sqliteInits, 0);
+    });
+
+    test("a later call tries again", async (t) => {
+      const { settle } = await openStore(t, () => new Error("broken"));
+      assert.ok((await settle()).err);
+      mockPgInitThrow = false;
+      assert.ok((await settle()).store._postgres);
+    });
   });
 
   test("returns cached instance on subsequent calls", async (t) => {

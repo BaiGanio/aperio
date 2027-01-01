@@ -52,6 +52,10 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 - the search for duplicate memories no longer blocks other tools on SQLite, and the background check runs only when a memory changed (#724)
 - background jobs: files that change while a watcher job runs are given to one more run after it. Before, they were lost (#724)
 - GitHub triage: a closed issue leaves the list of issues to triage (#724)
+- with `DB_BACKEND=postgres`, Aperio waits up to 30 seconds for Postgres, and then stops with a clear error. Before, it used an empty SQLite database, and new memories went to the wrong place (#725)
+- a shutdown stops only the llama-server that Aperio started or took over. Before, it could stop another program on port 8080 (#725)
+- terminal: `/restart --hard` keeps all saved Settings, and reads `.env` again. Before, a value that Aperio changed while it ran could delete the saved one (#725)
+- terminal: a failed start shows the reason. Before, it could end with no message (#725)
 
 ## [1.2.4] — 2027-01-01
 

@@ -44,12 +44,6 @@ describe("what another Aperio process learns about saved settings", () => {
     const env = (await parent({})).envForToolProcess();
     assert.deepEqual(env.APERIO_KEYS_FROM_SETTINGS.split(",").sort(), ["APERIO_AUTO_RECALL", "DEEPSEEK_MODEL"]);
   });
-
-  test("a restart from the terminal starts with the environment of the first start", async () => {
-    const env = (await parent({ DEEPSEEK_MODEL: "from-env" })).envForRestart();
-    assert.equal(env.APERIO_AUTO_RECALL, undefined);
-    assert.equal(env.DEEPSEEK_MODEL, "from-env");
-  });
 });
 
 test("without the list, a value in the environment stays locked", async () => {

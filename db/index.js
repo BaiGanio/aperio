@@ -2,16 +2,23 @@
 // Resolves which storage backend to use at startup.
 //
 // Resolution order:
-//   1. DB_BACKEND env var — 'postgres' | 'sqlite'   (explicit, wins always)
+//   1. DB_BACKEND env var — 'postgres' | 'sqlite'   (explicit, never replaced)
 //   2. Auto-detect       — ping Docker; Postgres if reachable, else SQLite
-//   3. Safety fallback   — SQLite (zero-config; works without Docker)
+//   3. Safety fallback   — SQLite, only after an auto-detected Postgres fails
 
 import { spawnSync } from "child_process";
 import { PostgresStore } from './postgres.js';
 import { SqliteStore }   from './sqlite.js';
 import logger, { logError } from '../lib/helpers/logger.js';
+import { ConfigError } from '../lib/config-resolver.js';
 
 const SUPPORTED = new Set(['postgres', 'sqlite']);
+
+const POSTGRES_WAIT_MS = 30_000;
+const POSTGRES_RETRY_MS = 1000;
+const NOT_READY_CODES = new Set([
+  'ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'EHOSTUNREACH', '57P01', '57P03',
+]);
 
 let instance = null;
 let initializationPromise = null;
@@ -27,6 +34,39 @@ async function initBackend(backend) {
   return store;
 }
 
+const isNotReady = (err) => NOT_READY_CODES.has(err.code) || /connection terminated/i.test(err.message);
+
+async function waitForPostgres() {
+  const deadline = Date.now() + POSTGRES_WAIT_MS;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await initBackend('postgres');
+    } catch (err) {
+      if (!isNotReady(err) || Date.now() >= deadline) {
+        throw new ConfigError(
+          `DB_BACKEND=postgres is set, but Postgres does not work: ${err.message || err.code}. ` +
+          'Aperio did not start, so that no memory goes to a different database. ' +
+          'Fix Postgres and start Aperio again, or set DB_BACKEND=sqlite to use the local file.'
+        );
+      }
+      if (attempt === 1) logger.warn(`[aperio:db] Postgres is not ready (${err.code ?? err.message}) — trying again for ${POSTGRES_WAIT_MS / 1000} s`);
+      await new Promise(resolve => setTimeout(resolve, POSTGRES_RETRY_MS));
+    }
+  }
+}
+
+async function openBackend() {
+  const backend = resolveBackend();
+  if (backend !== 'postgres') return initBackend(backend);
+  if (explicitBackend() === 'postgres') return waitForPostgres();
+  try {
+    return await initBackend('postgres');
+  } catch (err) {
+    logError('[aperio:db] Postgres failed — falling back to SQLite', err);
+    return initBackend('sqlite');
+  }
+}
+
 async function hydrateRuntimeCatalogs(store) {
   const { hydrateModelFacts } = await import('../lib/providers/model-facts.js');
   await hydrateModelFacts(store);
@@ -38,23 +78,10 @@ export async function getStore() {
   if (initializationPromise) return initializationPromise;
 
   initializationPromise = (async () => {
-    const backend = resolveBackend();
-    let store = null;
-
-    // Postgres can fail (no Docker, bad URL, etc.) — fall back to SQLite so
-    // the app boots in single-process mode rather than refusing to start.
-    if (backend === 'postgres') {
-      try {
-        store = await initBackend('postgres');
-      } catch (err) {
-        logError('[aperio:db] Postgres failed — falling back to SQLite', err);
-      }
-    }
-
-    if (!store) store = await initBackend('sqlite');
-    instance = await hydrateRuntimeCatalogs(store);
+    instance = await hydrateRuntimeCatalogs(await openBackend());
     return instance;
   })();
+  initializationPromise.catch(() => { initializationPromise = null; });
 
   return initializationPromise;
 }
@@ -84,8 +111,10 @@ function isPostgresContainerRunning() {
   }
 }
 
+const explicitBackend = () => process.env.DB_BACKEND?.toLowerCase();
+
 function resolveBackend() {
-  const explicit = process.env.DB_BACKEND?.toLowerCase();
+  const explicit = explicitBackend();
 
   if (explicit && SUPPORTED.has(explicit)) {
     logger.info(`[aperio:db] Backend set via DB_BACKEND: ${explicit}`);

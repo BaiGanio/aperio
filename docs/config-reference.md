@@ -867,6 +867,7 @@ select · tier 0 (bootstrap — .env only) · default: `sqlite` · options: `sql
 
 'postgres' (Docker required) | 'sqlite' (zero-config, default).
 Default: auto-detect — Postgres if Docker is running, else SQLite.
+With 'postgres', Aperio waits up to 30 seconds for the database and then stops with an error. It never uses SQLite instead.
 
 #### `SQLITE_PATH`
 
