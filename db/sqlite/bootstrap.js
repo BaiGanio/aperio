@@ -35,7 +35,7 @@ function prepareFile(dbPath) {
     decryptDbFileInPlace(dbPath);
   }
 
-  const key = getOrCreateKey();
+  const key = getOrCreateKey([dbPath]);
   const sharedCopy = key ? { dbPath, key, ...joinSharedCopy(dbPath, key) } : null;
   const isFresh = !existsSync(dbPath);
   const openPath = sharedCopy?.copyPath ?? dbPath;

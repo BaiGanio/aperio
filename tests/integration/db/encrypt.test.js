@@ -22,6 +22,7 @@ const require = createRequire(import.meta.url);
 // ─── Shared mock state for execSync (keychain operations only) ─────────────
 let mockExecResult = "";
 let mockExecThrow = false;
+let execHandler = null;
 
 // ─── Cache-busting import helper ───────────────────────────────────────────
 const _cacheBust = () => `../../../db/encrypt.js?t=${Date.now()}_${Math.random().toString(36).slice(2)}`;
@@ -33,7 +34,8 @@ const _cacheBust = () => `../../../db/encrypt.js?t=${Date.now()}_${Math.random()
 // (SecurityAgent password popups mid-test, stray "aperio" entries written).
 before(() => {
   const cp = require("node:child_process");
-  const fake = () => {
+  const fake = (...args) => {
+    if (execHandler) return execHandler(...args);
     if (mockExecThrow) throw new Error(mockExecThrow);
     return mockExecResult;
   };
@@ -150,6 +152,99 @@ describe("getOrCreateKey", () => {
       (err) => err.name === "KeyUnreadableError",
       "must surface KeyUnreadableError rather than minting a new key over real data"
     );
+  });
+});
+
+describe("a key that protects data is never replaced", () => {
+  const realPlatform = Object.getOwnPropertyDescriptor(process, "platform");
+  const savedHome = process.env.HOME;
+  const KEY = "ab".repeat(32);
+  let root, encrypted, commands, answers;
+
+  beforeEach(() => {
+    process.env.APERIO_DB_ENCRYPT = "1";
+    root = mkdtempSync(join(tmpdir(), "aperio-enc-keys-"));
+    process.env.HOME = root;
+    encrypted = join(root, "aperio.db");
+    writeFileSync(encrypted, Buffer.alloc(64, 7));
+    commands = [];
+    answers = {};
+    execHandler = (command, args) => {
+      const line = [command, ...(Array.isArray(args) ? args : [])].join(" ");
+      commands.push(line);
+      for (const [part, answer] of Object.entries(answers)) if (line.includes(part)) return answer();
+      return "";
+    };
+  });
+  afterEach(() => {
+    execHandler = null;
+    Object.defineProperty(process, "platform", realPlatform);
+    if (savedHome === undefined) delete process.env.HOME; else process.env.HOME = savedHome;
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const fails = (stderr = "") => () => { throw Object.assign(new Error("Command failed"), { status: 1, stderr }); };
+  const load = async (platform) => {
+    Object.defineProperty(process, "platform", { ...realPlatform, value: platform });
+    return import(_cacheBust());
+  };
+  const stored = () => commands.filter((line) => /secret-tool store|add-generic-password|ConvertFrom-SecureString/.test(line));
+  const refuses = (mod) => assert.throws(() => mod.getOrCreateKey([encrypted]), { name: "KeyUnreadableError" });
+
+  for (const platform of ["linux", "win32", "darwin"]) {
+    test(`no key and an encrypted database: no new key is made [${platform}]`, async () => {
+      if (platform === "linux") answers["secret-tool lookup"] = fails();
+      refuses(await load(platform));
+      assert.deepEqual(stored(), []);
+    });
+
+    test(`a broken key and an encrypted database: the key stays [${platform}]`, async () => {
+      if (platform === "win32") {
+        process.env.APPDATA = root;
+        mkdirSync(join(root, "aperio"));
+        writeFileSync(join(root, "aperio", "db.key"), "sealed");
+      }
+      for (const read of ["secret-tool lookup", "find-generic-password", "PtrToStringBSTR"]) answers[read] = () => "too_short";
+      refuses(await load(platform));
+      assert.deepEqual(stored(), []);
+      process.env.APPDATA = appData;
+    });
+  }
+
+  test("a new key is made when there is no database, or only a plain one", async () => {
+    answers["secret-tool lookup"] = fails();
+    const mod = await load("linux");
+    writeFileSync(encrypted, "SQLite format 3\0 plain");
+    assert.equal(mod.getOrCreateKey([encrypted, join(root, "missing.db")]).length, 32);
+    assert.equal(stored().length, 1);
+  });
+
+  test("Linux: a failed lookup is not the same as a missing key", async () => {
+    answers["secret-tool lookup"] = fails("secret-tool: Cannot autolaunch D-Bus without X11");
+    const mod = await load("linux");
+    assert.throws(() => mod.getOrCreateKey([]), { name: "KeyUnreadableError" });
+    assert.throws(() => mod.readExistingKey(), { name: "KeyUnreadableError" });
+    assert.deepEqual(stored(), []);
+  });
+
+  test("Linux: the key file still works after libsecret is installed", async () => {
+    mkdirSync(join(root, ".aperio"));
+    writeFileSync(join(root, ".aperio", "db.key"), KEY);
+    answers["secret-tool lookup"] = fails();
+    const mod = await load("linux");
+    assert.equal(mod.getOrCreateKey([encrypted]).toString("hex"), KEY);
+    assert.deepEqual(stored(), []);
+  });
+
+  test("Windows: a key file that cannot be opened is not replaced", async () => {
+    process.env.APPDATA = root;
+    mkdirSync(join(root, "aperio"));
+    writeFileSync(join(root, "aperio", "db.key"), "sealed");
+    answers.PtrToStringBSTR = fails("Key not valid for use in specified state");
+    const mod = await load("win32");
+    assert.throws(() => mod.getOrCreateKey([]), { name: "KeyUnreadableError" });
+    assert.equal(readFileSync(join(root, "aperio", "db.key"), "utf8"), "sealed");
+    process.env.APPDATA = appData;
   });
 });
 

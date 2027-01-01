@@ -14,6 +14,8 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 ### Fixed
 - with `APERIO_DB_ENCRYPT` on, the server and its tool process share one open copy of the database. Before, the tool process deleted the copy of the server, and new data was lost (#724)
 - with `APERIO_DB_ENCRYPT` on, a save that fails or stops in the middle no longer destroys the good database (#724)
+- with `APERIO_DB_ENCRYPT` on, Aperio never makes a new key while an encrypted database exists. On Linux and Windows, a failed key lookup stops the start with a clear message. Before, it replaced the key, and the database could not be opened again (#724)
+- Linux: the key file `~/.aperio/db.key` still works after you install `libsecret-tools` (#724)
 - the first start with `APERIO_DB_ENCRYPT` keeps the newest data of the old database (#724)
 - a merge of duplicate memories keeps all text, and never mixes memories with a different type or privacy level (#724)
 - export and import keep the status of a wiki article, so a draft stays a draft (#724)

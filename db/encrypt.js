@@ -156,18 +156,23 @@ function linuxStoreKey(keyHex) {
   linuxStoreKeyFile(keyHex);
 }
 
-function linuxGetKey() {
-  if (linuxSecretToolAvailable()) {
-    try {
-      return execSync(
-        `secret-tool lookup service "${KEYCHAIN_SERVICE}" account "${KEYCHAIN_ACCOUNT}"`,
-        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-      ).trim();
-    } catch {
-      return null;
-    }
+function linuxLookupSecret() {
+  try {
+    return execFileSync('secret-tool', ['lookup', 'service', KEYCHAIN_SERVICE, 'account', KEYCHAIN_ACCOUNT], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim() || null;
+  } catch (err) {
+    const why = String(err.stderr ?? '').trim();
+    if (err.status === 1 && !why) return null;
+    throw new KeyUnreadableError(
+      `The database encryption key could not be read from libsecret (${why || err.message}). ` +
+      'Unlock your keyring, or start Aperio in a desktop session, and try again.'
+    );
   }
-  return linuxGetKeyFile();
+}
+
+function linuxGetKey() {
+  return (linuxSecretToolAvailable() && linuxLookupSecret()) || linuxGetKeyFile();
 }
 
 function linuxKeyFilePath() {
@@ -186,10 +191,12 @@ function linuxStoreKeyFile(keyHex) {
 }
 
 function linuxGetKeyFile() {
+  const filePath = linuxKeyFilePath();
   try {
-    return readFileSync(linuxKeyFilePath(), 'utf8').trim();
-  } catch {
-    return null;
+    return readFileSync(filePath, 'utf8').trim();
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw new KeyUnreadableError(`The database encryption key in ${filePath} could not be read (${err.message}).`);
   }
 }
 
@@ -232,8 +239,11 @@ function winGetKey() {
       `$p=[System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($s);` +
       `[System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($p)`
     ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  } catch {
-    return null;
+  } catch (err) {
+    throw new KeyUnreadableError(
+      `The database encryption key in ${filePath} could not be opened (${err.message.split('\n')[0]}). ` +
+      'Only the Windows user who made the key can open it, on the same computer.'
+    );
   }
 }
 
@@ -425,31 +435,32 @@ export function isPlaintextSqlite(path) {
  */
 export function readExistingKey() {
   const keyHex = getKey();
-  return keyHex && keyHex.length === 64 ? keyToBuffer(keyHex) : null;
+  return isKey(keyHex) ? keyToBuffer(keyHex) : null;
 }
 
-/**
- * Get or create the encryption key from the platform key store.
- * On first run, generates a key and stores it. On subsequent runs,
- * retrieves the existing key. Returns null if encryption is disabled.
- * @returns {Buffer|null} 32-byte key buffer, or null
- */
-export function getOrCreateKey() {
+const isKey = (keyHex) => /^[0-9a-f]{64}$/i.test(keyHex ?? '');
+const isEncryptedFile = (path) => existsSync(path) && statSync(path).size > 0 && !isPlaintextSqlite(path);
+
+export function getOrCreateKey(dataFiles = []) {
   if (!isEncryptionEnabled()) return null;
 
-  let keyHex = getKey();
-  if (keyHex && keyHex.length === 64) {
+  const stored = getKey();
+  if (isKey(stored)) {
     logger.info('[encrypt] Key retrieved from platform key store');
-    maybeUpgradeKeyAcl(keyHex);   // transparently repair pre-#180 ACLs
-    return keyToBuffer(keyHex);
+    maybeUpgradeKeyAcl(stored);
+    return keyToBuffer(stored);
   }
 
-  if (keyHex) {
-    logger.warn('[encrypt] Stored key has incorrect length, regenerating...');
+  const locked = dataFiles.find(isEncryptedFile);
+  if (locked) {
+    throw new KeyUnreadableError(
+      `${locked} is encrypted, but its key is ${stored ? 'damaged' : 'missing'}. No new key was made, because a new key cannot open this file. ` +
+      'Restore the old key. To start with an empty database, move this file to another folder first.'
+    );
   }
+  if (stored) logger.warn('[encrypt] The stored key is damaged and protects no database. A new key is made.');
 
-  // First run or corrupted key: generate and store.
-  keyHex = generateKey();
+  const keyHex = generateKey();
   storeKey(keyHex);
   logger.info('[encrypt] New encryption key generated and stored');
   return keyToBuffer(keyHex);
@@ -478,8 +489,8 @@ export function prepareDatabase(dbPath, keyBuf) {
     throw new Error(
       'Decrypted file is not a valid SQLite database. ' +
       'This may mean the encryption key is wrong or the file is corrupted. ' +
-      'If you recently changed machines, re-generate the key by removing ' +
-      'the keychain entry and restarting (this will create a fresh database).'
+      'If you changed computers, restore the old key. ' +
+      `To start with an empty database, move ${dbPath} to another folder first.`
     );
   }
   removeTempFiles(tempPath);
