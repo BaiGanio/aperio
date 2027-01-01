@@ -11,6 +11,8 @@ Older versions: [2026 and earlier](docs/changelog/2026.md)
 
 ## Unreleased
 
+## [1.2.2] — 2027-01-01
+
 ### Fixed
 - Windows: shell commands keep the `\` in a path, and such a path is checked against the allowed folders (#528)
 - git in the shell no longer takes `computer:folder/repo` for a local folder (#528)
