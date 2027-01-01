@@ -34,6 +34,7 @@ onStreamEvent("sandbox_net_answered", (msg) => {
 onStreamEvent("setting_applied", (msg) => {
   if (msg.screen) window.Aperio?.settings?.adopt(msg.screen.key, msg.screen.value);
   if (msg.setting === "language") window.Aperio?.setLang?.(msg.value);
+  if (msg.setting === "LLAMACPP_THINKING") refreshModelThinks();
 });
 
 onStreamEvent("interrupts", (msg) => {

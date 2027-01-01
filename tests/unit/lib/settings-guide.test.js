@@ -47,6 +47,14 @@ describe("T-A3 finding a setting", () => {
     assert.equal(first("DB_CONNECTIONS"), "DB_CONNECTIONS");
   });
 
+  test("a hidden reasoning bubble is explained with its switch", () => {
+    for (const query of ["reasoning bubble", "show thinking"]) assert.equal(first(query, "llamacpp"), "show-thinking", query);
+    assert.match(ask("reasoning bubble"), /Top bar → thinking → Show thinking\n {3}Now: on/);
+    assert.match(ask("reasoning bubble", { "aperio-reasoning": "false" }), /Now: off/);
+    assert.match(ask("voice", { "aperio-tts": "true" }), /Now: on/);
+    assert.match(ask("reasoning bubble", {}, true), /Type \/reasoning/);
+  });
+
   test("the path text is exact", () => {
     const text = ask("DEEPSEEK_API_KEY", { [configSettingKey("AI_PROVIDER")]: "deepseek" });
     assert.match(text, /Where: Config → Provider & Models → Deepseek Api Key\n/);
@@ -66,7 +74,8 @@ describe("T-A3 finding a setting", () => {
   test("an exact key gives one result", () => {
     for (const { key } of CONFIG) {
       const found = findSettings(key, readSettingFields({}));
-      assert.deepEqual(found.map(({ field }) => field.key), [key]);
+      assert.deepEqual(found.filter(({ field }) => field).map(({ field }) => field.key), [key]);
+      assert.deepEqual(found.filter(({ place }) => place).map(({ place }) => place.id), key === "LLAMACPP_THINKING" ? ["show-thinking"] : []);
     }
   });
 

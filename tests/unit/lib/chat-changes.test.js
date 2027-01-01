@@ -61,10 +61,10 @@ describe("T-B1 what the chat may change", () => {
 
   test("the screen settings: text size and voice yes, folders and connections no", () => {
     const allowed = SCREEN_PLACES.filter(({ id }) => judge(id).allowed).map(({ id }) => id).sort();
-    assert.deepEqual(allowed, ["language", "model", "text-size", "voice"]);
+    assert.deepEqual(allowed, ["language", "model", "show-thinking", "text-size", "voice"]);
     assert.deepEqual([...CHAT_PLACES].sort(), allowed);
     assert.equal(judge("allowed-folders").where, "Config → Allowed folders");
-    for (const id of ["text-size", "voice"]) assert.equal(judge(id, true).allowed, false);
+    for (const id of ["text-size", "voice", "show-thinking"]) assert.equal(judge(id, true).allowed, false);
   });
 
   test("an unknown name is refused and not guessed", () => {

@@ -171,6 +171,13 @@ describe("T-B2 propose_setting", () => {
       assert.equal(await store.getSetting("aperio-tts"), "true");
     });
 
+    test("show thinking is its own switch, not the thinking of the model", async () => {
+      await store.setSetting("aperio-reasoning", "false");
+      const { applied } = await decide(await propose("show-thinking", "on"));
+      assert.deepEqual(applied.screen, { key: "aperio-reasoning", value: "true" });
+      assert.equal(await store.getSetting("config.LLAMACPP_THINKING"), null);
+    });
+
     test("a live switch works at once, another one needs a restart", async () => {
       const thinking = await decide(await propose("LLAMACPP_THINKING", "off"));
       assert.equal(thinking.applied.needsRestart, false);
