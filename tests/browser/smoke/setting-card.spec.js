@@ -41,6 +41,33 @@ test("the replay after a page reload shows the same card once", async ({ page })
   await expect(card).toContainText("120%");
 });
 
+test("the restart button waits for the user, and asks before it stops a running chat", async ({ page }) => {
+  const posts = [];
+  await page.route("**/api/restart", (route) => { posts.push(route.request().method()); return route.fulfill({ status: 500, json: { error: "stop here" } }); });
+  await show(page);
+  await dispatch(page, { type: "setting_applied", setting: "text-size", value: "1.2", screen: { key: "aperio-font-scale", value: "1.2" }, needsRestart: false });
+  const card = page.locator(".setting-card[data-restart]");
+  await expect(card).toHaveCount(0);
+  const saved = { type: "setting_applied", setting: "APERIO_DOCGRAPH", value: "on", screen: null, needsRestart: true };
+  await dispatch(page, saved);
+  await dispatch(page, saved);
+  await expect(card).toHaveCount(1);
+  expect(posts).toEqual([]);
+  await card.getByRole("button", { name: "Restart now" }).click();
+  await expect(page.locator(".confirm-modal, #confirmModal").first()).toContainText("Any in-progress chat");
+  expect(posts).toEqual([]);
+  await page.locator("#confirmOkBtn").click();
+  await expect.poll(() => posts).toEqual(["POST"]);
+});
+
+test("Later closes the restart card", async ({ page }) => {
+  await show(page);
+  await dispatch(page, { type: "setting_applied", setting: "APERIO_DOCGRAPH", value: "on", screen: null, needsRestart: true });
+  const card = page.locator(".setting-card[data-restart]");
+  await card.getByRole("button", { name: "Later" }).click();
+  await expect(card).toHaveCount(0);
+});
+
 test("a cloud provider and a restart are said on the card, and HTML stays text", async ({ page }) => {
   const evil = "<img src=x onerror=window.hacked=1>";
   const card = await show(page, { ...CHANGE, setting: "AI_PROVIDER", label: "Ai Provider", from: evil, to: "deepseek-" + "x".repeat(120), needsRestart: true, cloud: "deepseek" });

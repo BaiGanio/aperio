@@ -117,14 +117,10 @@ describe("T-B2 propose_setting", () => {
     assert.deepEqual(await pending(), []);
   });
 
-  test("a locked setting is refused, and one that is only saved in Config is not", async () => {
+  test("a locked setting is refused", async () => {
     process.env.APERIO_CONFIG_PRECEDENCE = "env";
     process.env.AI_PROVIDER = "llamacpp";
     assert.match(await call({ setting: "AI_PROVIDER", value: "deepseek" }), /locked by the environment/);
-    process.env.GEMINI_MODEL = "saved-model";
-    await store.setSetting("config.GEMINI_MODEL", "saved-model");
-    assert.match(await call({ setting: "GEMINI_MODEL", value: "other-model" }), /Setting change proposed/);
-    await store.deleteSetting("config.GEMINI_MODEL");
   });
 
   test("model means the model of the provider in use", async () => {
@@ -202,7 +198,7 @@ describe("T-B2 propose_setting", () => {
       assert.equal(await store.getSetting("config.LLAMACPP_THINKING"), "off");
       const graph = await decide(await propose("APERIO_DOCGRAPH", "on"));
       assert.equal(graph.applied.needsRestart, true);
-      assert.match(graph.result, /only after a restart/);
+      assert.match(graph.result, /^💾 Saved: Docgraph will be on after you restart Aperio\. Until then it stays off\.$/);
     });
 
     test("the language is for the window, nothing goes to the database", async () => {

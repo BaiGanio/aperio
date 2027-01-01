@@ -178,7 +178,7 @@ describe("T-A5 the state has no secrets", () => {
       for (const key of name === ".env" ? SECRETS : tier1) {
         for (const terminal of [false, true]) {
           const text = ask(key, settings, terminal);
-          assert.match(text, /Now: set\n/, key);
+          assert.match(text, name === "the database" ? /Now: saved, but not in use yet: it works only after a restart of Aperio\n/ : /Now: set\n/, key);
           noLeak(text, key);
         }
       }
@@ -186,6 +186,16 @@ describe("T-A5 the state has no secrets", () => {
       for (const key of SECRETS) noLeak(all, key);
     });
   }
+
+  test("a saved value that does not run yet says so", () => {
+    const saved = { [configSettingKey("APERIO_DOCGRAPH")]: "on" };
+    assert.match(ask("APERIO_DOCGRAPH", saved), /Now: off \(still in use\)\. The saved new value is on: it works only after a restart/);
+    assert.match(ask("APERIO_AUTO_RECALL", { [configSettingKey("APERIO_AUTO_RECALL")]: "off" }), /Now: on \(still in use\)\. The saved new value is off: it works only after a restart/);
+    assert.doesNotMatch(ask("APERIO_AUTO_RECALL", { [configSettingKey("APERIO_AUTO_RECALL")]: "on" }), /Now: .*restart/);
+    process.env.APERIO_DOCGRAPH = "on";
+    assert.doesNotMatch(ask("APERIO_DOCGRAPH", saved), /Now: .*restart/);
+    assert.doesNotMatch(ask("LLAMACPP_THINKING", { [configSettingKey("LLAMACPP_THINKING")]: "off" }), /Now: .*restart/);
+  });
 
   test("free text is never shown, it can hold a password", () => {
     for (const { key, type } of CONFIG) {

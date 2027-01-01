@@ -26,7 +26,6 @@ tables at the end are long-lived decisions: do not "fix" them without discussion
 ## Settings
 
 - 2027-01-01 The Config page shows `DATABASE_URL` in full, and that text can hold the database password: its type is `text`, not `secret` (`lib/config.js`). `aperio_settings` does not show it. Found by reading, not tried.
-- 2027-01-01 With `APERIO_CONFIG_PRECEDENCE=env`, `aperio_settings` can say "locked" for a value that is only saved in Config: the MCP process gets the saved values as environment values (`connectMcp()` in `lib/agent/mcp-connect.js`). Found by reading, not tried.
 
 ## Agent loop and tool calls
 

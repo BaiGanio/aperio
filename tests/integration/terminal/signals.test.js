@@ -192,7 +192,9 @@ describe("restartProcess", () => {
     assert.ok(spawnCalled);
     assert.strictEqual(lastChild.cmd, process.argv[0]);
     assert.deepStrictEqual(lastChild.args, process.argv.slice(1));
-    assert.deepStrictEqual(lastChild.opts, { stdio: "inherit" });
+    const { env, ...opts } = lastChild.opts;
+    assert.deepStrictEqual(opts, { stdio: "inherit" });
+    assert.equal(env.PATH, process.env.PATH);
   });
 
   test("calls beforeSpawn if provided", () => {

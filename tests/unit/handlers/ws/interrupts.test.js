@@ -108,11 +108,11 @@ describe("an approved setting change", () => {
     ["handleConfirmAction", { token: "set_ab12", tool: "propose_setting" }],
     ["handleInterruptDecision", { id: "set_ab12", decision: "approve" }],
   ]) {
-    test(`${handler} saves it and tells the window`, async () => {
+    test(`${handler} saves it, tells the window, and does not ask the model to comment`, async () => {
       const { applied, next, settings } = await run(handler, data, false);
       assert.deepEqual(settings, { "aperio-tts": "true" });
       assert.deepEqual(applied, [{ setting: "voice", value: "on", screen: { key: "aperio-tts", value: "true" } }]);
-      assert.equal(next, "propose_setting");
+      assert.equal(next, null);
     });
 
     test(`${handler} sends nothing to the new model after a switch`, async () => {

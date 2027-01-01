@@ -31,6 +31,23 @@ function _settingNotes({ needsRestart, cloud }) {
   return notes;
 }
 
+function _renderRestartCard() {
+  document.querySelector(".setting-card[data-restart]")?.remove();
+  const card = _settingNode("div", "action-confirm-wrap setting-card");
+  card.dataset.restart = "1";
+  card.setAttribute("role", "group");
+  card.setAttribute("aria-label", t("nav_power_restart"));
+  const now = _settingNode("button", "setting-card-yes", t("stov_restart_now"));
+  const later = _settingNode("button", "setting-card-no", t("stov_restart_later"));
+  now.onclick = () => window.requestRestartAperio();
+  later.onclick = () => card.remove();
+  const row = _settingNode("div", "action-confirm-row");
+  row.append(now, later);
+  card.append(_settingNote("bi-arrow-clockwise", t("stov_restart_needed")), row);
+  messagesEl.appendChild(card);
+  scrollToBottom();
+}
+
 function _renderSettingCard(id, change) {
   const shown = document.querySelector(`.setting-card[data-interrupt-id="${CSS.escape(id)}"]`);
   if (shown) {

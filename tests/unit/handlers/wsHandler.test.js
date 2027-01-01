@@ -1529,6 +1529,25 @@ describe("an approved setting change that picks a cloud provider", () => {
     ws.triggerClose();
   });
 
+  test("after an approved change the model is not asked to comment", async (t) => {
+    const store = Object.assign(makeMemoryInterruptStore(), {
+      listAll: async () => [], getSettings: async () => ({}), getSetting: async () => null, setSetting: async (_key, value) => value,
+    });
+    const { createInterruptService } = await import("../../../lib/security/interruptService.js");
+    await createInterruptService({ store }).create({
+      id: "set_ee01", sessionId: "s", toolName: "propose_setting", allowedDecisions: ["approve", "reject"],
+      canonicalArguments: { setting: "text-size", label: "Text size", old: "1", value: "1.2" },
+    });
+    const runs = [];
+    const ws = makeWs(t);
+    makeWsHandler({ store, varRoot: TEST_DIR, agent: makeAgent({ runAgentLoop: async () => { runs.push(1); return ""; } }) })(ws);
+    await ws.emit({ type: "interrupt_decision", id: "set_ee01", decision: "approve" });
+    assert.match(sentOf(ws, "stream_end").at(-1).text, /Text size is now 120%/);
+    assert.equal(sentOf(ws, "turn_complete").length, 1);
+    assert.deepEqual(runs, []);
+    ws.triggerClose();
+  });
+
   test("an empty chat is not asked", async (t) => {
     const { ws, provider, seen } = await approveDeepSeek(t, { chatFirst: false });
     assert.equal(provider.name, "deepseek");
