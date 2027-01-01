@@ -2,11 +2,9 @@
 // Usage: node extract_form_structure.js <input.pdf> <output.json>
 // Extracts text labels, horizontal lines, and checkbox rectangles from a non-fillable PDF.
 import { readFileSync, writeFileSync } from 'fs';
-import { createRequire } from 'module';
 import { getDocument, GlobalWorkerOptions, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-const _require = createRequire(import.meta.url);
-GlobalWorkerOptions.workerSrc = _require.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs');
+GlobalWorkerOptions.workerSrc = import.meta.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs');
 
 const [,, pdfPath, outputPath] = process.argv;
 if (!pdfPath || !outputPath) {

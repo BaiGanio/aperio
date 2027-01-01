@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 // Usage: node check_fillable_fields.js <input.pdf>
 import { readFileSync } from 'fs';
-import { createRequire } from 'module';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-const _require = createRequire(import.meta.url);
-GlobalWorkerOptions.workerSrc = _require.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs');
+GlobalWorkerOptions.workerSrc = import.meta.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs');
 
 const pdfPath = process.argv[2];
 if (!pdfPath) {
