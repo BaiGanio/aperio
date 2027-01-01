@@ -40,6 +40,9 @@ GitHub Actions workflows in `.github/workflows/`:
   no model, no network, a few seconds. Kept out of `test:ci` so the audit gates
   stay out of the product coverage figure and the unit/integration dashboards.
   A second step runs `npm run test:docint`, also when the audit gates fail.
+- `ci.windows-tests.yml` — all tests (`npm test`) on Windows x64 and ARM (#528). It
+  starts only by hand: `gh workflow run ci.windows-tests.yml`. It blocks nothing; the
+  full log is kept as an artifact for 14 days.
 - `ci.install-matrix.yml` — the release-facing install flows end to end: the
   one-liner installer on `ubuntu-latest` and `macos-latest`, the packaged
   Windows zip launcher flow, and opt-in extended ARM verification. The full

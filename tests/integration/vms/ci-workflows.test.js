@@ -96,6 +96,13 @@ test("nightly full suite uses supported ARM runners and Windows ARM runs its ins
   assert.match(workflow, /name: Run Windows ARM installation smoke contract\s+shell: pwsh\s+run: \.\\vms\\smoke\.ps1 \./);
 });
 
+test("the full Windows tests start only by hand, on both processor types", async () => {
+  const workflow = await readFile(resolve(ROOT, ".github/workflows/ci.windows-tests.yml"), "utf8");
+  assert.match(workflow, /^on:\n  workflow_dispatch:\n\npermissions:/m);
+  assert.match(workflow, /os: \[windows-latest, windows-11-arm\]/);
+  assert.match(workflow, /shell: bash\n\s+run: npm test 2>&1 \| tee windows-tests\.log/);
+});
+
 test("Codecov refreshes complete coverage and test dashboards", async () => {
   const coverageWorkflow = await readFile(resolve(ROOT, ".github/workflows/ci.codecov.yml"), "utf8");
   const e2eWorkflow = await readFile(resolve(ROOT, ".github/workflows/ci.e2e-real.yml"), "utf8");
