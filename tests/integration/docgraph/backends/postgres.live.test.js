@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { contractBackends } from "../../db/contract/backends.js";
+import { setAllowlist } from "../../../../lib/routes/paths.js";
 
 const skip = process.env.APERIO_E2E_POSTGRES_URL ? false : "APERIO_E2E_POSTGRES_URL not set";
 
@@ -33,10 +34,12 @@ describe("docgraph postgres backend on a live server (#532)", { skip }, () => {
     pgBackend = await import("../../../../lib/docgraph/backends/postgres.js");
     ({ bridgeTag } = await import("../../../../lib/docgraph/memory-bridge.js"));
     dir = await mkdtemp(join(tmpdir(), "aperio-532-"));
+    await setAllowlist([dir]);
   });
 
   after(async () => {
     if (store && dir) await indexer.deleteRepo(store, dir).catch(() => {});
+    await setAllowlist([]);
     await backend?.teardown(store);
     if (dir) await rm(dir, { recursive: true, force: true });
   });

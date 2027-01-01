@@ -25,6 +25,7 @@ let dir, oldPath, oldDims, store;
 
 before(async () => {
   ({ indexFile, removeFile, sweepMissing, deleteRepo, pickBackend } = await import("../../../lib/docgraph/indexer.js"));
+  ({ readHashed: opts.read } = await import("../../../lib/helpers/graphBackend.js"));
   ({ bridgeTag } = await import("../../../lib/docgraph/memory-bridge.js"));
   docgraph  = await import("../../../lib/docgraph/backends/sqlite.js");
   pgBackend = await import("../../../lib/docgraph/backends/postgres.js");

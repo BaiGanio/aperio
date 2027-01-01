@@ -136,6 +136,13 @@ describe("SKIP_DIRS matching stays relative to the watched root", () => {
     assert.equal(isIndexable(macTempRoot, file), true);
   });
 
+  test("dot files and files in dot folders are not watched, as in the first scan", () => {
+    for (const rel of [".hidden.md", ".env.md", ".git/notes.md", "docs/.private/a.md"]) {
+      assert.equal(isIndexable(macTempRoot, path.join(macTempRoot, rel)), false, rel);
+    }
+    assert.equal(isIndexable(path.join(macTempRoot, ".config"), path.join(macTempRoot, ".config", "a.md")), true, "the root itself may be a dot folder");
+  });
+
   test("a file inside a real skip dir *within* the root is still skipped", () => {
     const file = path.join(macTempRoot, "node_modules", "pkg", "readme.md");
     assert.equal(isIndexable(macTempRoot, file), false);

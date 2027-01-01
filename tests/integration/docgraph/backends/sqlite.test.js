@@ -44,7 +44,7 @@ async function* filesOf(root, rels) {
 
 before(async () => {
   backend = await import("../../../../lib/docgraph/backends/sqlite.js");
-  ({ extract: extractMd } = await import("../../../../lib/docgraph/extract-md.js"));
+  ({ DOC_EXTRACTORS: { md: extractMd } } = await import("../../../../lib/docgraph/extractors.js"));
 
   oldPath = process.env.SQLITE_PATH;
   oldDims = process.env.EMBEDDING_DIMS;

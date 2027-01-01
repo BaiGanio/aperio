@@ -17,9 +17,9 @@ import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Worker } from "node:worker_threads";
 
-import { extract as extractMd } from "../../../lib/docgraph/extract-md.js";
-import { extract as extractHtml } from "../../../lib/docgraph/extract-html.js";
+import { DOC_EXTRACTORS } from "../../../lib/docgraph/extractors.js";
 
+const { md: extractMd, html: extractHtml } = DOC_EXTRACTORS;
 const WORKER_URL = new URL("../../../lib/docgraph/extract-worker.js", import.meta.url);
 
 let worker;

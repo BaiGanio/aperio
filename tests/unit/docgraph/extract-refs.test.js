@@ -5,6 +5,7 @@ import "#require-box";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { extractRefs } from "../../../lib/docgraph/extract-refs.js";
+import { parseHtml } from "../../../lib/docgraph/extract-html.js";
 
 const valuesOf = (refs, kind) => refs.filter(r => r.kind === kind).map(r => r.value);
 
@@ -47,5 +48,31 @@ describe("extract-refs", () => {
   test("empty / no-ref text yields nothing", () => {
     assert.deepEqual(extractRefs(""), []);
     assert.deepEqual(extractRefs("just plain prose with no references"), []);
+  });
+});
+
+describe("big texts stay fast", () => {
+  const SIZE = 200_000;
+  const fill = (part) => part.repeat(Math.ceil(SIZE / part.length));
+  const inTime = (name, run) => test(name, () => {
+    const start = performance.now();
+    run();
+    const ms = performance.now() - start;
+    assert.ok(ms < 1000, `${Math.round(ms)} ms`);
+  });
+
+  for (const part of ["[[", "[", "a.", "a@a.", "[a](", "[a](b", "@a", "doi: ", "https://", "a_"]) {
+    inTime(`references in a long run of ${JSON.stringify(part)}`, () => extractRefs(fill(part)));
+  }
+  for (const part of ["<", "<h1>", "<h1", "<h1 a>x</h2>", "<script>", "<title>", "<style", "\r", "\n ", "</h1>"]) {
+    inTime(`HTML with a long run of ${JSON.stringify(part)}`, () => parseHtml(fill(part), "a.html"));
+  }
+
+  test("long links, images with a link and long emails are still found", () => {
+    const url = `https://example.com/${"a".repeat(500)}`;
+    const refs = extractRefs(`[text](${url}) [![logo](img.png)](home.md) [[A page name]] first.last+tag@mail.example.co.uk`);
+    assert.deepEqual(valuesOf(refs, "link"), [url, "img.png"]);
+    assert.deepEqual(valuesOf(refs, "wikilink"), ["A page name"]);
+    assert.deepEqual(valuesOf(refs, "email"), ["first.last+tag@mail.example.co.uk"]);
   });
 });
